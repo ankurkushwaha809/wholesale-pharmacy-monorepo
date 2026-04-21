@@ -19,6 +19,16 @@ const formatMoney = (value) =>
         maximumFractionDigits: 2,
     })}`;
 
+const formatIndianDate = (value) => {
+    if (!value) return '';
+    const dt = new Date(value);
+    if (Number.isNaN(dt.getTime())) return '';
+    const day = String(dt.getDate()).padStart(2, '0');
+    const month = String(dt.getMonth() + 1).padStart(2, '0');
+    const year = String(dt.getFullYear());
+    return `${day}/${month}/${year}`;
+};
+
 export default function OrderedProductsPage() {
     const { token, user } = useAppContext();
     const [orders, setOrders] = useState([]);
@@ -236,7 +246,7 @@ export default function OrderedProductsPage() {
                                                                         <p className="text-xs text-emerald-700 mt-1">Razorpay tracking: {String(item.refundGatewayStatus || "processed").toUpperCase()} · ID {item.refundId}</p>
                                                                     ) : null}
                                                                     {razorpayRefundDate ? (
-                                                                        <p className="text-xs text-emerald-700 mt-1">Razorpay refund date: {razorpayRefundDate.toLocaleDateString()}</p>
+                                                                        <p className="text-xs text-emerald-700 mt-1">Razorpay refund date: {formatIndianDate(razorpayRefundDate)}</p>
                                                                     ) : null}
                                                                 </div>
                                                             </div>
@@ -260,10 +270,10 @@ export default function OrderedProductsPage() {
                                                                 <div>
                                                                     <p className="font-semibold text-blue-900">Refund Processing</p>
                                                                     <p className="text-sm text-blue-700 mt-1">
-                                                                        Razorpay status: {String(item.refundGatewayStatus || "processing").toUpperCase()} · Estimated completion: {estimatedCompletionDate?.toLocaleDateString() || 'Soon'}
+                                                                        Razorpay status: {String(item.refundGatewayStatus || "processing").toUpperCase()} · Estimated completion: {formatIndianDate(estimatedCompletionDate) || 'Soon'}
                                                                     </p>
                                                                     {item.refundRequestedAt ? (
-                                                                        <p className="text-xs text-blue-600 mt-1">Initiated on {new Date(String(item.refundRequestedAt)).toLocaleDateString()}</p>
+                                                                        <p className="text-xs text-blue-600 mt-1">Initiated on {formatIndianDate(item.refundRequestedAt)}</p>
                                                                     ) : null}
                                                                 </div>
                                                             </div>
