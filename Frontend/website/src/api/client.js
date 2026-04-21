@@ -41,13 +41,37 @@ function isNetworkFailure(error) {
   );
 }
 
+function isHtmlResponse(raw, contentType = "") {
+  const type = String(contentType || "").toLowerCase();
+  const body = String(raw || "").trim().toLowerCase();
+  return type.includes("text/html") || body.startsWith("<!doctype html") || body.startsWith("<html");
+}
+
 async function fetchWithFallback(path, init = {}) {
   const bases = Array.isArray(API_BASE_CANDIDATES) ? API_BASE_CANDIDATES : [];
   let lastError = null;
 
   for (const base of bases) {
     try {
-      return await fetch(`${base}${path}`, init);
+      const res = await fetch(`${base}${path}`, init);
+      const contentType = String(res.headers.get("content-type") || "");
+
+      // Retry another host when this candidate is unhealthy.
+      if (res.status >= 500) {
+        lastError = new Error(`API host ${base} returned ${res.status}`);
+        continue;
+      }
+
+      // If a candidate returns website HTML for an API call, try the next base.
+      if (contentType.toLowerCase().includes("text/html")) {
+        const sample = await res.clone().text();
+        if (isHtmlResponse(sample, contentType)) {
+          lastError = new Error(`Non-API HTML response from ${base}`);
+          continue;
+        }
+      }
+
+      return res;
     } catch (error) {
       lastError = error;
       if (!isNetworkFailure(error)) {
@@ -70,6 +94,14 @@ async function fetchWithFallback(path, init = {}) {
 async function parseResponse(res) {
   const raw = await res.text();
   let data = null;
+  const contentType = String(res.headers.get("content-type") || "");
+
+  if (isHtmlResponse(raw, contentType)) {
+    const error = new Error("Received HTML instead of JSON from API endpoint.");
+    error.status = res.status;
+    error.data = null;
+    throw error;
+  }
 
   if (raw) {
     try {

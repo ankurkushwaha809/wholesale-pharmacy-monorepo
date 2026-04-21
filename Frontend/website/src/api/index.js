@@ -6,6 +6,15 @@
 
 const parseFetchResponse = async (res, fallbackLabel = "Request") => {
   const raw = await res.text();
+  const contentType = String(res.headers.get("content-type") || "").toLowerCase();
+
+  if (contentType.includes("text/html") || /^\s*<!doctype html|^\s*<html/i.test(String(raw || ""))) {
+    const error = new Error("Received HTML instead of JSON from API endpoint.");
+    error.status = res.status;
+    error.data = null;
+    throw error;
+  }
+
   let data = null;
   if (raw) {
     try {
@@ -39,7 +48,12 @@ const fetchWithFallback = async (path, init = {}) => {
 
   for (const base of bases) {
     try {
-      return await fetch(`${base}${path}`, init);
+      const res = await fetch(`${base}${path}`, init);
+      if (res.status >= 500) {
+        lastError = new Error(`API host ${base} returned ${res.status}`);
+        continue;
+      }
+      return res;
     } catch (error) {
       lastError = error;
       if (!isNetworkFailure(error)) {
