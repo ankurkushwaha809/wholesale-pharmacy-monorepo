@@ -532,7 +532,7 @@ export const getShiprocketServiceability = async ({
   }
 
   try {
-    const res = await withShiprocketAuthRetry((token) =>
+    const res = await shiprocketRequest((token) =>
       axios.get("https://apiv2.shiprocket.in/v1/external/courier/serviceability/", {
         headers: { Authorization: `Bearer ${token}` },
         params: {
