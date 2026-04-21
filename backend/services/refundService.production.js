@@ -78,18 +78,7 @@ const validateRefundEligibility = async (order) => {
     });
   }
 
-  // Check for failed refunds with retry windows
-  if (order.refundStatus === "failed") {
-    const failureAge = Date.now() - (order.refundAt?.getTime?.() || 0);
-    const retryWindowMs = 24 * 60 * 60 * 1000; // 24 hour retry window
-
-    if (failureAge > retryWindowMs) {
-      errors.push({
-        code: "REFUND_RETRY_WINDOW_EXPIRED",
-        message: `Failed refund is older than 24 hours. Requires manual investigation.`,
-      });
-    }
-  }
+  // Failed refunds are retryable from admin flow unless already completed/processing.
 
   // Validate payment method
   if (!["online", "wallet", "cod", "split"].includes(paymentMethod)) {
