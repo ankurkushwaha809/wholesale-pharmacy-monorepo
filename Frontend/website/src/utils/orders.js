@@ -60,7 +60,11 @@ export function flattenOrderedProducts(orders) {
   if (!Array.isArray(orders)) return [];
 
   return orders.flatMap((order) => {
-    const items = Array.isArray(order?.items) ? order.items : [];
+    const items = Array.isArray(order?.items)
+      ? order.items
+      : Array.isArray(order?.cartItems)
+        ? order.cartItems
+        : [];
     const status = normalizeOrderStatus(order?.status);
     const statusMeta = getOrderStatusMeta(status);
 
