@@ -174,6 +174,11 @@ export default function OrderedProductsPage() {
                             const refundWindowActive = Boolean(item.refundWindowActive);
                             const refundDeadlineDate = item.refundDeadline ? new Date(String(item.refundDeadline)) : null;
                             const estimatedCompletionDate = item.refundEstimatedCompletionDate ? new Date(String(item.refundEstimatedCompletionDate)) : null;
+                            const razorpayRefundDate = item.refundGatewayUpdatedAt
+                                ? new Date(String(item.refundGatewayUpdatedAt))
+                                : item.refundTime
+                                    ? new Date(String(item.refundTime))
+                                    : null;
 
                             return (
                                 <div key={item.id} className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 md:p-6">
@@ -229,6 +234,9 @@ export default function OrderedProductsPage() {
                                                                     </p>
                                                                     {item.refundId ? (
                                                                         <p className="text-xs text-emerald-700 mt-1">Razorpay tracking: {String(item.refundGatewayStatus || "processed").toUpperCase()} · ID {item.refundId}</p>
+                                                                    ) : null}
+                                                                    {razorpayRefundDate ? (
+                                                                        <p className="text-xs text-emerald-700 mt-1">Razorpay refund date: {razorpayRefundDate.toLocaleDateString()}</p>
                                                                     ) : null}
                                                                 </div>
                                                             </div>
