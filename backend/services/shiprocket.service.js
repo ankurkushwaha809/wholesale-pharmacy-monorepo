@@ -579,11 +579,17 @@ export const getShiprocketServiceability = async ({
 export const getShiprocketCourierSelection = async (orderDoc, { pickupPincode } = {}) => {
   const payload = mapOrderToShiprocketPayload(orderDoc);
   const pickup = digitsOnly(pickupPincode || getPickupPincode(orderDoc));
-  const cod = String(payload.payment_status || "").toLowerCase() !== "paid";
+  const deliveryPincode = digitsOnly(
+    payload.delivery_address?.pincode ||
+      payload.billing_pincode ||
+      orderDoc?.shippingAddress?.pincode ||
+      orderDoc?.pincode,
+  );
+  const cod = String(payload.payment_method || "").toUpperCase() === "COD";
   const serviceability = await getShiprocketServiceability({
     pickupPincode: pickup,
-    deliveryPincode: payload.delivery_address?.pincode,
-    weight: payload.totalWeight,
+    deliveryPincode,
+    weight: payload.weight,
     cod,
   });
   const selectedCourier = selectBestShiprocketCourier(serviceability.couriers);
