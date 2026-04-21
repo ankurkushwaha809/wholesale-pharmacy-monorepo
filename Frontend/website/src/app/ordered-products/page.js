@@ -189,6 +189,12 @@ export default function OrderedProductsPage() {
                                 : item.refundTime
                                     ? new Date(String(item.refundTime))
                                     : null;
+                            const expectedCreditStartDate = razorpayRefundDate
+                                ? new Date(razorpayRefundDate.getTime() + 5 * 24 * 60 * 60 * 1000)
+                                : estimatedCompletionDate;
+                            const expectedCreditEndDate = razorpayRefundDate
+                                ? new Date(razorpayRefundDate.getTime() + 7 * 24 * 60 * 60 * 1000)
+                                : estimatedCompletionDate ? new Date(estimatedCompletionDate.getTime()) : null;
 
                             return (
                                 <div key={item.id} className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 md:p-6">
@@ -240,13 +246,23 @@ export default function OrderedProductsPage() {
                                                                 <div>
                                                                     <p className="font-semibold text-emerald-900">Refunded</p>
                                                                     <p className="text-sm text-emerald-700 mt-1">
-                                                                        Amount credited to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"}
+                                                                        Refund Amount: {formatMoney(item.refundGatewayAmount || item.lineTotal || 0)}
                                                                     </p>
-                                                                    {item.refundId ? (
-                                                                        <p className="text-xs text-emerald-700 mt-1">Razorpay tracking: {String(item.refundGatewayStatus || "processed").toUpperCase()} · ID {item.refundId}</p>
-                                                                    ) : null}
+                                                                    <p className="text-sm text-emerald-700 mt-1">
+                                                                        Refund Method: {item.paymentMethod === "ONLINE" ? "Original Payment Method" : "Wallet"}
+                                                                    </p>
                                                                     {razorpayRefundDate ? (
-                                                                        <p className="text-xs text-emerald-700 mt-1">Razorpay refund date: {formatIndianDate(razorpayRefundDate)}</p>
+                                                                        <p className="text-sm text-emerald-700 mt-1">Processed On: {formatIndianDate(razorpayRefundDate)}</p>
+                                                                    ) : null}
+                                                                    {estimatedCompletionDate ? (
+                                                                        <p className="text-sm text-emerald-700 mt-1">
+                                                                            Expected Credit: {expectedCreditStartDate && expectedCreditEndDate
+                                                                                ? `${formatIndianDate(expectedCreditStartDate)}–${formatIndianDate(expectedCreditEndDate)}`
+                                                                                : formatIndianDate(estimatedCompletionDate)}
+                                                                        </p>
+                                                                    ) : null}
+                                                                    {item.refundId ? (
+                                                                        <p className="text-xs text-emerald-700 mt-1">Reference ID: {item.refundId}</p>
                                                                     ) : null}
                                                                 </div>
                                                             </div>
