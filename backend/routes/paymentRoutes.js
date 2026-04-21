@@ -2,7 +2,7 @@ import express from "express";
 import { protect } from "../middleware/protect.js";
 import { requireKycApproved } from "../middleware/authorize.js";
 import Order from "../model/Order.js";
-import { getShiprocketWalletBalance } from "../config/shiprocket.js";
+import { getShiprocketWalletBalance } from "../services/shiprocket.service.js";
 import {
   createPaymentOrder,
   generateOrderAwb,
@@ -103,6 +103,12 @@ router.get("/orders", async (req, res) => {
         shiprocketShipmentId: o.shiprocketShipmentId || null,
         shiprocketAwb: o.shiprocketAwb || null,
         shiprocketLabelUrl: o.shiprocketLabelUrl || null,
+        shiprocketCourierId: o.shiprocketCourierId || null,
+        shiprocketCourierName: o.shiprocketCourierName || null,
+        shiprocketCourierRate: Number.isFinite(Number(o.shiprocketCourierRate)) ? Number(o.shiprocketCourierRate) : null,
+        shiprocketCourierRating: Number.isFinite(Number(o.shiprocketCourierRating)) ? Number(o.shiprocketCourierRating) : null,
+        shiprocketChargeableWeight: Number.isFinite(Number(o.shiprocketChargeableWeight)) ? Number(o.shiprocketChargeableWeight) : null,
+        shiprocketEstimatedDeliveryDays: Number.isFinite(Number(o.shiprocketEstimatedDeliveryDays)) ? Number(o.shiprocketEstimatedDeliveryDays) : null,
         shiprocketCancelStatus: shiprocketCancel.shiprocketCancelStatus,
         shiprocketCancelError: shiprocketCancel.shiprocketCancelError,
         shiprocketCancelAttempts: o.shiprocketCancelAttempts || 0,
@@ -169,6 +175,12 @@ router.get("/orders/:orderId", async (req, res) => {
       shiprocketShipmentId: order.shiprocketShipmentId || null,
       shiprocketAwb: order.shiprocketAwb || null,
       shiprocketLabelUrl: order.shiprocketLabelUrl || null,
+      shiprocketCourierId: order.shiprocketCourierId || null,
+      shiprocketCourierName: order.shiprocketCourierName || null,
+      shiprocketCourierRate: Number.isFinite(Number(order.shiprocketCourierRate)) ? Number(order.shiprocketCourierRate) : null,
+      shiprocketCourierRating: Number.isFinite(Number(order.shiprocketCourierRating)) ? Number(order.shiprocketCourierRating) : null,
+      shiprocketChargeableWeight: Number.isFinite(Number(order.shiprocketChargeableWeight)) ? Number(order.shiprocketChargeableWeight) : null,
+      shiprocketEstimatedDeliveryDays: Number.isFinite(Number(order.shiprocketEstimatedDeliveryDays)) ? Number(order.shiprocketEstimatedDeliveryDays) : null,
       shiprocketCancelStatus: shiprocketCancel.shiprocketCancelStatus,
       shiprocketCancelError: shiprocketCancel.shiprocketCancelError,
       shiprocketCancelAttempts: order.shiprocketCancelAttempts || 0,

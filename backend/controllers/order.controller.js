@@ -15,6 +15,7 @@ import {
   normalizeShiprocketStatus,
   parseShiprocketWebhookPayload,
   schedulePickup,
+  getShiprocketCourierSelection,
   trackShipment,
 } from "../services/shiprocket.service.js";
 import { calculateLinePricing } from "../utils/pricing.js";
@@ -99,6 +100,42 @@ const syncShiprocketFields = (order, { shipmentId, awbCode, courierName, trackin
 
   if (!order.paymentMode) {
     order.paymentMode = String(order.paymentMethod || "COD").toUpperCase() === "ONLINE" ? "Prepaid" : "COD";
+  }
+};
+
+const syncShiprocketCourierSelection = (order, selectedCourier) => {
+  if (!selectedCourier) return;
+
+  const courierId = String(selectedCourier.courier_id || selectedCourier.courierId || "").trim();
+  const courierName = String(selectedCourier.courier_name || selectedCourier.courierName || "").trim();
+
+  if (courierId) {
+    order.shiprocketCourierId = courierId;
+  }
+
+  if (courierName) {
+    order.shiprocketCourierName = courierName;
+    order.courierName = courierName;
+  }
+
+  const rate = Number(selectedCourier.rate);
+  if (Number.isFinite(rate)) {
+    order.shiprocketCourierRate = Math.round(rate * 100) / 100;
+  }
+
+  const rating = Number(selectedCourier.rating);
+  if (Number.isFinite(rating)) {
+    order.shiprocketCourierRating = Math.round(rating * 100) / 100;
+  }
+
+  const chargeableWeight = Number(selectedCourier.chargeable_weight);
+  if (Number.isFinite(chargeableWeight)) {
+    order.shiprocketChargeableWeight = Math.round(chargeableWeight * 100) / 100;
+  }
+
+  const estimatedDeliveryDays = Number(selectedCourier.estimated_delivery_days);
+  if (Number.isFinite(estimatedDeliveryDays)) {
+    order.shiprocketEstimatedDeliveryDays = Math.max(0, Math.round(estimatedDeliveryDays));
   }
 };
 
@@ -345,6 +382,12 @@ export const getOrderTracking = async (req, res) => {
         status: normalizeOrderStatus(order.status),
         trackingUrl: toTrackingUrl(order.shiprocketAwb, order.trackingUrl),
         trackingNumber: order.shiprocketAwb || null,
+        shiprocketCourierId: order.shiprocketCourierId || null,
+        shiprocketCourierName: order.shiprocketCourierName || null,
+        shiprocketCourierRate: Number.isFinite(Number(order.shiprocketCourierRate)) ? Number(order.shiprocketCourierRate) : null,
+        shiprocketCourierRating: Number.isFinite(Number(order.shiprocketCourierRating)) ? Number(order.shiprocketCourierRating) : null,
+        shiprocketChargeableWeight: Number.isFinite(Number(order.shiprocketChargeableWeight)) ? Number(order.shiprocketChargeableWeight) : null,
+        shiprocketEstimatedDeliveryDays: Number.isFinite(Number(order.shiprocketEstimatedDeliveryDays)) ? Number(order.shiprocketEstimatedDeliveryDays) : null,
         createdAt: order.createdAt,
         items: order.items,
         shippingAddress: order.shippingAddress,
@@ -477,9 +520,28 @@ export const dispatchOrder = async (req, res) => {
           awb: order.shiprocketAwb,
           labelUrl: order.shiprocketLabelUrl,
           trackingUrl: order.trackingUrl,
+          courierId: order.shiprocketCourierId || null,
+          courierName: order.shiprocketCourierName || order.courierName || null,
+          rate: order.shiprocketCourierRate ?? null,
+          rating: order.shiprocketCourierRating ?? null,
+          chargeableWeight: order.shiprocketChargeableWeight ?? null,
+          estimatedDeliveryDays: order.shiprocketEstimatedDeliveryDays ?? null,
         },
       });
     }
+
+    let courierSelection;
+    try {
+      courierSelection = await getShiprocketCourierSelection(order);
+    } catch (selectionError) {
+      const payload = selectionError.shiprocket || { message: selectionError.message };
+      return res.status(400).json({
+        message: payload.message || "Failed to fetch Shiprocket courier serviceability",
+        shiprocketError: payload,
+      });
+    }
+
+    syncShiprocketCourierSelection(order, courierSelection.selectedCourier);
 
     const payload = mapOrderToShiprocketPayload(order);
     const createResponse = await createShiprocketOrder(payload);
@@ -502,7 +564,7 @@ export const dispatchOrder = async (req, res) => {
     const warnings = [];
 
     try {
-      awbResponse = await generateAWB(shipmentId);
+      awbResponse = await generateAWB(shipmentId, order.shiprocketCourierId);
       awbCode = extractShiprocketAwbCode(awbResponse);
       if (awbCode) {
         syncShiprocketFields(order, {
@@ -544,6 +606,12 @@ export const dispatchOrder = async (req, res) => {
         awb: order.shiprocketAwb,
         labelUrl: order.shiprocketLabelUrl,
         trackingUrl: order.trackingUrl,
+        courierId: order.shiprocketCourierId || null,
+        courierName: order.shiprocketCourierName || order.courierName || null,
+        rate: order.shiprocketCourierRate ?? null,
+        rating: order.shiprocketCourierRating ?? null,
+        chargeableWeight: order.shiprocketChargeableWeight ?? null,
+        estimatedDeliveryDays: order.shiprocketEstimatedDeliveryDays ?? null,
       },
       awbResponse,
       warnings,

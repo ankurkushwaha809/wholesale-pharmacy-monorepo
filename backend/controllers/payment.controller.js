@@ -8,14 +8,16 @@ import Wallet from "../model/Wallet.js";
 import Config from "../model/Config.js";
 import {
   createShiprocketOrder,
-  mapOrderToShiprocketPayload,
   generateAWB,
   generateLabel,
   generateManifest,
   schedulePickup,
+  getShiprocketWalletBalance,
+  getShiprocketCourierSelection,
+} from "../services/shiprocket.service.js";
+import {
   cancelShipment,
   cancelOrder,
-  getShiprocketWalletBalance,
 } from "../config/shiprocket.js";
 import { calculateLinePricing } from "../utils/pricing.js";
 import { getValidatedRazorpayConfig } from "../utils/razorpayConfig.js";
@@ -1252,13 +1254,49 @@ const extractShiprocketCharge = (payload) => {
   return null;
 };
 
+const syncShiprocketCourierSelection = (order, selectedCourier) => {
+  if (!selectedCourier) return;
+
+  const courierId = String(selectedCourier.courier_id || selectedCourier.courierId || "").trim();
+  const courierName = String(selectedCourier.courier_name || selectedCourier.courierName || "").trim();
+
+  if (courierId) {
+    order.shiprocketCourierId = courierId;
+  }
+
+  if (courierName) {
+    order.shiprocketCourierName = courierName;
+  }
+
+  const rate = Number(selectedCourier.rate);
+  if (Number.isFinite(rate)) {
+    order.shiprocketCourierRate = Math.round(rate * 100) / 100;
+  }
+
+  const rating = Number(selectedCourier.rating);
+  if (Number.isFinite(rating)) {
+    order.shiprocketCourierRating = Math.round(rating * 100) / 100;
+  }
+
+  const chargeableWeight = Number(selectedCourier.chargeable_weight);
+  if (Number.isFinite(chargeableWeight)) {
+    order.shiprocketChargeableWeight = Math.round(chargeableWeight * 100) / 100;
+  }
+
+  const estimatedDeliveryDays = Number(selectedCourier.estimated_delivery_days);
+  if (Number.isFinite(estimatedDeliveryDays)) {
+    order.shiprocketEstimatedDeliveryDays = Math.max(0, Math.round(estimatedDeliveryDays));
+  }
+};
+
 const ensureShiprocketShipment = async (order) => {
   if (order.shiprocketShipmentId) {
     return String(order.shiprocketShipmentId).split(",")[0].trim();
   }
 
   const orderWithUser = await Order.findById(order._id).populate("user", "name email phone");
-  const forShiprocket = mapOrderToShiprocketPayload(orderWithUser);
+  const courierSelection = await getShiprocketCourierSelection(orderWithUser);
+  const forShiprocket = courierSelection.payload;
   const srRes = await createShiprocketOrder(forShiprocket);
   const charge = extractShiprocketCharge(srRes);
   const shipmentId = getShipmentIdFromShiprocketResponse(srRes);
@@ -1272,6 +1310,7 @@ const ensureShiprocketShipment = async (order) => {
   if (shiprocketOrderId && shiprocketOrderId !== String(order.orderId || order._id || "")) {
     order.shiprocketOrderId = String(shiprocketOrderId);
   }
+  syncShiprocketCourierSelection(order, courierSelection.selectedCourier);
   if (charge) {
     order.shiprocketChargeAmount = charge.amount;
     order.shiprocketChargeCurrency = charge.currency;
@@ -1619,6 +1658,12 @@ export const generateOrderAwb = async (req, res) => {
           awb: order.shiprocketAwb || null,
           labelUrl: order.shiprocketLabelUrl || null,
           trackingUrl: order.trackingUrl || null,
+          courierId: order.shiprocketCourierId || null,
+          courierName: order.shiprocketCourierName || null,
+          rate: order.shiprocketCourierRate ?? null,
+          rating: order.shiprocketCourierRating ?? null,
+          chargeableWeight: order.shiprocketChargeableWeight ?? null,
+          estimatedDeliveryDays: order.shiprocketEstimatedDeliveryDays ?? null,
         },
       });
     }
@@ -1641,7 +1686,7 @@ export const generateOrderAwb = async (req, res) => {
 
     let awbRes;
     try {
-      awbRes = await generateAWB(shipmentId);
+      awbRes = await generateAWB(shipmentId, order.shiprocketCourierId);
     } catch (awbErr) {
       const payload = awbErr.shiprocket || awbErr.response?.data || { message: awbErr.message };
       const detail = extractShiprocketErrorMessage(payload);
@@ -2079,33 +2124,37 @@ export const updateOrderStatus = async (req, res) => {
         order.orderStatus = requestedStatus;
 
         const shiprocketBalanceBefore = requestedStatus === "DISPATCHED" ? await getShiprocketBalanceAmount() : null;
-
-        const shouldEnsureShipment = requestedStatus === "DISPATCHED";
-        if (shouldEnsureShipment && !order.shiprocketShipmentId) {
+        let selectedCourier = null;
+        if (requestedStatus === "DISPATCHED") {
           try {
             const orderWithUser = await Order.findById(order._id).populate("user", "name email phone");
-            const forShiprocket = mapOrderToShiprocketPayload(orderWithUser);
-            const srRes = await createShiprocketOrder(forShiprocket);
-            const shipmentCharge = extractShiprocketCharge(srRes);
-            const shipmentId = getShipmentIdFromShiprocketResponse(srRes);
-            const shiprocketOrderId = getShiprocketOrderIdFromResponse(srRes);
+            const courierSelection = await getShiprocketCourierSelection(orderWithUser);
+            selectedCourier = courierSelection.selectedCourier;
+            syncShiprocketCourierSelection(order, selectedCourier);
 
-            if (shipmentId) {
-              order.shiprocketShipmentId = String(shipmentId);
-              if (shiprocketOrderId && shiprocketOrderId !== String(order.orderId || order._id || "")) {
-                order.shiprocketOrderId = String(shiprocketOrderId);
+            if (!order.shiprocketShipmentId) {
+              const srRes = await createShiprocketOrder(courierSelection.payload);
+              const shipmentCharge = extractShiprocketCharge(srRes);
+              const shipmentId = getShipmentIdFromShiprocketResponse(srRes);
+              const shiprocketOrderId = getShiprocketOrderIdFromResponse(srRes);
+
+              if (shipmentId) {
+                order.shiprocketShipmentId = String(shipmentId);
+                if (shiprocketOrderId && shiprocketOrderId !== String(order.orderId || order._id || "")) {
+                  order.shiprocketOrderId = String(shiprocketOrderId);
+                }
+                if (shipmentCharge) {
+                  order.shiprocketChargeAmount = shipmentCharge.amount;
+                  order.shiprocketChargeCurrency = shipmentCharge.currency;
+                  order.shiprocketMessage = `Shiprocket charge deducted: ${shipmentCharge.currency} ${shipmentCharge.amount.toFixed(2)}`;
+                }
+              } else {
+                awbError = {
+                  status: 400,
+                  message: explainShiprocketShipmentIssue(srRes),
+                  response: srRes,
+                };
               }
-              if (shipmentCharge) {
-                order.shiprocketChargeAmount = shipmentCharge.amount;
-                order.shiprocketChargeCurrency = shipmentCharge.currency;
-                order.shiprocketMessage = `Shiprocket charge deducted: ${shipmentCharge.currency} ${shipmentCharge.amount.toFixed(2)}`;
-              }
-            } else {
-              awbError = {
-                status: 400,
-                message: explainShiprocketShipmentIssue(srRes),
-                response: srRes,
-              };
             }
           } catch (srErr) {
             const payload = srErr.shiprocket || srErr.response?.data || {
@@ -2128,7 +2177,7 @@ export const updateOrderStatus = async (req, res) => {
         if (requestedStatus === "DISPATCHED" && order.shiprocketShipmentId && !hasAwb) {
           try {
             const normalizedShipmentId = String(order.shiprocketShipmentId).split(",")[0].trim();
-            let awbRes = await generateAWB(normalizedShipmentId);
+            let awbRes = await generateAWB(normalizedShipmentId, order.shiprocketCourierId || selectedCourier?.courier_id);
             if (Array.isArray(awbRes) && awbRes.length) {
               awbRes = awbRes[0];
             }

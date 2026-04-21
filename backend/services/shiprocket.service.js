@@ -354,6 +354,257 @@ const getPickupLocation = (payload) =>
       "Main",
   );
 
+const getPickupPincode = (payload = {}) => {
+  const candidates = [
+    payload?.pickup_pincode,
+    payload?.pickupPostcode,
+    payload?.pickup_postcode,
+    process.env.SHIPROCKET_PICKUP_PINCODE,
+    process.env.SHIPROCKET_PICKUP_POSTCODE,
+    process.env.PICKUP_PINCODE,
+  ];
+
+  for (const candidate of candidates) {
+    const digits = digitsOnly(candidate);
+    if (digits.length >= 6) return digits.slice(0, 6);
+  }
+
+  return "110001";
+};
+
+const parsePositiveNumber = (...values) => {
+  for (const value of values) {
+    if (value == null) continue;
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+      return Math.round(value * 100) / 100;
+    }
+
+    const text = normalizeText(value);
+    if (!text) continue;
+    const cleaned = text.replace(/,/g, "").replace(/[^0-9.-]/g, "");
+    const num = Number(cleaned);
+    if (Number.isFinite(num) && num > 0) {
+      return Math.round(num * 100) / 100;
+    }
+  }
+
+  return null;
+};
+
+const parseEstimatedDeliveryDays = (...values) => {
+  for (const value of values) {
+    if (value == null) continue;
+
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+      return Math.max(1, Math.ceil(value));
+    }
+
+    const text = normalizeText(value);
+    if (!text) continue;
+
+    const rangeMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:-|to|–|—)\s*(\d+(?:\.\d+)?)/i);
+    if (rangeMatch) {
+      const maxValue = Math.max(Number(rangeMatch[1]), Number(rangeMatch[2]));
+      if (Number.isFinite(maxValue) && maxValue > 0) return Math.max(1, Math.ceil(maxValue));
+    }
+
+    const numericMatch = text.match(/\d+(?:\.\d+)?/g);
+    if (numericMatch && numericMatch.length > 0) {
+      const nums = numericMatch.map(Number).filter((num) => Number.isFinite(num) && num > 0);
+      if (nums.length > 0) {
+        return Math.max(1, Math.ceil(Math.max(...nums)));
+      }
+    }
+
+    const parsedDate = new Date(text);
+    if (!Number.isNaN(parsedDate.getTime())) {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(parsedDate);
+      end.setHours(0, 0, 0, 0);
+      const diffDays = Math.ceil((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000));
+      if (Number.isFinite(diffDays) && diffDays > 0) {
+        return diffDays;
+      }
+    }
+  }
+
+  return null;
+};
+
+const normalizeServiceabilityCourier = (item = {}) => {
+  const courierId = normalizeText(item.courier_company_id ?? item.courier_id ?? item.id);
+  const courierName = normalizeText(item.courier_name ?? item.courier_company_name ?? item.name);
+  const rate = parsePositiveNumber(item.rate, item.freight_charge, item.shipping_charge, item.courier_charge, item.total_charges);
+  const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);
+  const chargeableWeight = parsePositiveNumber(item.charge_weight, item.chargeable_weight, item.weight);
+  const maxDeliveryDays = parseEstimatedDeliveryDays(item.estimated_delivery_days, item.delivery_days, item.transit_time, item.etd, item.delivery_date);
+  const estimatedDeliveryDays = maxDeliveryDays == null ? null : Math.max(0, maxDeliveryDays - 1);
+
+  return {
+    courier_id: courierId,
+    courier_name: courierName,
+    rate,
+    rating,
+    chargeable_weight: chargeableWeight,
+    estimated_delivery_days: estimatedDeliveryDays,
+    max_delivery_days: maxDeliveryDays,
+    etd: normalizeText(item.etd ?? item.delivery_date ?? item.estimated_delivery_date),
+    raw: item,
+  };
+};
+
+const extractServiceabilityCouriers = (payload) => {
+  const candidates = [
+    payload?.available_courier_companies,
+    payload?.data?.available_courier_companies,
+    payload?.data,
+    payload?.response?.available_courier_companies,
+    payload?.response?.data?.available_courier_companies,
+    payload?.response?.data,
+  ];
+
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) {
+      return candidate.map(normalizeServiceabilityCourier).filter((item) => item.courier_id || item.courier_name);
+    }
+  }
+
+  return [];
+};
+
+export const selectBestShiprocketCourier = (couriers = []) => {
+  const normalized = (Array.isArray(couriers) ? couriers : [])
+    .map((courier) => ({
+      ...courier,
+      rate: Number.isFinite(Number(courier?.rate)) ? Number(courier.rate) : null,
+      rating: Number.isFinite(Number(courier?.rating)) ? Number(courier.rating) : 0,
+      chargeable_weight: Number.isFinite(Number(courier?.chargeable_weight)) ? Number(courier.chargeable_weight) : null,
+      estimated_delivery_days: Number.isFinite(Number(courier?.estimated_delivery_days)) ? Number(courier.estimated_delivery_days) : null,
+      max_delivery_days: Number.isFinite(Number(courier?.max_delivery_days)) ? Number(courier.max_delivery_days) : null,
+    }))
+    .filter((courier) => courier.courier_id || courier.courier_name);
+
+  if (!normalized.length) return null;
+
+  const ranked = [...normalized].sort((a, b) => {
+    const rateA = Number.isFinite(a.rate) ? a.rate : Number.POSITIVE_INFINITY;
+    const rateB = Number.isFinite(b.rate) ? b.rate : Number.POSITIVE_INFINITY;
+    if (rateA !== rateB) return rateA - rateB;
+
+    const ratingA = Number.isFinite(a.rating) ? a.rating : 0;
+    const ratingB = Number.isFinite(b.rating) ? b.rating : 0;
+    if (ratingA !== ratingB) return ratingB - ratingA;
+
+    const daysA = Number.isFinite(a.estimated_delivery_days) ? a.estimated_delivery_days : Number.POSITIVE_INFINITY;
+    const daysB = Number.isFinite(b.estimated_delivery_days) ? b.estimated_delivery_days : Number.POSITIVE_INFINITY;
+    if (daysA !== daysB) return daysA - daysB;
+
+    return String(a.courier_name || "").localeCompare(String(b.courier_name || ""));
+  });
+
+  return ranked[0] || null;
+};
+
+export const getShiprocketServiceability = async ({
+  pickupPincode,
+  deliveryPincode,
+  weight,
+  cod,
+  length = 20,
+  breadth = 15,
+  height = 10,
+}) => {
+  const pickup = digitsOnly(pickupPincode);
+  const delivery = digitsOnly(deliveryPincode);
+  const shipmentWeight = Math.max(0.01, roundWeight(weight));
+
+  if (pickup.length < 6) {
+    const e = new Error("Shiprocket pickup pincode is required for courier serviceability lookup");
+    e.shiprocket = { stage: "serviceability", message: "SHIPROCKET_PICKUP_PINCODE is missing" };
+    throw e;
+  }
+
+  if (delivery.length < 6) {
+    const e = new Error("Shiprocket delivery pincode is required for courier serviceability lookup");
+    e.shiprocket = { stage: "serviceability", message: "Delivery pincode is missing" };
+    throw e;
+  }
+
+  try {
+    const res = await withShiprocketAuthRetry((token) =>
+      axios.get("https://apiv2.shiprocket.in/v1/external/courier/serviceability/", {
+        headers: { Authorization: `Bearer ${token}` },
+        params: {
+          pickup_postcode: pickup,
+          delivery_postcode: delivery,
+          cod: cod ? 1 : 0,
+          weight: shipmentWeight,
+          length: Math.max(0.01, roundWeight(length)),
+          breadth: Math.max(0.01, roundWeight(breadth)),
+          height: Math.max(0.01, roundWeight(height)),
+        },
+      }),
+    );
+
+    const payload = res?.data ?? res ?? {};
+    const couriers = extractServiceabilityCouriers(payload);
+
+    return {
+      pickupPincode: pickup,
+      deliveryPincode: delivery,
+      weight: shipmentWeight,
+      cod: Boolean(cod),
+      couriers,
+      raw: payload,
+    };
+  } catch (err) {
+    const responseMessage =
+      err.response?.data?.message ||
+      err.response?.data?.error ||
+      err.response?.data?.errors?.[0]?.message ||
+      err.message ||
+      "Failed to fetch Shiprocket courier serviceability";
+    const e = new Error(responseMessage);
+    e.shiprocket = {
+      stage: "serviceability",
+      message: responseMessage,
+      response: err.response?.data,
+      status: err.response?.status,
+    };
+    throw e;
+  }
+};
+
+export const getShiprocketCourierSelection = async (orderDoc, { pickupPincode } = {}) => {
+  const payload = mapOrderToShiprocketPayload(orderDoc);
+  const pickup = digitsOnly(pickupPincode || getPickupPincode(orderDoc));
+  const cod = String(payload.payment_status || "").toLowerCase() !== "paid";
+  const serviceability = await getShiprocketServiceability({
+    pickupPincode: pickup,
+    deliveryPincode: payload.delivery_address?.pincode,
+    weight: payload.totalWeight,
+    cod,
+  });
+  const selectedCourier = selectBestShiprocketCourier(serviceability.couriers);
+
+  if (!selectedCourier) {
+    const e = new Error("Shiprocket did not return any courier options for this order");
+    e.shiprocket = {
+      stage: "serviceability",
+      message: "No courier options returned",
+      response: serviceability.raw,
+    };
+    throw e;
+  }
+
+  return {
+    payload,
+    serviceability,
+    selectedCourier,
+  };
+};
+
 const extractPickupLocationsFromError = (error) => {
   const payload = error?.response?.data || {};
   const candidates = [];
@@ -525,12 +776,15 @@ export const createShiprocketOrder = async (orderPayload, options = {}) => {
   }
 };
 
-export const generateAWB = async (shipmentId) => {
+export const generateAWB = async (shipmentId, courierId) => {
   try {
     const response = await shiprocketRequest((token) =>
       axios.post(
         `${SHIPROCKET_API_BASE}/courier/assign/awb`,
-        { shipment_id: Number(shipmentId) || shipmentId },
+        {
+          shipment_id: Number(shipmentId) || shipmentId,
+          ...(courierId ? { courier_id: Number(courierId) || courierId } : {}),
+        },
         { headers: { Authorization: `Bearer ${token}` } },
       ),
     );
@@ -541,6 +795,125 @@ export const generateAWB = async (shipmentId) => {
     logShiprocketError("awb", error, { shipmentId });
     throw raiseShiprocketError("awb", error, "Failed to generate AWB");
   }
+};
+
+export const getShiprocketWalletBalance = async () => {
+  const endpoints = [
+    { method: "get", url: `${SHIPROCKET_API_BASE}/account/details/wallet-balance` },
+    { method: "get", url: `${SHIPROCKET_API_BASE}/settings/company/details` },
+    { method: "post", url: `${SHIPROCKET_API_BASE}/settings/company/details` },
+    { method: "get", url: `${SHIPROCKET_API_BASE}/account/details` },
+    { method: "get", url: `${SHIPROCKET_API_BASE}/account/wallet-balance` },
+    { method: "get", url: `${SHIPROCKET_API_BASE}/account/balance` },
+    { method: "get", url: `${SHIPROCKET_API_BASE}/settings/account` },
+  ];
+
+  const parseBalance = (payload) => {
+    const numericCandidates = [
+      payload?.balance_amount,
+      payload?.wallet_balance,
+      payload?.balance,
+      payload?.available_balance,
+      payload?.usable_amount,
+      payload?.usableAmount,
+      payload?.current_balance,
+      payload?.currentBalance,
+      payload?.data?.balance_amount,
+      payload?.data?.wallet_balance,
+      payload?.data?.balance,
+      payload?.data?.available_balance,
+      payload?.data?.usable_amount,
+      payload?.data?.usableAmount,
+      payload?.data?.current_balance,
+      payload?.data?.currentBalance,
+      payload?.response?.balance_amount,
+      payload?.response?.wallet_balance,
+      payload?.response?.balance,
+      payload?.response?.available_balance,
+      payload?.response?.usable_amount,
+      payload?.response?.usableAmount,
+      payload?.response?.current_balance,
+      payload?.response?.currentBalance,
+      payload?.response?.data?.balance_amount,
+      payload?.response?.data?.wallet_balance,
+      payload?.response?.data?.balance,
+      payload?.response?.data?.available_balance,
+      payload?.response?.data?.usable_amount,
+      payload?.response?.data?.usableAmount,
+      payload?.response?.data?.current_balance,
+      payload?.response?.data?.currentBalance,
+    ];
+
+    for (const candidate of numericCandidates) {
+      const num = Number(candidate);
+      if (Number.isFinite(num)) {
+        return Math.round(num * 100) / 100;
+      }
+    }
+
+    const visited = new Set();
+    const deepScan = (node) => {
+      if (!node || typeof node !== "object") return null;
+      if (visited.has(node)) return null;
+      visited.add(node);
+
+      for (const [key, value] of Object.entries(node)) {
+        const lowerKey = String(key || "").toLowerCase();
+        if (/(wallet|balance)/.test(lowerKey)) {
+          const num = Number(value);
+          if (Number.isFinite(num)) return Math.round(num * 100) / 100;
+        }
+        if (value && typeof value === "object") {
+          const nested = deepScan(value);
+          if (nested != null) return nested;
+        }
+      }
+      return null;
+    };
+
+    return deepScan(payload);
+  };
+
+  let lastError = null;
+  for (const endpoint of endpoints) {
+    try {
+      const res = await shiprocketRequest((token) => {
+        const config = { headers: { Authorization: `Bearer ${token}` } };
+        if (endpoint.method === "post") {
+          return axios.post(endpoint.url, {}, config);
+        }
+        return axios.get(endpoint.url, config);
+      });
+
+      const raw = res?.data || {};
+      const balance = parseBalance(raw);
+      if (balance != null) {
+        return {
+          balance,
+          currency: "INR",
+          raw,
+        };
+      }
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  const responseMessage =
+    lastError?.response?.data?.message ||
+    lastError?.response?.data?.error ||
+    lastError?.response?.data?.errors?.[0]?.message ||
+    lastError?.message ||
+    "Failed to fetch Shiprocket wallet balance";
+
+  const error = new Error(responseMessage);
+  error.shiprocket = {
+    stage: "wallet_balance",
+    message: responseMessage,
+    response: lastError?.response?.data,
+    status: lastError?.response?.status,
+  };
+  throw error;
 };
 
 export const generateLabel = async (shipmentId) => {

@@ -352,6 +352,11 @@ const OrderDetail = () => {
                 <Card title="Shipping / Shiprocket">
                     <Info label="Shipment ID (internal)" value={order.shiprocketShipmentId || "—"} />
                     <Info label="Tracking Number (AWB)" value={order.shiprocketAwb || "—"} />
+                    <Info label="Courier Name" value={order.shiprocketCourierName || "—"} />
+                    <Info label="Shipping Rate" value={order.shiprocketCourierRate != null ? `₹${Number(order.shiprocketCourierRate).toFixed(2)}` : "—"} />
+                    <Info label="EDD" value={order.shiprocketEstimatedDeliveryDays != null ? `${order.shiprocketEstimatedDeliveryDays} day${Number(order.shiprocketEstimatedDeliveryDays) === 1 ? "" : "s"}` : "—"} />
+                    <Info label="Chargeable Weight" value={order.shiprocketChargeableWeight != null ? `${Number(order.shiprocketChargeableWeight).toFixed(2)} kg` : "—"} />
+                    <Info label="Rating" value={order.shiprocketCourierRating != null ? Number(order.shiprocketCourierRating).toFixed(1) : "—"} />
                     <div className="mt-3">
                         <Info label="Shiprocket Cancel Status" value={shiprocketCancelInfo.label} />
                         {shiprocketCancelStatus === "failed" && order.shiprocketCancelError ? (

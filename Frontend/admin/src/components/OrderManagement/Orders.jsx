@@ -384,6 +384,10 @@ const Orders = () => {
                 const isUpdating = updatingId === order._id;
                 const shiprocketCharge = Number(order.shiprocketChargeAmount || 0);
                 const shiprocketCurrency = String(order.shiprocketChargeCurrency || "INR").toUpperCase();
+                const shiprocketCourierRate = Number(order.shiprocketCourierRate);
+                const shiprocketCourierRating = Number(order.shiprocketCourierRating);
+                const shiprocketChargeableWeight = Number(order.shiprocketChargeableWeight);
+                const shiprocketEstimatedDeliveryDays = Number(order.shiprocketEstimatedDeliveryDays);
                 const shiprocketBalanceBefore = Number(order.shiprocketBalanceBefore);
                 const shiprocketBalanceAfter = Number(order.shiprocketBalanceAfter);
                 const derivedBalanceAfter =
@@ -410,6 +414,9 @@ const Orders = () => {
                 const validAwb = isValidAwbText(order.shiprocketAwb) ? String(order.shiprocketAwb).trim() : "";
                 const shipmentId = String(order.shiprocketShipmentId || "").split(",")[0].trim();
                 const legacyShiprocketMessage = extractLegacyShiprocketMessage(order);
+                const courierSummary = order.shiprocketCourierName
+                  ? `${order.shiprocketCourierName}${Number.isFinite(shiprocketEstimatedDeliveryDays) ? ` · EDD ${shiprocketEstimatedDeliveryDays}d` : ""}`
+                  : "";
 
                 let messageContent = "-";
                 let messageClass = "text-gray-600";
@@ -505,6 +512,14 @@ const Orders = () => {
                       ) : (
                         "—"
                       )}
+                      {courierSummary ? (
+                        <div className="mt-1 text-[11px] font-sans text-gray-500">
+                          {courierSummary}
+                          {Number.isFinite(shiprocketCourierRate) ? ` · ₹${shiprocketCourierRate.toFixed(2)}` : ""}
+                          {Number.isFinite(shiprocketCourierRating) ? ` · Rating ${shiprocketCourierRating.toFixed(1)}` : ""}
+                          {Number.isFinite(shiprocketChargeableWeight) ? ` · ${shiprocketChargeableWeight.toFixed(2)} kg` : ""}
+                        </div>
+                      ) : null}
                     </td>
                     <td className="p-3 text-xs max-w-75">
                       <p className={messageClass}>{messageContent}</p>
