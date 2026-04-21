@@ -21,38 +21,15 @@ import {
 } from "../config/shiprocket.js";
 import { calculateLinePricing } from "../utils/pricing.js";
 import { getValidatedRazorpayConfig } from "../utils/razorpayConfig.js";
+import {
+  calculateEstimatedRefundCompletionDate,
+  syncRazorpayRefundTracking,
+} from "../utils/razorpayRefundTracking.js";
 
 const MIN_CHECKOUT_AMOUNT_KEY = "minimumCheckoutAmount";
 const FALLBACK_ITEM_WEIGHT_KG = 0.5;
 const REFUND_PROCESSING_MIN_DAYS = 3;
 const REFUND_PROCESSING_MAX_DAYS = 5;
-
-/**
- * Calculate estimated refund completion date (3-5 working days)
- * Excludes weekends from the count
- */
-function calculateEstimatedRefundCompletionDate(fromDate = null) {
-  const startDate = fromDate ? new Date(fromDate) : new Date();
-  const targetDate = new Date(startDate);
-  let workingDaysAdded = 0;
-  const targetWorkingDays = REFUND_PROCESSING_MAX_DAYS;
-
-  // Start from next day to avoid same-day processing
-  targetDate.setDate(targetDate.getDate() + 1);
-
-  while (workingDaysAdded < targetWorkingDays) {
-    const dayOfWeek = targetDate.getDay();
-    // 0 = Sunday, 6 = Saturday
-    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-      workingDaysAdded++;
-    }
-    if (workingDaysAdded < targetWorkingDays) {
-      targetDate.setDate(targetDate.getDate() + 1);
-    }
-  }
-
-  return targetDate;
-}
 
 const resolveItemWeight = (weight) => {
   const numeric = Number(weight);
@@ -101,6 +78,7 @@ async function fetchRazorpayOrderPayments({ keyId, keySecret, orderId }) {
     },
   });
 
+  let data = null;
   try {
     data = await response.json();
   } catch {
@@ -230,21 +208,77 @@ export const handleRazorpayWebhook = async (req, res) => {
 
     const eventName = String(payload?.event || "").toLowerCase();
     const paymentEntity = payload?.payload?.payment?.entity;
-    const razorpayOrderId = String(paymentEntity?.order_id || "").trim();
-    const razorpayPaymentId = String(paymentEntity?.id || "").trim();
+    const refundEntity = payload?.payload?.refund?.entity;
+    const razorpayOrderId = String(paymentEntity?.order_id || refundEntity?.payment_id || "").trim();
+    const razorpayPaymentId = String(paymentEntity?.id || refundEntity?.payment_id || "").trim();
+    const razorpayRefundId = String(refundEntity?.id || "").trim();
 
     console.info("[razorpay-webhook]", {
       event: eventName || "unknown",
       paymentId: razorpayPaymentId || null,
+      refundId: razorpayRefundId || null,
       orderId: razorpayOrderId || null,
     });
 
     if (
       eventName !== "payment.captured" &&
       eventName !== "payment.failed" &&
-      eventName !== "order.paid"
+      eventName !== "order.paid" &&
+      eventName !== "refund.created" &&
+      eventName !== "refund.processed" &&
+      eventName !== "refund.failed"
     ) {
       return res.status(200).json({ received: true, processed: false, ignoredEvent: eventName });
+    }
+
+    if (eventName === "refund.created" || eventName === "refund.processed" || eventName === "refund.failed") {
+      const refundLookupId = razorpayRefundId || String(refundEntity?.refund_id || "").trim();
+      const refundOrder = await Order.findOne({
+        $or: [
+          { razorpayRefundId: refundLookupId },
+          { refundId: refundLookupId },
+          { razorpayPaymentId: razorpayPaymentId || refundEntity?.payment_id || "" },
+        ],
+      });
+
+      if (refundOrder) {
+        refundOrder.razorpayRefundId = refundLookupId || refundOrder.razorpayRefundId;
+        refundOrder.refundId = refundLookupId || refundOrder.refundId;
+        refundOrder.refundGatewayStatus = String(refundEntity?.status || eventName.replace("refund.", "")).toLowerCase() || refundOrder.refundGatewayStatus || null;
+        refundOrder.refundGatewayAmount = Number.isFinite(Number(refundEntity?.amount)) ? roundCurrency(Number(refundEntity.amount) / 100) : refundOrder.refundGatewayAmount;
+        refundOrder.refundGatewayUpdatedAt = new Date();
+
+        if (eventName === "refund.failed" || String(refundEntity?.status || "").toLowerCase() === "failed") {
+          refundOrder.refundStatus = "failed";
+          refundOrder.refundProcessed = false;
+          refundOrder.paymentStatus = "refund_pending";
+          refundOrder.refundFailureReason = refundEntity?.error_description || refundEntity?.error_reason || refundEntity?.error || "Refund failed on Razorpay";
+          refundOrder.refundError = refundOrder.refundFailureReason;
+          refundOrder.refundInProgress = false;
+        } else if (String(refundEntity?.status || "").toLowerCase() === "processed" || eventName === "refund.processed") {
+          refundOrder.refundStatus = "completed";
+          refundOrder.refundProcessed = true;
+          refundOrder.refundAt = refundOrder.refundAt || new Date();
+          refundOrder.paymentStatus = "refunded";
+          refundOrder.refundError = null;
+          refundOrder.refundFailureReason = null;
+          refundOrder.refundInProgress = false;
+        } else {
+          refundOrder.refundStatus = refundOrder.refundStatus === "none" ? "pending" : refundOrder.refundStatus;
+          refundOrder.refundProcessed = false;
+          refundOrder.paymentStatus = "refund_pending";
+          refundOrder.refundInProgress = false;
+        }
+
+        await refundOrder.save();
+      }
+
+      return res.status(200).json({
+        received: true,
+        processed: true,
+        event: eventName,
+        refundId: refundLookupId || null,
+      });
     }
 
     const paymentStatus = String(paymentEntity?.status || "").toLowerCase();
@@ -2399,6 +2433,10 @@ export const processOrderRefund = async (req, res) => {
         });
         refundedViaRazorpay = roundCurrency(gatewayRefundAmount);
         razorpayRefundId = String(refund?.id || "").trim() || null;
+        order.refundRequestedAt = order.refundRequestedAt || new Date();
+        order.refundEstimatedCompletionDate = order.refundEstimatedCompletionDate || calculateEstimatedRefundCompletionDate(order.refundRequestedAt);
+        order.refundGatewayStatus = String(refund?.status || "processing").toLowerCase() || null;
+        order.refundGatewayAmount = roundCurrency(Number(refund?.amount || 0) / 100) || gatewayRefundAmount;
       } catch (refundErr) {
         order.paymentStatus = "refund_pending";
         order.refundError = refundErr.message || "Failed to process gateway refund.";
@@ -2428,8 +2466,9 @@ export const processOrderRefund = async (req, res) => {
       refundedToWallet = walletCredit.amount;
     }
 
+    const gatewayRefundPending = shouldRefundGateway && !["processed", "completed"].includes(String(order.refundGatewayStatus || "").toLowerCase());
     const totalRefunded = roundCurrency(refundedViaRazorpay + refundedToWallet);
-    if (totalRefunded <= 0) {
+    if (!shouldRefundGateway && totalRefunded <= 0) {
       order.paymentStatus = "refund_pending";
       order.refundError = "No refundable amount found.";
       order.refundStatus = "failed";
@@ -2443,20 +2482,31 @@ export const processOrderRefund = async (req, res) => {
       });
     }
 
-    order.refundProcessed = true;
     order.refundAmount = totalRefunded;
-    order.refundAt = new Date();
-    order.paymentStatus = "refunded";
-    order.refundError = null;
-    order.refundStatus = "completed";
-    order.refundFailureReason = null;
     order.refundRetryCount = (order.refundRetryCount || 0) + 1;
     order.refundInProgress = false;
     if (razorpayRefundId) {
       order.razorpayRefundId = razorpayRefundId;
       order.refundId = razorpayRefundId;
-    } else {
+    } else if (!order.refundId) {
       order.refundId = `WALLET-${String(order._id).slice(-6)}-${Date.now()}`;
+    }
+
+    if (gatewayRefundPending) {
+      order.refundProcessed = false;
+      order.paymentStatus = "refund_pending";
+      order.refundStatus = "processing";
+      order.refundError = null;
+      order.refundFailureReason = null;
+    } else {
+      order.refundProcessed = true;
+      order.refundAt = new Date();
+      order.paymentStatus = "refunded";
+      order.refundError = null;
+      order.refundStatus = "completed";
+      order.refundFailureReason = null;
+      order.refundGatewayStatus = "processed";
+      order.refundGatewayUpdatedAt = order.refundAt;
     }
 
     await order.save();
@@ -2466,7 +2516,10 @@ export const processOrderRefund = async (req, res) => {
       order,
       refundId: order.refundId,
       refundTime: order.refundAt,
-      refundStatus: "completed",
+      refundStatus: order.refundStatus,
+      refundGatewayStatus: order.refundGatewayStatus || null,
+      refundGatewayAmount: Number(order.refundGatewayAmount || 0),
+      refundEstimatedCompletionDate: order.refundEstimatedCompletionDate || null,
     });
   } catch (err) {
     order.refundInProgress = false;

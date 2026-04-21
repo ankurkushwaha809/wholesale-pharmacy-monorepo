@@ -216,6 +216,9 @@ const orderSchema = new mongoose.Schema(
     refundAmount: { type: Number, default: 0 },
     refundAt: { type: Date, default: null },
     refundRequestedAt: { type: Date, default: null },
+    refundGatewayStatus: { type: String, default: null },
+    refundGatewayAmount: { type: Number, default: 0 },
+    refundGatewayUpdatedAt: { type: Date, default: null },
     refundStatus: {
       type: String,
       enum: ["none", "pending", "processing", "completed", "failed"],

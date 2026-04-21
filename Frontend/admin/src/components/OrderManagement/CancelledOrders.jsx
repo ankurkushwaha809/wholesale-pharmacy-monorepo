@@ -134,6 +134,7 @@ const CancelledOrders = () => {
               <th className="p-3 text-left">Refund Status</th>
               <th className="p-3 text-left">Refund ID</th>
               <th className="p-3 text-left">Refund Time</th>
+              <th className="p-3 text-left">Razorpay Tracking</th>
               <th className="p-3 text-left">Shiprocket Cancel</th>
               <th className="p-3 text-left">Actions</th>
             </tr>
@@ -141,13 +142,13 @@ const CancelledOrders = () => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="10" className="text-center py-10">
+                <td colSpan="11" className="text-center py-10">
                   <Loader2 className="animate-spin mx-auto h-8 w-8 text-blue-500" />
                 </td>
               </tr>
             ) : orders.length === 0 ? (
               <tr>
-                <td colSpan="10" className="text-center py-10 text-gray-500">
+                <td colSpan="11" className="text-center py-10 text-gray-500">
                   No cancelled orders found
                 </td>
               </tr>
@@ -188,6 +189,19 @@ const CancelledOrders = () => {
                     </td>
                     <td className="p-3 text-xs font-mono text-gray-700">{order.refundId || "-"}</td>
                     <td className="p-3 text-gray-600">{formatDate(order.refundTime)}</td>
+                    <td className="p-3 text-xs text-gray-600">
+                      <div className="space-y-1">
+                        <div className="font-medium text-gray-900">
+                          {String(order.refundGatewayStatus || order.refundStatus || "none").toUpperCase()}
+                        </div>
+                        {order.refundRequestedAt ? (
+                          <div>Requested: {formatDate(order.refundRequestedAt)}</div>
+                        ) : null}
+                        {order.refundEstimatedCompletionDate ? (
+                          <div>ETA: {formatDate(order.refundEstimatedCompletionDate)}</div>
+                        ) : null}
+                      </div>
+                    </td>
                     <td className="p-3 text-xs">
                       {shiprocketCancelStatus === "failed" ? (
                         <div className="space-y-1">

@@ -345,6 +345,9 @@ const OrderDetail = () => {
                     />
                     <Info label="Total Amount" value={`₹${order.totalAmt}`} />
                     <Info label="Status" value={(order.status || "PLACED").toUpperCase()} />
+                    {order.refundRequestedAt ? <Info label="Refund Requested" value={formatDateTime(order.refundRequestedAt)} /> : null}
+                    {order.refundGatewayStatus ? <Info label="Razorpay Refund Status" value={String(order.refundGatewayStatus).toUpperCase()} /> : null}
+                    {order.refundEstimatedCompletionDate ? <Info label="Refund ETA" value={formatDateTime(order.refundEstimatedCompletionDate)} /> : null}
                     {order.refundId ? <Info label="Refund ID" value={order.refundId} /> : null}
                     {order.refundTime ? <Info label="Refund Time" value={formatDateTime(order.refundTime)} /> : null}
                 </Card>

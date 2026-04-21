@@ -19,6 +19,7 @@ import {
   trackShipment,
 } from "../services/shiprocket.service.js";
 import { calculateLinePricing } from "../utils/pricing.js";
+import { syncRazorpayRefundTracking } from "../utils/razorpayRefundTracking.js";
 
 const FALLBACK_ITEM_WEIGHT_KG = 0.5;
 
@@ -289,8 +290,16 @@ export const getMyOrders = async (req, res) => {
   try {
     const refundPolicyDays = await getRefundPolicyDays();
     const orders = await Order.find({ user: req.user._id })
-      .sort({ createdAt: -1 })
-      .lean();
+      .sort({ createdAt: -1 });
+
+    await Promise.all(
+      orders.map(async (order) => {
+        const needsSync = Boolean(order?.razorpayRefundId || order?.refundId) &&
+          ["pending", "processing"].includes(String(order?.refundStatus || "").toLowerCase());
+        if (!needsSync) return null;
+        return syncRazorpayRefundTracking(order).catch(() => null);
+      })
+    );
     
     const sanitized = orders.map((o) => {
       const awb = o.shiprocketAwb || null;
@@ -316,6 +325,11 @@ export const getMyOrders = async (req, res) => {
         refundWindowDays: refundPolicyDays,
         daysRemainingForRefund: Math.max(0, daysRemaining),
         refundWindowActive,
+        refundRequestedAt: o.refundRequestedAt || null,
+        refundGatewayStatus: o.refundGatewayStatus || null,
+        refundGatewayAmount: Number(o.refundGatewayAmount || 0),
+        refundGatewayUpdatedAt: o.refundGatewayUpdatedAt || null,
+        refundEstimatedCompletionDate: o.refundEstimatedCompletionDate || null,
       };
     });
     res.json(sanitized);
@@ -367,6 +381,10 @@ export const getOrderTracking = async (req, res) => {
       } catch (err) {
       }
     }
+
+    if (Boolean(order?.razorpayRefundId || order?.refundId) && ["pending", "processing"].includes(String(order?.refundStatus || "").toLowerCase())) {
+      await syncRazorpayRefundTracking(order).catch(() => null);
+    }
     
     // Calculate refund window info
     const orderDate = new Date(order.createdAt);
@@ -396,6 +414,13 @@ export const getOrderTracking = async (req, res) => {
         refundWindowDays: refundPolicyDays,
         daysRemainingForRefund: Math.max(0, daysRemaining),
         refundWindowActive,
+        refundStatus: order.refundStatus || "none",
+        refundRequestedAt: order.refundRequestedAt || null,
+        refundGatewayStatus: order.refundGatewayStatus || null,
+        refundGatewayAmount: Number(order.refundGatewayAmount || 0),
+        refundGatewayUpdatedAt: order.refundGatewayUpdatedAt || null,
+        refundEstimatedCompletionDate: order.refundEstimatedCompletionDate || null,
+        refundFailureReason: order.refundFailureReason || null,
       },
       tracking,
     });

@@ -256,8 +256,13 @@ export default function OrdersScreen() {
                           </Text>
                         </View>
                         <Text className="text-xs text-blue-700 ml-6">
-                          Estimated completion: {estimatedCompletionDate?.toLocaleDateString()}
+                          Razorpay status: {String(item.refundGatewayStatus || "processing").toUpperCase()} · Estimated completion: {estimatedCompletionDate?.toLocaleDateString()}
                         </Text>
+                        {item.refundRequestedAt ? (
+                          <Text className="text-xs text-blue-600 ml-6 mt-1">
+                            Initiated on {new Date(String(item.refundRequestedAt)).toLocaleDateString()}
+                          </Text>
+                        ) : null}
                       </View>
                     ) : (
                       <View className="bg-amber-50 border-amber-200">
@@ -268,7 +273,7 @@ export default function OrdersScreen() {
                           </Text>
                         </View>
                         <Text className="text-xs text-amber-700 ml-6">
-                          Takes 3–5 working days. Amount will be credited to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"} within 5–7 working days.
+                          Takes 3–5 working days. Razorpay status: {String(item.refundGatewayStatus || "pending").toUpperCase()}. Amount will be credited to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"} within 5–7 working days.
                         </Text>
                       </View>
                     )}

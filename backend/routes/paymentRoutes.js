@@ -3,6 +3,7 @@ import { protect } from "../middleware/protect.js";
 import { requireKycApproved } from "../middleware/authorize.js";
 import Order from "../model/Order.js";
 import { getShiprocketWalletBalance } from "../services/shiprocket.service.js";
+import { syncRazorpayRefundTracking } from "../utils/razorpayRefundTracking.js";
 import {
   createPaymentOrder,
   generateOrderAwb,
@@ -54,6 +55,15 @@ router.get("/orders", async (req, res) => {
       .populate("user", "name email phone")
       .populate({ path: "items.product", populate: { path: "category", select: "name" } })
       .sort({ createdAt: -1 });
+
+    await Promise.all(
+      orders.map(async (order) => {
+        const needsSync = Boolean(order?.razorpayRefundId || order?.refundId) &&
+          ["pending", "processing"].includes(String(order?.refundStatus || "").toLowerCase());
+        if (!needsSync) return null;
+        return syncRazorpayRefundTracking(order).catch(() => null);
+      })
+    );
 
     const visibleOrders = orders.filter((o) => {
       const paymentMethod = String(o.paymentMethod || "").toUpperCase();
@@ -120,6 +130,11 @@ router.get("/orders", async (req, res) => {
         shiprocketChargeAmount: Number(o.shiprocketChargeAmount || 0),
         shiprocketChargeCurrency: o.shiprocketChargeCurrency || "INR",
         trackingUrl: toTrackingUrl(o.shiprocketAwb, o.trackingUrl),
+        refundRequestedAt: o.refundRequestedAt || null,
+        refundGatewayStatus: o.refundGatewayStatus || null,
+        refundGatewayAmount: Number(o.refundGatewayAmount || 0),
+        refundGatewayUpdatedAt: o.refundGatewayUpdatedAt || null,
+        refundEstimatedCompletionDate: o.refundEstimatedCompletionDate || null,
       };
     });
 
@@ -139,6 +154,11 @@ router.get("/orders/:orderId", async (req, res) => {
 
     if (!order) {
       return res.status(404).json({ message: "Order not found" });
+    }
+
+    if (Boolean(order?.razorpayRefundId || order?.refundId) && ["pending", "processing"].includes(String(order?.refundStatus || "").toLowerCase())) {
+      await syncRazorpayRefundTracking(order).catch(() => null);
+      await order.populate("user", "name email phone");
     }
 
     const shiprocketCancel = normalizeShiprocketCancelMeta(
@@ -191,6 +211,11 @@ router.get("/orders/:orderId", async (req, res) => {
       shiprocketBalanceAfter: Number.isFinite(Number(order.shiprocketBalanceAfter)) ? Number(order.shiprocketBalanceAfter) : null,
       shiprocketChargeAmount: Number(order.shiprocketChargeAmount || 0),
       shiprocketChargeCurrency: order.shiprocketChargeCurrency || "INR",
+      refundRequestedAt: order.refundRequestedAt || null,
+      refundGatewayStatus: order.refundGatewayStatus || null,
+      refundGatewayAmount: Number(order.refundGatewayAmount || 0),
+      refundGatewayUpdatedAt: order.refundGatewayUpdatedAt || null,
+      refundEstimatedCompletionDate: order.refundEstimatedCompletionDate || null,
       refundId: order.refundId || order.razorpayRefundId || null,
       refundTime: order.refundAt || null,
       trackingUrl: toTrackingUrl(order.shiprocketAwb, order.trackingUrl),

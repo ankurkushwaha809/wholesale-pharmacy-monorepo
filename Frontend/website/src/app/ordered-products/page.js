@@ -227,6 +227,9 @@ export default function OrderedProductsPage() {
                                                                     <p className="text-sm text-emerald-700 mt-1">
                                                                         Amount credited to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"}
                                                                     </p>
+                                                                    {item.refundId ? (
+                                                                        <p className="text-xs text-emerald-700 mt-1">Razorpay tracking: {String(item.refundGatewayStatus || "processed").toUpperCase()} · ID {item.refundId}</p>
+                                                                    ) : null}
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -249,8 +252,11 @@ export default function OrderedProductsPage() {
                                                                 <div>
                                                                     <p className="font-semibold text-blue-900">Refund Processing</p>
                                                                     <p className="text-sm text-blue-700 mt-1">
-                                                                        Estimated completion: {estimatedCompletionDate?.toLocaleDateString() || 'Soon'}
+                                                                        Razorpay status: {String(item.refundGatewayStatus || "processing").toUpperCase()} · Estimated completion: {estimatedCompletionDate?.toLocaleDateString() || 'Soon'}
                                                                     </p>
+                                                                    {item.refundRequestedAt ? (
+                                                                        <p className="text-xs text-blue-600 mt-1">Initiated on {new Date(String(item.refundRequestedAt)).toLocaleDateString()}</p>
+                                                                    ) : null}
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -264,7 +270,7 @@ export default function OrderedProductsPage() {
                                                                         Takes 3–5 working days
                                                                     </p>
                                                                     <p className="text-xs text-amber-600 mt-2">
-                                                                        Amount will be credited to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"} within 5–7 working days after the refund is processed.
+                                                                        Razorpay status: {String(item.refundGatewayStatus || "pending").toUpperCase()}. Amount will be credited to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"} within 5–7 working days after the refund is processed.
                                                                     </p>
                                                                 </div>
                                                             </div>
