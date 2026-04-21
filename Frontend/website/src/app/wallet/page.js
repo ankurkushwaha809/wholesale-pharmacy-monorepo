@@ -69,6 +69,8 @@ export default function WalletPage() {
         name: 'LucentMR',
         description: 'Wallet recharge',
         prefill: {
+          contact: '',
+          email: '',
           method: "upi",
         },
         method: {

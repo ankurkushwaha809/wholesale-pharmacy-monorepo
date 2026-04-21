@@ -922,6 +922,8 @@ function RazorpayModal({ paymentModal, onSuccess, onPaid, onClose }) {
       name: "Lucent Biotech Ltd",
       description: "Order payment",
       prefill: {
+        contact: "",
+        email: "",
         method: "upi",
       },
       method: {
