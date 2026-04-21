@@ -83,6 +83,25 @@ const CancelledOrders = () => {
     try {
       const res = await processOrderRefund(order._id);
       toast.success(res?.message || "Refund processed successfully");
+      setOrders((prev) =>
+        prev.map((entry) => {
+          if (String(entry?._id) !== String(order?._id)) return entry;
+          return {
+            ...entry,
+            paymentStatus: res?.paymentStatus || entry.paymentStatus,
+            refundStatus: res?.refundStatus || entry.refundStatus,
+            refundAmount: Number(res?.refundAmount ?? entry.refundAmount ?? 0),
+            refundId: res?.refundId || entry.refundId,
+            refundTime: res?.refundTime || entry.refundTime,
+            refundRequestedAt: res?.refundRequestedAt || entry.refundRequestedAt,
+            refundGatewayStatus: res?.refundGatewayStatus || entry.refundGatewayStatus,
+            refundGatewayAmount: Number(res?.refundGatewayAmount ?? entry.refundGatewayAmount ?? 0),
+            refundEstimatedCompletionDate:
+              res?.refundEstimatedCompletionDate || entry.refundEstimatedCompletionDate,
+            refundFailureReason: res?.refundFailureReason || entry.refundFailureReason,
+          };
+        })
+      );
       await fetchCancelledOrders();
     } catch (error) {
       toast.error(error?.response?.data?.message || "Failed to process refund");
@@ -194,6 +213,7 @@ const CancelledOrders = () => {
                         <div className="font-medium text-gray-900">
                           {String(order.refundGatewayStatus || order.refundStatus || "none").toUpperCase()}
                         </div>
+                        <div>Amount: ₹{Number(order.refundGatewayAmount || order.refundAmount || 0).toFixed(2)}</div>
                         {order.refundRequestedAt ? (
                           <div>Requested: {formatDate(order.refundRequestedAt)}</div>
                         ) : null}

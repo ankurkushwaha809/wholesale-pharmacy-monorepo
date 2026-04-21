@@ -29,25 +29,6 @@ import {
 
 const router = express.Router();
 
-// Diagnostic: Count all orders in database (admin only)
-router.get("/diagnostic/order-count", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const Order = (await import("../models/order.model.js")).default;
-    const totalOrders = await Order.countDocuments({});
-    const allUsers = await Order.distinct("user");
-    const ordersForUser = await Order.countDocuments({ user: req.user._id });
-    res.json({
-      totalOrdersInDB: totalOrders,
-      uniqueUsersWithOrders: allUsers.length,
-      ordersForCurrentUser: ordersForUser,
-      currentUserId: String(req.user._id),
-      currentUserEmail: req.user.email,
-    });
-  } catch (e) {
-    res.status(500).json({ message: e.message });
-  }
-});
-
 // COD: Place order directly (creates order, reduces stock, clears cart)
 router.post("/", protect, authorizeRoles("user", "vendor"), requireKycApproved, placeOrder);
 router.get("/my", protect, authorizeRoles("user", "vendor"), getMyOrders);

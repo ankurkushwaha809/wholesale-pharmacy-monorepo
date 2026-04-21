@@ -2517,9 +2517,13 @@ export const processOrderRefund = async (req, res) => {
       refundId: order.refundId,
       refundTime: order.refundAt,
       refundStatus: order.refundStatus,
+      refundAmount: Number(order.refundAmount || 0),
+      paymentStatus: order.paymentStatus,
       refundGatewayStatus: order.refundGatewayStatus || null,
       refundGatewayAmount: Number(order.refundGatewayAmount || 0),
       refundEstimatedCompletionDate: order.refundEstimatedCompletionDate || null,
+      refundRequestedAt: order.refundRequestedAt || null,
+      refundFailureReason: order.refundFailureReason || null,
     });
   } catch (err) {
     order.refundInProgress = false;
