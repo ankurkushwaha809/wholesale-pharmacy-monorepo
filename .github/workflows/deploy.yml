@@ -44,14 +44,20 @@ jobs:
 
             echo "Connected to EC2"
 
+            # 🔐 GitHub token for private repo
+            export GH_TOKEN=${{ secrets.GH_TOKEN }}
+
             cd /home/ubuntu
 
             # Clone repo if not exists
             if [ ! -d "./-KUREMEDI-LUCENT-Project/.git" ]; then
-              git clone https://github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git ./-KUREMEDI-LUCENT-Project
+              git clone https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git ./-KUREMEDI-LUCENT-Project
             fi
 
             cd -- "-KUREMEDI-LUCENT-Project/backend"
+
+            # Ensure repo always authenticated
+            git remote set-url origin https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git
 
             echo "Pull latest code"
             git fetch --all
@@ -61,7 +67,7 @@ jobs:
             npm install
 
             echo "Stop old processes"
-            pm2 delete all || true
+            pm2 delete backend || true
 
             echo "Start backend"
             pm2 start index.js --name backend
