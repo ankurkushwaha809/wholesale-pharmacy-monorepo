@@ -1994,6 +1994,7 @@ const attemptShiprocketCancellation = async (order) => {
 
 export const updateOrderStatus = async (req, res) => {
   let awbError = null;
+  let shiprocketBalanceBefore = null;
   const warnings = [];
 
   try {
@@ -2123,7 +2124,7 @@ export const updateOrderStatus = async (req, res) => {
         order.status = requestedStatus;
         order.orderStatus = requestedStatus;
 
-        const shiprocketBalanceBefore = requestedStatus === "DISPATCHED" ? await getShiprocketBalanceAmount() : null;
+        shiprocketBalanceBefore = requestedStatus === "DISPATCHED" ? await getShiprocketBalanceAmount() : null;
         let selectedCourier = null;
         if (requestedStatus === "DISPATCHED") {
           try {
