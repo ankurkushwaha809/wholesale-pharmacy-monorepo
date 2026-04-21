@@ -662,7 +662,17 @@ const buildPayload = (orderDoc = {}) => {
     billing_state: pickFirstString(shippingAddress.state, inferState(shippingAddress)),
     billing_country: "India",
     billing_email: pickFirstString(orderDoc.user?.email, orderDoc.userId?.email, "noemail@example.com"),
-    billing_phone: pickFirstString(shippingAddress.phone, orderDoc.user?.phone, orderDoc.userId?.mobile, orderDoc.userId?.phone, "9999999999"),
+    billing_phone: pickFirstString(
+      shippingAddress.phone,
+      shippingAddress.mobile,
+      shippingAddress.phoneNumber,
+      orderDoc.delivery_address?.phone,
+      orderDoc.delivery_address?.mobile,
+      orderDoc.user?.phone,
+      orderDoc.userId?.mobile,
+      orderDoc.userId?.phone,
+      "9999999999"
+    ),
     shipping_is_billing: true,
     order_items: items.map((item) => ({
       name: pickFirstString(item.productName, item.name, "Product"),

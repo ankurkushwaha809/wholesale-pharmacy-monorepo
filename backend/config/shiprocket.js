@@ -289,7 +289,7 @@ export const createShiprocketOrder = async (order) => {
       billing_state: billingState,
       billing_country: "India",
       billing_email: userId.email || "noemail@example.com",
-      billing_phone: (userId.mobile || userId.phone || "9999999999").toString().trim(),
+      billing_phone: (delivery.phone || delivery.mobile || userId.mobile || userId.phone || "9999999999").toString().trim(),
       shipping_is_billing: true,
       order_items: (order.cartItems || []).map((item) => ({
         name: item.name || "Product",
