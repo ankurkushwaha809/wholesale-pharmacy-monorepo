@@ -23,6 +23,7 @@ import { calculateLinePricing } from "../utils/pricing.js";
 import { getValidatedRazorpayConfig } from "../utils/razorpayConfig.js";
 import {
   calculateEstimatedRefundCompletionDate,
+  calculateExpectedRefundCreditWindow,
   syncRazorpayRefundTracking,
 } from "../utils/razorpayRefundTracking.js";
 import {
@@ -265,11 +266,17 @@ export const handleRazorpayWebhook = async (req, res) => {
       });
 
       if (refundOrder) {
+        const refundCreatedAt = Number.isFinite(Number(refundEntity?.created_at))
+          ? new Date(Number(refundEntity.created_at) * 1000)
+          : null;
+        const refundProcessedAt = Number.isFinite(Number(refundEntity?.processed_at))
+          ? new Date(Number(refundEntity.processed_at) * 1000)
+          : null;
         refundOrder.razorpayRefundId = refundLookupId || refundOrder.razorpayRefundId;
         refundOrder.refundId = refundLookupId || refundOrder.refundId;
         refundOrder.refundGatewayStatus = String(refundEntity?.status || eventName.replace("refund.", "")).toLowerCase() || refundOrder.refundGatewayStatus || null;
         refundOrder.refundGatewayAmount = Number.isFinite(Number(refundEntity?.amount)) ? roundCurrency(Number(refundEntity.amount) / 100) : refundOrder.refundGatewayAmount;
-        refundOrder.refundGatewayUpdatedAt = new Date();
+        refundOrder.refundGatewayUpdatedAt = refundProcessedAt || refundCreatedAt || new Date();
 
         if (eventName === "refund.failed" || String(refundEntity?.status || "").toLowerCase() === "failed") {
           refundOrder.refundStatus = "failed";
@@ -279,9 +286,13 @@ export const handleRazorpayWebhook = async (req, res) => {
           refundOrder.refundError = refundOrder.refundFailureReason;
           refundOrder.refundInProgress = false;
         } else if (String(refundEntity?.status || "").toLowerCase() === "processed" || eventName === "refund.processed") {
+          const processedOn = refundProcessedAt || new Date();
+          const creditWindow = calculateExpectedRefundCreditWindow(processedOn);
           refundOrder.refundStatus = "completed";
           refundOrder.refundProcessed = true;
-          refundOrder.refundAt = refundOrder.refundAt || new Date();
+          refundOrder.refundAt = refundOrder.refundAt || processedOn;
+          refundOrder.refundExpectedCreditStartDate = creditWindow.startDate;
+          refundOrder.refundExpectedCreditEndDate = creditWindow.endDate;
           refundOrder.paymentStatus = "refunded";
           refundOrder.refundError = null;
           refundOrder.refundFailureReason = null;

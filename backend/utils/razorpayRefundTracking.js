@@ -2,6 +2,22 @@ import { getValidatedRazorpayConfig } from "./razorpayConfig.js";
 
 const roundCurrency = (value) => Math.round(Number(value || 0) * 100) / 100;
 
+const addWorkingDays = (fromDate, days) => {
+  const baseDate = fromDate ? new Date(fromDate) : new Date();
+  const result = new Date(baseDate);
+  let added = 0;
+
+  while (added < days) {
+    result.setDate(result.getDate() + 1);
+    const dayOfWeek = result.getDay();
+    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+      added++;
+    }
+  }
+
+  return result;
+};
+
 export const calculateEstimatedRefundCompletionDate = (fromDate = null) => {
   const startDate = fromDate ? new Date(fromDate) : new Date();
   const targetDate = new Date(startDate);
@@ -24,12 +40,8 @@ export const calculateEstimatedRefundCompletionDate = (fromDate = null) => {
 };
 
 export const calculateExpectedRefundCreditWindow = (fromDate = null) => {
-  const startSource = fromDate ? new Date(fromDate) : new Date();
-  const startDate = new Date(startSource);
-  const endDate = new Date(startSource);
-
-  startDate.setDate(startDate.getDate() + 5);
-  endDate.setDate(endDate.getDate() + 7);
+  const startDate = addWorkingDays(fromDate, 5);
+  const endDate = addWorkingDays(fromDate, 7);
 
   return {
     startDate,
@@ -71,7 +83,8 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
     return { order, updated: false, gatewayRefund: null };
   }
 
-  if (!force && currentRefundStatus === "completed" && order.refundProcessed) {
+  const hasExpectedCreditRange = Boolean(order.refundExpectedCreditStartDate && order.refundExpectedCreditEndDate);
+  if (!force && currentRefundStatus === "completed" && order.refundProcessed && hasExpectedCreditRange) {
     return { order, updated: false, gatewayRefund: null };
   }
 
@@ -89,26 +102,29 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
   const refundEntity = gateway.data;
   const gatewayStatus = String(refundEntity.status || "").toLowerCase();
   const gatewayAmount = roundCurrency(Number(refundEntity.amount || 0) / 100);
-  const gatewayUpdatedAt = refundEntity.created_at ? new Date(Number(refundEntity.created_at) * 1000) : new Date();
+  const gatewayCreatedAt = refundEntity.created_at ? new Date(Number(refundEntity.created_at) * 1000) : null;
+  const gatewayProcessedAt = refundEntity.processed_at ? new Date(Number(refundEntity.processed_at) * 1000) : null;
+  const gatewayUpdatedAt = gatewayProcessedAt || gatewayCreatedAt || new Date();
   const isProcessed = gatewayStatus === "processed";
   const isFailed = gatewayStatus === "failed";
   const isPending = !isProcessed && !isFailed;
-  const expectedCreditWindow = calculateExpectedRefundCreditWindow(order.refundRequestedAt || gatewayUpdatedAt);
 
   order.refundId = refundId;
   order.razorpayRefundId = refundId;
   order.refundGatewayStatus = gatewayStatus || order.refundGatewayStatus || null;
   order.refundGatewayAmount = gatewayAmount || order.refundGatewayAmount || 0;
   order.refundGatewayUpdatedAt = gatewayUpdatedAt;
-  order.refundExpectedCreditStartDate = expectedCreditWindow.startDate;
-  order.refundExpectedCreditEndDate = expectedCreditWindow.endDate;
 
   if (isProcessed) {
+    const refundProcessedAt = order.refundAt || gatewayProcessedAt || gatewayUpdatedAt;
+    const expectedCreditWindow = calculateExpectedRefundCreditWindow(refundProcessedAt);
     order.refundStatus = "completed";
     order.refundProcessed = true;
     order.refundInProgress = false;
     order.paymentStatus = "refunded";
-    order.refundAt = order.refundAt || gatewayUpdatedAt;
+    order.refundAt = refundProcessedAt;
+    order.refundExpectedCreditStartDate = expectedCreditWindow.startDate;
+    order.refundExpectedCreditEndDate = expectedCreditWindow.endDate;
     order.refundError = null;
     order.refundFailureReason = null;
   } else if (isFailed) {

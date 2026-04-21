@@ -254,11 +254,11 @@ export default function OrderedProductsPage() {
                                                                     {razorpayRefundDate ? (
                                                                         <p className="text-sm text-emerald-700 mt-1">Processed On: {formatIndianDate(razorpayRefundDate)}</p>
                                                                     ) : null}
-                                                                    {estimatedCompletionDate ? (
+                                                                    {(expectedCreditStartDate || expectedCreditEndDate || estimatedCompletionDate) ? (
                                                                         <p className="text-sm text-emerald-700 mt-1">
                                                                             Expected Credit: {expectedCreditStartDate && expectedCreditEndDate
                                                                                 ? `${formatIndianDate(expectedCreditStartDate)}–${formatIndianDate(expectedCreditEndDate)}`
-                                                                                : formatIndianDate(estimatedCompletionDate)}
+                                                                                : "Within 5–7 working days after processing"}
                                                                         </p>
                                                                     ) : null}
                                                                     {item.refundId ? (
