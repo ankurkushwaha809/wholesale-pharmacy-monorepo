@@ -22,6 +22,27 @@ const STATUS_OPTIONS = [
   "CANCELLED",
 ];
 
+const STATUS_TRANSITIONS = {
+  PLACED: ["CONFIRMED", "CANCELLED"],
+  CONFIRMED: ["DISPATCHED", "CANCELLED"],
+  DISPATCHED: ["DELIVERED", "CANCELLED"],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+
+const normalizeStatus = (status) => {
+  const normalized = String(status || "").toUpperCase();
+  if (normalized === "PENDING") return "PLACED";
+  if (normalized === "REFUNDED") return "CANCELLED";
+  return normalized;
+};
+
+const getAllowedStatusOptions = (currentStatus) => {
+  const current = normalizeStatus(currentStatus);
+  if (!STATUS_OPTIONS.includes(current)) return STATUS_OPTIONS;
+  return [current, ...(STATUS_TRANSITIONS[current] || [])];
+};
+
 const formatDate = (d) => {
   if (!d) return "-";
   const dt = new Date(d);
@@ -194,24 +215,17 @@ const Orders = () => {
 
   const handleStatusChange = async (orderId, newStatus, currentStatus) => {
     console.log("orderId", orderId);
-    const normalizedCurrent = String(currentStatus || "").toUpperCase();
-    const normalizedTarget = String(newStatus || "").toUpperCase();
-
-    let extraPayload = {};
-    if (
-      normalizedTarget === "CANCELLED" &&
-      ["DISPATCHED", "DELIVERED"].includes(normalizedCurrent)
-    ) {
-      const confirmed = window.confirm(
-        "This order is already dispatched/delivered. Cancel anyway?"
-      );
-      if (!confirmed) return;
-      extraPayload.forceCancel = true;
+    const normalizedCurrent = normalizeStatus(currentStatus);
+    const normalizedTarget = normalizeStatus(newStatus);
+    const allowedTargets = getAllowedStatusOptions(normalizedCurrent);
+    if (!allowedTargets.includes(normalizedTarget)) {
+      toast.error(`Invalid status transition: ${normalizedCurrent} -> ${normalizedTarget}`);
+      return;
     }
 
     setUpdatingId(orderId);
     try {
-      const result = await updateOrderStatus(orderId, "status", newStatus, extraPayload);
+      const result = await updateOrderStatus(orderId, "status", normalizedTarget);
       if (Array.isArray(result?.warnings) && result.warnings.length > 0) {
         result.warnings.forEach((w) => toast(w));
       } else if (result?.awbMessage) {
@@ -223,23 +237,7 @@ const Orders = () => {
       }
       await fetchOrders();
     } catch (error) {
-      const apiCode = String(error?.response?.data?.code || "");
-      if (apiCode === "CANCEL_REQUIRES_CONFIRMATION") {
-        const confirmed = window.confirm(
-          "This order is already dispatched/delivered. Confirm cancellation?"
-        );
-        if (confirmed) {
-          try {
-            await updateOrderStatus(orderId, "status", newStatus, { forceCancel: true });
-            toast.success("Order status updated");
-            await fetchOrders();
-          } catch (retryError) {
-            toast.error(retryError?.response?.data?.message || "Failed to update status");
-          }
-        }
-      } else {
-        toast.error(error?.response?.data?.message || "Failed to update status");
-      }
+      toast.error(error?.response?.data?.message || "Failed to update status");
     } finally {
       setUpdatingId(null);
     }
@@ -414,6 +412,7 @@ const Orders = () => {
                 const validAwb = isValidAwbText(order.shiprocketAwb) ? String(order.shiprocketAwb).trim() : "";
                 const shipmentId = String(order.shiprocketShipmentId || "").split(",")[0].trim();
                 const legacyShiprocketMessage = extractLegacyShiprocketMessage(order);
+                const statusOptions = getAllowedStatusOptions(status);
                 const courierSummary = order.shiprocketCourierName
                   ? `${order.shiprocketCourierName}${Number.isFinite(shiprocketEstimatedDeliveryDays) ? ` · EDD ${shiprocketEstimatedDeliveryDays}d` : ""}`
                   : "";
@@ -540,7 +539,7 @@ const Orders = () => {
                           disabled={isUpdating}
                           className="text-xs border rounded px-2 py-1 bg-white disabled:opacity-60"
                         >
-                          {STATUS_OPTIONS.map((opt) => (
+                          {statusOptions.map((opt) => (
                             <option key={opt} value={opt}>
                               {opt}
                             </option>

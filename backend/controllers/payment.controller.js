@@ -30,6 +30,11 @@ import {
   createRefundWithProduction,
   processWebhookEventWithProduction,
 } from "../services/refundService.production.js";
+import {
+  ORDER_STATUS_ALLOWED,
+  canTransitionOrderStatus,
+  normalizeOrderStatus,
+} from "../utils/orderStatusFlow.js";
 
 const MIN_CHECKOUT_AMOUNT_KEY = "minimumCheckoutAmount";
 const FALLBACK_ITEM_WEIGHT_KG = 0.5;
@@ -2066,7 +2071,7 @@ export const updateOrderStatus = async (req, res) => {
   const warnings = [];
 
   try {
-    const { orderId, forceCancel = false, ...fields } = req.body;
+    const { orderId, ...fields } = req.body;
 
     if (!orderId) {
       return res.status(400).json({ message: "orderId is required" });
@@ -2077,14 +2082,12 @@ export const updateOrderStatus = async (req, res) => {
       return res.status(404).json({ message: "Order not found" });
     }
 
-    const rawPreviousStatus = String(order.status || "").toUpperCase();
-    const previousStatus = rawPreviousStatus === "PENDING" ? "PLACED" : rawPreviousStatus;
+    const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
 
     if (fields.status) {
-      const requestedStatus = String(fields.status || "").toUpperCase();
-      const allowedStatuses = ["PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"];
+      const requestedStatus = normalizeOrderStatus(fields.status);
 
-      if (!allowedStatuses.includes(requestedStatus)) {
+      if (!ORDER_STATUS_ALLOWED.includes(requestedStatus)) {
         return res.status(400).json({ message: "Invalid status" });
       }
 
@@ -2105,27 +2108,14 @@ export const updateOrderStatus = async (req, res) => {
         });
       }
 
-      if (requestedStatus === "CONFIRMED" && !["PLACED", "CONFIRMED"].includes(previousStatus)) {
-        return res.status(409).json({ message: "Only placed orders can be confirmed" });
-      }
-
-      if (requestedStatus === "DISPATCHED" && !["CONFIRMED", "DISPATCHED"].includes(previousStatus)) {
-        return res.status(409).json({ message: "Only confirmed orders can be dispatched" });
-      }
-
-      if (requestedStatus === "DELIVERED" && !["DISPATCHED", "DELIVERED"].includes(previousStatus)) {
-        return res.status(409).json({ message: "Only dispatched orders can be delivered" });
-      }
-
-      if (
-        requestedStatus === "CANCELLED" &&
-        ["DISPATCHED", "DELIVERED"].includes(previousStatus) &&
-        !forceCancel
-      ) {
+      const transition = canTransitionOrderStatus(previousStatus, requestedStatus);
+      if (!transition.ok) {
         return res.status(409).json({
-          message:
-            "This order is already dispatched/delivered. Confirm cancellation by retrying with forceCancel=true.",
-          code: "CANCEL_REQUIRES_CONFIRMATION",
+          message: transition.message,
+          code: transition.code,
+          fromStatus: transition.from,
+          requestedStatus: transition.to,
+          allowedNextStatuses: transition.allowedNext,
         });
       }
 

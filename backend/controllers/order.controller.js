@@ -19,6 +19,11 @@ import {
   trackShipment,
 } from "../services/shiprocket.service.js";
 import { calculateLinePricing } from "../utils/pricing.js";
+import {
+  ORDER_STATUS_ALLOWED,
+  canTransitionOrderStatus,
+  normalizeOrderStatus,
+} from "../utils/orderStatusFlow.js";
 import { syncRazorpayRefundTracking } from "../utils/razorpayRefundTracking.js";
 
 const FALLBACK_ITEM_WEIGHT_KG = 0.5;
@@ -41,15 +46,6 @@ const toTrackingUrl = (awb, trackingUrl) => {
   if (trackingUrl.includes("shiprocket.in/shipment-tracking")) return safe;
   return trackingUrl;
 };
-
-const normalizeOrderStatus = (status) => {
-  const normalized = String(status || "").toUpperCase();
-  if (normalized === "REFUNDED") return "CANCELLED";
-  if (normalized === "PENDING") return "PLACED";
-  return normalized;
-};
-
-const ORDER_STATUS_ALLOWED = ["PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"];
 
 const syncShiprocketFields = (order, { shipmentId, awbCode, courierName, trackingUrl, status }) => {
   const normalizedStatus = normalizeShiprocketStatus(status);
@@ -79,8 +75,11 @@ const syncShiprocketFields = (order, { shipmentId, awbCode, courierName, trackin
   }
 
   if (normalizedStatus) {
-    order.status = normalizedStatus;
-    order.orderStatus = normalizedStatus;
+    const transition = canTransitionOrderStatus(order.status || order.orderStatus, normalizedStatus);
+    if (transition.ok) {
+      order.status = normalizedStatus;
+      order.orderStatus = normalizedStatus;
+    }
   }
 
   if (!order.orderId && order._id) {
@@ -379,7 +378,8 @@ export const getOrderTracking = async (req, res) => {
         tracking = await trackShipment(order.shiprocketAwb);
         const trackingStatus = extractShiprocketTrackingStatus(tracking);
         const normalizedStatus = normalizeShiprocketStatus(trackingStatus);
-        if (normalizedStatus && normalizedStatus !== order.status) {
+        const transition = canTransitionOrderStatus(order.status || order.orderStatus, normalizedStatus);
+        if (normalizedStatus && transition.ok && normalizedStatus !== order.status) {
           order.status = normalizedStatus;
           order.orderStatus = normalizedStatus;
           await order.save();
@@ -443,9 +443,9 @@ export const getOrderTracking = async (req, res) => {
  */
 export const updateOrderStatus = async (req, res) => {
   try {
-    const { status, forceCancel = false } = req.body;
+    const { status } = req.body;
 
-    const normalized = String(status || "").toUpperCase();
+    const normalized = normalizeOrderStatus(status);
     if (!ORDER_STATUS_ALLOWED.includes(normalized)) {
       return res.status(400).json({ message: "Invalid status" });
     }
@@ -471,34 +471,21 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
-    if (normalized === "CONFIRMED" && !["PLACED", "CONFIRMED"].includes(previousStatus)) {
-      return res.status(409).json({ message: "Only placed orders can be confirmed" });
-    }
-
-    if (normalized === "DISPATCHED" && !["CONFIRMED", "DISPATCHED"].includes(previousStatus)) {
-      return res.status(409).json({ message: "Only confirmed orders can be dispatched" });
+    const transition = canTransitionOrderStatus(previousStatus, normalized);
+    if (!transition.ok) {
+      return res.status(409).json({
+        message: transition.message,
+        code: transition.code,
+        fromStatus: transition.from,
+        requestedStatus: transition.to,
+        allowedNextStatuses: transition.allowedNext,
+      });
     }
 
     if (normalized === "DISPATCHED") {
       return res.status(400).json({
         message: "Use dispatch API to mark DISPATCHED so Shiprocket is charged and AWB is generated",
         code: "USE_DISPATCH_ENDPOINT",
-      });
-    }
-
-    if (normalized === "DELIVERED" && !["DISPATCHED", "DELIVERED"].includes(previousStatus)) {
-      return res.status(409).json({ message: "Only dispatched orders can be delivered" });
-    }
-
-    if (
-      normalized === "CANCELLED" &&
-      ["DISPATCHED", "DELIVERED"].includes(previousStatus) &&
-      !forceCancel
-    ) {
-      return res.status(409).json({
-        message:
-          "This order is already dispatched/delivered. Confirm cancellation by retrying with forceCancel=true.",
-        code: "CANCEL_REQUIRES_CONFIRMATION",
       });
     }
 
@@ -672,9 +659,12 @@ export const trackShipmentByAwb = async (req, res) => {
     });
 
     if (order && normalizedStatus) {
-      order.status = normalizedStatus;
-      order.orderStatus = normalizedStatus;
-      await order.save();
+      const transition = canTransitionOrderStatus(order.status || order.orderStatus, normalizedStatus);
+      if (transition.ok) {
+        order.status = normalizedStatus;
+        order.orderStatus = normalizedStatus;
+        await order.save();
+      }
     }
 
     return res.json({

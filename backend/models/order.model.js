@@ -1,4 +1,8 @@
 import mongoose from "mongoose";
+import {
+  canTransitionOrderStatus,
+  normalizeOrderStatus,
+} from "../utils/orderStatusFlow.js";
 
 const orderItemSchema = new mongoose.Schema(
   {
@@ -238,8 +242,18 @@ orderSchema.pre("save", async function () {
     this.orderId = this._id.toString();
   }
 
+  const normalizedStatus = normalizeOrderStatus(this.status);
+  if (normalizedStatus) {
+    this.status = normalizedStatus;
+  }
+
   if (!this.orderStatus && this.status) {
     this.orderStatus = this.status;
+  }
+
+  const normalizedOrderStatus = normalizeOrderStatus(this.orderStatus);
+  if (normalizedOrderStatus) {
+    this.orderStatus = normalizedOrderStatus;
   }
 
   // Backward compatibility for historical records that stored REFUNDED as order status.
@@ -258,6 +272,24 @@ orderSchema.pre("save", async function () {
   }
   if (String(this.orderStatus || "").toUpperCase() === "PENDING") {
     this.orderStatus = "PLACED";
+  }
+
+  if (!this.isNew && (this.isModified("status") || this.isModified("orderStatus"))) {
+    const previous = await this.constructor
+      .findById(this._id)
+      .select("status orderStatus")
+      .lean();
+
+    if (previous) {
+      const transition = canTransitionOrderStatus(
+        previous.status || previous.orderStatus,
+        this.status || this.orderStatus,
+      );
+
+      if (!transition.ok) {
+        throw new Error(transition.message);
+      }
+    }
   }
 
   if (!(Number(this.totalWeight) > 0)) {

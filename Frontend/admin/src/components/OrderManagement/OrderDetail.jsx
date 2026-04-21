@@ -13,6 +13,27 @@ const STATUS_OPTIONS = [
     "CANCELLED",
 ];
 
+const STATUS_TRANSITIONS = {
+    PLACED: ["CONFIRMED", "CANCELLED"],
+    CONFIRMED: ["DISPATCHED", "CANCELLED"],
+    DISPATCHED: ["DELIVERED", "CANCELLED"],
+    DELIVERED: [],
+    CANCELLED: [],
+};
+
+const normalizeStatus = (status) => {
+    const normalized = String(status || "").toUpperCase();
+    if (normalized === "PENDING") return "PLACED";
+    if (normalized === "REFUNDED") return "CANCELLED";
+    return normalized;
+};
+
+const getAllowedStatusOptions = (currentStatus) => {
+    const current = normalizeStatus(currentStatus);
+    if (!STATUS_OPTIONS.includes(current)) return STATUS_OPTIONS;
+    return [current, ...(STATUS_TRANSITIONS[current] || [])];
+};
+
 const formatDate = (d) => {
     if (!d) return "-";
     const dt = new Date(d);
@@ -119,22 +140,19 @@ const OrderDetail = () => {
     /* -------- STATUS UPDATE -------- */
     const handleStatusChange = async (status) => {
         if (!selectedOrderId || !updateOrderStatus) return;
-        const nextStatus = String(status || "").toUpperCase();
-        const currentStatus = String(order.status || "").toUpperCase();
-        let extraPayload = {};
+        const nextStatus = normalizeStatus(status);
+        const currentStatus = normalizeStatus(order.status);
+        const allowedTargets = getAllowedStatusOptions(currentStatus);
 
-        if (nextStatus === "CANCELLED" && ["DISPATCHED", "DELIVERED"].includes(currentStatus)) {
-            const confirmed = window.confirm(
-                "This order is already dispatched/delivered. Cancel anyway?"
-            );
-            if (!confirmed) return;
-            extraPayload.forceCancel = true;
+        if (!allowedTargets.includes(nextStatus)) {
+            toast.error(`Invalid status transition: ${currentStatus} -> ${nextStatus}`);
+            return;
         }
 
         setUpdating(true);
         try {
-            const result = await updateOrderStatus(selectedOrderId, "status", status, extraPayload);
-            setOrder((prev) => ({ ...prev, status }));
+            const result = await updateOrderStatus(selectedOrderId, "status", nextStatus);
+            setOrder((prev) => ({ ...prev, status: nextStatus }));
             if (Array.isArray(result?.warnings) && result.warnings.length > 0) {
                 result.warnings.forEach((w) => toast(w));
             } else if (result?.awbMessage) {
@@ -280,6 +298,7 @@ const OrderDetail = () => {
     const canProcessRefund =
         String(order.status || "").toUpperCase() === "CANCELLED" &&
         ["refund_pending", "paid"].includes(normalizedPaymentStatus);
+    const statusOptions = getAllowedStatusOptions(order.status);
 
     if (loading) {
         return <div className="p-6">Loading order details...</div>;
@@ -313,7 +332,7 @@ const OrderDetail = () => {
                     disabled={updating}
                     className="border rounded-lg px-3 py-2 text-sm bg-white"
                 >
-                    {STATUS_OPTIONS.map((s) => (
+                    {statusOptions.map((s) => (
                         <option key={s} value={s}>{s}</option>
                     ))}
                 </select>
