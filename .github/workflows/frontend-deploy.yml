@@ -28,13 +28,20 @@ jobs:
 
             echo "CONNECTED"
 
+            # 🔐 GitHub token
+            export GH_TOKEN=${{ secrets.GH_TOKEN }}
+
             cd /home/ubuntu
 
-            if [ ! -d "./-KUREMEDI-LUCENT-Project" ]; then
-              git clone https://github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git
+            # Clone if not exists (with auth)
+            if [ ! -d "./-KUREMEDI-LUCENT-Project/.git" ]; then
+              git clone https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git ./-KUREMEDI-LUCENT-Project
             fi
 
             cd -- "-KUREMEDI-LUCENT-Project"
+
+            # Ensure authenticated repo
+            git remote set-url origin https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git
 
             git fetch --all
             git reset --hard origin/main
