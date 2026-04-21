@@ -242,11 +242,11 @@ const inferState = (shippingAddress = {}) => {
 };
 
 const normalizePaymentMode = (order = {}) => {
-  const direct = lowerText(order.paymentMode || order.payment_method || order.paymentMethod);
+  const direct = lowerText(order.paymentMethod || order.payment_method || order.paymentMode);
   if (direct === "cod") return "COD";
   if (direct === "prepaid" || direct === "online") return "Prepaid";
 
-  const paymentStatus = lowerText(order.payment_status);
+  const paymentStatus = lowerText(order.paymentStatus || order.payment_status);
   if (paymentStatus === "paid" || paymentStatus === "partial_paid") return "Prepaid";
   return "COD";
 };
