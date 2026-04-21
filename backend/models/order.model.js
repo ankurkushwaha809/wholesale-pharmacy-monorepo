@@ -220,35 +220,6 @@ const orderSchema = new mongoose.Schema(
     refundEstimatedCompletionDate: { type: Date, default: null },
     refundFailureReason: { type: String, default: null },
     refundRetryCount: { type: Number, default: 0, min: 0 },
-    // Automated Courier Selection Fields
-    courierSelectionStatus: {
-      type: String,
-      enum: ["not_started", "in_progress", "completed", "failed"],
-      default: "not_started",
-    },
-    courierSelectionError: { type: String, default: null },
-    courierSelectionAttempts: { type: Number, default: 0, min: 0 },
-    courierSelectionLastTriedAt: { type: Date, default: null },
-    selectedCourier: {
-      courier_id: { type: Number },
-      courier_name: { type: String },
-      rate: { type: Number }, // Shipping rate in rupees
-      rating: { type: Number }, // Courier rating
-      chargeable_weight: { type: Number }, // Billable weight in kg
-      estimated_delivery_days: { type: Number },
-      estimated_delivery_date: { type: Date },
-      cod_charges: { type: Number, default: 0 },
-      features: [{ type: String }],
-      selected_at: { type: Date },
-    },
-    courierSelectionMetadata: {
-      origin_pincode: { type: String },
-      destination_pincode: { type: String },
-      weight_used: { type: Number },
-      payment_method: { type: String },
-      available_couriers_count: { type: Number, default: 0 },
-      selection_method: { type: String, default: "automated" }, // "automated" or "manual"
-    },
   },
   { timestamps: true },
 );
