@@ -17,6 +17,7 @@ import {
   cancelOrder,
   getShiprocketWalletBalance,
 } from "../config/shiprocket.js";
+import { selectCourierForOrder, retryCourierSelection } from "../services/courierSelection.service.js";
 import { calculateLinePricing } from "../utils/pricing.js";
 import { getValidatedRazorpayConfig } from "../utils/razorpayConfig.js";
 
@@ -1424,6 +1425,81 @@ const getShiprocketBalanceAmount = async () => {
   }
 };
 
+/**
+ * Attempt automated courier selection for an order
+ * Logs attempts, handles retries, and updates order with selection results
+ */
+const attemptCourierSelection = async (order, retryCount = 0) => {
+  const maxRetries = 2;
+  
+  try {
+    order.courierSelectionStatus = "in_progress";
+    order.courierSelectionAttempts = (order.courierSelectionAttempts || 0) + 1;
+    order.courierSelectionLastTriedAt = new Date();
+
+    let courierResult;
+    if (retryCount === 0) {
+      courierResult = await selectCourierForOrder(order);
+    } else {
+      courierResult = await retryCourierSelection(
+        order,
+        {
+          error: order.courierSelectionError,
+          attemptTime: order.courierSelectionLastTriedAt,
+        }
+      );
+    }
+
+    order.selectedCourier = courierResult.selected_courier;
+    order.courierSelectionMetadata = courierResult.selection_metadata;
+    order.courierSelectionStatus = "completed";
+    order.courierSelectionError = null;
+
+    console.info("[courier-selection] success", {
+      orderId: String(order._id || ""),
+      courierName: courierResult.selected_courier.courier_name,
+      rate: courierResult.selected_courier.rate,
+      rating: courierResult.selected_courier.rating,
+      edd: courierResult.selected_courier.estimated_delivery_date,
+    });
+
+    return {
+      success: true,
+      courier: courierResult.selected_courier,
+      metadata: courierResult.selection_metadata,
+    };
+  } catch (error) {
+    const errorMessage = error.message || "Courier selection failed";
+    
+    console.error("[courier-selection] failure", {
+      orderId: String(order._id || ""),
+      attempt: order.courierSelectionAttempts,
+      error: errorMessage,
+      code: error.code,
+    });
+
+    order.courierSelectionError = errorMessage;
+    order.courierSelectionStatus = "failed";
+
+    // Retry once if this is the first attempt and it's a retriable error
+    if (retryCount < maxRetries && error.code === "NO_COURIERS_AVAILABLE") {
+      console.info("[courier-selection] retrying", {
+        orderId: String(order._id || ""),
+        attempt: order.courierSelectionAttempts + 1,
+      });
+      // Wait a moment before retry
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return attemptCourierSelection(order, retryCount + 1);
+    }
+
+    return {
+      success: false,
+      error: errorMessage,
+      code: error.code,
+    };
+  }
+};
+
 const applyShiprocketBalanceDeduction = (order, previousBalance, currentBalance) => {
   if (!Number.isFinite(Number(previousBalance)) || !Number.isFinite(Number(currentBalance))) {
     return null;
@@ -2080,11 +2156,36 @@ export const updateOrderStatus = async (req, res) => {
 
         const shiprocketBalanceBefore = requestedStatus === "DISPATCHED" ? await getShiprocketBalanceAmount() : null;
 
+        // STEP 1: Automated Courier Selection (if not already selected)
+        if (requestedStatus === "DISPATCHED" && !order.selectedCourier) {
+          const courierSelectionResult = await attemptCourierSelection(order);
+          
+          if (!courierSelectionResult.success) {
+            // Log but don't fail - shipment may work without explicit courier selection
+            console.warn("[dispatch] courier selection failed, will attempt default shipment", {
+              orderId: String(order._id || ""),
+              error: courierSelectionResult.error,
+            });
+          }
+        }
+
+        // STEP 2: Ensure Shiprocket Shipment (with selected courier if available)
         const shouldEnsureShipment = requestedStatus === "DISPATCHED";
         if (shouldEnsureShipment && !order.shiprocketShipmentId) {
           try {
             const orderWithUser = await Order.findById(order._id).populate("user", "name email phone");
             const forShiprocket = mapOrderToShiprocketPayload(orderWithUser);
+            
+            // Add courier ID to payload if selected
+            if (order.selectedCourier?.courier_id) {
+              forShiprocket.courier_id = order.selectedCourier.courier_id;
+              console.info("[dispatch] using selected courier", {
+                orderId: String(order._id || ""),
+                courierId: order.selectedCourier.courier_id,
+                courierName: order.selectedCourier.courier_name,
+              });
+            }
+            
             const srRes = await createShiprocketOrder(forShiprocket);
             const shipmentCharge = extractShiprocketCharge(srRes);
             const shipmentId = getShipmentIdFromShiprocketResponse(srRes);
@@ -2464,4 +2565,192 @@ export const retryShiprocketCancel = async (req, res) => {
       message: err?.message || "Failed to retry Shiprocket cancellation",
     });
   }
+};
+
+/**
+ * GET AVAILABLE COURIERS FOR ORDER (Admin)
+ * GET /api/payment/orders/:orderId/available-couriers
+ * Returns list of available couriers without selecting one
+ */
+export const getAvailableCourierOptions = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+
+    if (!orderId) {
+      return res.status(400).json({ message: "orderId is required" });
+    }
+
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    // Check if order is in a valid state for dispatch
+    const status = String(order.status || "").toUpperCase();
+    if (!["CONFIRMED", "DISPATCHED"].includes(status)) {
+      return res.status(409).json({
+        message: "Couriers can only be selected for confirmed or dispatched orders",
+        code: "INVALID_ORDER_STATUS_FOR_COURIER",
+      });
+    }
+
+    // If already selected, return the selection
+    if (order.selectedCourier) {
+      return res.json({
+        message: "Courier already selected for this order",
+        selected: order.selectedCourier,
+        available: [], // Could fetch again if needed
+      });
+    }
+
+    try {
+      const courierResult = await selectCourierForOrder(order);
+      return res.json({
+        message: "Available couriers fetched successfully",
+        selected: courierResult.selected_courier,
+        available: courierResult.available_couriers,
+        metadata: courierResult.selection_metadata,
+      });
+    } catch (error) {
+      return res.status(400).json({
+        message: error.message || "Failed to fetch available couriers",
+        code: error.code || "COURIER_FETCH_FAILED",
+        details: error.details || null,
+      });
+    }
+  } catch (err) {
+    return res.status(500).json({
+      message: "Server error while fetching couriers",
+      code: "GET_COURIERS_FAILED",
+    });
+  }
+};
+
+/**
+ * MANUALLY SELECT COURIER (Admin)
+ * POST /api/payment/orders/:orderId/select-courier
+ * Body: { courierId, courierName? } or { preferred_courier_ids: [...] }
+ * Allows admin to manually select a specific courier before dispatch
+ */
+export const manuallySelectCourier = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const { courierId, courierName, preferredCourierIds } = req.body;
+
+    if (!orderId) {
+      return res.status(400).json({ message: "orderId is required" });
+    }
+
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    // Check if order is in a valid state for dispatch
+    const status = String(order.status || "").toUpperCase();
+    if (!["CONFIRMED", "DISPATCHED"].includes(status)) {
+      return res.status(409).json({
+        message: "Couriers can only be selected for confirmed or dispatched orders",
+        code: "INVALID_ORDER_STATUS_FOR_COURIER",
+      });
+    }
+
+    // If already dispatched, don't allow re-selection
+    if (status === "DISPATCHED" && order.shiprocketShipmentId) {
+      return res.status(409).json({
+        message: "Courier cannot be changed after shipment creation",
+        code: "SHIPMENT_ALREADY_CREATED",
+      });
+    }
+
+    try {
+      let courierResult;
+      let selectedCourierFromList = null;
+
+      // Scenario 1: Admin explicitly selected a specific courier ID
+      if (courierId) {
+        courierResult = await selectCourierForOrder(order);
+        selectedCourierFromList = courierResult.available_couriers.find(
+          (c) => String(c.id) === String(courierId) || String(c.name).toLowerCase() === String(courierName || "").toLowerCase()
+        );
+
+        if (!selectedCourierFromList) {
+          return res.status(400).json({
+            message: `Courier ${courierId} not available for this shipment`,
+            code: "COURIER_NOT_AVAILABLE",
+            availableIds: courierResult.available_couriers.map((c) => c.id),
+          });
+        }
+      } else if (preferredCourierIds && Array.isArray(preferredCourierIds) && preferredCourierIds.length > 0) {
+        // Scenario 2: Admin provided a list of preferred courier IDs
+        courierResult = await selectCourierForOrder(order, null, {
+          preferredCouriers: preferredCourierIds,
+        });
+        selectedCourierFromList = courierResult.selected_courier;
+      } else {
+        // Scenario 3: Just get the auto-selected courier again
+        courierResult = await selectCourierForOrder(order);
+        selectedCourierFromList = courierResult.selected_courier;
+      }
+
+      // Format and store the selection
+      const formattedCourier = {
+        courier_id: selectedCourierFromList.id,
+        courier_name: selectedCourierFromList.name,
+        rate: selectedCourierFromList.rate,
+        rating: selectedCourierFromList.rating,
+        chargeable_weight: selectedCourierFromList.chargeable_weight || selectedCourierFromList.chargeable_weight,
+        estimated_delivery_days: selectedCourierFromList.delivery_days,
+        estimated_delivery_date: calculateEDD(selectedCourierFromList.delivery_days),
+        cod_charges: selectedCourierFromList.cod_charges || 0,
+        features: selectedCourierFromList.features || [],
+        selected_at: new Date(),
+      };
+
+      order.selectedCourier = formattedCourier;
+      order.courierSelectionMetadata = courierResult.selection_metadata;
+      order.courierSelectionStatus = "completed";
+      order.courierSelectionError = null;
+      order.courierSelectionAttempts = (order.courierSelectionAttempts || 0) + 1;
+      order.courierSelectionLastTriedAt = new Date();
+
+      await order.save();
+
+      return res.json({
+        message: "Courier selected successfully",
+        selected: order.selectedCourier,
+        metadata: {
+          edd: order.selectedCourier.estimated_delivery_date,
+          rate: order.selectedCourier.rate,
+          rating: order.selectedCourier.rating,
+          chargeableWeight: order.selectedCourier.chargeable_weight,
+        },
+        order,
+      });
+    } catch (error) {
+      return res.status(400).json({
+        message: error.message || "Failed to select courier",
+        code: error.code || "COURIER_SELECTION_FAILED",
+        details: error.details || null,
+      });
+    }
+  } catch (err) {
+    return res.status(500).json({
+      message: "Server error while selecting courier",
+      code: "SELECT_COURIER_FAILED",
+    });
+  }
+};
+
+/**
+ * Helper function to calculate EDD
+ */
+const calculateEDD = (deliveryDays, orderDate = null) => {
+  const numDays = parseInt(deliveryDays) || 1;
+  const eddDays = Math.max(1, numDays - 1);
+
+  const date = orderDate ? new Date(orderDate) : new Date();
+  date.setDate(date.getDate() + eddDays);
+
+  return date;
 };

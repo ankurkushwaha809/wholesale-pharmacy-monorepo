@@ -12,6 +12,8 @@ import {
   retryShiprocketCancel,
   verifyPayment,
   updateOrderStatus,
+  getAvailableCourierOptions,
+  manuallySelectCourier,
 } from "../controllers/payment.controller.js";
 
 const router = express.Router();
@@ -234,6 +236,8 @@ router.put("/update-status", updateOrderStatus);
 router.post("/orders/:orderId/shiprocket/generate-awb", generateOrderAwb);
 router.post("/orders/:orderId/process-refund", processOrderRefund);
 router.post("/orders/:orderId/retry-shiprocket-cancel", retryShiprocketCancel);
+router.get("/orders/:orderId/available-couriers", getAvailableCourierOptions);
+router.post("/orders/:orderId/select-courier", manuallySelectCourier);
 
 router.post("/webhook", handleRazorpayWebhook);
 router.post("/create-order", protect, requireKycApproved, createPaymentOrder);
