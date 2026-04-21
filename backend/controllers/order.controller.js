@@ -724,3 +724,119 @@ export const handleShiprocketWebhook = async (req, res) => {
     });
   }
 };
+
+export const handleShiprocketDeliveredWebhook = async (req, res) => {
+  const eventLabel = "shiprocket.delivered";
+
+  try {
+    const event = parseShiprocketWebhookPayload(req.body);
+    const eventStatus = normalizeShiprocketStatus(event.normalizedStatus || event.status);
+    const eventName = String(req.body?.event || req.body?.status || req.body?.current_status || "").toLowerCase();
+
+    if (eventStatus !== "DELIVERED" && !eventName.includes("deliver")) {
+      console.warn(`[${eventLabel}] rejected non-delivered payload`, {
+        event: eventName || null,
+        orderId: event.orderId || null,
+        shipmentId: event.shipmentId || null,
+        awbCode: event.awbCode || null,
+      });
+
+      return res.status(400).json({
+        message: "This endpoint only accepts delivered events",
+        code: "INVALID_DELIVERED_EVENT",
+      });
+    }
+
+    const query = { $or: [] };
+    if (event.shipmentId) query.$or.push({ shiprocketShipmentId: event.shipmentId }, { shipmentId: event.shipmentId });
+    if (event.awbCode) query.$or.push({ shiprocketAwb: event.awbCode }, { awbCode: event.awbCode });
+    if (event.orderId) {
+      query.$or.push({ orderId: event.orderId });
+      if (/^[a-fA-F0-9]{24}$/.test(event.orderId)) {
+        query.$or.push({ _id: event.orderId });
+      }
+    }
+
+    if (query.$or.length === 0) {
+      console.warn(`[${eventLabel}] payload validation failed - missing order reference`, {
+        event: eventName || null,
+        shipmentId: event.shipmentId || null,
+        awbCode: event.awbCode || null,
+        orderId: event.orderId || null,
+      });
+
+      return res.status(400).json({
+        message: "Webhook payload did not include a shipment, AWB, or order reference",
+        code: "INVALID_WEBHOOK_PAYLOAD",
+      });
+    }
+
+    const order = await Order.findOne(query);
+    if (!order) {
+      console.warn(`[${eventLabel}] order not found`, {
+        event: eventName || null,
+        shipmentId: event.shipmentId || null,
+        awbCode: event.awbCode || null,
+        orderId: event.orderId || null,
+      });
+
+      return res.status(404).json({
+        message: "Order not found for Shiprocket delivered event",
+        code: "ORDER_NOT_FOUND",
+      });
+    }
+
+    const transition = canTransitionOrderStatus(order.status || order.orderStatus, "DELIVERED");
+    if (!transition.ok) {
+      console.warn(`[${eventLabel}] invalid transition ignored`, {
+        orderId: String(order._id),
+        fromStatus: transition.from,
+        requestedStatus: transition.to,
+        allowedNextStatuses: transition.allowedNext,
+        shipmentId: event.shipmentId || null,
+        awbCode: event.awbCode || null,
+      });
+
+      return res.status(409).json({
+        message: transition.message,
+        code: transition.code,
+        fromStatus: transition.from,
+        requestedStatus: transition.to,
+        allowedNextStatuses: transition.allowedNext,
+      });
+    }
+
+    syncShiprocketFields(order, {
+      shipmentId: event.shipmentId || order.shiprocketShipmentId,
+      awbCode: event.awbCode || order.shiprocketAwb,
+      courierName: event.courierName || order.courierName,
+      trackingUrl: event.trackingUrl || order.trackingUrl,
+      status: "DELIVERED",
+    });
+
+    order.status = "DELIVERED";
+    order.orderStatus = "DELIVERED";
+    await order.save();
+
+    console.info(`[${eventLabel}] order marked delivered`, {
+      orderId: String(order._id),
+      shipmentId: order.shiprocketShipmentId || event.shipmentId || null,
+      awbCode: order.shiprocketAwb || event.awbCode || null,
+      previousStatus: transition.from,
+      newStatus: "DELIVERED",
+    });
+
+    return res.json({
+      message: "Shiprocket delivered event processed successfully",
+      processed: true,
+      orderId: order._id,
+      status: order.status,
+    });
+  } catch (error) {
+    console.error(`[${eventLabel}] processing error`, error);
+    return res.status(500).json({
+      message: error.message || "Failed to process Shiprocket delivered webhook",
+      code: "SHIPROCKET_DELIVERED_WEBHOOK_FAILED",
+    });
+  }
+};
