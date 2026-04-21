@@ -289,8 +289,13 @@ export const placeOrder = async (req, res) => {
 export const getMyOrders = async (req, res) => {
   try {
     const refundPolicyDays = await getRefundPolicyDays();
+    console.log('[getMyOrders] Querying orders for user:', String(req.user._id), 'Email:', req.user.email);
+    
     const orders = await Order.find({ user: req.user._id })
+      .populate('items.product', 'productName price mrp')
       .sort({ createdAt: -1 });
+    
+    console.log('[getMyOrders] Found', orders.length, 'orders for user', String(req.user._id));
 
     await Promise.all(
       orders.map(async (order) => {
@@ -315,8 +320,11 @@ export const getMyOrders = async (req, res) => {
       const daysRemaining = Math.ceil((refundDeadline - now) / (1000 * 60 * 60 * 24));
       const refundWindowActive = daysRemaining > 0;
       
+      // Convert Mongoose document to plain object
+      const orderObj = o.toObject ? o.toObject() : o;
+      
       return {
-        ...o,
+        ...orderObj,
         status,
         orderStatus: status,
         shiprocketAwb: awb,
