@@ -25,6 +25,10 @@ import {
   calculateEstimatedRefundCompletionDate,
   syncRazorpayRefundTracking,
 } from "../utils/razorpayRefundTracking.js";
+import {
+  createRefundWithProduction,
+  processWebhookEventWithProduction,
+} from "../services/refundService.production.js";
 
 const MIN_CHECKOUT_AMOUNT_KEY = "minimumCheckoutAmount";
 const FALLBACK_ITEM_WEIGHT_KG = 0.5;
@@ -212,6 +216,25 @@ export const handleRazorpayWebhook = async (req, res) => {
     const razorpayOrderId = String(paymentEntity?.order_id || refundEntity?.payment_id || "").trim();
     const razorpayPaymentId = String(paymentEntity?.id || refundEntity?.payment_id || "").trim();
     const razorpayRefundId = String(refundEntity?.id || "").trim();
+
+    // Queue only refund-related webhook events for replay/audit.
+    if (eventName.startsWith("refund.")) {
+      try {
+        const webhookEventId =
+          String(req.headers["x-razorpay-event-id"] || "").trim() ||
+          crypto.createHash("sha256").update(rawBody).digest("hex");
+        await processWebhookEventWithProduction(
+          webhookEventId,
+          eventName,
+          payload,
+          signature,
+          String(req.ip || ""),
+          String(req.headers["user-agent"] || "")
+        );
+      } catch (queueErr) {
+        console.warn("[webhook-queue] unable to queue event", queueErr?.message || queueErr);
+      }
+    }
 
     console.info("[razorpay-webhook]", {
       event: eventName || "unknown",
@@ -2426,11 +2449,36 @@ export const processOrderRefund = async (req, res) => {
       }
 
       try {
-        const refund = await createRazorpayRefund({
-          paymentId: paymentIdForRefund,
-          amountRupee: gatewayRefundAmount,
-          orderId: order._id,
-        });
+        const useProductionRefundService =
+          String(process.env.ENABLE_PRODUCTION_REFUND_SERVICE || "true").toLowerCase() !== "false";
+
+        let refund = null;
+        if (useProductionRefundService) {
+          const productionRefund = await createRefundWithProduction({
+            orderId: order._id,
+            userId: order.user,
+            adminId: req.user?._id || null,
+            paymentId: paymentIdForRefund,
+            refundAmount: gatewayRefundAmount,
+            paymentMethod: "online",
+            requestMetadata: { order },
+            userAgent: String(req.headers["user-agent"] || ""),
+            ipAddress: String(req.ip || ""),
+          });
+
+          refund = {
+            id: productionRefund?.refundId,
+            status: productionRefund?.status,
+            amount: Number(productionRefund?.amount || 0),
+          };
+        } else {
+          refund = await createRazorpayRefund({
+            paymentId: paymentIdForRefund,
+            amountRupee: gatewayRefundAmount,
+            orderId: order._id,
+          });
+        }
+
         refundedViaRazorpay = roundCurrency(gatewayRefundAmount);
         razorpayRefundId = String(refund?.id || "").trim() || null;
         order.refundRequestedAt = order.refundRequestedAt || new Date();
