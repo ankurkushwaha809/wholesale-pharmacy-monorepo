@@ -224,6 +224,8 @@ const orderSchema = new mongoose.Schema(
       enum: ["none", "pending", "processing", "completed", "failed"],
       default: "none",
     },
+    refundExpectedCreditStartDate: { type: Date, default: null },
+    refundExpectedCreditEndDate: { type: Date, default: null },
     refundEstimatedCompletionDate: { type: Date, default: null },
     refundFailureReason: { type: String, default: null },
     refundRetryCount: { type: Number, default: 0, min: 0 },

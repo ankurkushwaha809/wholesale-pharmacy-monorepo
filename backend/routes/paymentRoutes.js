@@ -137,6 +137,8 @@ router.get("/orders", async (req, res) => {
         refundGatewayStatus: o.refundGatewayStatus || null,
         refundGatewayAmount: Number(o.refundGatewayAmount || 0),
         refundGatewayUpdatedAt: o.refundGatewayUpdatedAt || null,
+        refundExpectedCreditStartDate: o.refundExpectedCreditStartDate || null,
+        refundExpectedCreditEndDate: o.refundExpectedCreditEndDate || null,
         refundEstimatedCompletionDate: o.refundEstimatedCompletionDate || null,
       };
     });
@@ -221,6 +223,8 @@ router.get("/orders/:orderId", async (req, res) => {
       refundGatewayStatus: order.refundGatewayStatus || null,
       refundGatewayAmount: Number(order.refundGatewayAmount || 0),
       refundGatewayUpdatedAt: order.refundGatewayUpdatedAt || null,
+      refundExpectedCreditStartDate: order.refundExpectedCreditStartDate || null,
+      refundExpectedCreditEndDate: order.refundExpectedCreditEndDate || null,
       refundEstimatedCompletionDate: order.refundEstimatedCompletionDate || null,
       refundId: order.refundId || order.razorpayRefundId || null,
       refundTime: order.refundAt || null,

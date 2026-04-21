@@ -107,6 +107,8 @@ export function flattenOrderedProducts(orders) {
         refundGatewayStatus: order?.refundGatewayStatus || null,
         refundGatewayAmount: Number(order?.refundGatewayAmount || 0),
         refundGatewayUpdatedAt: order?.refundGatewayUpdatedAt || null,
+        refundExpectedCreditStartDate: order?.refundExpectedCreditStartDate || null,
+        refundExpectedCreditEndDate: order?.refundExpectedCreditEndDate || null,
         refundEstimatedCompletionDate: order?.refundEstimatedCompletionDate || null,
         refundFailureReason: order?.refundFailureReason || null,
       };

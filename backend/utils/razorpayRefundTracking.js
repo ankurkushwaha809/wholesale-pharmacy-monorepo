@@ -23,6 +23,20 @@ export const calculateEstimatedRefundCompletionDate = (fromDate = null) => {
   return targetDate;
 };
 
+export const calculateExpectedRefundCreditWindow = (fromDate = null) => {
+  const startSource = fromDate ? new Date(fromDate) : new Date();
+  const startDate = new Date(startSource);
+  const endDate = new Date(startSource);
+
+  startDate.setDate(startDate.getDate() + 5);
+  endDate.setDate(endDate.getDate() + 7);
+
+  return {
+    startDate,
+    endDate,
+  };
+};
+
 const fetchRazorpayRefund = async ({ refundId }) => {
   const razorpay = getValidatedRazorpayConfig();
   const response = await fetch(`https://api.razorpay.com/v1/refunds/${encodeURIComponent(String(refundId || "").trim())}`, {
@@ -79,12 +93,15 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
   const isProcessed = gatewayStatus === "processed";
   const isFailed = gatewayStatus === "failed";
   const isPending = !isProcessed && !isFailed;
+  const expectedCreditWindow = calculateExpectedRefundCreditWindow(order.refundRequestedAt || gatewayUpdatedAt);
 
   order.refundId = refundId;
   order.razorpayRefundId = refundId;
   order.refundGatewayStatus = gatewayStatus || order.refundGatewayStatus || null;
   order.refundGatewayAmount = gatewayAmount || order.refundGatewayAmount || 0;
   order.refundGatewayUpdatedAt = gatewayUpdatedAt;
+  order.refundExpectedCreditStartDate = expectedCreditWindow.startDate;
+  order.refundExpectedCreditEndDate = expectedCreditWindow.endDate;
 
   if (isProcessed) {
     order.refundStatus = "completed";

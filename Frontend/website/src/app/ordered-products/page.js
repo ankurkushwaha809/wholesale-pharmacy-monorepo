@@ -189,12 +189,12 @@ export default function OrderedProductsPage() {
                                 : item.refundTime
                                     ? new Date(String(item.refundTime))
                                     : null;
-                            const expectedCreditStartDate = razorpayRefundDate
-                                ? new Date(razorpayRefundDate.getTime() + 5 * 24 * 60 * 60 * 1000)
-                                : estimatedCompletionDate;
-                            const expectedCreditEndDate = razorpayRefundDate
-                                ? new Date(razorpayRefundDate.getTime() + 7 * 24 * 60 * 60 * 1000)
-                                : estimatedCompletionDate ? new Date(estimatedCompletionDate.getTime()) : null;
+                            const expectedCreditStartDate = item.refundExpectedCreditStartDate
+                                ? new Date(String(item.refundExpectedCreditStartDate))
+                                : null;
+                            const expectedCreditEndDate = item.refundExpectedCreditEndDate
+                                ? new Date(String(item.refundExpectedCreditEndDate))
+                                : null;
 
                             return (
                                 <div key={item.id} className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 md:p-6">
