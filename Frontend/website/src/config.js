@@ -37,15 +37,27 @@ if (!/\/api\/?$/i.test(API_BASE)) {
 export const API_BASE_URL = API_BASE;
 const LOCAL_API_BASE = "http://localhost:5000/api";
 const REMOTE_API_BASE = "https://backend.kuremedi.com/api";
+const BROWSER_SAME_ORIGIN_API_BASE =
+  typeof window !== "undefined" ? `${window.location.origin}/api` : null;
+const isLocalHostBase = (value) => /localhost|127\.0\.0\.1/i.test(String(value || ""));
+
+const apiCandidates = [
+  API_BASE_URL,
+  isDevelopment ? LOCAL_API_BASE : REMOTE_API_BASE,
+  /localhost|127\.0\.0\.1/i.test(API_BASE_URL) ? REMOTE_API_BASE : LOCAL_API_BASE,
+  REMOTE_API_BASE,
+];
+
+if (!isDevelopment && BROWSER_SAME_ORIGIN_API_BASE) {
+  apiCandidates.unshift(BROWSER_SAME_ORIGIN_API_BASE);
+}
 
 export const API_BASE_CANDIDATES = Array.from(
   new Set(
-    [
-      API_BASE_URL,
-      isDevelopment ? LOCAL_API_BASE : REMOTE_API_BASE,
-      /localhost|127\.0\.0\.1/i.test(API_BASE_URL) ? REMOTE_API_BASE : LOCAL_API_BASE,
-      REMOTE_API_BASE,
-    ].filter(Boolean).map((value) => String(value).trim())
+    apiCandidates
+      .filter(Boolean)
+      .filter((value) => (isDevelopment ? true : !isLocalHostBase(value)))
+      .map((value) => String(value).trim())
   )
 );
 
