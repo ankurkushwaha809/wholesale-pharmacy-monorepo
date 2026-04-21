@@ -86,13 +86,12 @@ export default function CheckoutPage() {
   const [paymentModal, setPaymentModal] = useState(null);
   const [minimumCheckoutAmount, setMinimumCheckoutAmount] = useState(0);
   const completedRazorpayOrdersRef = useRef(new Set());
-  const phonePrefilledRef = useRef(false);
   const [newAddr, setNewAddr] = useState({
     address: "",
     city: "",
     state: "",
     pincode: "",
-    phone: user?.phone || "",
+    phone: "",
     shopName: "",
   });
 
@@ -133,14 +132,6 @@ export default function CheckoutPage() {
       unlockPageScroll();
     };
   }, []);
-
-  useEffect(() => {
-    if (phonePrefilledRef.current) return;
-    if (user?.phone) {
-      setNewAddr((p) => ({ ...p, phone: p.phone || user.phone || "" }));
-      phonePrefilledRef.current = true;
-    }
-  }, [user?.phone]);
 
   const totalPaise =
     cartItems?.reduce((s, i) => s + toPaise(i.price) * (Number(i.qty) || 0), 0) ?? 0;
@@ -189,13 +180,12 @@ export default function CheckoutPage() {
         setAddresses((prev) => [...prev, added]);
         setSelectedAddress(added);
         setShowAddAddress(false);
-        phonePrefilledRef.current = false;
         setNewAddr({
           address: "",
           city: "",
           state: "",
           pincode: "",
-          phone: user?.phone || "",
+          phone: "",
           shopName: "",
         });
       }
