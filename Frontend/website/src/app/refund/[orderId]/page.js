@@ -3,12 +3,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Banknote, CalendarDays, CircleCheckBig, CircleDotDashed, Clock3, CreditCard, Headset, Loader2, ReceiptText } from 'lucide-react';
+import { ArrowLeft, Banknote, CalendarDays, CircleCheckBig, CircleDotDashed, Clock3, CreditCard, Headset, Loader2, ReceiptText, AlertCircle, CheckCircle2 } from 'lucide-react';
 import * as api from '@/api';
 import { flattenOrderedProducts, formatOrderNumber } from '@/utils/orders';
 
 const formatMoney = (value) =>
-    `₹ ${Number(value || 0).toLocaleString('en-IN', {
+    `₹${Number(value || 0).toLocaleString('en-IN', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     })}`;
@@ -23,12 +23,57 @@ const formatIndianDate = (value) => {
     return `${day}/${month}/${year}`;
 };
 
-function getRefundLabel(status) {
+const formatIndianDateTime = (value) => {
+    if (!value) return '-';
+    const dt = new Date(value);
+    if (Number.isNaN(dt.getTime())) return '-';
+    const options = {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+    };
+    return dt.toLocaleDateString('en-IN', options);
+};
+
+function getRefundStatusInfo(status) {
     const normalized = String(status || 'pending').toLowerCase();
-    if (normalized === 'completed') return 'Refund Processed';
-    if (normalized === 'failed') return 'Refund Failed';
-    if (normalized === 'processing') return 'Refund Processing';
-    return 'Refund Initiated';
+    
+    if (normalized === 'completed') {
+        return {
+            title: 'Refund Successful',
+            message: 'Your refund has been successfully completed and credited to your bank account.',
+            icon: CheckCircle2,
+            color: 'emerald',
+            statusLabel: 'Refunded',
+        };
+    } else if (normalized === 'processing') {
+        return {
+            title: 'Refund Processing',
+            message: 'Your refund is being processed and will be credited to your bank account within 5-7 working days after processing.',
+            icon: Clock3,
+            color: 'blue',
+            statusLabel: 'Refund Processing',
+        };
+    } else if (normalized === 'failed') {
+        return {
+            title: 'Refund Failed',
+            message: 'Unfortunately, your refund could not be processed. Please contact our support team for assistance.',
+            icon: AlertCircle,
+            color: 'red',
+            statusLabel: 'Refund Failed',
+        };
+    } else {
+        return {
+            title: 'Refund Initiated by Admin',
+            message: 'Your refund has been successfully initiated and is being processed. It will take 3-5 working days to process and 5-7 working days to be credited to your bank account.',
+            icon: Clock3,
+            color: 'amber',
+            statusLabel: 'Refund Initiated',
+        };
+    }
 }
 
 export default function RefundPage() {
@@ -117,147 +162,226 @@ export default function RefundPage() {
     }, [lineItemId, order]);
 
     const refundStatus = String(selectedItem?.refundStatus || order?.refundStatus || 'pending').toLowerCase();
+    const statusInfo = getRefundStatusInfo(refundStatus);
+    const StatusIcon = statusInfo.icon;
+    
     const refundAmount =
         Number(selectedItem?.refundGatewayAmount || 0) ||
         Number(order?.refundGatewayAmount || 0) ||
         Number(selectedItem?.lineTotal || 0) ||
         Number(order?.totalAmt || 0);
-    const refundMethod = String(order?.paymentMethod || selectedItem?.paymentMethod || 'ONLINE').toUpperCase() === 'ONLINE'
-        ? 'UPI (Original Payment)'
-        : 'Wallet Credit';
+    
+    const paymentMethod = String(order?.paymentMethod || selectedItem?.paymentMethod || 'ONLINE').toUpperCase();
+    const refundMethod = paymentMethod === 'ONLINE' ? 'UPI (Bank Account)' : 'Wallet Credit';
+    
     const processedOn =
         selectedItem?.refundGatewayUpdatedAt ||
         order?.refundGatewayUpdatedAt ||
         selectedItem?.refundTime ||
         order?.refundTime ||
         null;
-    const expectedCreditText =
-        selectedItem?.refundExpectedCreditStartDate && selectedItem?.refundExpectedCreditEndDate
-            ? `${formatIndianDate(selectedItem.refundExpectedCreditStartDate)} - ${formatIndianDate(selectedItem.refundExpectedCreditEndDate)}`
-            : 'Within 5-7 working days';
+    
+    const refundInitiatedOn =
+        selectedItem?.refundRequestedAt ||
+        order?.refundRequestedAt ||
+        order?.updatedAt ||
+        order?.createdAt ||
+        null;
 
-    const refundId =
-        selectedItem?.refundId ||
-        order?.refundId ||
-        `rfnd_${String(orderId).slice(-12)}`;
+    const refundId = selectedItem?.refundId || order?.refundId || `rfnd_${String(orderId).slice(-12)}`;
+    const paymentId = order?.razorpayPaymentId || `pay_${String(orderId).slice(-12)}`;
+    const rrn = order?.bankRRN || order?.razorpayRRN || '-';
 
     const timeline = [
         {
             key: 'initiated',
             label: 'Refund Initiated',
-            date: formatIndianDate(selectedItem?.refundRequestedAt || order?.refundRequestedAt || order?.updatedAt || order?.createdAt),
+            date: formatIndianDateTime(refundInitiatedOn),
             done: true,
         },
         {
-            key: 'processed',
-            label: getRefundLabel(refundStatus),
-            date: formatIndianDate(processedOn || selectedItem?.refundEstimatedCompletionDate || order?.refundEstimatedCompletionDate),
-            done: ['processing', 'completed', 'failed'].includes(refundStatus),
+            key: 'processing',
+            label: 'Refund Processing',
+            date: 'Takes 3-5 working days',
+            done: ['processing', 'completed'].includes(refundStatus),
         },
         {
             key: 'credited',
-            label: refundStatus === 'completed' ? 'Credits Acknowledged' : 'Credits Acknowledged (Pending)',
-            date: expectedCreditText,
+            label: 'Amount Credited',
+            date: 'Within 5-7 working days after processing',
             done: refundStatus === 'completed',
         },
     ];
 
+    const colorClass = {
+        emerald: 'text-emerald-600',
+        blue: 'text-blue-600',
+        amber: 'text-amber-600',
+        red: 'text-red-600',
+    }[statusInfo.color] || 'text-slate-600';
+
+    const bgColorClass = {
+        emerald: 'bg-emerald-50 border-emerald-200',
+        blue: 'bg-blue-50 border-blue-200',
+        amber: 'bg-amber-50 border-amber-200',
+        red: 'bg-red-50 border-red-200',
+    }[statusInfo.color] || 'bg-slate-50 border-slate-200';
+
     return (
         <main className="min-h-screen bg-linear-to-b from-emerald-50 via-white to-slate-100 px-4 py-8">
             <div className="mx-auto w-full max-w-4xl">
-                <div className="mb-4 flex items-center gap-3 text-slate-700">
+                <div className="mb-6 flex items-center gap-3">
                     <button
                         type="button"
                         onClick={() => window.history.back()}
-                        className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold hover:border-teal-500 hover:text-teal-700"
+                        className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:border-teal-500 hover:text-teal-700"
                     >
                         <ArrowLeft className="h-4 w-4" />
                         Back
                     </button>
-                    <p className="text-base font-semibold">Refund Page: {refundId}</p>
+                    <p className="text-sm font-semibold text-gray-600">Refund Page: {refundId}</p>
                 </div>
 
                 {loading ? (
-                    <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
                         <Loader2 className="mx-auto h-8 w-8 animate-spin text-teal-700" />
                         <p className="mt-3 text-slate-600">Loading refund details...</p>
                     </div>
                 ) : error ? (
-                    <div className="rounded-3xl border border-rose-200 bg-rose-50 p-6 text-rose-800">
+                    <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800">
                         <p className="font-semibold">Unable to open refund page</p>
                         <p className="mt-1 text-sm">{error}</p>
                     </div>
                 ) : (
-                    <section className="overflow-hidden rounded-3xl border border-slate-300 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.10)]">
-                        <div className="border-b border-slate-200 bg-slate-50 px-6 py-4">
-                            <h1 className="text-3xl font-extrabold text-slate-900">Refund Successful</h1>
-                            <p className="mt-1 text-sm text-slate-600">
+                    <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-md">
+                        {/* Header with Status */}
+                        <div className={`border-b border-gray-200 px-6 py-6 ${bgColorClass}`}>
+                            <div className="flex items-start gap-3 mb-3">
+                                <StatusIcon className={`h-6 w-6 ${colorClass} shrink-0`} />
+                                <div>
+                                    <h1 className="text-3xl font-bold text-gray-900">{statusInfo.title}</h1>
+                                    <p className="mt-2 text-sm text-gray-700">{statusInfo.message}</p>
+                                </div>
+                            </div>
+                            <p className="text-sm text-gray-600">
                                 Order #{formatOrderNumber(order?._id)} {selectedItem?.productName ? `| ${selectedItem.productName}` : ''}
                             </p>
                         </div>
 
-                        <div className="space-y-5 px-6 py-5">
-                            <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                                <div className="flex flex-wrap items-center gap-2 text-slate-800">
-                                    <Banknote className="h-4 w-4 text-slate-500" />
-                                    <span className="text-sm">Refund Amount</span>
-                                    <span className="ml-auto text-sm font-bold">{formatMoney(refundAmount)}</span>
-                                </div>
-                                <div className="flex flex-wrap items-center gap-2 text-slate-800">
-                                    <CreditCard className="h-4 w-4 text-slate-500" />
-                                    <span className="text-sm">Refund Method</span>
-                                    <span className="ml-auto text-sm font-semibold">{refundMethod}</span>
-                                </div>
-                                <div className="flex flex-wrap items-center gap-2 text-slate-800">
-                                    <CalendarDays className="h-4 w-4 text-slate-500" />
-                                    <span className="text-sm">Processed On</span>
-                                    <span className="ml-auto text-sm font-semibold">{formatIndianDate(processedOn)}</span>
-                                </div>
-                                <div className="flex flex-wrap items-center gap-2 text-slate-800">
-                                    <Clock3 className="h-4 w-4 text-slate-500" />
-                                    <span className="text-sm">Expected Credit</span>
-                                    <span className="ml-auto text-sm font-semibold">{expectedCreditText}</span>
+                        <div className="space-y-4 px-6 py-6">
+                            {/* Key Details Card */}
+                            <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 space-y-4">
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    {/* Refund Amount */}
+                                    <div className="flex items-start gap-3">
+                                        <Banknote className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm text-gray-600">Refund Amount</p>
+                                            <p className="text-lg font-bold text-gray-900 mt-1">{formatMoney(refundAmount)}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Refund Method */}
+                                    <div className="flex items-start gap-3">
+                                        <CreditCard className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm text-gray-600">Refund Method</p>
+                                            <p className="font-semibold text-gray-900 mt-1">{refundMethod}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Processed On */}
+                                    <div className="flex items-start gap-3">
+                                        <CalendarDays className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm text-gray-600">Processed On</p>
+                                            <p className="font-semibold text-gray-900 mt-1">{formatIndianDate(processedOn) || 'Pending'}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Expected Credit */}
+                                    <div className="flex items-start gap-3">
+                                        <Clock3 className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm text-gray-600">Expected Credit</p>
+                                            <p className="font-semibold text-gray-900 mt-1">Within 5-7 working days</p>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-                                <div className="flex items-center gap-2">
-                                    <ReceiptText className="h-4 w-4" />
-                                    <span className="font-semibold">Reference ID</span>
-                                    <span className="ml-auto font-mono text-xs sm:text-sm">{refundId}</span>
+                            {/* Additional Details */}
+                            <div className="grid gap-4 sm:grid-cols-2 text-sm">
+                                <div className="border border-gray-200 rounded-lg p-4">
+                                    <p className="text-gray-600 mb-1">Payment ID</p>
+                                    <p className="font-mono text-xs text-gray-900 break-all">{paymentId}</p>
+                                </div>
+                                <div className="border border-gray-200 rounded-lg p-4">
+                                    <p className="text-gray-600 mb-1">Order ID</p>
+                                    <p className="font-mono text-xs text-gray-900 break-all">{String(order?._id || '').slice(0, 12)}</p>
+                                </div>
+                                <div className="border border-gray-200 rounded-lg p-4">
+                                    <p className="text-gray-600 mb-1">Reference ID (Refund)</p>
+                                    <p className="font-mono text-xs text-gray-900 break-all">{refundId}</p>
+                                </div>
+                                <div className="border border-gray-200 rounded-lg p-4">
+                                    <p className="text-gray-600 mb-1">Bank RRN</p>
+                                    <p className="font-mono text-xs text-gray-900 break-all">{rrn}</p>
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-slate-200 p-4">
-                                <h2 className="mb-4 text-base font-bold text-slate-900">Refund Status Timeline</h2>
-                                <div className="grid gap-4 sm:grid-cols-3">
-                                    {timeline.map((step) => (
-                                        <div key={step.key} className="relative rounded-xl border border-slate-200 bg-slate-50 p-3">
-                                            <div className="mb-2 flex items-center gap-2">
-                                                {step.done ? (
-                                                    <CircleCheckBig className="h-4 w-4 text-emerald-600" />
-                                                ) : (
-                                                    <CircleDotDashed className="h-4 w-4 text-slate-400" />
+                            {/* Reference ID Box */}
+                            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+                                <div className="flex items-center gap-3">
+                                    <ReceiptText className="h-5 w-5 text-emerald-600 shrink-0" />
+                                    <div className="flex-1">
+                                        <p className="text-sm font-semibold text-emerald-900">Reference ID</p>
+                                        <p className="font-mono text-sm text-emerald-800 mt-1">{refundId}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Timeline */}
+                            <div className="rounded-xl border border-gray-200 p-5">
+                                <h2 className="mb-5 text-lg font-bold text-gray-900">Refund Status Timeline</h2>
+                                <div className="space-y-4">
+                                    {timeline.map((step, idx) => (
+                                        <div key={step.key} className="flex gap-4">
+                                            <div className="flex flex-col items-center">
+                                                <div className={`h-5 w-5 rounded-full flex items-center justify-center ${
+                                                    step.done ? 'bg-emerald-500' : 'bg-gray-300'
+                                                }`}>
+                                                    {step.done ? (
+                                                        <CheckCircle2 className="h-5 w-5 text-white" />
+                                                    ) : (
+                                                        <CircleDotDashed className="h-5 w-5 text-white" />
+                                                    )}
+                                                </div>
+                                                {idx < timeline.length - 1 && (
+                                                    <div className={`h-8 w-0.5 ${step.done ? 'bg-emerald-200' : 'bg-gray-200'}`}></div>
                                                 )}
-                                                <p className="text-sm font-semibold text-slate-800">{step.label}</p>
                                             </div>
-                                            <p className="text-xs text-slate-600">{step.date}</p>
+                                            <div className="pb-4">
+                                                <p className="font-semibold text-gray-900">{step.label}</p>
+                                                <p className="text-sm text-gray-600 mt-1">{step.date}</p>
+                                            </div>
                                         </div>
                                     ))}
                                 </div>
                             </div>
                         </div>
 
-                        <div className="grid gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4 sm:grid-cols-2">
+                        {/* Footer Actions */}
+                        <div className="grid gap-3 border-t border-gray-200 bg-gray-50 px-6 py-5 sm:grid-cols-2">
                             <Link
                                 href="/ordered-products"
-                                className="inline-flex items-center justify-center rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+                                className="inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 transition-colors"
                             >
-                                Back to Order
+                                Back to Orders
                             </Link>
                             <Link
                                 href={`/support?topic=refund&orderId=${encodeURIComponent(orderId)}`}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-teal-700 bg-white px-4 py-2.5 text-sm font-semibold text-teal-700 hover:bg-teal-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-lg border border-teal-700 bg-white px-4 py-2.5 text-sm font-semibold text-teal-700 hover:bg-teal-50 transition-colors"
                             >
                                 <Headset className="h-4 w-4" />
                                 Contact Support
