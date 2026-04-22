@@ -60,10 +60,19 @@ function getRefundStatusInfo(status) {
     } else if (normalized === 'failed') {
         return {
             title: 'Refund Failed',
-            message: 'Unfortunately, your refund could not be processed. Please contact our support team for assistance.',
+            message: (
+                <>
+                    <span>Unfortunately, your refund could not be processed.</span>
+                    <br />
+                    <span className="font-semibold text-rose-700">No amount was credited to your account.</span>
+                    <br />
+                    <span>Please contact our support team for immediate assistance.</span>
+                </>
+            ),
             icon: AlertCircle,
             color: 'red',
             statusLabel: 'Refund Failed',
+            showSupport: true,
         };
     } else {
         return {
@@ -231,7 +240,7 @@ export default function RefundPage() {
     }[statusInfo.color] || 'bg-slate-50 border-slate-200';
 
     return (
-        <main className="min-h-screen bg-linear-to-b from-emerald-50 via-white to-slate-100 px-4 py-8">
+        <main className={`min-h-screen bg-linear-to-b from-emerald-50 via-white to-slate-100 px-4 py-8 ${refundStatus === 'failed' ? 'bg-rose-50' : ''}`}>
             <div className="mx-auto w-full max-w-4xl">
                 <div className="mb-6 flex items-center gap-3">
                     <button
@@ -269,12 +278,21 @@ export default function RefundPage() {
                 ) : (
                     <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-md">
                         {/* Header with Status */}
-                        <div className={`border-b border-gray-200 px-6 py-6 ${bgColorClass}`}>
+                        <div className={`border-b border-gray-200 px-6 py-6 ${bgColorClass} ${refundStatus === 'failed' ? 'bg-rose-100 border-rose-200' : ''}`}>
                             <div className="flex items-start gap-3 mb-3">
                                 <StatusIcon className={`h-6 w-6 ${colorClass} shrink-0`} />
                                 <div>
                                     <h1 className="text-3xl font-bold text-gray-900">{statusInfo.title}</h1>
-                                    <p className="mt-2 text-sm text-gray-700">{statusInfo.message}</p>
+                                    <div className="mt-2 text-sm text-gray-700">{statusInfo.message}</div>
+                                    {statusInfo.showSupport && (
+                                        <Link
+                                            href="/support?topic=refund"
+                                            className="inline-flex items-center gap-2 mt-3 px-4 py-2 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow"
+                                        >
+                                            <Headset className="w-4 h-4" />
+                                            Contact Support
+                                        </Link>
+                                    )}
                                 </div>
                             </div>
                             <p className="text-sm text-gray-600">

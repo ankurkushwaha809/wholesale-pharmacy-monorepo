@@ -249,18 +249,7 @@ const CancelledOrders = () => {
                         >
                           View
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRefund(order)}
-                          disabled={!canRefund || isRefunding}
-                          className="text-xs px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60"
-                        >
-                          {paymentStatus === "refunded"
-                            ? "Refunded"
-                            : isRefunding
-                              ? "Processing..."
-                              : "Process Refund"}
-                        </button>
+                        {/* Refund button removed as refund is now automatic on cancel */}
                         {shiprocketCancelStatus === "failed" ? (
                           <button
                             type="button"
