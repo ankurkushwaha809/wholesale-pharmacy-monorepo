@@ -2201,18 +2201,33 @@ export const updateOrderStatus = async (req, res) => {
 
         const paidAmount = inferPaidAmount(order);
         if (paidAmount > 0) {
-          order.paymentStatus = order.refundProcessed ? "refunded" : "refund_pending";
-
-          if (!order.refundProcessed && order.paymentStatus === "refund_pending") {
-            order.refundStatus = "pending";
-            order.refundRequestedAt = new Date();
-            order.refundEstimatedCompletionDate = calculateEstimatedRefundCompletionDate();
+          // Immediately initiate refund process
+          try {
+            // Save cancellation state before refund
+            await order.save();
+            // Call refund logic (simulate admin refund API call)
+            const reqForRefund = { params: { orderId: order._id }, user: req.user, headers: req.headers, ip: req.ip };
+            const resForRefund = {
+              status: (code) => ({ json: (obj) => ({ code, ...obj }) }),
+              json: (obj) => obj
+            };
+            const refundResult = await exports.processOrderRefund(reqForRefund, resForRefund);
+            // Update order with latest refund info
+            await order.reload();
+            order.paymentStatus = order.paymentStatus; // Already updated by refund logic
+            order.refundStatus = order.refundStatus;
+            order.refundRequestedAt = order.refundRequestedAt;
+            order.refundEstimatedCompletionDate = order.refundEstimatedCompletionDate;
+            order.refundError = order.refundError;
+          } catch (refundErr) {
+            order.paymentStatus = "refund_pending";
+            order.refundStatus = "failed";
+            order.refundError = refundErr?.message || "Refund initiation failed";
           }
         } else {
           order.paymentStatus = "unpaid";
           order.refundStatus = "none";
         }
-
         order.refundError = null;
       } else {
         order.status = requestedStatus;

@@ -76,11 +76,14 @@ function getRefundStatusInfo(status) {
     }
 }
 
+
 export default function RefundPage() {
     const params = useParams();
     const searchParams = useSearchParams();
     const orderId = String(params?.orderId || '').trim();
     const lineItemId = String(searchParams?.get('lineItem') || '').trim();
+    // Detect if user just cancelled an order (e.g., ?justCancelled=1)
+    const justCancelled = searchParams?.get('justCancelled') === '1';
 
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -241,6 +244,17 @@ export default function RefundPage() {
                     </button>
                     <p className="text-sm font-semibold text-gray-600">Refund Page: {refundId}</p>
                 </div>
+
+                {/* Show confirmation if just cancelled */}
+                {justCancelled && (
+                    <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-900 shadow">
+                        <h2 className="text-xl font-bold mb-1 flex items-center gap-2">
+                            <CircleCheckBig className="inline-block w-6 h-6 text-emerald-600" />
+                            Your order has been cancelled successfully.
+                        </h2>
+                        <p className="text-base mt-1">Your refund has been initiated and will be processed shortly.</p>
+                    </div>
+                )}
 
                 {loading ? (
                     <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
