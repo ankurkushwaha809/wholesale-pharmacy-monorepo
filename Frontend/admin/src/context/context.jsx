@@ -267,7 +267,11 @@ export const ContextProvider = ({ children }) => {
 
   const updateCategoryWithFormData = async (id, formData) => {
     try {
-      const response = await axios.put(`${BASE_URL}/categories/${id}`, formData);
+      const stringId = String(id || "").trim();
+      if (!stringId) {
+        throw new Error("Category ID is required for update");
+      }
+      const response = await axios.put(`${BASE_URL}/categories/${stringId}`, formData);
       return response.data;
     } catch (error) {
       console.error("❌ Error updating category:", error.response?.data || error);
@@ -313,8 +317,12 @@ export const ContextProvider = ({ children }) => {
 
   const DeleteCategory = async (categoryId) => {
     try {
+      const stringId = String(categoryId || "").trim();
+      if (!stringId) {
+        throw new Error("Category ID is required for deletion");
+      }
       const response = await axios.delete(
-        `${BASE_URL}/categories/${categoryId}`
+        `${BASE_URL}/categories/${stringId}`
       );
       console.log("✅ Category deleted successfully:", response.data);
       return response.data; // { success, message }

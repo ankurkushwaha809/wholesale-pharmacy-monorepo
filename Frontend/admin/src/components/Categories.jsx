@@ -27,6 +27,41 @@ const getCategoryImageUrl = (item) => {
     return resolveUploadUrl(img);
 };
 
+const normalizeCategoryId = (value) => {
+    if (!value) return "";
+    if (typeof value === "string" || typeof value === "number") return String(value).trim();
+
+    if (typeof value === "object") {
+        const nestedId = value?._id ?? value?.id ?? value?.$oid;
+        if (typeof nestedId === "string" || typeof nestedId === "number") {
+            return String(nestedId).trim();
+        }
+
+        if (nestedId && typeof nestedId === "object" && typeof nestedId.toString === "function") {
+            const nestedText = nestedId.toString();
+            if (nestedText && nestedText !== "[object Object]") return String(nestedText).trim();
+        }
+
+        if (Array.isArray(value?.buffer?.data)) {
+            try {
+                const byteArray = Uint8Array.from(value.buffer.data);
+                if (byteArray.length > 0) {
+                    return Array.from(byteArray, (byte) => byte.toString(16).padStart(2, "0")).join("");
+                }
+            } catch {
+                // Ignore conversion failures and fall through.
+            }
+        }
+
+        if (typeof value.toString === "function") {
+            const text = value.toString();
+            if (text && text !== "[object Object]") return String(text).trim();
+        }
+    }
+
+    return "";
+};
+
 export default function Categories() {
 
     const [open, setOpen] = useState(false);
@@ -69,11 +104,11 @@ export default function Categories() {
 
     // ✅ When edit button clicked
     const handleEditClick = (item) => {
-        if (!item || !item._id) {
+        const categoryId = normalizeCategoryId(item?._id);
+        if (!item || !categoryId) {
             alert("❌ Invalid category data");
             return;
         }
-        const categoryId = String(item._id || "").trim();
         setSelectedCategory(item);
         setFormData({
             _id: categoryId,
@@ -129,7 +164,7 @@ export default function Categories() {
         if (!categoryToDelete) return;
 
         // ✅ Ensure ID is always a string
-        const categoryId = String(categoryToDelete._id || "").trim();
+        const categoryId = normalizeCategoryId(categoryToDelete?._id);
         if (!categoryId) {
             alert("❌ Invalid category ID");
             return;
@@ -179,8 +214,11 @@ export default function Categories() {
                     </TableHeader>
 
                     <TableBody>
-                        {paginatedCategories.map((item, index) => (
-                            <TableRow key={item._id} className="hover:bg-gray-50">
+                        {paginatedCategories.map((item, index) => {
+                            const rowId = normalizeCategoryId(item?._id) || `row-${currentPage}-${index}`;
+
+                            return (
+                            <TableRow key={rowId} className="hover:bg-gray-50">
                                 <TableCell className="text-center font-medium">{(currentPage - 1) * itemsPerPage + index + 1}</TableCell>
                                 <TableCell className="flex items-center justify-center">
                                     {getCategoryImageUrl(item) ? (
@@ -217,7 +255,8 @@ export default function Categories() {
                                     </button>
                                 </TableCell>
                             </TableRow>
-                        ))}
+                            );
+                        })}
                         {paginatedCategories.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={5} className="text-center py-8 text-gray-500">

@@ -74,7 +74,12 @@ export const updateCategory = async (req, res) => {
   try {
     const { name, description, isActive } = req.body;
 
-    const category = await Category.findById(req.params.id);
+    const categoryId = String(req.params.id || "").trim();
+    if (!categoryId) {
+      return res.status(400).json({ success: false, message: "Invalid category ID" });
+    }
+
+    const category = await Category.findById(categoryId);
 
     if (!category) {
       return res
@@ -106,9 +111,10 @@ export const updateCategory = async (req, res) => {
       category,
     });
   } catch (error) {
+    console.error("❌ Update category error:", error.message);
     res
       .status(500)
-      .json({ success: false, message: "Server error" });
+      .json({ success: false, message: error.message || "Server error" });
   }
 };
 
