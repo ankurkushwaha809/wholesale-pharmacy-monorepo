@@ -207,6 +207,7 @@ export default function Categories() {
                         <TableRow>
                             <TableHead className="w-20 text-center">S.NO</TableHead>
                             <TableHead>Category Photo</TableHead>
+                            <TableHead>Category ID</TableHead>
                             <TableHead>Category Name</TableHead>
                             <TableHead className="text-center">Edit</TableHead>
                             <TableHead className="text-center">Delete</TableHead>
@@ -231,6 +232,14 @@ export default function Categories() {
                                     ) : (
                                         <div className="h-12 w-12 rounded-md border bg-gray-100 flex items-center justify-center text-gray-400 text-xs">?</div>
                                     )}
+                                </TableCell>
+                                <TableCell>
+                                    <span
+                                        className="inline-block max-w-55 truncate rounded-md bg-gray-100 px-3 py-1 text-xs font-mono text-gray-700"
+                                        title={normalizeCategoryId(item?._id) || ""}
+                                    >
+                                        {normalizeCategoryId(item?._id) || "N/A"}
+                                    </span>
                                 </TableCell>
                                 <TableCell>{item.name}</TableCell>
 
