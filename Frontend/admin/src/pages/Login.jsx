@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useContextApi } from "../hooks/useContextApi";
 import { useNavigate } from "react-router-dom";
+import {
+  clearAdminSession,
+  getStoredAdminToken,
+  isAdminTokenValid,
+} from "../utils/adminAuthToken";
 
 const AdminLogin = () => {
   const { loginuser, getAdminForgotSecurityQuestions, verifyAdminForgotSecurityAnswers, resetAdminForgotPassword } = useContextApi();
@@ -8,10 +13,12 @@ const AdminLogin = () => {
 
   // ✅ Check if user is already authenticated on mount and page load
   useEffect(() => {
-    const token = localStorage.getItem("adminToken");
-    if (token) {
+    const token = getStoredAdminToken();
+    if (token && isAdminTokenValid(token)) {
       // User is already logged in, redirect to dashboard
       navigate("/", { replace: true });
+    } else if (token) {
+      clearAdminSession();
     }
   }, [navigate]);
 

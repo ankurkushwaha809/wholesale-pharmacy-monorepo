@@ -1,9 +1,15 @@
 import { Navigate } from "react-router-dom";
+import {
+    clearAdminSession,
+    getStoredAdminToken,
+    isAdminTokenValid,
+} from "../utils/adminAuthToken";
 
 const ProtectedRoute = ({ children }) => {
-    const token = localStorage.getItem("adminToken"); // your login token
+    const token = getStoredAdminToken();
 
-    if (!token) {
+    if (!token || !isAdminTokenValid(token)) {
+        clearAdminSession();
         return <Navigate to="/login" replace />;
     }
 

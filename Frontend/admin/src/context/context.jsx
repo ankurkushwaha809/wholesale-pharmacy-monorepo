@@ -3,6 +3,11 @@ import axios from "axios";
 import { ContextApi } from "./contextApi";
 import { ADMIN_API_BASE_URL, ADMIN_UPLOAD_BASE_URL } from "../lib/baseUrl";
 import { getErrorMessage } from "../utils/errorHandler";
+import {
+  clearAdminSession,
+  getStoredAdminToken,
+  isAdminTokenValid,
+} from "../utils/adminAuthToken";
 
 const BASE_URL = ADMIN_API_BASE_URL;
 const PRODUCT_UPLOAD_TIMEOUT_MS = 90000;
@@ -99,6 +104,26 @@ if (!adminAxiosInterceptorAttached) {
     (response) => response,
     (error) => {
       const friendly = getErrorMessage(error);
+      const status = Number(error?.response?.status || 0);
+      const dataMessage = String(error?.response?.data?.message || "").toLowerCase();
+      const fallbackMessage = String(error?.message || "").toLowerCase();
+      const isUnauthorized = status === 401;
+      const looksLikeTokenFailure =
+        dataMessage.includes("token") ||
+        dataMessage.includes("expired") ||
+        fallbackMessage.includes("token") ||
+        fallbackMessage.includes("expired");
+
+      if (isUnauthorized && looksLikeTokenFailure && typeof window !== "undefined") {
+        const currentToken = getStoredAdminToken();
+        if (currentToken) {
+          clearAdminSession();
+          if (window.location.pathname !== "/login") {
+            window.location.replace("/login?session=expired");
+          }
+        }
+      }
+
       if (error.response && !error.response.data) {
         error.response.data = { message: friendly };
       } else if (error.response?.data && !error.response.data.message) {
@@ -1175,8 +1200,12 @@ export const ContextProvider = ({ children }) => {
   };
 
   const getAuthHeaders = () => {
-    const token = localStorage.getItem("adminToken");
-    return token ? { Authorization: `Bearer ${token}` } : {};
+    const token = getStoredAdminToken();
+    if (!token || !isAdminTokenValid(token)) {
+      clearAdminSession();
+      return {};
+    }
+    return { Authorization: `Bearer ${token}` };
   };
 
   const getAgents = async (statusFilter) => {
