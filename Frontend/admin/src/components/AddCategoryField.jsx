@@ -30,7 +30,6 @@ export default function AddCategoryField({ formData, setFormData }) {
                         placeholder="e.g., Electronics"
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        required
                     />
                 </Field>
 
@@ -38,7 +37,7 @@ export default function AddCategoryField({ formData, setFormData }) {
                     <FieldLabel htmlFor="category-desc">Description <span className="text-red-500">*</span></FieldLabel>
                     <Textarea
                         id="category-desc"
-                        placeholder="Optional description"
+                        placeholder="Enter category description"
                         value={formData.description}
                         onChange={(e) =>
                             setFormData({ ...formData, description: e.target.value })

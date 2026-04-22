@@ -10,6 +10,45 @@ const getProductImageUrl = (path) => {
     return resolveUploadUrl(path);
 };
 
+const bufferToObjectId = (bufferValue) => {
+    if (!bufferValue || typeof bufferValue !== "object") return "";
+
+    const numericKeys = Object.keys(bufferValue)
+        .map((key) => Number(key))
+        .filter((key) => Number.isInteger(key) && key >= 0)
+        .sort((left, right) => left - right);
+
+    if (numericKeys.length === 0) return "";
+
+    return numericKeys
+        .map((key) => Number(bufferValue[key]) || 0)
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("");
+};
+
+const normalizeObjectId = (value) => {
+    if (!value) return "";
+    if (typeof value === "string" || typeof value === "number") return String(value).trim();
+    if (typeof value === "object") {
+        const nestedId = value?._id ?? value?.id ?? value?.$oid;
+        if (typeof nestedId === "string" || typeof nestedId === "number") {
+            return String(nestedId).trim();
+        }
+
+        const nestedBufferHex = bufferToObjectId(nestedId?.buffer || nestedId);
+        if (nestedBufferHex) return nestedBufferHex;
+
+        const bufferHex = bufferToObjectId(value?.buffer || value?.data || value);
+        if (bufferHex) return bufferHex;
+
+        if (typeof value.toString === "function") {
+            const text = value.toString();
+            if (text && text !== "[object Object]") return String(text).trim();
+        }
+    }
+    return "";
+};
+
 const MAX_PRODUCT_IMAGES = 6;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const COMPRESS_MIN_BYTES = 2 * 1024 * 1024;
@@ -204,8 +243,8 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
                     const item = product || await getProductsById(productId);
                     const rawImages = item?.productImages || item?.images || [];
                     const urls = Array.isArray(rawImages) ? rawImages : [];
-                    const categoryId = item.category?._id ? String(item.category._id).trim() : (item.category ? String(item.category).trim() : "");
-                    const brandId = item.brand?._id ? String(item.brand._id).trim() : (item.brand ? String(item.brand).trim() : "");
+                    const categoryId = normalizeObjectId(item.category?._id || item.category);
+                    const brandId = normalizeObjectId(item.brand?._id || item.brand);
 
                     setFormData({
                         productName: item.productName || "",
@@ -387,8 +426,8 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         fd.append("discountPercent", String(formData.discount || 0));
         fd.append("gstPercent", String(formData.gstMode === "include" ? (formData.gst || 0) : 0));
         fd.append("gstMode", String(formData.gstMode || "exclude"));
-        fd.append("category", String(formData.category || "").trim());
-        fd.append("brand", String(formData.brand || "").trim());
+        fd.append("category", normalizeObjectId(formData.category));
+        fd.append("brand", normalizeObjectId(formData.brand));
         fd.append("manufacturer", formData.manufacturer || "");
         fd.append("hsnCode", formData.hsnCode || "");
         fd.append("batchNumber", formData.batchNumber || "");
@@ -406,8 +445,8 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         }
         // Debug log
         console.log("FormData values:", {
-            category: String(formData.category || ""),
-            brand: String(formData.brand || ""),
+            category: normalizeObjectId(formData.category),
+            brand: normalizeObjectId(formData.brand),
         });
         return fd;
     };
@@ -424,8 +463,8 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         const sellingPrice = Number(formData.sellingPrice);
         const mrp = Number(formData.mrp);
         const weight = Number(formData.weight);
-        const category = String(formData.category || "").trim();
-        const brand = String(formData.brand || "").trim();
+        const category = normalizeObjectId(formData.category);
+        const brand = normalizeObjectId(formData.brand);
         const discount = Number(formData.discount || 0);
         const gst = Number(formData.gst || 0);
         const errs = [];
@@ -624,11 +663,12 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
                                     <option value="">Select Category</option>
                                     {Array.isArray(categories) && categories.length > 0 ? (
                                         categories.map((cat) => {
-                                            if (!cat || !cat._id) {
+                                            const categoryId = normalizeObjectId(cat?._id || cat);
+                                            if (!cat || !categoryId) {
                                                 console.warn("Invalid category item:", cat);
                                                 return null;
                                             }
-                                            return <option key={cat._id} value={cat._id}>{cat.name || "Unnamed"}</option>;
+                                            return <option key={categoryId} value={categoryId}>{cat.name || "Unnamed"}</option>;
                                         })
                                     ) : (
                                         <option disabled>No categories available</option>
@@ -650,11 +690,12 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
                                     <option value="">Select Brand</option>
                                     {Array.isArray(brands) && brands.length > 0 ? (
                                         brands.map((brand) => {
-                                            if (!brand || !brand._id) {
+                                            const brandId = normalizeObjectId(brand?._id || brand);
+                                            if (!brand || !brandId) {
                                                 console.warn("Invalid brand item:", brand);
                                                 return null;
                                             }
-                                            return <option key={brand._id} value={brand._id}>{brand.name || "Unnamed"}</option>;
+                                            return <option key={brandId} value={brandId}>{brand.name || "Unnamed"}</option>;
                                         })
                                     ) : (
                                         <option disabled>No brands available</option>

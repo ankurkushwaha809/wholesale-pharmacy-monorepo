@@ -38,6 +38,45 @@ const getProductDisplayName = (p) => {
   return code ? `Product #${code.slice(-6)}` : "Unknown Product";
 };
 
+const bufferToObjectId = (bufferValue) => {
+  if (!bufferValue || typeof bufferValue !== "object") return "";
+
+  const numericKeys = Object.keys(bufferValue)
+    .map((key) => Number(key))
+    .filter((key) => Number.isInteger(key) && key >= 0)
+    .sort((left, right) => left - right);
+
+  if (numericKeys.length === 0) return "";
+
+  return numericKeys
+    .map((key) => Number(bufferValue[key]) || 0)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+};
+
+const normalizeObjectId = (value) => {
+  if (!value) return "";
+  if (typeof value === "string" || typeof value === "number") return String(value).trim();
+  if (typeof value === "object") {
+    const nestedId = value?._id ?? value?.id ?? value?.$oid;
+    if (typeof nestedId === "string" || typeof nestedId === "number") {
+      return String(nestedId).trim();
+    }
+
+    const nestedBufferHex = bufferToObjectId(nestedId?.buffer || nestedId);
+    if (nestedBufferHex) return nestedBufferHex;
+
+    const bufferHex = bufferToObjectId(value?.buffer || value?.data || value);
+    if (bufferHex) return bufferHex;
+
+    if (typeof value.toString === "function") {
+      const text = value.toString();
+      if (text && text !== "[object Object]") return String(text).trim();
+    }
+  }
+  return "";
+};
+
 const Products = () => {
   const { getProducts, GetCategoryData, deleteProducts } = useContextApi();
 
@@ -75,11 +114,12 @@ const Products = () => {
 
   /* ================= DELETE ================= */
   const handleDelete = async () => {
-    if (!deleteId) return;
+    const normalizedDeleteId = normalizeObjectId(deleteId);
+    if (!normalizedDeleteId) return;
     setIsDeleting(true);
     try {
-      await deleteProducts(deleteId);
-      setProducts(prev => prev.filter(p => String(p._id || p.id || "").trim() !== String(deleteId || "").trim()));
+      await deleteProducts(normalizedDeleteId);
+      setProducts(prev => prev.filter(p => normalizeObjectId(p?._id || p?.id) !== normalizedDeleteId));
       setDeleteId(null);
     } catch (error) {
       alert("Failed to delete product.");
@@ -127,7 +167,7 @@ const Products = () => {
 
   /* ================= EDIT ================= */
   const handleEditClick = (product) => {
-    const id = String(product._id || product.id || "").trim();
+    const id = normalizeObjectId(product?._id || product?.id);
     setEditProductId(id);
     setEditProduct(product);
     setOpenAddModal(true);
@@ -213,7 +253,7 @@ const Products = () => {
               )}
 
               {!loading && paginatedProducts.map((p) => {
-                const productId = String(p._id || p.id || "").trim();
+                const productId = normalizeObjectId(p._id || p.id);
                 const stock = p.stockQuantity ?? p.stock ?? 0;
                 const minStock = p.minStockLevel ?? 5;
                 const price = p.finalSellingPrice ?? p.price ?? p.sellingPrice;

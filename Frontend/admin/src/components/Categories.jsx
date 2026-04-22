@@ -27,6 +27,24 @@ const getCategoryImageUrl = (item) => {
     return resolveUploadUrl(img);
 };
 
+const bufferToObjectId = (bufferValue) => {
+    if (!bufferValue || typeof bufferValue !== "object") return "";
+
+    const numericKeys = Object.keys(bufferValue)
+        .map((key) => Number(key))
+        .filter((key) => Number.isInteger(key) && key >= 0)
+        .sort((left, right) => left - right);
+
+    if (numericKeys.length === 0) return "";
+
+    const bytes = numericKeys.map((key) => Number(bufferValue[key]) || 0);
+    if (bytes.length === 0) return "";
+
+    return bytes
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("");
+};
+
 const normalizeCategoryId = (value) => {
     if (!value) return "";
     if (typeof value === "string" || typeof value === "number") return String(value).trim();
@@ -37,21 +55,16 @@ const normalizeCategoryId = (value) => {
             return String(nestedId).trim();
         }
 
+        const nestedBufferHex = bufferToObjectId(nestedId?.buffer || nestedId);
+        if (nestedBufferHex) return nestedBufferHex;
+
         if (nestedId && typeof nestedId === "object" && typeof nestedId.toString === "function") {
             const nestedText = nestedId.toString();
             if (nestedText && nestedText !== "[object Object]") return String(nestedText).trim();
         }
 
-        if (Array.isArray(value?.buffer?.data)) {
-            try {
-                const byteArray = Uint8Array.from(value.buffer.data);
-                if (byteArray.length > 0) {
-                    return Array.from(byteArray, (byte) => byte.toString(16).padStart(2, "0")).join("");
-                }
-            } catch {
-                // Ignore conversion failures and fall through.
-            }
-        }
+        const bufferHex = bufferToObjectId(value?.buffer || value?.data || value);
+        if (bufferHex) return bufferHex;
 
         if (typeof value.toString === "function") {
             const text = value.toString();

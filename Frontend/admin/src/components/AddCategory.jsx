@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Plus, AlertCircle } from "lucide-react"; // nice add icon
 import {
     AlertDialog,
@@ -14,8 +14,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { useContextApi } from "../hooks/useContextApi";
 import AddCategoryField from "./AddCategoryField";
-import Categories from "./Categories";
-import { getErrorMessage, logError } from "../utils/errorHandler";
 
 
 export default function AddCategory({ onCategoryAdded }) {
@@ -34,6 +32,24 @@ export default function AddCategory({ onCategoryAdded }) {
 
     const { createCategoryWithFormData } = useContextApi();
 
+    const resetFormState = () => {
+        setErrorMsg("");
+        setSuccessMsg("");
+        setLoading(false);
+        setFormData({
+            name: "",
+            description: "",
+            image: "",
+            imageFile: null,
+        });
+    };
+
+    useEffect(() => {
+        if (!isDialogOpen) {
+            resetFormState();
+        }
+    }, [isDialogOpen]);
+
     const handleCreateCategory = async () => {
         setErrorMsg("");
         setSuccessMsg("");
@@ -41,6 +57,7 @@ export default function AddCategory({ onCategoryAdded }) {
         const name = (formData.name || "").trim();
         const description = (formData.description || "").trim();
         
+        // Validation
         if (!name) {
             setErrorMsg("Category name is required.");
             return;
@@ -65,24 +82,25 @@ export default function AddCategory({ onCategoryAdded }) {
             
             if (res?.success) {
                 setSuccessMsg("✅ Category created successfully!");
-                setFormData({ name: "", description: "", image: "", imageFile: null });
+                setLoading(false);
                 
+                // Wait 2.5 seconds so user can see the success message
                 setTimeout(() => {
                     if (onCategoryAdded) {
                         onCategoryAdded();
                     }
                     setIsDialogOpen(false);
-                }, 1000);
+                }, 2500);
             } else {
+                setLoading(false);
                 const errorMessage = res?.message || res?.msg || "Failed to create category";
                 setErrorMsg(`❌ ${errorMessage}`);
             }
         } catch (error) {
+            setLoading(false);
             console.error("❌ Error creating category:", error);
             const errorMessage = error?.message || error?.response?.data?.message || "Failed to create category";
             setErrorMsg(`❌ ${errorMessage}`);
-        } finally {
-            setLoading(false);
         }
     };
 
