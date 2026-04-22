@@ -65,13 +65,34 @@ const FALLBACK_BANNERS = [
   },
 ];
 
+// Convert MongoDB buffer objects to hex string IDs
+const bufferToHexId = (bufferValue) => {
+  if (!bufferValue) return "";
+  if (typeof bufferValue === "string") return bufferValue;
+  if (bufferValue.buffer && typeof bufferValue.buffer === "object") {
+    const buf = bufferValue.buffer;
+    const keys = Object.keys(buf).map(k => parseInt(k, 10)).sort((a, b) => a - b);
+    return keys.map(k => ("0" + buf[k].toString(16)).slice(-2)).join("");
+  }
+  return String(bufferValue);
+};
+
+// Normalize brand ID from any format
+const normalizeBrandId = (id) => {
+  if (!id) return "";
+  if (typeof id === "string") return id.trim();
+  if (typeof id === "object" && id._id) return normalizeBrandId(id._id);
+  if (typeof id === "object" && id.buffer) return bufferToHexId(id);
+  return bufferToHexId(id);
+};
+
 const dedupeBrands = (list) => {
   if (!Array.isArray(list)) return [];
   const seen = new Set();
   const result = [];
 
   for (const brand of list) {
-    const idKey = String(brand?._id || "").trim();
+    const idKey = normalizeBrandId(brand?._id);
     const nameKey = String(brand?.name || "").trim().toLowerCase();
     const logoKey = String(brand?.logo || "").trim().toLowerCase();
     const key = idKey || `${nameKey}|${logoKey}`;

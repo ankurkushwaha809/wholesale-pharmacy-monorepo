@@ -20,6 +20,29 @@ import AddBrandField from "./AddBrandField";
 import AddBrand from "./AddBrand";
 import { resolveUploadUrl } from "../lib/baseUrl";
 
+// Convert MongoDB buffer objects to hex string IDs
+const bufferToObjectId = (bufferValue) => {
+    if (!bufferValue) return "";
+    if (typeof bufferValue === "string") return bufferValue;
+    if (bufferValue.buffer && typeof bufferValue.buffer === "object") {
+        const buf = bufferValue.buffer;
+        const keys = Object.keys(buf).map(k => parseInt(k, 10)).sort((a, b) => a - b);
+        return keys.map(k => ("0" + buf[k].toString(16)).slice(-2)).join("");
+    }
+    return String(bufferValue);
+};
+
+// Normalize brand ID from buffer object or nested structures
+const normalizeBrandId = (value) => {
+    if (!value) return "";
+    if (typeof value === "string") return value;
+    if (typeof value === "object") {
+        if (value._id) return normalizeBrandId(value._id);
+        if (value.buffer) return bufferToObjectId(value);
+    }
+    return String(value);
+};
+
 const getBrandLogoUrl = (item) => {
     const logo = item?.logo || item?.image;
     if (!logo) return null;
@@ -54,7 +77,11 @@ export default function Brands() {
         try {
             const result = await getBrands();
             console.log("Fetched brands:", result);
-            setBrands(result?.data || []);
+            const brandsList = (result?.data || []).map(brand => ({
+                ...brand,
+                _id: normalizeBrandId(brand._id)
+            }));
+            setBrands(brandsList);
         } catch (error) {
             console.error("Error fetching brands:", error);
         }
@@ -70,9 +97,10 @@ export default function Brands() {
 
     // ✅ When edit button clicked
     const handleEditClick = (item) => {
+        const normalizedId = normalizeBrandId(item._id);
         setSelectedBrand(item);
         setFormData({
-            _id: item._id,
+            _id: normalizedId,
             name: item.name,
             description: item.description,
             logo: item.logo || item.image || "",
@@ -115,7 +143,8 @@ export default function Brands() {
 
         setLoading(true);
         try {
-            const res = await deleteBrand(brandToDelete._id);
+            const brandId = normalizeBrandId(brandToDelete._id);
+            const res = await deleteBrand(brandId);
             if (res?.success) {
                 alert("✅ Brand deleted successfully!");
                 await fetchBrands();
