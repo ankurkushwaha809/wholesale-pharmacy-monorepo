@@ -69,11 +69,16 @@ export default function Categories() {
 
     // ✅ When edit button clicked
     const handleEditClick = (item) => {
+        if (!item || !item._id) {
+            alert("❌ Invalid category data");
+            return;
+        }
+        const categoryId = String(item._id || "").trim();
         setSelectedCategory(item);
         setFormData({
-            _id: item._id,
-            name: item.name,
-            description: item.description,
+            _id: categoryId,
+            name: item.name || "",
+            description: item.description || "",
             image: item.image || "",
             imageFile: null,
         });
@@ -84,17 +89,25 @@ export default function Categories() {
     const handleUpdateCategory = async () => {
 
         if (!formData.name.trim() || !formData.description.trim()) {
-            alert("Please fill out all fields before updating.");
+            alert("❌ Please fill out all required fields.");
             return;
         }
+
+        if (!formData._id) {
+            alert("❌ Invalid category ID");
+            return;
+        }
+
+        const categoryId = String(formData._id || "").trim();
 
         setLoading(true);
         try {
             const fd = new FormData();
             fd.append("name", formData.name.trim());
-            fd.append("description", formData.description.trim() || "");
+            fd.append("description", formData.description.trim());
             if (formData.imageFile) fd.append("image", formData.imageFile);
-            const res = await updateCategoryWithFormData(formData._id, fd);
+            
+            const res = await updateCategoryWithFormData(categoryId, fd);
             if (res?.success) {
                 alert("✅ Category updated successfully!");
                 await fetchCategories();
@@ -102,8 +115,11 @@ export default function Categories() {
                 setSelectedCategory(null);
                 setFormData({ name: "", description: "", image: "", imageFile: null });
             } else {
-                console.log("⚠️ Something went wrong while updating category.");
+                alert(`❌ Failed to update: ${res?.message || "Unknown error"}`);
             }
+        } catch (err) {
+            console.error("❌ Error updating category:", err?.message || err);
+            alert(`❌ Error: ${err?.message || "Something went wrong"}`);
         } finally {
             setLoading(false);
         }
@@ -112,19 +128,26 @@ export default function Categories() {
     const HandleDeleteCategory = async () => {
         if (!categoryToDelete) return;
 
-        console.log("Delete category with ID:", categoryToDelete._id);
+        // ✅ Ensure ID is always a string
+        const categoryId = String(categoryToDelete._id || "").trim();
+        if (!categoryId) {
+            alert("❌ Invalid category ID");
+            return;
+        }
+
+        console.log("Delete category with ID:", categoryId);
         try {
-            const res = await DeleteCategory(categoryToDelete._id);
+            const res = await DeleteCategory(categoryId);
             console.log("Delete response:", res);
 
             if (res?.success) {
                 alert("✅ Category deleted successfully!");
                 await fetchCategories(); // refresh
             } else {
-                alert(`❌ Failed to delete category: ${res.message}`);
+                alert(`❌ Failed to delete category: ${res?.message || "Unknown error"}`);
             }
         } catch (err) {
-            console.error("Error deleting category:", err);
+            console.error("❌ Error deleting category:", err?.message || err);
             alert("❌ Something went wrong while deleting.");
         } finally {
             setDeleteDialogOpen(false); // close dialog
@@ -147,7 +170,7 @@ export default function Categories() {
                     <TableCaption>List of available categories.</TableCaption>
                     <TableHeader>
                         <TableRow>
-                            <TableHead className="w-[80px] text-center">S.NO</TableHead>
+                            <TableHead className="w-20 text-center">S.NO</TableHead>
                             <TableHead>Category Photo</TableHead>
                             <TableHead>Category Name</TableHead>
                             <TableHead className="text-center">Edit</TableHead>

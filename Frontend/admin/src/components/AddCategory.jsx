@@ -38,8 +38,9 @@ export default function AddCategory({ onCategoryAdded }) {
         setErrorMsg("");
         setSuccessMsg("");
         
-        const name = formData.name.trim();
-        const description = formData.description.trim();
+        const name = (formData.name || "").trim();
+        const description = (formData.description || "").trim();
+        
         if (!name) {
             setErrorMsg("Category name is required.");
             return;
@@ -48,33 +49,42 @@ export default function AddCategory({ onCategoryAdded }) {
             setErrorMsg("Description is required.");
             return;
         }
+        
         try {
             setLoading(true);
             const fd = new FormData();
-            fd.append("name", formData.name.trim());
-            fd.append("description", formData.description.trim() || "");
-            if (formData.imageFile) fd.append("image", formData.imageFile);
+            fd.append("name", name);
+            fd.append("description", description);
+            if (formData.imageFile) {
+                fd.append("image", formData.imageFile);
+            }
+            
+            console.log("Creating category:", { name, description });
             const res = await createCategoryWithFormData(fd);
+            console.log("Create category response:", res);
+            
             if (res?.success) {
-                setSuccessMsg("Category created successfully!");
+                setSuccessMsg("✅ Category created successfully!");
                 setFormData({ name: "", description: "", image: "", imageFile: null });
+                
                 setTimeout(() => {
-                    if (onCategoryAdded) onCategoryAdded();
+                    if (onCategoryAdded) {
+                        onCategoryAdded();
+                    }
                     setIsDialogOpen(false);
                 }, 1000);
             } else {
-                const errorMsg = res?.message || res?.msg || "Failed to create category";
-                setErrorMsg(errorMsg);
-                logError("Category creation", new Error(errorMsg));
+                const errorMessage = res?.message || res?.msg || "Failed to create category";
+                setErrorMsg(`❌ ${errorMessage}`);
             }
         } catch (error) {
-            const errorMessage = getErrorMessage(error);
-            setErrorMsg(errorMessage);
-            logError("Category creation", error);
+            console.error("❌ Error creating category:", error);
+            const errorMessage = error?.message || error?.response?.data?.message || "Failed to create category";
+            setErrorMsg(`❌ ${errorMessage}`);
         } finally {
             setLoading(false);
         }
-    }
+    };
 
 
 
@@ -104,7 +114,7 @@ export default function AddCategory({ onCategoryAdded }) {
 
                         {errorMsg && (
                             <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
-                                <AlertCircle size={18} className="text-red-600 flex-shrink-0 mt-0.5" />
+                                <AlertCircle size={18} className="text-red-600 shrink-0 mt-0.5" />
                                 <p className="text-red-700 text-sm">{errorMsg}</p>
                             </div>
                         )}

@@ -117,7 +117,15 @@ export const updateCategory = async (req, res) => {
 // --------------------
 export const deleteCategory = async (req, res) => {
   try {
-    const category = await Category.findById(req.params.id);
+    const categoryId = String(req.params.id || "").trim();
+    
+    if (!categoryId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid category ID" });
+    }
+
+    const category = await Category.findById(categoryId);
 
     if (!category) {
       return res
@@ -130,8 +138,9 @@ export const deleteCategory = async (req, res) => {
 
     res.json({ success: true, message: "Category deleted successfully" });
   } catch (error) {
+    console.error("❌ Delete category error:", error.message);
     res
       .status(500)
-      .json({ success: false, message: "Server error" });
+      .json({ success: false, message: error.message || "Server error" });
   }
 };
