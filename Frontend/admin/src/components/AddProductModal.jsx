@@ -163,14 +163,20 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
                     GetCategoryData(),
                     getBrands ? getBrands() : { data: [] },
                 ]);
-                setCategories(catRes?.data || []);
-                setBrands(brandRes?.data || []);
+                const catData = Array.isArray(catRes) ? catRes : (catRes?.data || []);
+                const brandData = Array.isArray(brandRes) ? brandRes : (brandRes?.data || []);
+                setCategories(catData);
+                setBrands(brandData);
+                console.log("✅ Categories loaded:", catData);
+                console.log("✅ Brands loaded:", brandData);
 
                 if (productId || product) {
                     setLoading(true);
                     const item = product || await getProductsById(productId);
                     const rawImages = item?.productImages || item?.images || [];
                     const urls = Array.isArray(rawImages) ? rawImages : [];
+                    const categoryId = item.category?._id ? String(item.category._id).trim() : (item.category ? String(item.category).trim() : "");
+                    const brandId = item.brand?._id ? String(item.brand._id).trim() : (item.brand ? String(item.brand).trim() : "");
 
                     setFormData({
                         productName: item.productName || "",
@@ -188,8 +194,8 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
                             ? (item.gstPercent ?? item.gst ?? "")
                             : 0,
                         gstMode: item.gstMode || (Number(item.gstPercent ?? item.gst ?? 0) > 0 ? "include" : "exclude"),
-                        category: item.category?._id || item.category || "",
-                        brand: item.brand?._id || item.brand || "",
+                        category: categoryId,
+                        brand: brandId,
                         manufacturer: item.manufacturer || "",
                         hsnCode: item.hsnCode || "",
                         batchNumber: item.batchNumber || "",
@@ -245,7 +251,11 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        const nextValue = type === "checkbox" ? checked : value;
+        let nextValue = type === "checkbox" ? checked : value;
+        // Ensure category and brand are always strings
+        if (name === "category" || name === "brand") {
+            nextValue = String(nextValue || "").trim();
+        }
         setFormData((prev) => {
             if (name === "gstMode") {
                 const isExclude = nextValue === "exclude";
@@ -348,8 +358,8 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         fd.append("discountPercent", String(formData.discount || 0));
         fd.append("gstPercent", String(formData.gstMode === "include" ? (formData.gst || 0) : 0));
         fd.append("gstMode", String(formData.gstMode || "exclude"));
-        fd.append("category", formData.category || "");
-        fd.append("brand", formData.brand || "");
+        fd.append("category", String(formData.category || "").trim());
+        fd.append("brand", String(formData.brand || "").trim());
         fd.append("manufacturer", formData.manufacturer || "");
         fd.append("hsnCode", formData.hsnCode || "");
         fd.append("batchNumber", formData.batchNumber || "");
@@ -365,6 +375,11 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         if (productId !== undefined && productId !== null && existingImageUrls.length > 0) {
             fd.append("existingProductImages", JSON.stringify(existingImageUrls));
         }
+        // Debug log
+        console.log("FormData values:", {
+            category: String(formData.category || ""),
+            brand: String(formData.brand || ""),
+        });
         return fd;
     };
 
@@ -380,8 +395,8 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         const sellingPrice = Number(formData.sellingPrice);
         const mrp = Number(formData.mrp);
         const weight = Number(formData.weight);
-        const category = formData.category;
-        const brand = formData.brand;
+        const category = String(formData.category || "").trim();
+        const brand = String(formData.brand || "").trim();
         const discount = Number(formData.discount || 0);
         const gst = Number(formData.gst || 0);
         const errs = [];
@@ -391,8 +406,8 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         if (oversizedAtSubmit.length > 0) {
             errs.push("Each image can be up to 10MB.");
         }
-        if (category === "" || !category) errs.push("Category is required.");
-        if (brand === "" || !brand) errs.push("Brand is required.");
+        if (!category) errs.push("Category is required.");
+        if (!brand) errs.push("Brand is required.");
         if (sellingPrice === undefined || sellingPrice === "" || isNaN(sellingPrice) || sellingPrice < 0)
             errs.push("Selling price is required and must be a valid number.");
         if (mrp === undefined || mrp === "" || isNaN(mrp) || mrp < 0)

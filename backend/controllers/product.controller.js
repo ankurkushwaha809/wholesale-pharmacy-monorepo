@@ -120,12 +120,16 @@ export const createProduct = async (req, res) => {
     data.discountPercent = normalizePercent(discountPercent, 100);
     data.gstMode = resolveGstMode({ rawMode: req.body?.gstMode, gstPercent, fallbackMode: data.gstMode });
     data.gstPercent = data.gstMode === "include" ? normalizePercent(gstPercent) : 0;
-    if (!data.category || !mongoose.Types.ObjectId.isValid(data.category)) {
-      return res.status(400).json({ success: false, message: "Category is required" });
+    const catId = String(data.category ?? "").trim();
+    const brandId = String(data.brand ?? "").trim();
+    if (!catId || !mongoose.Types.ObjectId.isValid(catId)) {
+      return res.status(400).json({ success: false, message: "Category is required and must be valid" });
     }
-    if (!data.brand || !mongoose.Types.ObjectId.isValid(data.brand)) {
-      return res.status(400).json({ success: false, message: "Brand is required" });
+    if (!brandId || !mongoose.Types.ObjectId.isValid(brandId)) {
+      return res.status(400).json({ success: false, message: "Brand is required and must be valid" });
     }
+    data.category = catId;
+    data.brand = brandId;
     if (req.files?.length) {
       try {
         data.productImages = await uploadImagesToCloudinary(req.files, {
@@ -184,14 +188,16 @@ export const updateProduct = async (req, res) => {
       fallbackMode: data.gstMode ?? product.gstMode,
     });
     data.gstPercent = data.gstMode === "include" ? normalizePercent(gstPercent) : 0;
-    const catId = data.category ?? product.category;
-    const brandId = data.brand ?? product.brand;
+    const catId = String(data.category ?? product.category ?? "").trim();
+    const brandId = String(data.brand ?? product.brand ?? "").trim();
     if (!catId || !mongoose.Types.ObjectId.isValid(catId)) {
-      return res.status(400).json({ success: false, message: "Category is required" });
+      return res.status(400).json({ success: false, message: "Category is required and must be valid" });
     }
     if (!brandId || !mongoose.Types.ObjectId.isValid(brandId)) {
-      return res.status(400).json({ success: false, message: "Brand is required" });
+      return res.status(400).json({ success: false, message: "Brand is required and must be valid" });
     }
+    data.category = catId;
+    data.brand = brandId;
 
     // Handle images: base = existingProductImages (if sent) or current, then add new files
     let baseImages = product.productImages || [];
