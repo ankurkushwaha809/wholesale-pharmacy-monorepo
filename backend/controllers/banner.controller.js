@@ -1,5 +1,6 @@
 import Banner from "../model/Banner.js";
 import { uploadImageToCloudinary } from "../utils/cloudinaryUpload.js";
+import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
 
 const parseBool = (value, defaultValue) => {
   if (value === undefined || value === null || value === "") return defaultValue;
@@ -42,8 +43,14 @@ const sanitizeColor = (value, fallback) => {
 
 export const getActiveBanners = async (req, res) => {
   try {
-    const banners = await Banner.find({ isActive: true }).sort({ createdAt: -1 });
-    res.json({ success: true, data: banners });
+    const cacheKey = "banners:active";
+    const cached = getCachedValue(cacheKey);
+    if (cached) return res.json(cached);
+
+    const banners = await Banner.find({ isActive: true }).sort({ createdAt: -1 }).lean();
+    const payload = { success: true, data: banners };
+    setCachedValue(cacheKey, payload, 5 * 60 * 1000);
+    res.json(payload);
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });
   }
@@ -51,7 +58,7 @@ export const getActiveBanners = async (req, res) => {
 
 export const getAllBannersAdmin = async (req, res) => {
   try {
-    const banners = await Banner.find().sort({ createdAt: -1 });
+    const banners = await Banner.find().sort({ createdAt: -1 }).lean();
     res.json({ success: true, data: banners });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });
@@ -85,6 +92,8 @@ export const createBanner = async (req, res) => {
       subtitleColor: sanitizeColor(subtitleColor, "#e2e8f0"),
       buttonColor: sanitizeColor(buttonColor, "#0f172a"),
     });
+
+    invalidateCache("banners:");
 
     res.status(201).json({ success: true, message: "Banner created", banner });
   } catch (error) {
@@ -137,6 +146,7 @@ export const updateBanner = async (req, res) => {
     }
 
     await banner.save();
+    invalidateCache("banners:");
     res.json({ success: true, message: "Banner updated", banner });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });
@@ -151,6 +161,7 @@ export const deleteBanner = async (req, res) => {
     }
 
     await banner.deleteOne();
+    invalidateCache("banners:");
     res.json({ success: true, message: "Banner deleted" });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });

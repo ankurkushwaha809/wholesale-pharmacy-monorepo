@@ -1,5 +1,6 @@
 import Brand from "../model/Brand.js";
 import { uploadImageToCloudinary } from "../utils/cloudinaryUpload.js";
+import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
 
 // CREATE BRAND
 export const createBrand = async (req, res) => {
@@ -29,6 +30,8 @@ export const createBrand = async (req, res) => {
       isActive: isActive !== undefined ? isActive : true,
     });
 
+    invalidateCache("brands:");
+
     res.status(201).json({
       success: true,
       message: "Brand created successfully",
@@ -42,8 +45,14 @@ export const createBrand = async (req, res) => {
 // GET ALL BRANDS
 export const getAllBrands = async (req, res) => {
   try {
-    const brands = await Brand.find().sort({ createdAt: -1 });
-    res.json({ success: true, data: brands });
+    const cacheKey = "brands:all";
+    const cached = getCachedValue(cacheKey);
+    if (cached) return res.json(cached);
+
+    const brands = await Brand.find().sort({ createdAt: -1 }).lean();
+    const payload = { success: true, data: brands };
+    setCachedValue(cacheKey, payload, 5 * 60 * 1000);
+    res.json(payload);
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });
   }
@@ -75,6 +84,7 @@ export const updateBrand = async (req, res) => {
     }
 
     await brand.save();
+    invalidateCache("brands:");
 
     res.json({
       success: true,
@@ -97,6 +107,7 @@ export const deleteBrand = async (req, res) => {
     }
 
     await brand.deleteOne();
+    invalidateCache("brands:");
 
     res.json({ success: true, message: "Brand deleted successfully" });
   } catch (error) {

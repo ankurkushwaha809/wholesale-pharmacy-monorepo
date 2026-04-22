@@ -7,6 +7,7 @@ import Category from "../model/Category.js";
 import Brand from "../model/Brand.js";
 import { normalizeGstMode, normalizePercent } from "../utils/pricing.js";
 import { uploadImagesToCloudinary } from "../utils/cloudinaryUpload.js";
+import { invalidateCache } from "../utils/responseCache.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -144,6 +145,7 @@ export const createProduct = async (req, res) => {
     }
     const product = await Product.create(data);
     await product.populate(["category", "brand"]);
+    invalidateCache("products:");
     res.status(201).json(product);
   } catch (error) {
     console.error("Product creation error:", error);
@@ -225,6 +227,7 @@ export const updateProduct = async (req, res) => {
     Object.assign(product, data);
     await product.save();
     await product.populate(["category", "brand"]);
+    invalidateCache("products:");
     res.json(product);
   } catch (error) {
     console.error("Product update error:", error);
@@ -323,8 +326,8 @@ export const bulkImportProducts = async (req, res) => {
       });
     }
 
-    const categories = await Category.find();
-    const brands = await Brand.find();
+    const categories = await Category.find().lean();
+    const brands = await Brand.find().lean();
     const catByName = Object.fromEntries(categories.map((c) => [String(c.name).toLowerCase().trim(), c._id]));
     const brandByName = Object.fromEntries(brands.map((b) => [String(b.name).toLowerCase().trim(), b._id]));
 
@@ -430,6 +433,7 @@ export const bulkImportProducts = async (req, res) => {
       total: products.length,
       errors: errors.length > 0 ? errors : undefined,
     });
+    invalidateCache("products:");
   } catch (error) {
     res.status(500).json({
       success: false,

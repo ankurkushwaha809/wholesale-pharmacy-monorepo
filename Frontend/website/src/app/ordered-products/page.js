@@ -29,16 +29,21 @@ const formatIndianDate = (value) => {
     return `${day}/${month}/${year}`;
 };
 
+
 export default function OrderedProductsPage() {
     const { token, user } = useAppContext();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [page, setPage] = useState(1);
+    const [pageSize] = useState(10);
+    const [total, setTotal] = useState(0);
 
-    const loadOrders = useCallback(() => {
+    const loadOrders = useCallback((pageNum = 1) => {
         if (!token) {
             setOrders([]);
             setLoading(false);
+            setTotal(0);
             return;
         }
 
@@ -46,15 +51,30 @@ export default function OrderedProductsPage() {
         setError('');
 
         api
-            .getMyOrders()
-            .then((data) => setOrders(Array.isArray(data) ? data : []))
-            .catch(() => setError('Unable to load ordered products right now.'))
+            .getMyOrders({ limit: pageSize, skip: (pageNum - 1) * pageSize })
+            .then((data) => {
+                if (Array.isArray(data)) {
+                    setOrders(data);
+                    setTotal(data.length);
+                } else if (data && Array.isArray(data.orders)) {
+                    setOrders(data.orders);
+                    setTotal(Number(data.total) || 0);
+                } else {
+                    setOrders([]);
+                    setTotal(0);
+                }
+            })
+            .catch(() => {
+                setError('Unable to load ordered products right now.');
+                setOrders([]);
+                setTotal(0);
+            })
             .finally(() => setLoading(false));
-    }, [token]);
+    }, [token, pageSize]);
 
     useEffect(() => {
-        loadOrders();
-    }, [loadOrders]);
+        loadOrders(page);
+    }, [loadOrders, page]);
 
     const orderedProducts = useMemo(() => flattenOrderedProducts(orders), [orders]);
     const deliveredCount = orderedProducts.filter((item) => item.isDelivered).length;
@@ -92,13 +112,20 @@ export default function OrderedProductsPage() {
             <div className="container mx-auto px-4 py-8 max-w-6xl">
                 <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-8">
                     <div className="space-y-4">
-                        <Link
-                            href="/profile"
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (window.history.length > 1) {
+                                    window.history.back();
+                                } else {
+                                    window.location.href = "/profile";
+                                }
+                            }}
                             className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:border-teal-300 hover:text-teal-700 shadow-sm transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" />
                             Back
-                        </Link>
+                        </button>
                         <div className="inline-flex items-center gap-2 rounded-full bg-teal-100 text-teal-800 px-3 py-1 text-sm font-semibold mb-3">
                             <PackageSearch className="w-4 h-4" />
                             Ordered products
@@ -111,7 +138,7 @@ export default function OrderedProductsPage() {
 
                     <button
                         type="button"
-                        onClick={loadOrders}
+                        onClick={() => loadOrders(page)}
                         className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 hover:border-teal-300 hover:text-teal-700 shadow-sm transition-colors"
                     >
                         <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -171,6 +198,29 @@ export default function OrderedProductsPage() {
                     </div>
                 ) : (
                     <div className="space-y-4">
+                                                {/* Pagination UI */}
+                                                {(() => {
+                                                    const totalPages = Math.ceil(total / pageSize) || 1;
+                                                    return totalPages > 1 ? (
+                                                        <div className="flex justify-center mt-8 gap-2">
+                                                            <button
+                                                                className="px-4 py-2 rounded border bg-white text-gray-700 disabled:opacity-50"
+                                                                disabled={page === 1}
+                                                                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                                            >
+                                                                Previous
+                                                            </button>
+                                                            <span className="px-3 py-2 text-gray-700 font-semibold">Page {page} of {totalPages}</span>
+                                                            <button
+                                                                className="px-4 py-2 rounded border bg-white text-gray-700 disabled:opacity-50"
+                                                                disabled={page === totalPages}
+                                                                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                                            >
+                                                                Next
+                                                            </button>
+                                                        </div>
+                                                    ) : null;
+                                                })()}
                         {orderedProducts.map((item) => {
                             const meta = getOrderStatusMeta(item.status);
                             const isDelivered = item.isDelivered;

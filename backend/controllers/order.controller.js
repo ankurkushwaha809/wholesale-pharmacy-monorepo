@@ -288,9 +288,17 @@ export const placeOrder = async (req, res) => {
 export const getMyOrders = async (req, res) => {
   try {
     const refundPolicyDays = await getRefundPolicyDays();
+    // Pagination params
+    const limit = Math.max(1, Math.min(Number(req.query.limit) || 10, 100));
+    const skip = Math.max(0, Number(req.query.skip) || 0);
+
+    // Get total count for pagination
+    const total = await Order.countDocuments({ user: req.user._id });
     const orders = await Order.find({ user: req.user._id })
       .populate('items.product', 'productName price mrp')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
 
     await Promise.all(
       orders.map(async (order) => {
@@ -300,24 +308,24 @@ export const getMyOrders = async (req, res) => {
         return syncRazorpayRefundTracking(order).catch(() => null);
       })
     );
-    
+
     const sanitized = orders.map((o) => {
       const awb = o.shiprocketAwb || null;
       const trackingUrl = toTrackingUrl(awb, o.trackingUrl);
       const status = normalizeOrderStatus(o.status);
-      
+
       // Calculate refund window info
       const orderDate = new Date(o.createdAt);
       const refundDeadline = new Date(orderDate);
       refundDeadline.setDate(refundDeadline.getDate() + refundPolicyDays);
-      
+
       const now = new Date();
       const daysRemaining = Math.ceil((refundDeadline - now) / (1000 * 60 * 60 * 24));
       const refundWindowActive = daysRemaining > 0;
-      
+
       // Convert Mongoose document to plain object
       const orderObj = o.toObject ? o.toObject() : o;
-      
+
       return {
         ...orderObj,
         status,
@@ -337,7 +345,7 @@ export const getMyOrders = async (req, res) => {
         refundEstimatedCompletionDate: o.refundEstimatedCompletionDate || null,
       };
     });
-    res.json(sanitized);
+    res.json({ total, orders: sanitized });
   } catch (err) {
     res.status(500).json({ message: "Server error" });
   }

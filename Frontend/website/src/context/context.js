@@ -38,6 +38,7 @@ export const AppProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
   const [cartLoading, setCartLoading] = useState(false);
   const [wishlistItems, setWishlistItems] = useState([]);
+  const publicCacheRef = useRef(new Map());
 
   // SUPPORT STATES (Moved inside the component)
   const [supportTickets, setSupportTickets] = useState([]);
@@ -104,6 +105,52 @@ export const AppProvider = ({ children }) => {
       setCartItems([]);
     }
   }, [token]);
+
+  const fetchWithCache = useCallback(async (cacheKey, loader, ttlMs = 60000) => {
+    const now = Date.now();
+    const cached = publicCacheRef.current.get(cacheKey);
+    if (cached?.value !== undefined && cached.expiresAt > now) {
+      return cached.value;
+    }
+    if (cached?.promise) {
+      return cached.promise;
+    }
+
+    const promise = Promise.resolve()
+      .then(loader)
+      .then((value) => {
+        publicCacheRef.current.set(cacheKey, {
+          value,
+          expiresAt: Date.now() + Math.max(1000, Number(ttlMs) || 0),
+        });
+        return value;
+      })
+      .catch((error) => {
+        publicCacheRef.current.delete(cacheKey);
+        throw error;
+      });
+
+    publicCacheRef.current.set(cacheKey, { promise, expiresAt: now + Math.max(1000, Number(ttlMs) || 0) });
+    return promise;
+  }, []);
+
+  const serializeParams = useCallback((params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params)
+        .filter(([, value]) => value != null && value !== "")
+        .sort(([a], [b]) => a.localeCompare(b))
+    );
+    return JSON.stringify(clean);
+  }, []);
+
+  const getCategories = useCallback(() => fetchWithCache("categories:all", () => api.getCategories(), 5 * 60 * 1000), [fetchWithCache]);
+  const getBrands = useCallback(() => fetchWithCache("brands:all", () => api.getBrands(), 5 * 60 * 1000), [fetchWithCache]);
+  const getMarketingBanners = useCallback(() => fetchWithCache("banners:active", () => api.getMarketingBanners(), 5 * 60 * 1000), [fetchWithCache]);
+  const getProducts = useCallback((params = {}) => {
+    const cacheKey = `products:${serializeParams(params)}`;
+    return fetchWithCache(cacheKey, () => api.getProducts(params), 60 * 1000);
+  }, [fetchWithCache, serializeParams]);
+  const getProductById = useCallback((id) => fetchWithCache(`product:${String(id || "").trim()}`, () => api.getProductById(id), 60 * 1000), [fetchWithCache]);
 
   useEffect(() => {
     refreshCart();
@@ -253,11 +300,11 @@ export const AppProvider = ({ children }) => {
         setActiveTicket, setMessages,
 
         // Products & Media
-        getCategories: api.getCategories,
-        getProducts: api.getProducts,
-        getProductById: api.getProductById,
-        getBrands: api.getBrands,
-        getMarketingBanners: api.getMarketingBanners,
+        getCategories,
+        getProducts,
+        getProductById,
+        getBrands,
+        getMarketingBanners,
         getImageUrl, getProductImageUrl, getBrandImageUrl,
 
         // Cart & Wishlist

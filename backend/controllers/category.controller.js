@@ -1,5 +1,6 @@
 import Category from "../model/Category.js";
 import { uploadImageToCloudinary } from "../utils/cloudinaryUpload.js";
+import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
 
 // --------------------
 // CREATE CATEGORY
@@ -31,6 +32,8 @@ export const createCategory = async (req, res) => {
       image,
     });
 
+    invalidateCache("categories:");
+
     res.status(201).json({
       success: true,
       message: "Category created successfully",
@@ -48,9 +51,15 @@ export const createCategory = async (req, res) => {
 // --------------------
 export const getAllCategories = async (req, res) => {
   try {
-    const categories = await Category.find().sort({ createdAt: -1 });
+    const cacheKey = "categories:all";
+    const cached = getCachedValue(cacheKey);
+    if (cached) return res.json(cached);
 
-    res.json({ success: true, data: categories });
+    const categories = await Category.find().sort({ createdAt: -1 }).lean();
+    const payload = { success: true, data: categories };
+    setCachedValue(cacheKey, payload, 5 * 60 * 1000);
+
+    res.json(payload);
   } catch (error) {
     res
       .status(500)
@@ -89,6 +98,7 @@ export const updateCategory = async (req, res) => {
     }
 
     await category.save();
+    invalidateCache("categories:");
 
     res.json({
       success: true,
@@ -116,6 +126,7 @@ export const deleteCategory = async (req, res) => {
     }
 
     await category.deleteOne();
+    invalidateCache("categories:");
 
     res.json({ success: true, message: "Category deleted successfully" });
   } catch (error) {

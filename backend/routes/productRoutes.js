@@ -3,6 +3,7 @@ import Product from "../model/Product.js";
 import { productUpload } from "../middleware/productUpload.js";
 import { createProduct, updateProduct, bulkImportProducts } from "../controllers/product.controller.js";
 import { calculateUnitPricing } from "../utils/pricing.js";
+import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
 
 const router = express.Router();
 
@@ -42,6 +43,9 @@ router.post("/bulk", bulkImportProducts);
 router.get("/", async (req, res) => {
   try {
     const { category, categoryId, brand, brandId, search } = req.query;
+    const hasPagination = req.query.limit != null || req.query.skip != null;
+    const limit = Math.max(1, Math.min(Number(req.query.limit) || 24, 60));
+    const skip = Math.max(0, Number(req.query.skip) || 0);
     const filter = {};
 
     if (search && typeof search === "string" && search.trim()) {
@@ -64,10 +68,30 @@ router.get("/", async (req, res) => {
       if (b) filter.brand = b._id;
     }
 
-    const products = await Product.find(filter)
+    const cacheKey = hasPagination
+      ? `products:list:${JSON.stringify({ category, categoryId, brand, brandId, search, limit, skip })}`
+      : `products:list:${JSON.stringify({ category, categoryId, brand, brandId, search })}`;
+
+    const cached = getCachedValue(cacheKey);
+    if (cached) return res.json(cached);
+
+    const query = Product.find(filter)
       .populate("category", "name description image")
-      .populate("brand", "name logo");
-    res.json(products.map((p) => attachPricing(p)));
+      .populate("brand", "name logo")
+      .sort({ createdAt: -1 });
+
+    if (hasPagination) {
+      const total = await Product.countDocuments(filter);
+      const products = await query.skip(skip).limit(limit).lean();
+      const payload = { total, products: products.map((p) => attachPricing(p)) };
+      setCachedValue(cacheKey, payload, 60 * 1000);
+      return res.json(payload);
+    }
+
+    const products = await query.lean();
+    const payload = products.map((p) => attachPricing(p));
+    setCachedValue(cacheKey, payload, 60 * 1000);
+    res.json(payload);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -90,21 +114,28 @@ router.get("/:id", async (req, res) => {
     const param = req.params.id;
     const isObjectId = /^[a-fA-F0-9]{24}$/.test(param);
     let product;
+    const cacheKey = `products:item:${param}`;
+    const cached = getCachedValue(cacheKey);
+    if (cached) return res.json(cached);
 
     if (isObjectId) {
       product = await Product.findById(param)
         .populate("category", "name description image")
-        .populate("brand", "name logo");
+        .populate("brand", "name logo")
+        .lean();
     } else {
       const all = await Product.find()
         .populate("category", "name description image")
-        .populate("brand", "name logo");
+        .populate("brand", "name logo")
+        .lean();
       product = all.find((p) => slugify(p.productName) === param) || null;
     }
 
     if (!product) return res.status(404).json({ message: "Product not found" });
 
-    res.json(attachPricing(product));
+    const payload = attachPricing(product);
+    setCachedValue(cacheKey, payload, 60 * 1000);
+    res.json(payload);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -124,6 +155,8 @@ router.delete("/:id", async (req, res) => {
 
     if (!deletedProduct)
       return res.status(404).json({ message: "Product not found" });
+
+    invalidateCache("products:");
 
     res.json({ message: "Product deleted successfully" });
   } catch (error) {

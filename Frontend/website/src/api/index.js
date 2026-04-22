@@ -163,7 +163,13 @@ export const submitKyc = async (formData) => {
 
 export const getWallet = () => apiGet("/wallet");
 
-export const getMyOrders = () => apiGet("/orders/my");
+export const getMyOrders = (params = {}) => {
+  const clean = Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v != null && v !== "")
+  );
+  const q = new URLSearchParams(clean).toString();
+  return apiGet(`/orders/my${q ? `?${q}` : ""}`);
+};
 
 export const getOrderTracking = (orderId) => apiGet(`/orders/${orderId}/tracking`);
 

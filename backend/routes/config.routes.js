@@ -1,5 +1,6 @@
 import express from "express";
 import Config from "../model/Config.js";
+import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
 
 const router = express.Router();
 
@@ -20,26 +21,39 @@ const DEFAULT_REWARDS = {
 };
 
 async function getReferralRewards() {
-  const doc = await Config.findOne({ key: REFERRAL_REWARDS_KEY });
+  const cacheKey = "config:referralRewards";
+  const cached = getCachedValue(cacheKey);
+  if (cached) return cached;
+
+  const doc = await Config.findOne({ key: REFERRAL_REWARDS_KEY }).lean();
   const v = doc?.value;
-  if (v && typeof v === "object") {
-    return { ...DEFAULT_REWARDS, ...v };
-  }
-  return { ...DEFAULT_REWARDS };
+  const value = v && typeof v === "object" ? { ...DEFAULT_REWARDS, ...v } : { ...DEFAULT_REWARDS };
+  setCachedValue(cacheKey, value, 10 * 60 * 1000);
+  return value;
 }
 
 async function getMinimumCheckoutAmount() {
-  const doc = await Config.findOne({ key: MIN_CHECKOUT_AMOUNT_KEY });
+  const cacheKey = "config:minimumCheckoutAmount";
+  const cached = getCachedValue(cacheKey);
+  if (cached != null) return cached;
+
+  const doc = await Config.findOne({ key: MIN_CHECKOUT_AMOUNT_KEY }).lean();
   const value = Number(doc?.value);
-  if (!Number.isFinite(value) || value < 0) return 0;
-  return Math.round(value * 100) / 100;
+  const result = !Number.isFinite(value) || value < 0 ? 0 : Math.round(value * 100) / 100;
+  setCachedValue(cacheKey, result, 10 * 60 * 1000);
+  return result;
 }
 
 async function getRefundPolicyDays() {
-  const doc = await Config.findOne({ key: REFUND_POLICY_KEY });
+  const cacheKey = "config:refundPolicyDays";
+  const cached = getCachedValue(cacheKey);
+  if (cached != null) return cached;
+
+  const doc = await Config.findOne({ key: REFUND_POLICY_KEY }).lean();
   const value = Number(doc?.value);
-  if (!Number.isFinite(value) || value < 1) return DEFAULT_REFUND_POLICY_DAYS;
-  return Math.max(1, Math.round(value));
+  const result = !Number.isFinite(value) || value < 1 ? DEFAULT_REFUND_POLICY_DAYS : Math.max(1, Math.round(value));
+  setCachedValue(cacheKey, result, 10 * 60 * 1000);
+  return result;
 }
 
 /**
@@ -75,6 +89,7 @@ router.put("/referral-amount", async (req, res) => {
       { value: rewards },
       { upsert: true, new: true }
     );
+    invalidateCache("config:");
     res.json({ message: "Referral amount updated", amount });
   } catch (err) {
     res.json({ message: "Referral amount updated", amount });
@@ -141,6 +156,7 @@ router.put("/referral-rewards", async (req, res) => {
       { value: rewards },
       { upsert: true, new: true }
     );
+    invalidateCache("config:");
     res.json({ message: "Referral rewards updated", rewards });
   } catch (err) {
     res.json({ message: "Referral rewards updated", rewards });
@@ -180,6 +196,8 @@ router.put("/minimum-checkout-amount", async (req, res) => {
       { upsert: true, new: true }
     );
 
+    invalidateCache("config:");
+
     res.json({ message: "Minimum checkout amount updated", amount });
   } catch (err) {
     res.json({ message: "Minimum checkout amount updated", amount });
@@ -218,6 +236,8 @@ router.put("/refund-policy", async (req, res) => {
       { value: days },
       { upsert: true, new: true }
     );
+
+    invalidateCache("config:");
 
     res.json({ message: "Refund policy updated", days });
   } catch (err) {

@@ -14,17 +14,27 @@ export default function ProductsPage() {
     useAppContext();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(24);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
     setLoading(true);
-    getProducts()
+    getProducts({ limit: pageSize, skip: (page - 1) * pageSize })
       .then((res) => {
-        const list = Array.isArray(res) ? res : res?.data ?? [];
+        const list = Array.isArray(res?.products)
+          ? res.products
+          : Array.isArray(res)
+            ? res
+            : res?.data ?? [];
         setProducts(normalizeProducts(list));
+        setTotal(Number(res?.total) || list.length || 0);
       })
       .catch(() => setProducts([]))
       .finally(() => setLoading(false));
-  }, [getProducts]);
+  }, [getProducts, page, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const handleAdd = async (product) => {
     if (!token) {
@@ -63,7 +73,12 @@ export default function ProductsPage() {
 
       {/* Loading State */}
       {loading ? (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-teal-100 bg-teal-50/60 px-4 py-3 text-sm font-medium text-teal-700">
+            Loading products...
+          </div>
         <SkeletonProductGrid count={20} />
+        </div>
       ) : products.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16">
           <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 mb-4">
@@ -110,6 +125,28 @@ export default function ProductsPage() {
           })}
         </div>
       )}
+
+      {!loading && totalPages > 1 ? (
+        <div className="mt-8 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            disabled={page === 1}
+            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 disabled:opacity-50"
+          >
+            Previous
+          </button>
+          <span className="text-sm font-semibold text-gray-600">Page {page} of {totalPages}</span>
+          <button
+            type="button"
+            onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+            disabled={page === totalPages}
+            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 disabled:opacity-50"
+          >
+            Next
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

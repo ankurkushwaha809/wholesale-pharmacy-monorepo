@@ -8,8 +8,12 @@ import Image from 'next/image';
 import * as api from '@/api';
 import { formatOrderNumber, getOrderProgressLabel, getOrderStatusClasses, normalizeOrderStatus } from '@/utils/orders';
 
+const ORDER_HISTORY_CACHE_TTL_MS = 60 * 1000;
+
 export default function Header() {
     const historyRef = useRef(null);
+    const orderHistoryCacheRef = useRef({ token: null, fetchedAt: 0, orders: [] });
+    const orderHistoryRequestRef = useRef(null);
     const [isOrderHistoryOpen, setIsOrderHistoryOpen] = useState(false);
     const [orderHistory, setOrderHistory] = useState([]);
     const [orderHistoryLoading, setOrderHistoryLoading] = useState(false);
@@ -35,18 +39,65 @@ export default function Header() {
         return d.toISOString().slice(0, 10);
     };
 
-    const loadOrderHistory = useCallback(async () => {
+
+    const loadOrderHistory = useCallback(async (force = false) => {
         if (!token) return;
+
+        const now = Date.now();
+        const cached = orderHistoryCacheRef.current;
+        const hasFreshCache =
+            !force &&
+            cached.token === token &&
+            Array.isArray(cached.orders) &&
+            now - Number(cached.fetchedAt || 0) < ORDER_HISTORY_CACHE_TTL_MS;
+
+        if (hasFreshCache) {
+            setOrderHistory(cached.orders);
+            setOrderHistoryError('');
+            return;
+        }
+
+        if (orderHistoryRequestRef.current) {
+            await orderHistoryRequestRef.current;
+            return;
+        }
+
         setOrderHistoryLoading(true);
         setOrderHistoryError('');
+
+        const requestPromise = (async () => {
+            const resp = await api.getMyOrders({ limit: 3, skip: 0 });
+            // Support both old (array) and new ({orders}) API shape
+            const orders = Array.isArray(resp) ? resp : Array.isArray(resp.orders) ? resp.orders : [];
+            orderHistoryCacheRef.current = {
+                token,
+                fetchedAt: Date.now(),
+                orders,
+            };
+            setOrderHistory(orders);
+        })();
+
+        orderHistoryRequestRef.current = requestPromise;
+
         try {
-            const data = await api.getMyOrders();
-            setOrderHistory(Array.isArray(data) ? data : []);
+            await requestPromise;
         } catch (error) {
             setOrderHistory([]);
             setOrderHistoryError('Unable to load order history');
         } finally {
+            if (orderHistoryRequestRef.current === requestPromise) {
+                orderHistoryRequestRef.current = null;
+            }
             setOrderHistoryLoading(false);
+        }
+    }, [token]);
+
+    useEffect(() => {
+        orderHistoryCacheRef.current = { token: null, fetchedAt: 0, orders: [] };
+        orderHistoryRequestRef.current = null;
+        if (!token) {
+            setOrderHistory([]);
+            setOrderHistoryError('');
         }
     }, [token]);
 
@@ -145,8 +196,19 @@ export default function Header() {
                                                 </Link>
                                             </div>
                                         ) : orderHistoryLoading ? (
-                                            <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4 text-center text-sm text-gray-500">
-                                                Loading order history...
+                                            <div className="space-y-3">
+                                                {[0, 1, 2].map((item) => (
+                                                    <div key={item} className="animate-pulse rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                                                        <div className="flex items-start justify-between gap-3">
+                                                            <div className="min-w-0 flex-1 space-y-2">
+                                                                <div className="h-4 w-32 rounded bg-gray-200" />
+                                                                <div className="h-3 w-40 rounded bg-gray-200" />
+                                                            </div>
+                                                            <div className="h-6 w-20 rounded-full bg-gray-200" />
+                                                        </div>
+                                                        <div className="mt-3 h-3 w-24 rounded bg-gray-200" />
+                                                    </div>
+                                                ))}
                                             </div>
                                         ) : orderHistoryError ? (
                                             <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">
@@ -164,7 +226,12 @@ export default function Header() {
                                                 const extraCount = Math.max(0, items.length - 2);
 
                                                 return (
-                                                    <div key={order._id} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                                                    <Link
+                                                        key={order._id}
+                                                        href="/ordered-products"
+                                                        onClick={() => setIsOrderHistoryOpen(false)}
+                                                        className="block rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-colors hover:border-teal-200 hover:bg-teal-50/40"
+                                                    >
                                                         <div className="flex items-start justify-between gap-3">
                                                             <div className="min-w-0">
                                                                 <p className="text-sm font-semibold text-gray-900">Order #{formatOrderNumber(order._id)}</p>
@@ -178,7 +245,7 @@ export default function Header() {
                                                             {formatDateStable(order.createdAt)}
                                                             {extraCount > 0 ? ` • +${extraCount} more` : ''}
                                                         </p>
-                                                    </div>
+                                                    </Link>
                                                 );
                                             })
                                         )}

@@ -179,7 +179,7 @@ const HomePage = () => {
         const [catRes, brandRes, prodRes, bannerRes] = await Promise.all([
           getCategories(),
           getBrands(),
-          getProducts(),
+          getProducts({ limit: 48 }),
           getMarketingBanners(),
         ]);
         const categoriesList = Array.isArray(catRes?.data)
@@ -192,11 +192,13 @@ const HomePage = () => {
           : Array.isArray(brandRes)
             ? brandRes
             : [];
-        const productsList = Array.isArray(prodRes?.data)
-          ? prodRes.data
-          : Array.isArray(prodRes)
-            ? prodRes
-            : [];
+        const productsList = Array.isArray(prodRes?.products)
+          ? prodRes.products
+          : Array.isArray(prodRes?.data)
+            ? prodRes.data
+            : Array.isArray(prodRes)
+              ? prodRes
+              : [];
 
         setCategories(categoriesList);
         setBrands(dedupeBrands(brandsList));
