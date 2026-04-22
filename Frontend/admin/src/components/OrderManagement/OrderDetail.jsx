@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import { ArrowLeft, FileText, ExternalLink } from "lucide-react";
 import toast from "react-hot-toast";
 import { useContextApi } from "../../hooks/useContextApi";
+import RazorpayRefundSection from "./RazorpayRefundSection";
+import { ADMIN_API_BASE_URL } from "../../lib/baseUrl";
 
 const STATUS_OPTIONS = [
     "PLACED",
@@ -587,6 +589,14 @@ const OrderDetail = () => {
                         <p className="text-xl font-bold">₹{order.totalAmt}</p>
                     </div>
                 </div>
+            </div>
+
+            {/* Razorpay Refund Section */}
+            <div className="mt-6">
+                <RazorpayRefundSection 
+                    orderId={selectedOrderId} 
+                    baseURL={ADMIN_API_BASE_URL}
+                />
             </div>
         </div>
     );

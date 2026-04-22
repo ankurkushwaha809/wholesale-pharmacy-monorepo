@@ -98,6 +98,42 @@ async function fetchRazorpayOrderPayments({ keyId, keySecret, orderId }) {
   return { ok: response.ok, status: response.status, data };
 }
 
+async function fetchRazorpayRefund({ keyId, keySecret, refundId }) {
+  const response = await fetch(`https://api.razorpay.com/v1/refunds/${refundId}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+    },
+  });
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  return { ok: response.ok, status: response.status, data };
+}
+
+async function fetchRazorpayPaymentRefunds({ keyId, keySecret, paymentId }) {
+  const response = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}/refunds`, {
+    method: "GET",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+    },
+  });
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  return { ok: response.ok, status: response.status, data };
+}
+
 async function finalizePaidOrder({ order, userId, paymentId }) {
   if (!order) return order;
 
@@ -2618,6 +2654,152 @@ export const retryShiprocketCancel = async (req, res) => {
   } catch (err) {
     return res.status(500).json({
       message: err?.message || "Failed to retry Shiprocket cancellation",
+    });
+  }
+};
+
+/**
+ * GET RAZORPAY PAYMENT DETAILS (Admin)
+ * GET /api/payment/orders/:orderId/razorpay-details
+ */
+export const getRazorpayPaymentDetails = async (req, res) => {
+  const orderId = req.params.orderId;
+  if (!orderId) {
+    return res.status(400).json({ message: "orderId is required" });
+  }
+
+  try {
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    const config = await getValidatedRazorpayConfig();
+    if (!config.keyId || !config.keySecret) {
+      return res.status(503).json({
+        message: "Razorpay credentials not configured",
+        details: null,
+      });
+    }
+
+    const details = {
+      orderId: order._id,
+      razorpayOrderId: order.razorpayOrderId || null,
+      razorpayPaymentId: order.razorpayPaymentId || null,
+      razorpayRefundId: order.razorpayRefundId || order.refundId || null,
+      paymentMethod: order.paymentMethod || null,
+      paymentStatus: order.paymentStatus || null,
+      refundStatus: order.refundStatus || null,
+      refundGatewayStatus: order.refundGatewayStatus || null,
+      payment: null,
+      refunds: [],
+      refundDetails: null,
+      settlement: null,
+    };
+
+    // Fetch payment details from Razorpay
+    if (order.razorpayPaymentId) {
+      const paymentRes = await fetchRazorpayPayment({
+        keyId: config.keyId,
+        keySecret: config.keySecret,
+        paymentId: order.razorpayPaymentId,
+      });
+
+      if (paymentRes.ok && paymentRes.data) {
+        details.payment = {
+          id: paymentRes.data.id,
+          amount: paymentRes.data.amount ? Number(paymentRes.data.amount) / 100 : 0,
+          currency: paymentRes.data.currency || "INR",
+          status: paymentRes.data.status || "unknown",
+          method: paymentRes.data.method || null,
+          description: paymentRes.data.description || null,
+          email: paymentRes.data.email || null,
+          contact: paymentRes.data.contact || null,
+          fee: paymentRes.data.fee ? Number(paymentRes.data.fee) / 100 : 0,
+          tax: paymentRes.data.tax ? Number(paymentRes.data.tax) / 100 : 0,
+          base_amount: paymentRes.data.base_amount ? Number(paymentRes.data.base_amount) / 100 : 0,
+          acquirer_data: paymentRes.data.acquirer_data || null,
+          vpa: paymentRes.data.vpa || null,
+          international: paymentRes.data.international || false,
+          amount_refunded: paymentRes.data.amount_refunded ? Number(paymentRes.data.amount_refunded) / 100 : 0,
+          refund_status: paymentRes.data.refund_status || null,
+          captured: paymentRes.data.captured || false,
+          description: paymentRes.data.description || null,
+          card_id: paymentRes.data.card_id || null,
+          bank: paymentRes.data.bank || null,
+          wallet: paymentRes.data.wallet || null,
+          vpa: paymentRes.data.vpa || null,
+          notes: paymentRes.data.notes || {},
+          fee: paymentRes.data.fee ? Number(paymentRes.data.fee) / 100 : 0,
+          tax: paymentRes.data.tax ? Number(paymentRes.data.tax) / 100 : 0,
+          created_at: paymentRes.data.created_at ? new Date(Number(paymentRes.data.created_at) * 1000) : null,
+        };
+      }
+    }
+
+    // Fetch refunds for this payment
+    if (order.razorpayPaymentId) {
+      const refundsRes = await fetchRazorpayPaymentRefunds({
+        keyId: config.keyId,
+        keySecret: config.keySecret,
+        paymentId: order.razorpayPaymentId,
+      });
+
+      if (refundsRes.ok && refundsRes.data && refundsRes.data.items) {
+        details.refunds = refundsRes.data.items.map((refund) => ({
+          id: refund.id,
+          amount: refund.amount ? Number(refund.amount) / 100 : 0,
+          currency: refund.currency || "INR",
+          status: refund.status || "unknown",
+          notes: refund.notes || {},
+          receipt: refund.receipt || null,
+          created_at: refund.created_at ? new Date(Number(refund.created_at) * 1000) : null,
+          speed_processed: refund.speed_processed || false,
+          speed_requested: refund.speed_requested || false,
+          batched_at: refund.batched_at ? new Date(Number(refund.batched_at) * 1000) : null,
+          batch_id: refund.batch_id || null,
+          failure_reason: refund.failure_reason || null,
+          receipt: refund.receipt || null,
+        }));
+      }
+    }
+
+    // Fetch specific refund details if refund ID exists
+    if (order.razorpayRefundId || order.refundId) {
+      const refundId = order.razorpayRefundId || order.refundId;
+      const refundRes = await fetchRazorpayRefund({
+        keyId: config.keyId,
+        keySecret: config.keySecret,
+        refundId,
+      });
+
+      if (refundRes.ok && refundRes.data) {
+        details.refundDetails = {
+          id: refundRes.data.id,
+          payment_id: refundRes.data.payment_id,
+          amount: refundRes.data.amount ? Number(refundRes.data.amount) / 100 : 0,
+          currency: refundRes.data.currency || "INR",
+          status: refundRes.data.status || "unknown",
+          speed: refundRes.data.speed || "normal",
+          notes: refundRes.data.notes || {},
+          receipt: refundRes.data.receipt || null,
+          created_at: refundRes.data.created_at ? new Date(Number(refundRes.data.created_at) * 1000) : null,
+          batched_at: refundRes.data.batched_at ? new Date(Number(refundRes.data.batched_at) * 1000) : null,
+          batch_id: refundRes.data.batch_id || null,
+          failure_reason: refundRes.data.failure_reason || null,
+          speed_processed: refundRes.data.speed_processed || false,
+          speed_requested: refundRes.data.speed_requested || false,
+          acquirer_data: refundRes.data.acquirer_data || null,
+        };
+      }
+    }
+
+    res.json(details);
+  } catch (err) {
+    console.error("Error fetching Razorpay details:", err);
+    return res.status(500).json({
+      message: err?.message || "Failed to fetch Razorpay payment details",
+      details: null,
     });
   }
 };
