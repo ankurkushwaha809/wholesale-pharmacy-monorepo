@@ -159,16 +159,45 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [catRes, brandRes] = await Promise.all([
-                    GetCategoryData(),
-                    getBrands ? getBrands() : { data: [] },
-                ]);
-                const catData = Array.isArray(catRes) ? catRes : (catRes?.data || []);
-                const brandData = Array.isArray(brandRes) ? brandRes : (brandRes?.data || []);
-                setCategories(catData);
-                setBrands(brandData);
-                console.log("✅ Categories loaded:", catData);
-                console.log("✅ Brands loaded:", brandData);
+                try {
+                    const [catRes, brandRes] = await Promise.all([
+                        GetCategoryData(),
+                        getBrands ? getBrands() : Promise.resolve({ data: [] }),
+                    ]);
+                    console.log("DEBUG: catRes raw response:", catRes);
+                    console.log("DEBUG: brandRes raw response:", brandRes);
+                    
+                    // Handle both direct array and wrapped { data: [] } responses
+                    let catData = [];
+                    if (Array.isArray(catRes)) {
+                        catData = catRes;
+                    } else if (catRes && typeof catRes === 'object' && Array.isArray(catRes.data)) {
+                        catData = catRes.data;
+                    } else if (catRes && typeof catRes === 'object') {
+                        console.error("❌ Unexpected catRes structure:", catRes);
+                        catData = [];
+                    }
+
+                    let brandData = [];
+                    if (Array.isArray(brandRes)) {
+                        brandData = brandRes;
+                    } else if (brandRes && typeof brandRes === 'object' && Array.isArray(brandRes.data)) {
+                        brandData = brandRes.data;
+                    } else if (brandRes && typeof brandRes === 'object') {
+                        console.error("❌ Unexpected brandRes structure:", brandRes);
+                        brandData = [];
+                    }
+                    
+                    console.log("✅ Categories extracted:", catData, "Length:", catData.length);
+                    console.log("✅ Brands extracted:", brandData, "Length:", brandData.length);
+                    
+                    setCategories(catData);
+                    setBrands(brandData);
+                } catch (err) {
+                    console.error("❌ Error loading categories/brands:", err);
+                    setCategories([]);
+                    setBrands([]);
+                }
 
                 if (productId || product) {
                     setLoading(true);
@@ -581,17 +610,55 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
-                                <select name="category" value={formData.category} onChange={handleChange} className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Category * ({categories.length} available)</label>
+                                <select 
+                                    name="category" 
+                                    value={formData.category} 
+                                    onChange={(e) => {
+                                        console.log("Category changed to:", e.target.value);
+                                        handleChange(e);
+                                    }} 
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" 
+                                    required
+                                >
                                     <option value="">Select Category</option>
-                                    {categories.map((cat) => <option key={cat._id} value={cat._id}>{cat.name}</option>)}
+                                    {Array.isArray(categories) && categories.length > 0 ? (
+                                        categories.map((cat) => {
+                                            if (!cat || !cat._id) {
+                                                console.warn("Invalid category item:", cat);
+                                                return null;
+                                            }
+                                            return <option key={cat._id} value={cat._id}>{cat.name || "Unnamed"}</option>;
+                                        })
+                                    ) : (
+                                        <option disabled>No categories available</option>
+                                    )}
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Brand *</label>
-                                <select name="brand" value={formData.brand} onChange={handleChange} className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Brand * ({brands.length} available)</label>
+                                <select 
+                                    name="brand" 
+                                    value={formData.brand} 
+                                    onChange={(e) => {
+                                        console.log("Brand changed to:", e.target.value);
+                                        handleChange(e);
+                                    }} 
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" 
+                                    required
+                                >
                                     <option value="">Select Brand</option>
-                                    {brands.map((brand) => <option key={brand._id} value={brand._id}>{brand.name}</option>)}
+                                    {Array.isArray(brands) && brands.length > 0 ? (
+                                        brands.map((brand) => {
+                                            if (!brand || !brand._id) {
+                                                console.warn("Invalid brand item:", brand);
+                                                return null;
+                                            }
+                                            return <option key={brand._id} value={brand._id}>{brand.name || "Unnamed"}</option>;
+                                        })
+                                    ) : (
+                                        <option disabled>No brands available</option>
+                                    )}
                                 </select>
                             </div>
                         </div>
