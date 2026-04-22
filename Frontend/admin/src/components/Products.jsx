@@ -281,8 +281,38 @@ const Products = () => {
       </div>
 
       {/* Modals */}
-      {openAddModal && <AddProductModal productId={editProductId} product={editProduct} onClose={() => { setOpenAddModal(false); setEditProductId(null); setEditProduct(null); }} onSuccess={async () => { try { const data = await getProducts(); setProducts(Array.isArray(data) ? data : []); } catch (err) { console.error("Error refreshing products:", err); } }} />
-      {openBulkModal && <BulkUploadModal onClose={() => setOpenBulkModal(false)} onSuccess={async () => { try { const data = await getProducts(); setProducts(Array.isArray(data) ? data : []); } catch (err) { console.error("Error refreshing products:", err); } }} />
+      {openAddModal && (
+        <AddProductModal 
+          productId={editProductId} 
+          product={editProduct} 
+          onClose={() => { 
+            setOpenAddModal(false); 
+            setEditProductId(null); 
+            setEditProduct(null); 
+          }} 
+          onSuccess={async () => { 
+            try { 
+              const data = await getProducts(); 
+              setProducts(Array.isArray(data) ? data : []); 
+            } catch (err) { 
+              console.error("Error refreshing products:", err); 
+            } 
+          }} 
+        />
+      )}
+      {openBulkModal && (
+        <BulkUploadModal 
+          onClose={() => setOpenBulkModal(false)} 
+          onSuccess={async () => { 
+            try { 
+              const data = await getProducts(); 
+              setProducts(Array.isArray(data) ? data : []); 
+            } catch (err) { 
+              console.error("Error refreshing products:", err); 
+            } 
+          }} 
+        />
+      )}
 
       {/* Delete Confirmation */}
       {deleteId && (
