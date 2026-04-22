@@ -295,7 +295,7 @@ export const getMyOrders = async (req, res) => {
     // Get total count for pagination
     const total = await Order.countDocuments({ user: req.user._id });
     const orders = await Order.find({ user: req.user._id })
-      .populate('items.product', 'productName price mrp')
+      .populate('items.product', 'productName price mrp productImages image images thumbnail')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);

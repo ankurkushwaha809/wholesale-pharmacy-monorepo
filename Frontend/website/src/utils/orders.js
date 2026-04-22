@@ -1,3 +1,27 @@
+import { getImageUrl } from "./product";
+
+function normalizeImageCandidate(value) {
+  if (!value) return "";
+
+  if (typeof value === "string") return value;
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const resolved = normalizeImageCandidate(entry);
+      if (resolved) return resolved;
+    }
+    return "";
+  }
+
+  if (typeof value === "object") {
+    if (typeof value.url === "string" && value.url.trim()) return value.url;
+    if (typeof value.secure_url === "string" && value.secure_url.trim()) return value.secure_url;
+    if (typeof value.path === "string" && value.path.trim()) return value.path;
+  }
+
+  return "";
+}
+
 const ORDER_STATUS_META = {
   PLACED: { label: "Placed", tone: "blue" },
   CONFIRMED: { label: "Confirmed", tone: "teal" },
@@ -71,6 +95,16 @@ export function flattenOrderedProducts(orders) {
     return items.map((item, index) => {
       const productId = typeof item?.product === "object" ? item?.product?._id : item?.product || null;
       const productName = item?.productName || item?.product?.productName || item?.product?.name || "Ordered product";
+      const rawProductImage =
+        normalizeImageCandidate(item?.image) ||
+        normalizeImageCandidate(item?.productImage) ||
+        normalizeImageCandidate(item?.thumbnail) ||
+        normalizeImageCandidate(item?.product?.productImages) ||
+        normalizeImageCandidate(item?.product?.images) ||
+        normalizeImageCandidate(item?.product?.image) ||
+        normalizeImageCandidate(item?.product?.thumbnail) ||
+        "";
+      const productImage = rawProductImage ? getImageUrl(rawProductImage) : "";
       const quantity = Number(item?.quantity || 1);
       const unitPrice = Number(item?.price || 0);
       const lineTotal = Number(item?.lineTotal ?? unitPrice * quantity ?? 0);
@@ -88,6 +122,7 @@ export function flattenOrderedProducts(orders) {
         isDelivered: isOrderDelivered(status),
         productId,
         productName,
+        productImage,
         quantity,
         unitPrice,
         lineTotal,

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Download, PackageSearch, RefreshCw, ShoppingBag, CheckCircle2, Truck, Package, Check } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, ExternalLink, FileImage, FileText, Package, PackageSearch, RefreshCw, RotateCcw, ShoppingBag, Truck } from 'lucide-react';
 import { useAppContext } from '@/context/context';
 import * as api from '@/api';
 import { downloadOrderInvoicePdf } from '@/utils/invoice';
@@ -38,6 +38,10 @@ export default function OrderedProductsPage() {
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
     const [total, setTotal] = useState(0);
+    const [cache, setCache] = useState({});
+    const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
+
+    const getCacheKey = useCallback((pageNum) => `page_${pageNum}`, []);
 
     const loadOrders = useCallback((pageNum = 1) => {
         if (!token) {
@@ -47,22 +51,48 @@ export default function OrderedProductsPage() {
             return;
         }
 
+        const cacheKey = getCacheKey(pageNum);
+        const cachedData = cache[cacheKey];
+        const now = Date.now();
+
+        // Check if cache exists and is still valid
+        if (cachedData && (now - cachedData.timestamp) < CACHE_DURATION) {
+            setOrders(cachedData.orders);
+            setTotal(cachedData.total);
+            setLoading(false);
+            setError('');
+            return;
+        }
+
         setLoading(true);
         setError('');
 
         api
             .getMyOrders({ limit: pageSize, skip: (pageNum - 1) * pageSize })
             .then((data) => {
+                let orders = [];
+                let total = 0;
+
                 if (Array.isArray(data)) {
-                    setOrders(data);
-                    setTotal(data.length);
+                    orders = data;
+                    total = data.length;
                 } else if (data && Array.isArray(data.orders)) {
-                    setOrders(data.orders);
-                    setTotal(Number(data.total) || 0);
-                } else {
-                    setOrders([]);
-                    setTotal(0);
+                    orders = data.orders;
+                    total = Number(data.total) || 0;
                 }
+
+                setOrders(orders);
+                setTotal(total);
+
+                // Store in cache with timestamp
+                setCache((prevCache) => ({
+                    ...prevCache,
+                    [cacheKey]: {
+                        orders,
+                        total,
+                        timestamp: now,
+                    },
+                }));
             })
             .catch(() => {
                 setError('Unable to load ordered products right now.');
@@ -70,7 +100,7 @@ export default function OrderedProductsPage() {
                 setTotal(0);
             })
             .finally(() => setLoading(false));
-    }, [token, pageSize]);
+    }, [token, pageSize, cache, getCacheKey]);
 
     useEffect(() => {
         loadOrders(page);
@@ -106,6 +136,11 @@ export default function OrderedProductsPage() {
         }
         window.open(finalUrl, '_blank', 'noopener,noreferrer');
     }, [buildTrackUrl]);
+
+    const handleRefresh = useCallback(() => {
+        setCache({}); // Clear cache
+        loadOrders(page);
+    }, [page, loadOrders]);
 
     return (
         <div className="min-h-screen bg-linear-to-b from-teal-50 via-white to-gray-50">
@@ -224,45 +259,119 @@ export default function OrderedProductsPage() {
                         {orderedProducts.map((item) => {
                             const meta = getOrderStatusMeta(item.status);
                             const isDelivered = item.isDelivered;
-                            
-                            // Refund timeline info
-                            const isCancelled = String(item.status || "").toUpperCase() === "CANCELLED";
-                            const refundStatus = String(item.refundStatus || "none").toLowerCase();
-                            const paymentStatus = String(item.paymentStatus || "unpaid").toLowerCase();
-                            const isPaid = ["paid", "refund_pending", "refunded"].includes(paymentStatus);
-                            const daysRemaining = Number(item.daysRemainingForRefund || 0);
-                            const refundWindowActive = Boolean(item.refundWindowActive);
-                            const refundDeadlineDate = item.refundDeadline ? new Date(String(item.refundDeadline)) : null;
-                            const estimatedCompletionDate = item.refundEstimatedCompletionDate ? new Date(String(item.refundEstimatedCompletionDate)) : null;
-                            const razorpayRefundDate = item.refundGatewayUpdatedAt
-                                ? new Date(String(item.refundGatewayUpdatedAt))
-                                : item.refundTime
-                                    ? new Date(String(item.refundTime))
-                                    : null;
-                            const expectedCreditStartDate = item.refundExpectedCreditStartDate
-                                ? new Date(String(item.refundExpectedCreditStartDate))
-                                : null;
-                            const expectedCreditEndDate = item.refundExpectedCreditEndDate
-                                ? new Date(String(item.refundExpectedCreditEndDate))
-                                : null;
+                            const canViewRefund = String(item.status || '').toUpperCase() === 'CANCELLED';
+                            const canReturnOrder = isDelivered && !canViewRefund;
+                            const productInitial = String(item.productName || 'P').slice(0, 1).toUpperCase();
 
                             return (
-                                <div key={item.id} className="bg-white rounded-3xl border border-gray-200 shadow-sm p-5 md:p-6">
-                                    <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-3 flex-wrap">
-                                                <h2 className="text-lg font-bold text-gray-900 truncate">{item.productName}</h2>
-                                                <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${isDelivered ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'}`}>
-                                                    {item.deliveryLabel}
-                                                </span>
+                                <div
+                                    key={item.id}
+                                    className="relative overflow-hidden rounded-[28px] border border-emerald-200/80 bg-linear-to-br from-emerald-50 via-teal-50 to-white p-4 md:p-5 shadow-[0_10px_28px_rgba(15,23,42,0.08)]"
+                                >
+                                    <div className="rounded-2xl border border-slate-300/60 bg-white/85 px-3 py-2 md:absolute md:right-4 md:top-4">
+                                        <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+                                            <span className="text-slate-500">Invoice Downloads:</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDownloadInvoice(item.orderId)}
+                                                className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-1 text-slate-700 transition-colors hover:border-teal-500 hover:text-teal-700"
+                                            >
+                                                <FileText className="w-3.5 h-3.5" />
+                                                PDF
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled
+                                                title="JPEG invoice will be available soon"
+                                                className="inline-flex cursor-not-allowed items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-slate-400"
+                                            >
+                                                <FileImage className="w-3.5 h-3.5" />
+                                                JPEG
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <p className="text-lg md:text-xl font-semibold text-slate-800">Ordered Item(s)</p>
+
+                                    <div className="mt-3 flex flex-col gap-4">
+                                        <div className="flex gap-3 sm:gap-4">
+                                            <div className="min-w-0 flex-1 pr-0 md:pr-52">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h2 className="text-lg md:text-2xl font-bold text-slate-900 truncate">{item.productName}</h2>
+                                                    <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${isDelivered ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'}`}>
+                                                        {item.deliveryLabel}
+                                                    </span>
+                                                    <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${getOrderStatusClasses(item.status)}`}>
+                                                        {meta.label}
+                                                    </span>
+                                                </div>
+
+                                                <p className="mt-1 text-sm text-slate-700">
+                                                    <span className="font-semibold text-slate-900">#{formatOrderNumber(item.orderId)}</span>{' '}
+                                                    <span className="text-slate-400">•</span>{' '}
+                                                    {item.orderDate ? formatIndianDate(item.orderDate) : 'Recent order'}
+                                                </p>
+
+                                                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                                                    <span>Qty: <span className="font-semibold text-slate-900">{item.quantity}</span></span>
+                                                    <span className="text-slate-400">|</span>
+                                                    <span>Stage: <span className="font-semibold text-slate-900">{item.progressLabel}</span></span>
+                                                    <span className="text-slate-400">|</span>
+                                                    <span className="text-xl leading-none font-bold text-slate-900">{formatMoney(item.lineTotal || 0)}</span>
+                                                </div>
                                             </div>
-                                            <p className="text-sm text-gray-500 mt-1">
-                                                Order #{formatOrderNumber(item.orderId)} • {item.orderDate ? new Date(item.orderDate).toLocaleDateString() : 'Recent order'}
-                                            </p>
-                                            <p className="text-sm text-gray-600 mt-3">
-                                                Quantity: <span className="font-semibold text-gray-900">{item.quantity}</span> • Current stage: <span className="font-semibold text-gray-900">{item.progressLabel}</span>
-                                            </p>
-                                            <div className="mt-2 text-sm">
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {item.productId ? (
+                                                <Link
+                                                    href={`/products/${item.productId}`}
+                                                    className="inline-flex min-h-10 items-center justify-center rounded-2xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
+                                                >
+                                                    View Details
+                                                </Link>
+                                            ) : null}
+
+                                            {canViewRefund ? (
+                                                <Link
+                                                    href={`/refund/${encodeURIComponent(item.orderId || '')}?lineItem=${encodeURIComponent(item.id || '')}`}
+                                                    className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-teal-500 hover:text-teal-700"
+                                                >
+                                                    View Refund
+                                                    <ExternalLink className="w-4 h-4" />
+                                                </Link>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    className="inline-flex min-h-10 cursor-not-allowed items-center gap-2 rounded-2xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-400"
+                                                >
+                                                    View Refund
+                                                    <ExternalLink className="w-4 h-4" />
+                                                </button>
+                                            )}
+
+                                            {canReturnOrder ? (
+                                                <Link
+                                                    href={`/support?topic=return&orderId=${encodeURIComponent(item.orderId || '')}`}
+                                                    className="inline-flex min-h-10 items-center gap-2 rounded-2xl bg-slate-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
+                                                >
+                                                    <RotateCcw className="w-4 h-4" />
+                                                    Return Order
+                                                </Link>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    className="inline-flex min-h-10 cursor-not-allowed items-center gap-2 rounded-2xl bg-slate-300 px-4 py-2.5 text-sm font-semibold text-white"
+                                                >
+                                                    <RotateCcw className="w-4 h-4" />
+                                                    Return Order
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        <div className="mt-1 text-sm">
                                                 {item.shiprocketAwb ? (
                                                     <p className="text-gray-700">
                                                         AWB ID:{' '}
@@ -285,83 +394,7 @@ export default function OrderedProductsPage() {
                                                     <p className="text-gray-500">Tracking ID will appear after dispatch.</p>
                                                 )}
                                             </div>
-                                            
-                                            {/* Refund Timeline Information */}
-                                            {isCancelled && isPaid ? (
-                                                <div className="mt-4 p-3 rounded-lg border">
-                                                    {refundStatus === "completed" ? (
-                                                        <div className="bg-emerald-50 border-emerald-200">
-                                                            <div className="flex items-start gap-2">
-                                                                <span className="text-emerald-600 font-bold text-lg">✓</span>
-                                                                <div>
-                                                                    <p className="font-semibold text-emerald-900">Refunded</p>
-                                                                    <p className="text-sm text-emerald-700 mt-1">
-                                                                        Refund Amount: {formatMoney(item.refundGatewayAmount || item.lineTotal || 0)}
-                                                                    </p>
-                                                                    <p className="text-sm text-emerald-700 mt-1">
-                                                                        Refund Method: {item.paymentMethod === "ONLINE" ? "Original Payment Method" : "Wallet"}
-                                                                    </p>
-                                                                    {razorpayRefundDate ? (
-                                                                        <p className="text-sm text-emerald-700 mt-1">Processed On: {formatIndianDate(razorpayRefundDate)}</p>
-                                                                    ) : null}
-                                                                    {(expectedCreditStartDate || expectedCreditEndDate || estimatedCompletionDate) ? (
-                                                                        <p className="text-sm text-emerald-700 mt-1">
-                                                                            Expected Credit: {expectedCreditStartDate && expectedCreditEndDate
-                                                                                ? `${formatIndianDate(expectedCreditStartDate)}–${formatIndianDate(expectedCreditEndDate)}`
-                                                                                : "Within 5–7 working days after processing"}
-                                                                        </p>
-                                                                    ) : null}
-                                                                    {item.refundId ? (
-                                                                        <p className="text-xs text-emerald-700 mt-1">Reference ID: {item.refundId}</p>
-                                                                    ) : null}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    ) : refundStatus === "failed" ? (
-                                                        <div className="bg-red-50 border-red-200">
-                                                            <div className="flex items-start gap-2">
-                                                                <span className="text-red-600 font-bold text-lg">⚠</span>
-                                                                <div>
-                                                                    <p className="font-semibold text-red-900">Refund Failed</p>
-                                                                    <p className="text-sm text-red-700 mt-1">
-                                                                        {item.refundFailureReason || "Unable to process. Contact support."}
-                                                                    </p>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    ) : refundStatus === "processing" ? (
-                                                        <div className="bg-blue-50 border-blue-200">
-                                                            <div className="flex items-start gap-2">
-                                                                <span className="text-blue-600 font-bold text-lg animate-pulse">⟳</span>
-                                                                <div>
-                                                                    <p className="font-semibold text-blue-900">Refund Processing</p>
-                                                                    <p className="text-sm text-blue-700 mt-1">
-                                                                        Razorpay status: {String(item.refundGatewayStatus || "processing").toUpperCase()} · Estimated completion: {formatIndianDate(estimatedCompletionDate) || 'Soon'}
-                                                                    </p>
-                                                                    {item.refundRequestedAt ? (
-                                                                        <p className="text-xs text-blue-600 mt-1">Initiated on {formatIndianDate(item.refundRequestedAt)}</p>
-                                                                    ) : null}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="bg-amber-50 border-amber-200">
-                                                            <div className="flex items-start gap-2">
-                                                                <span className="text-amber-600 font-bold text-lg">⧗</span>
-                                                                <div>
-                                                                    <p className="font-semibold text-amber-900">Refund in Process</p>
-                                                                    <p className="text-sm text-amber-700 font-medium mt-1">
-                                                                        Takes 3–5 working days
-                                                                    </p>
-                                                                    <p className="text-xs text-amber-600 mt-2">
-                                                                        Razorpay status: {String(item.refundGatewayStatus || "pending").toUpperCase()}. Amount will be credited to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"} within 5–7 working days after the refund is processed.
-                                                                    </p>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            ) : !isCancelled ? (
+                                            {!canViewRefund ? (
                                                 // Order Status Progress Bar
                                                 <div className="mt-4">
                                                     {(() => {
@@ -431,32 +464,6 @@ export default function OrderedProductsPage() {
                                                 </div>
                                             ) : null}
                                         </div>
-
-                                        <div className="flex flex-col items-start md:items-end gap-3 shrink-0">
-                                            <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${getOrderStatusClasses(item.status)}`}>
-                                                {meta.label}
-                                            </span>
-                                            <p className="text-lg font-bold text-gray-900">{formatMoney(item.lineTotal || 0)}</p>
-                                            <div className="flex flex-wrap gap-2 justify-start md:justify-end">
-                                                {item.productId ? (
-                                                    <Link
-                                                        href={`/products/${item.productId}`}
-                                                        className="inline-flex items-center gap-2 rounded-2xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 transition-colors"
-                                                    >
-                                                        View product
-                                                    </Link>
-                                                ) : null}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDownloadInvoice(item.orderId)}
-                                                    className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:border-teal-300 hover:text-teal-700 transition-colors"
-                                                >
-                                                    <Download className="w-4 h-4" />
-                                                    Download invoice
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </div>
                             );
                         })}
