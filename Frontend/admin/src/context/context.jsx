@@ -403,9 +403,14 @@ export const ContextProvider = ({ children }) => {
 
   const updateProductWithFormData = async (id, formData) => {
     try {
+      // Ensure id is always a string
+      const stringId = String(id || "").trim();
+      if (!stringId) {
+        throw new Error("Product ID is required for update");
+      }
       return await requestProductUploadWithFallback({
         method: "put",
-        id,
+        id: stringId,
         formData,
       });
     } catch (error) {
@@ -433,7 +438,12 @@ export const ContextProvider = ({ children }) => {
 
   const deleteProducts = async (id) => {
     try {
-      const response = await axios.delete(`${BASE_URL}/products/${id}`);
+      // Ensure id is a valid string
+      const stringId = String(id || "").trim();
+      if (!stringId) {
+        throw new Error("Product ID is required for deletion");
+      }
+      const response = await axios.delete(`${BASE_URL}/products/${stringId}`);
       console.log("✅ Product deleted:", response.data);
       return response.data;
     } catch (error) {

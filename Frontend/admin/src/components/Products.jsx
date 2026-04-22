@@ -78,7 +78,7 @@ const Products = () => {
     setIsDeleting(true);
     try {
       await deleteProducts(deleteId);
-      setProducts(prev => prev.filter(p => (p._id || p.id) !== deleteId));
+      setProducts(prev => prev.filter(p => String(p._id || p.id || "").trim() !== String(deleteId || "").trim()));
       setDeleteId(null);
     } catch (error) {
       alert("Failed to delete product.");
@@ -126,7 +126,7 @@ const Products = () => {
 
   /* ================= EDIT ================= */
   const handleEditClick = (product) => {
-    const id = product._id || product.id;
+    const id = String(product._id || product.id || "").trim();
     setEditProductId(id);
     setEditProduct(product);
     setOpenAddModal(true);
@@ -212,7 +212,7 @@ const Products = () => {
               )}
 
               {!loading && paginatedProducts.map((p) => {
-                const productId = p._id || p.id;
+                const productId = String(p._id || p.id || "").trim();
                 const stock = p.stockQuantity ?? p.stock ?? 0;
                 const minStock = p.minStockLevel ?? 5;
                 const price = p.finalSellingPrice ?? p.price ?? p.sellingPrice;

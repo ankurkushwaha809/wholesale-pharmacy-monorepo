@@ -362,7 +362,7 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
 
         imageFiles.forEach((file) => fd.append("productImages", file));
 
-        if (productId && existingImageUrls.length > 0) {
+        if (productId !== undefined && productId !== null && existingImageUrls.length > 0) {
             fd.append("existingProductImages", JSON.stringify(existingImageUrls));
         }
         return fd;
@@ -372,6 +372,9 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         e?.preventDefault();
         setErrorMsg("");
         setSuccessMsg("");
+
+        // Ensure productId is a string if provided
+        const normalizedProductId = productId ? String(productId).trim() : null;
 
         const productName = formData.productName?.trim();
         const sellingPrice = Number(formData.sellingPrice);
@@ -383,7 +386,7 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         const gst = Number(formData.gst || 0);
         const errs = [];
         if (!productName) errs.push("Product name is required.");
-        if (!productId && (!imageFiles?.length)) errs.push("At least one product image is required.");
+        if (!normalizedProductId && (!imageFiles?.length)) errs.push("At least one product image is required.");
         const oversizedAtSubmit = imageFiles.filter((file) => Number(file?.size || 0) > MAX_IMAGE_BYTES);
         if (oversizedAtSubmit.length > 0) {
             errs.push("Each image can be up to 10MB.");
@@ -409,8 +412,8 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         setLoading(true);
         try {
             const fd = buildFormData();
-            if (productId) {
-                await updateProductWithFormData(productId, fd);
+            if (normalizedProductId) {
+                await updateProductWithFormData(normalizedProductId, fd);
                 setSuccessMsg("Product updated successfully!");
             } else {
                 await createProductWithFormData(fd);
@@ -423,7 +426,7 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         } catch (error) {
             const errorMessage = getErrorMessage(error, {
                 isUpload: true,
-                operation: productId ? "update product upload" : "create product upload",
+                operation: normalizedProductId ? "update product upload" : "create product upload",
                 files: imageFiles,
                 maxImageBytes: MAX_IMAGE_BYTES,
                 triedHosts: error?.triedHosts,
