@@ -44,6 +44,15 @@ export default function AddCategory({ onCategoryAdded }) {
         });
     };
 
+    // Prevent dialog from closing while loading or showing success
+    const handleOpenChange = (newOpen) => {
+        // Don't allow closing the dialog while a request is in progress
+        if (!newOpen && loading) {
+            return;
+        }
+        setIsDialogOpen(newOpen);
+    };
+
     useEffect(() => {
         if (!isDialogOpen) {
             resetFormState();
@@ -111,7 +120,7 @@ export default function AddCategory({ onCategoryAdded }) {
 
             {/* Top bar container */}
             <div className="flex w-full items-center justify-end rounded-t-md border-b border-gray-100 bg-gray-100 p-2">
-                <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <AlertDialog open={isDialogOpen} onOpenChange={handleOpenChange}>
 
                     <AlertDialogTrigger asChild>
                         <Button variant="outline" className='bg-blue-500 font-medium text-white hover:bg-blue-700 hover:text-white'>
