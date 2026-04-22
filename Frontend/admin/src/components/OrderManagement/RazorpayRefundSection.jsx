@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { RefreshCw, AlertCircle, Check, Clock, XCircle } from "lucide-react";
+import { RefreshCw, AlertCircle, Check, Clock, XCircle, Copy } from "lucide-react";
 import toast from "react-hot-toast";
 import axios from "axios";
 
@@ -51,6 +51,7 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
     if (!dateString) return "—";
     const date = new Date(dateString);
     return date.toLocaleDateString("en-IN", {
+      weekday: "short",
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -59,8 +60,23 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
     });
   };
 
+  const formatDateShort = (dateString) => {
+    if (!dateString) return "—";
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
   const formatAmount = (amount) => {
     return `₹${Number(amount || 0).toFixed(2)}`;
+  };
+
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text);
+    toast.success("Copied to clipboard");
   };
 
   const getStatusBadge = (status) => {
@@ -69,32 +85,32 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
       case "processed":
       case "completed":
         return {
-          bg: "bg-green-100",
-          text: "text-green-800",
-          icon: <Check size={16} />,
+          bg: "bg-emerald-50",
+          text: "text-emerald-700",
+          dotColor: "bg-emerald-500",
           label: "Completed",
         };
       case "pending":
       case "created":
       case "processing":
         return {
-          bg: "bg-blue-100",
-          text: "text-blue-800",
-          icon: <Clock size={16} />,
+          bg: "bg-blue-50",
+          text: "text-blue-700",
+          dotColor: "bg-blue-500",
           label: "Processing",
         };
       case "failed":
         return {
-          bg: "bg-red-100",
-          text: "text-red-800",
-          icon: <XCircle size={16} />,
+          bg: "bg-red-50",
+          text: "text-red-700",
+          dotColor: "bg-red-500",
           label: "Failed",
         };
       default:
         return {
-          bg: "bg-gray-100",
-          text: "text-gray-800",
-          icon: <AlertCircle size={16} />,
+          bg: "bg-gray-50",
+          text: "text-gray-700",
+          dotColor: "bg-gray-500",
           label: String(status || "Unknown"),
         };
     }
@@ -102,11 +118,12 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl shadow p-5">
-        <h3 className="font-semibold text-gray-900 mb-3">Razorpay Payment & Refund Details</h3>
-        <div className="flex items-center gap-2 text-gray-500">
-          <RefreshCw size={16} className="animate-spin" />
-          Loading Razorpay details...
+      <div className="bg-white rounded-lg border border-gray-200">
+        <div className="p-6">
+          <div className="flex items-center gap-2 text-gray-500">
+            <RefreshCw size={16} className="animate-spin" />
+            Loading Razorpay details...
+          </div>
         </div>
       </div>
     );
@@ -114,23 +131,25 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
 
   if (error) {
     return (
-      <div className="bg-white rounded-xl shadow p-5">
-        <h3 className="font-semibold text-gray-900 mb-3">Razorpay Payment & Refund Details</h3>
-        <div className="rounded-lg bg-red-50 border border-red-200 p-3 mb-3">
-          <div className="flex items-start gap-2">
-            <AlertCircle size={16} className="text-red-600 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-sm text-red-700">{error}</p>
+      <div className="bg-white rounded-lg border border-gray-200">
+        <div className="p-6">
+          <div className="rounded-lg bg-red-50 border border-red-200 p-4 mb-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle size={18} className="text-red-600 mt-0.5 shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-red-900">Error</p>
+                <p className="text-sm text-red-700 mt-1">{error}</p>
+              </div>
             </div>
           </div>
+          <button
+            onClick={() => fetchRazorpayDetails(true)}
+            disabled={refreshing}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
+          >
+            <RefreshCw size={14} /> Retry
+          </button>
         </div>
-        <button
-          onClick={() => fetchRazorpayDetails(true)}
-          disabled={refreshing}
-          className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
-        >
-          <RefreshCw size={14} /> Retry
-        </button>
       </div>
     );
   }
@@ -142,188 +161,177 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
   const paymentStatusBadge = getStatusBadge(data.payment?.status);
   const refundStatusBadge = getStatusBadge(data.refundGatewayStatus);
 
-  return (
-    <div className="bg-white rounded-xl shadow p-5">
-      <div className="flex justify-between items-center mb-4">
-        <h3 className="font-semibold text-gray-900">Razorpay Payment & Refund Details</h3>
-        <button
-          onClick={() => fetchRazorpayDetails(true)}
-          disabled={refreshing}
-          className="p-1.5 rounded-md hover:bg-gray-100 disabled:opacity-60"
-          title="Refresh"
-        >
-          <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
-        </button>
-      </div>
-
-      {/* Payment IDs */}
-      <div className="mb-4 p-3 bg-gray-50 rounded-lg text-sm">
-        <p className="text-gray-600 mb-2">
-          <span className="font-medium">Razorpay Payment ID:</span>{" "}
-          <code className="bg-white px-2 py-1 rounded border border-gray-200 font-mono text-xs">
-            {data.razorpayPaymentId || "—"}
+  const RazorpayField = ({ label, value, copyable = false }) => (
+    <div className="py-4 border-b border-gray-100 last:border-b-0 flex justify-between items-start">
+      <span className="text-gray-600 text-sm font-medium">{label}</span>
+      <div className="flex items-center gap-2 text-right">
+        {typeof value === "string" && value.startsWith("rfnd_") ? (
+          <code className="text-sm font-mono bg-gray-50 px-2 py-1 rounded border border-gray-200">
+            {value}
           </code>
-        </p>
-        {data.razorpayRefundId && (
-          <p className="text-gray-600 mb-2">
-            <span className="font-medium">Razorpay Refund ID:</span>{" "}
-            <code className="bg-white px-2 py-1 rounded border border-gray-200 font-mono text-xs">
-              {data.razorpayRefundId}
-            </code>
-          </p>
+        ) : typeof value === "string" && value.startsWith("pay_") ? (
+          <code className="text-sm font-mono bg-gray-50 px-2 py-1 rounded border border-gray-200">
+            {value}
+          </code>
+        ) : (
+          <span className="text-gray-900 text-sm font-medium">{value}</span>
+        )}
+        {copyable && value && (
+          <button
+            onClick={() => copyToClipboard(value)}
+            className="p-1 hover:bg-gray-100 rounded"
+            title="Copy"
+          >
+            <Copy size={14} className="text-gray-400" />
+          </button>
         )}
       </div>
+    </div>
+  );
 
-      {/* Payment Details Section */}
+  return (
+    <div className="space-y-6">
+      {/* Payment Section */}
       {data.payment && (
-        <div className="mb-4 border rounded-lg overflow-hidden">
-          <div className="bg-gray-50 px-4 py-2 border-b">
-            <h4 className="font-medium text-gray-900 flex items-center gap-2">
-              <span>Payment Details</span>
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${paymentStatusBadge.bg} ${paymentStatusBadge.text}`}>
-                {paymentStatusBadge.icon}
-                {paymentStatusBadge.label}
-              </span>
-            </h4>
+        <div className="bg-white rounded-lg border border-gray-200">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900">Payment Details</h3>
           </div>
-          <div className="p-4 space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Amount</span>
-              <span className="font-medium">{formatAmount(data.payment.amount)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Status</span>
-              <span className="font-medium uppercase">{data.payment.status}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Method</span>
-              <span className="font-medium">{data.payment.method || "—"}</span>
-            </div>
+          <div className="px-6">
+            <RazorpayField label="Payment ID" value={data.payment.id} copyable />
             {data.payment.bank && (
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Bank</span>
-                <span className="font-medium">{data.payment.bank}</span>
-              </div>
+              <RazorpayField label="Bank RRN" value={data.payment.bank} copyable />
             )}
-            {data.payment.wallet && (
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Wallet</span>
-                <span className="font-medium">{data.payment.wallet}</span>
-              </div>
+            {data.razorpayOrderId && (
+              <RazorpayField label="Order ID" value={data.razorpayOrderId} copyable />
             )}
-            {data.payment.vpa && (
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">VPA</span>
-                <span className="font-medium">{data.payment.vpa}</span>
-              </div>
+            <RazorpayField label="Payment method" value={`${data.payment.method || "—"}${data.payment.vpa ? `: ${data.payment.vpa}` : ""}`} />
+            <RazorpayField label="Payer Account Type" value={data.payment.international ? "International" : "Bank Account"} />
+            {data.payment.email && (
+              <RazorpayField label="Customer Email" value={data.payment.email} />
             )}
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Fee</span>
-              <span className="font-medium">{formatAmount(data.payment.fee)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Tax</span>
-              <span className="font-medium">{formatAmount(data.payment.tax)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Amount Refunded</span>
-              <span className="font-medium">{formatAmount(data.payment.amount_refunded)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Created At</span>
-              <span className="font-medium text-xs">{formatDate(data.payment.created_at)}</span>
-            </div>
+            {data.payment.contact && (
+              <RazorpayField label="Customer Phone" value={data.payment.contact} />
+            )}
+            <RazorpayField label="Amount" value={formatAmount(data.payment.amount)} />
+            <RazorpayField label="Fee" value={formatAmount(data.payment.fee)} />
+            <RazorpayField label="Tax" value={formatAmount(data.payment.tax)} />
+            <RazorpayField label="Status" value={data.payment.status?.toUpperCase() || "—"} />
+            <RazorpayField label="Description" value={data.payment.description || "—"} />
+            <RazorpayField label="Created At" value={formatDate(data.payment.created_at)} />
           </div>
         </div>
       )}
 
-      {/* Refund Details Section */}
+      {/* Refund Section */}
       {data.refundDetails && (
-        <div className="mb-4 border rounded-lg overflow-hidden">
-          <div className="bg-gray-50 px-4 py-2 border-b">
-            <h4 className="font-medium text-gray-900 flex items-center gap-2">
-              <span>Refund Details</span>
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${refundStatusBadge.bg} ${refundStatusBadge.text}`}>
-                {refundStatusBadge.icon}
-                {refundStatusBadge.label}
-              </span>
-            </h4>
+        <div className="bg-white rounded-lg border border-gray-200">
+          <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+            <h3 className="text-lg font-semibold text-gray-900">Refund</h3>
+            <button className="px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded border border-blue-200">
+              Issue refund
+            </button>
           </div>
-          <div className="p-4 space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Refund ID</span>
-              <code className="bg-gray-100 px-2 py-1 rounded font-mono text-xs">{data.refundDetails.id}</code>
+          <div className="px-6">
+            <RazorpayField label="Refund ID" value={data.refundDetails.id} copyable />
+            {data.refundDetails.receipt && (
+              <RazorpayField label="ARN/RRN" value={data.refundDetails.receipt} copyable />
+            )}
+            <RazorpayField label="Amount" value={formatAmount(data.refundDetails.amount)} />
+            <RazorpayField label="Currency" value={data.refundDetails.currency || "INR"} />
+            <RazorpayField label="Refund speed" value={data.refundDetails.speed?.charAt(0).toUpperCase() + (data.refundDetails.speed?.slice(1) || "Normal")} />
+            <RazorpayField label="Issued on" value={formatDate(data.refundDetails.created_at)} />
+
+            {/* Timeline */}
+            <div className="py-4 border-b border-gray-100">
+              <h4 className="text-sm font-medium text-gray-900 mb-4">Timeline</h4>
+              <div className="space-y-4">
+                <div className="flex gap-4">
+                  <div className="relative flex flex-col items-center">
+                    <div className="w-3 h-3 rounded-full bg-emerald-500 mt-0.5"></div>
+                    <div className="w-0.5 h-12 bg-emerald-200 my-1"></div>
+                  </div>
+                  <div className="pb-6">
+                    <p className="text-sm font-medium text-gray-900">Refund processing</p>
+                    <p className="text-xs text-gray-500 mt-1">Takes 3-5 working days</p>
+                  </div>
+                </div>
+                <div className="flex gap-4">
+                  <div className="flex flex-col items-center">
+                    <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">Refund processed</p>
+                    <p className="text-xs text-gray-600 mt-1">
+                      {`Amount will be credited to customer's bank account within 5-7 working days after the refund has processed`}
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Amount</span>
-              <span className="font-medium">{formatAmount(data.refundDetails.amount)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Status</span>
-              <span className="font-medium uppercase">{data.refundDetails.status}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Speed</span>
-              <span className="font-medium capitalize">{data.refundDetails.speed || "normal"}</span>
-            </div>
-            {data.refundDetails.failure_reason && (
-              <div className="flex justify-between text-sm">
-                <span className="text-red-600">Failure Reason</span>
-                <span className="font-medium text-red-600">{data.refundDetails.failure_reason}</span>
+
+            {/* Notes */}
+            {data.refundDetails.notes && Object.keys(data.refundDetails.notes).length > 0 && (
+              <div className="py-4">
+                <h4 className="text-sm font-medium text-gray-900 mb-3">Notes</h4>
+                <div className="space-y-2">
+                  {Object.entries(data.refundDetails.notes).map(([key, value]) => (
+                    <div key={key} className="text-sm">
+                      <span className="font-semibold text-gray-700">{key}: </span>
+                      <span className="text-gray-600 break-all">{String(value)}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Created At</span>
-              <span className="font-medium text-xs">{formatDate(data.refundDetails.created_at)}</span>
-            </div>
-            {data.refundDetails.batched_at && (
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Batched At</span>
-                <span className="font-medium text-xs">{formatDate(data.refundDetails.batched_at)}</span>
+
+            {data.refundDetails.failure_reason && (
+              <div className="py-4 border-t border-gray-100">
+                <div className="bg-red-50 border border-red-200 rounded p-3">
+                  <p className="text-sm font-medium text-red-900">Failure Reason</p>
+                  <p className="text-sm text-red-700 mt-1">{data.refundDetails.failure_reason}</p>
+                </div>
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* All Refunds List */}
-      {data.refunds && data.refunds.length > 0 && (
-        <div className="border rounded-lg overflow-hidden">
-          <div className="bg-gray-50 px-4 py-2 border-b">
-            <h4 className="font-medium text-gray-900">
+      {/* All Refunds Table */}
+      {data.refunds && data.refunds.length > 1 && (
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <h4 className="font-semibold text-gray-900">
               All Refunds ({data.refunds.length})
             </h4>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b">
+              <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
-                  <th className="px-4 py-2 text-left text-gray-600 font-medium">Refund ID</th>
-                  <th className="px-4 py-2 text-left text-gray-600 font-medium">Amount</th>
-                  <th className="px-4 py-2 text-left text-gray-600 font-medium">Status</th>
-                  <th className="px-4 py-2 text-left text-gray-600 font-medium">Created</th>
+                  <th className="px-6 py-3 text-left text-gray-600 font-medium">Refund ID</th>
+                  <th className="px-6 py-3 text-left text-gray-600 font-medium">Amount</th>
+                  <th className="px-6 py-3 text-left text-gray-600 font-medium">Status</th>
+                  <th className="px-6 py-3 text-left text-gray-600 font-medium">Created</th>
                 </tr>
               </thead>
               <tbody>
                 {data.refunds.map((refund) => {
                   const badge = getStatusBadge(refund.status);
                   return (
-                    <tr key={refund.id} className="border-b hover:bg-gray-50">
-                      <td className="px-4 py-2">
-                        <code className="bg-gray-100 px-2 py-1 rounded font-mono text-xs">
+                    <tr key={refund.id} className="border-b border-gray-100 hover:bg-gray-50">
+                      <td className="px-6 py-4">
+                        <code className="text-xs font-mono bg-gray-50 px-2 py-1 rounded border border-gray-200">
                           {refund.id}
                         </code>
                       </td>
-                      <td className="px-4 py-2 font-medium">{formatAmount(refund.amount)}</td>
-                      <td className="px-4 py-2">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${badge.bg} ${badge.text}`}
-                        >
-                          {badge.icon}
+                      <td className="px-6 py-4 font-medium text-gray-900">{formatAmount(refund.amount)}</td>
+                      <td className="px-6 py-4">
+                        <span className={`inline-block px-3 py-1 rounded text-xs font-medium ${badge.bg} ${badge.text}`}>
                           {badge.label}
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-xs">{formatDate(refund.created_at)}</td>
+                      <td className="px-6 py-4 text-xs text-gray-600">{formatDate(refund.created_at)}</td>
                     </tr>
                   );
                 })}
@@ -333,11 +341,24 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
         </div>
       )}
 
+      {/* No data message */}
       {!data.payment && !data.refunds?.length && (
-        <div className="text-center py-4 text-gray-500">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 text-center text-gray-500">
           <p>No Razorpay payment or refund data found for this order.</p>
         </div>
       )}
+
+      {/* Refresh button */}
+      <div className="flex justify-end">
+        <button
+          onClick={() => fetchRazorpayDetails(true)}
+          disabled={refreshing}
+          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-60"
+        >
+          <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
+          Refresh
+        </button>
+      </div>
     </div>
   );
 };
