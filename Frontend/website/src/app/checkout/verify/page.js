@@ -138,7 +138,7 @@ function CheckoutVerifyContent() {
           <Link href="/checkout" className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">
             Back to checkout
           </Link>
-          <Link href="/orders" className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          <Link href="/ordered-products" className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
             View orders
           </Link>
         </div>

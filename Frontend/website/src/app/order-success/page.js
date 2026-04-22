@@ -28,7 +28,7 @@ export default function OrderSuccessPage() {
 
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
-            href="/orders"
+            href="/ordered-products"
             className="inline-flex w-full items-center justify-center rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white hover:bg-teal-800 sm:w-auto"
           >
             View My Orders

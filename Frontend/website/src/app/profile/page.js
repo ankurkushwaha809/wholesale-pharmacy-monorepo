@@ -107,7 +107,7 @@ export default function ProfilePage() {
 
   const primaryItems = [
     {
-      href: '/orders',
+      href: '/ordered-products',
       label: 'My Orders',
       description: 'Track orders and download invoices',
       icon: Receipt,
