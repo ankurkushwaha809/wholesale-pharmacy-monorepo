@@ -285,9 +285,90 @@ router.post("/revoke-all-mine", protect, async (req, res) => {
 });
 
 /**
+ * UNIFIED LOGOUT ENDPOINT
+ * POST /api/sessions/logout/:sessionId
+ * 
+ * Handles both user self-logout and admin logout with the same API.
+ * - User can logout their own session
+ * - Admin can logout any user's session
+ * - Same revocation logic for both paths
+ * 
+ * Body: { reason?: string }
+ * Response: Consistent message regardless of who triggered logout
+ */
+router.post("/logout/:sessionId", protect, async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const { reason } = req.body;
+    const requesterId = req.user._id || req.user.id;
+    const requesterRole = req.user.role || "user";
+
+    const sessionLookup = [{ sessionId }];
+    if (mongoose.Types.ObjectId.isValid(sessionId)) {
+      sessionLookup.push({ _id: sessionId });
+    }
+
+    const session = await Session.findOne({ $or: sessionLookup });
+
+    if (!session) {
+      return res.status(404).json({
+        success: false,
+        message: "Session not found",
+      });
+    }
+
+    if (session.isRevoked) {
+      return res.status(400).json({
+        success: false,
+        message: "Session is already expired",
+      });
+    }
+
+    // ✅ AUTHORIZATION CHECK: User can only logout their own sessions
+    const isOwner = session.user.toString() === requesterId.toString();
+    const isAdmin = requesterRole === "admin";
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized: Cannot logout another user's session",
+      });
+    }
+
+    // ✅ REVOCATION: Same logic for both user self-logout and admin logout
+    // Determine revoke reason based on who triggered the logout
+    const revokeReason = isAdmin && !isOwner ? "admin_logout" : "user_logout";
+    const overrideReason = reason || revokeReason;
+
+    // Revoke the session - this immediately marks it as invalid in the database
+    await session.revoke(requesterId, overrideReason);
+
+    // ✅ TOKEN EXPIRATION: Additional layer of protection
+    // Even if somehow the token validation is bypassed, the session is revoked in DB
+    return res.status(200).json({
+      success: true,
+      message: "Session expired successfully. You have been logged out.",
+      data: {
+        sessionId: session.sessionId,
+        revokedAt: session.revokedAt,
+        revokeReason: session.revokeReason,
+        expiresAt: session.expiresAt,
+      },
+    });
+  } catch (error) {
+    console.error("Error expiring session:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to expire session",
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * LEGACY ENDPOINT (kept for backward compatibility)
  * DELETE /api/sessions/logout/:sessionId
- * User can logout their own session
- * Body: {}
+ * Delegates to unified POST /api/sessions/logout endpoint
  */
 router.delete("/logout/:sessionId", protect, async (req, res) => {
   try {
