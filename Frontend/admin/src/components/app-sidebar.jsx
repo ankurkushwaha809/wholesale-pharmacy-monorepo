@@ -159,9 +159,6 @@ const items = [
     icon: Settings,
     children: [
       { title: "Admin Security", icon: Settings },
-      { title: "General Settings", icon: Settings },
-      { title: "Roles & Permissions", icon: User },
-      { title: "System Config", icon: Settings },
     ],
   },
 ];

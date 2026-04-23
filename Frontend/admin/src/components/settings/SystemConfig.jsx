@@ -3,6 +3,8 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { Settings } from "lucide-react";
 import { ADMIN_API_BASE_URL } from "../../lib/baseUrl";
+import SettingsNavigation from "./SettingsNavigation";
+import "./SettingsNavigation.css";
 
 export default function SystemConfig() {
   const BASE_URL = ADMIN_API_BASE_URL;
@@ -65,6 +67,8 @@ export default function SystemConfig() {
         <h1 className="text-3xl font-bold text-gray-900">System Configuration</h1>
         <p className="text-gray-500 mt-1">Manage checkout rules</p>
       </div>
+
+      <SettingsNavigation />
 
       {/* Settings Form */}
       <div className="bg-white rounded-xl shadow-sm p-6 max-w-2xl flex flex-col gap-6">

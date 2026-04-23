@@ -18,6 +18,7 @@ import { sendOtpSms } from "../utils/smsService.js";
 import { sendEmail } from "../utils/mailer.js";
 import { uploadFileToCloudinary } from "../utils/cloudinaryUpload.js";
 import { deleteCloudinaryAssetByUrl } from "../utils/cloudinaryUpload.js";
+import { createSession } from "../utils/sessionService.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const router = express.Router();
@@ -257,12 +258,24 @@ router.post("/verify-otp", async (req, res) => {
           code: "NOT_AGENT",
         });
       }
+
+      // Generate token
+      const token = generateToken({ id: user._id });
+
+      // Create session record
+      try {
+        await createSession(user._id, token, 604800, req); // 7 days expiry
+      } catch (sessionError) {
+        console.error("Session creation failed:", sessionError);
+        // Don't fail login if session creation fails
+      }
+
       const userObj = user.toObject();
       delete userObj.password;
       return res.json({
         message: verifiedMessage,
         user: userObj,
-        token: generateToken({ id: user._id }),
+        token,
       });
     }
 
@@ -615,10 +628,21 @@ router.post("/login", async (req, res) => {
     if (!isMatch)
       return res.status(401).json({ message: "Invalid email or password" });
 
+    // Generate JWT token
+    const token = generateToken({ id: user._id });
+
+    // Create session record
+    try {
+      await createSession(user._id, token, 604800, req); // 7 days expiry
+    } catch (sessionError) {
+      console.error("Session creation failed:", sessionError);
+      // Don't fail login if session creation fails, but log the error
+    }
+
     res.json({
       message: "Login successful",
       user: stripPassword(user),
-      token: generateToken({ id: user._id }),
+      token,
     });
   } catch (error) {
     res.status(500).json({ message: "Server error" });

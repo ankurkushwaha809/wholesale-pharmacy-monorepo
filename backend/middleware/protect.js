@@ -1,5 +1,7 @@
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 import User from "../model/User.js";
+import Session from "../model/Session.js";
 
 export const protect = async (req, res, next) => {
   let token;
@@ -21,6 +23,21 @@ export const protect = async (req, res, next) => {
             : "Your account is blocked. Please contact support.",
         });
       }
+
+      // ✅ NEW: Check if this session has been revoked for security
+      const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+      const session = await Session.findOne({
+        user: req.user._id,
+        tokenHash: tokenHash,
+      });
+
+      if (session && session.isRevoked) {
+        return res.status(401).json({
+          message: "Your session has been revoked. Please log in again.",
+          reason: session.revokeReason || "admin_password_change",
+        });
+      }
+
       next();
     } catch (error) {
       return res.status(401).json({ message: "Not authorized, token failed" });

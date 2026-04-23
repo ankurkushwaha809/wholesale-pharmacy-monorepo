@@ -1,0 +1,358 @@
+import express from "express";
+import crypto from "crypto";
+import Session from "../model/Session.js";
+import User from "../model/User.js";
+import { protect } from "../middleware/protect.js";
+import { authorizeRoles } from "../middleware/authorize.js";
+
+const router = express.Router();
+
+/**
+ * GET /api/sessions/user/:userId
+ * Admin only: Get all active sessions for a specific user
+ * Response: Array of session objects with device info
+ */
+router.get("/user/:userId", protect, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    // Verify user exists
+    const user = await User.findById(userId).select("_id email name phone");
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // Get all active sessions for the user
+    const sessions = await Session.getActiveSessions(userId);
+
+    // Format sessions for response
+    const formattedSessions = sessions.map((session) => ({
+      _id: session._id.toString(),
+      sessionId: session.sessionId,
+      loginAt: session.loginAt,
+      lastActivityAt: session.lastActivityAt,
+      expiresAt: session.expiresAt,
+      ipAddress: session.ipAddress,
+      deviceInfo: session.deviceInfo,
+      location: session.location,
+      isCurrentSession: false, // Can be marked as true if it matches current token
+    }));
+
+    return res.status(200).json({
+      success: true,
+      message: "Active sessions retrieved successfully",
+      data: {
+        user: {
+          _id: user._id,
+          email: user.email,
+          name: user.name,
+          phone: user.phone,
+        },
+        sessions: formattedSessions,
+        totalActiveSessions: formattedSessions.length,
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching user sessions:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve sessions",
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * GET /api/sessions/my-sessions
+ * Authenticated user: Get all their own active sessions
+ * Response: Array of session objects
+ */
+router.get("/my-sessions", protect, async (req, res) => {
+  try {
+    const userId = req.user._id || req.user.id;
+
+    // Get all active sessions for the user
+    const sessions = await Session.getActiveSessions(userId);
+
+    const formattedSessions = sessions.map((session) => ({
+      _id: session._id.toString(),
+      sessionId: session.sessionId,
+      loginAt: session.loginAt,
+      lastActivityAt: session.lastActivityAt,
+      expiresAt: session.expiresAt,
+      ipAddress: session.ipAddress,
+      deviceInfo: session.deviceInfo,
+      location: session.location,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      message: "Your active sessions retrieved successfully",
+      data: {
+        sessions: formattedSessions,
+        totalActiveSessions: formattedSessions.length,
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching user sessions:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve sessions",
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * POST /api/sessions/revoke/:sessionId
+ * Admin only: Revoke a specific session for a user
+ * Body: { reason?: string } (optional reason)
+ */
+router.post("/revoke/:sessionId", protect, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const { reason } = req.body;
+    const adminId = req.user._id || req.user.id;
+
+    const session = await Session.findOne({ sessionId });
+
+    if (!session) {
+      return res.status(404).json({
+        success: false,
+        message: "Session not found",
+      });
+    }
+
+    if (session.isRevoked) {
+      return res.status(400).json({
+        success: false,
+        message: "Session is already revoked",
+      });
+    }
+
+    // Revoke the session
+    await session.revoke(adminId, reason || "admin_logout");
+
+    return res.status(200).json({
+      success: true,
+      message: "Session revoked successfully",
+      data: {
+        sessionId: session.sessionId,
+        revokedAt: session.revokedAt,
+        revokeReason: session.revokeReason,
+      },
+    });
+  } catch (error) {
+    console.error("Error revoking session:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to revoke session",
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * POST /api/sessions/revoke-all/:userId
+ * Admin only: Revoke ALL active sessions for a user (security lockdown)
+ * Body: { reason?: string }
+ */
+router.post("/revoke-all/:userId", protect, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { reason } = req.body;
+    const adminId = req.user._id || req.user.id;
+
+    // Verify user exists
+    const user = await User.findById(userId).select("_id email name");
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // Get count of active sessions before revocation
+    const activeSessionsBefore = await Session.countActiveSessions(userId);
+
+    // Revoke all sessions
+    const result = await Session.revokeAllUserSessions(
+      userId,
+      adminId,
+      reason || "security_breach"
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: `All ${activeSessionsBefore} active sessions revoked successfully`,
+      data: {
+        userId: user._id,
+        userEmail: user.email,
+        sessionsRevoked: result.modifiedCount,
+        revokeReason: reason || "security_breach",
+      },
+    });
+  } catch (error) {
+    console.error("Error revoking all user sessions:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to revoke all sessions",
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * POST /api/sessions/revoke-all-mine
+ * User revokes ALL their own sessions (for security after password change)
+ * This will revoke ALL sessions including the current one and force re-login
+ * Body: { reason?: string }
+ */
+router.post("/revoke-all-mine", protect, async (req, res) => {
+  try {
+    const userId = req.user._id || req.user.id;
+    const { reason } = req.body;
+
+    // Revoke ALL active sessions for this user for maximum security
+    // After password change, all devices must re-authenticate
+    const result = await Session.updateMany(
+      {
+        user: userId,
+        isRevoked: false,
+      },
+      {
+        $set: {
+          isRevoked: true,
+          revokedAt: new Date(),
+          revokedBy: userId,
+          revokeReason: reason || "admin_password_change",
+        },
+      }
+    );
+
+    console.log(`✅ Admin ${userId} revoked ${result.modifiedCount} session(s) - Reason: ${reason || "admin_password_change"}`);
+
+    return res.status(200).json({
+      success: true,
+      message: `All ${result.modifiedCount} session(s) revoked successfully for security. Please log in again.`,
+      data: {
+        sessionsRevoked: result.modifiedCount,
+        revokeReason: reason || "admin_password_change",
+      },
+    });
+  } catch (error) {
+    console.error("❌ Error revoking all user sessions:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to revoke all sessions",
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * DELETE /api/sessions/logout/:sessionId
+ * User can logout their own session
+ * Body: {}
+ */
+router.delete("/logout/:sessionId", protect, async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const userId = req.user._id || req.user.id;
+
+    const session = await Session.findOne({ sessionId });
+
+    if (!session) {
+      return res.status(404).json({
+        success: false,
+        message: "Session not found",
+      });
+    }
+
+    // Ensure user can only logout their own sessions
+    if (session.user.toString() !== userId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized: Cannot logout another user's session",
+      });
+    }
+
+    // Revoke the session
+    await session.revoke(userId, "user_logout");
+
+    return res.status(200).json({
+      success: true,
+      message: "Logged out successfully",
+      data: {
+        sessionId: session.sessionId,
+      },
+    });
+  } catch (error) {
+    console.error("Error logging out session:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to logout",
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * GET /api/sessions/count/:userId
+ * Admin only: Get count of active sessions for a user
+ */
+router.get("/count/:userId", protect, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    // Verify user exists
+    await User.findById(userId).select("_id");
+
+    const count = await Session.countActiveSessions(userId);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        userId,
+        activeSessionCount: count,
+      },
+    });
+  } catch (error) {
+    console.error("Error counting user sessions:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to count sessions",
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * POST /api/sessions/cleanup
+ * Admin only: Cleanup expired sessions (maintenance endpoint)
+ */
+router.post("/cleanup", protect, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const result = await Session.cleanupExpiredSessions();
+
+    return res.status(200).json({
+      success: true,
+      message: "Expired sessions cleaned up successfully",
+      data: {
+        deletedCount: result.deletedCount,
+      },
+    });
+  } catch (error) {
+    console.error("Error cleaning up sessions:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to cleanup sessions",
+      error: error.message,
+    });
+  }
+});
+
+export default router;

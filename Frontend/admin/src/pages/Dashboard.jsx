@@ -35,7 +35,6 @@ import Campaigns from "../components/MarketingandTools/Campaigns";
 import PushNotifications from "../components/MarketingandTools/PushNotifications";
 import EmailMarketing from "../components/MarketingandTools/EmailMarketing";
 import SystemConfig from "../components/settings/SystemConfig";
-import RolesPermissions from "../components/settings/RolesPermissions";
 import AllNotifications from "../components/Notifications/AllNotifications";
 import SendNotification from "../components/Notifications/SendNotification";
 import RetailerKYC from "../components/DocumentandKYC/RetailerKYC";
@@ -53,6 +52,7 @@ import CancelledOrders from "../components/OrderManagement/CancelledOrders";
 import AllAgents from "../components/AgentManagement/AllAgents";
 import ReferralTracking from "../components/AgentManagement/ReferralTracking";
 import LowStockAlerts from "../components/LowStockAlerts";
+import UserSessionManagement from "../components/UserSessions";
 
 const SIDEBAR_WIDTH = 288; // 18rem = 288px (w-72)
 
@@ -136,8 +136,6 @@ const Dashboard = () => {
         return <AllAgents />;
       case "Agent Performance":
         return <AgentPerformace />;
-      case "Roles & Permissions":
-        return <RolesPermissions />;
       case "Push Notifications":
         return <PushNotifications />;
       case "All Retailers":
@@ -180,8 +178,8 @@ const Dashboard = () => {
         return <LowStockAlerts />;
       case "Minimum Checkout":
         return <SystemConfig />;
-      case "System Config":
-        return <SystemConfig />;
+      case "User Sessions":
+        return <UserSessionManagement />;
       case "All Orders":
         return <Orders />;
       case "Cancelled Orders":
@@ -198,8 +196,6 @@ const Dashboard = () => {
         return <Overview />;
       case "Traffic Reports":
         return <Traffic />;
-      case "General Settings":
-        return <SystemConfig />;
       case "Admin Security":
         return isPrimaryAdmin ? <SettingsPage /> : <PlaceholderPage title="Access Denied" />;
       case "Delivered Orders":

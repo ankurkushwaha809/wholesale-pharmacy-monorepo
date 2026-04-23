@@ -27,6 +27,7 @@ import agentRoutes from "./routes/agent.routes.js";
 import supportRoutes from "./routes/support.routes.js";
 import marketingRoutes from "./routes/marketing.routes.js";
 import refundMonitoringRoutes from "./routes/refund-monitoring.routes.js";
+import sessionRoutes from "./routes/session.routes.js";
 
 connectDB();
 
@@ -116,6 +117,7 @@ app.use("/api/agents", agentRoutes);
 app.use("/api/support", supportRoutes);
 app.use("/api/marketing", marketingRoutes);
 app.use("/api/refund-monitoring", refundMonitoringRoutes);
+app.use("/api/sessions", sessionRoutes);
 
 // Error handler – must have 4 args
 app.use((err, req, res, next) => {

@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { KeyRound, Shield, UserPlus, UserMinus, Loader2, RefreshCcw } from "lucide-react";
 import { useContextApi } from "../../hooks/useContextApi";
+import { clearAdminSession } from "../../utils/adminAuthToken";
+import { notifySessionRefresh } from "../UserSessions";
+import SettingsNavigation from "./SettingsNavigation";
+import "./SettingsNavigation.css";
 
 export default function SettingsPage() {
   const {
@@ -8,6 +12,7 @@ export default function SettingsPage() {
     verifyAdminSecurityPassword,
     getAdminSecurityQuestions,
     updateAdminSecurityQuestions,
+    revokeAllAdminSessions,
     requestAdminEmailChangeOldOtp,
     verifyAdminEmailChangeOldOtp,
     verifyAdminEmailChangeNewOtp,
@@ -153,11 +158,33 @@ export default function SettingsPage() {
     try {
       setSavingPassword(true);
       const response = await changeAdminPassword(passwordForm);
-      setSuccessMsg(response?.message || "Password changed successfully");
+      
+      // After successful password change, revoke all sessions on all devices
+      try {
+        await revokeAllAdminSessions("admin_password_change");
+        console.log("✅ All sessions revoked successfully");
+        
+        // Notify UserSessions component to refresh
+        notifySessionRefresh();
+      } catch (sessionError) {
+        console.error("⚠️ Warning: Could not revoke other sessions:", sessionError);
+        // Don't fail the operation if session revocation fails, still logout
+      }
+
+      setSuccessMsg(
+        "Password changed successfully! All your sessions have been logged out from all devices for security. Redirecting to login..."
+      );
       setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+
+      // Clear the stored auth token immediately
+      clearAdminSession();
+
+      // Redirect to login after 2 seconds so user can read the message
+      setTimeout(() => {
+        window.location.href = "/login";
+      }, 2000);
     } catch (error) {
       setErrorMsg(error?.response?.data?.message || "Failed to update password");
-    } finally {
       setSavingPassword(false);
     }
   };
@@ -362,6 +389,8 @@ export default function SettingsPage() {
           Primary Admin Email: <span className="font-semibold">{primaryAdminEmail || "ankurkushwaha237@gmail.com"}</span>
         </p>
       </div>
+
+      <SettingsNavigation />
 
       {errorMsg ? (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMsg}</div>

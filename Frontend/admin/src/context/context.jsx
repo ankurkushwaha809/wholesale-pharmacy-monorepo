@@ -878,6 +878,20 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
+  const revokeAllAdminSessions = async (reason = "admin_password_change") => {
+    try {
+      const response = await axios.post(
+        `${BASE_URL}/sessions/revoke-all-mine`,
+        { reason },
+        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+      );
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error revoking admin sessions:", error?.response?.data || error);
+      throw error;
+    }
+  };
+
   const requestAdminEmailChangeOldOtp = async ({ currentEmail, newEmail }) => {
     try {
       const response = await axios.post(
@@ -1502,6 +1516,61 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
+  // ✅ Session Management Functions
+  const fetchUserSessions = async (userId) => {
+    try {
+      const response = await axios.get(
+        `${BASE_URL}/sessions/user/${userId}`,
+        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+      );
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error fetching user sessions:", error.response?.data || error);
+      throw error;
+    }
+  };
+
+  const revokeUserSession = async (sessionId) => {
+    try {
+      const response = await axios.post(
+        `${BASE_URL}/sessions/revoke/${sessionId}`,
+        { reason: "admin_revoke" },
+        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+      );
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error revoking session:", error.response?.data || error);
+      throw error;
+    }
+  };
+
+  const revokeAllUserSessions = async (userId) => {
+    try {
+      const response = await axios.post(
+        `${BASE_URL}/sessions/revoke-all/${userId}`,
+        { reason: "admin_revoke_all" },
+        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+      );
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error revoking all sessions:", error.response?.data || error);
+      throw error;
+    }
+  };
+
+  const getSessionCount = async (userId) => {
+    try {
+      const response = await axios.get(
+        `${BASE_URL}/sessions/count/${userId}`,
+        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+      );
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error getting session count:", error.response?.data || error);
+      throw error;
+    }
+  };
+
   return (
     <ContextApi.Provider
       value={{
@@ -1522,11 +1591,12 @@ export const ContextProvider = ({ children }) => {
         getKycHistory,
         deleteAllKycDocuments,
         updateBlog, getAllUsers, deleteUser, blockUser, getDeletedUsersHistory, kycStatusUpdate, updateUserKYCStatus,
-        changeAdminPassword, verifyAdminSecurityPassword, getAdminSecurityQuestions, updateAdminSecurityQuestions, requestAdminEmailChangeOldOtp, verifyAdminEmailChangeOldOtp, verifyAdminEmailChangeNewOtp, getMyProfile, getAdminUsers, createAdminUser, deleteAdminUser,
+        changeAdminPassword, verifyAdminSecurityPassword, getAdminSecurityQuestions, updateAdminSecurityQuestions, revokeAllAdminSessions, requestAdminEmailChangeOldOtp, verifyAdminEmailChangeOldOtp, verifyAdminEmailChangeNewOtp, getMyProfile, getAdminUsers, createAdminUser, deleteAdminUser,
         deleteBlog, fetchblogCategories, addblogCategory, updateblogCategory, deleteblogCategory, enquiries, addEnquiry, updateEnquiry, deleteEnquiry, fetchEnquiries, user, login, getallOrders, getShiprocketWalletBalance, createProducts, createProductWithFormData, updateProductWithFormData, updateProducts, deleteProducts, bulkImportProducts, deletesubcategory, createsubcategory, updatesubcategory, updateOrderStatus, processOrderRefund, retryShiprocketCancel, generateOrderAwb, getAllEnquiries, logout, activeTab, setActiveTab, GetSubCategoryData, GetCategoryData, AddCategoryData, createCategoryWithFormData, updateCategoryWithFormData, uploadImage, UpdateCategoryData, DeleteCategory, getBrands, createBrand, createBrandWithFormData, updateBrand, updateBrandWithFormData, deleteBrand, getReferralAmount, setReferralAmount, getReferralRewards, setReferralRewards,
         getAgents, getAgentById, createAgent, updateAgent, deleteAgent, updateAgentKycStatus, getUploadBaseUrl, getReferralsTracking, reprocessReferralReward,
         getMarketingBanners, createMarketingBanner, updateMarketingBanner, deleteMarketingBanner,
         getSupportTickets, getSupportTicketById, replySupportTicket, updateSupportTicketStatus, addSupportCallNote, updateSupportTicketNotes, initiateSupportCall,
+        fetchUserSessions, revokeUserSession, revokeAllUserSessions, getSessionCount,
       }}
     >
       {children}

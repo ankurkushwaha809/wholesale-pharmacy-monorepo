@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { User, Lock, Settings } from "lucide-react";
+import SettingsNavigation from "./SettingsNavigation";
+import "./SettingsNavigation.css";
 
 export default function GeneralSettings() {
   const [settings, setSettings] = useState({
@@ -28,6 +30,8 @@ export default function GeneralSettings() {
         <h1 className="text-3xl font-bold text-gray-900">General Settings</h1>
         <p className="text-gray-500 mt-1">Configure your system preferences</p>
       </div>
+
+      <SettingsNavigation />
 
       {/* Settings Form */}
       <div className="bg-white rounded-xl shadow-sm p-6 max-w-2xl flex flex-col gap-6">
