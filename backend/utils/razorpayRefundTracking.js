@@ -105,6 +105,8 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
   const isProcessed = gatewayStatus === "processed";
   const isFailed = gatewayStatus === "failed";
   const isPending = !isProcessed && !isFailed;
+  const expectedCreditEndDate = order.refundExpectedCreditEndDate ? new Date(order.refundExpectedCreditEndDate) : null;
+  const expectedCreditWindowExpired = Boolean(expectedCreditEndDate && !Number.isNaN(expectedCreditEndDate.getTime()) && expectedCreditEndDate.getTime() <= Date.now());
 
   order.refundId = refundId;
   order.razorpayRefundId = refundId;
@@ -113,20 +115,23 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
   order.refundGatewayUpdatedAt = gatewayUpdatedAt;
 
   if (isProcessed) {
-    const refundProcessedAt = order.refundAt || gatewayProcessedAt || gatewayUpdatedAt;
-    const expectedCreditWindow = calculateExpectedRefundCreditWindow(refundProcessedAt);
-    order.refundStatus = "completed";
-    order.refundProcessed = true;
+    const refundProcessedAt = gatewayProcessedAt || gatewayUpdatedAt;
+    const creditWindow = calculateExpectedRefundCreditWindow(refundProcessedAt);
+    order.refundStatus = expectedCreditWindowExpired ? "completed" : "processing";
+    order.refundProcessed = expectedCreditWindowExpired;
+    order.refundCreditStatus = expectedCreditWindowExpired ? "credited" : "pending_credit";
     order.refundInProgress = false;
-    order.paymentStatus = "refunded";
-    order.refundAt = refundProcessedAt;
-    order.refundExpectedCreditStartDate = expectedCreditWindow.startDate;
-    order.refundExpectedCreditEndDate = expectedCreditWindow.endDate;
+    order.paymentStatus = expectedCreditWindowExpired ? "refunded" : "refund_pending";
+    order.refundCreditedAt = expectedCreditWindowExpired ? (order.refundCreditedAt || new Date()) : null;
+    order.refundAt = expectedCreditWindowExpired ? (order.refundAt || order.refundCreditedAt) : null;
+    order.refundExpectedCreditStartDate = creditWindow.startDate;
+    order.refundExpectedCreditEndDate = creditWindow.endDate;
     order.refundError = null;
     order.refundFailureReason = null;
   } else if (isFailed) {
     order.refundStatus = "failed";
     order.refundProcessed = false;
+    order.refundCreditStatus = "none";
     order.refundInProgress = false;
     order.paymentStatus = "refund_pending";
     order.refundError = refundEntity.error_description || refundEntity.error_reason || refundEntity.error || "Refund failed on Razorpay";
@@ -134,6 +139,7 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
   } else if (isPending) {
     order.refundStatus = currentRefundStatus === "pending" ? "pending" : "processing";
     order.refundProcessed = false;
+    order.refundCreditStatus = "none";
     order.refundInProgress = false;
     order.paymentStatus = "refund_pending";
     order.refundError = null;
@@ -144,6 +150,17 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
     if (!order.refundEstimatedCompletionDate) {
       order.refundEstimatedCompletionDate = calculateEstimatedRefundCompletionDate(order.refundRequestedAt || gatewayUpdatedAt);
     }
+  }
+
+  if (!isFailed && expectedCreditWindowExpired && String(order.refundGatewayStatus || "").toLowerCase() === "processed") {
+    order.refundStatus = "completed";
+    order.refundProcessed = true;
+    order.refundCreditStatus = "credited";
+    order.paymentStatus = "refunded";
+    order.refundCreditedAt = order.refundCreditedAt || new Date();
+    order.refundAt = order.refundAt || order.refundCreditedAt;
+    order.refundError = null;
+    order.refundFailureReason = null;
   }
 
   await order.save();

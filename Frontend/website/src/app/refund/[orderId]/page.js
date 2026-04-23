@@ -38,26 +38,12 @@ const formatIndianDateTime = (value) => {
     return dt.toLocaleDateString('en-IN', options);
 };
 
-function getRefundStatusInfo(status) {
+function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt) {
     const normalized = String(status || 'pending').toLowerCase();
-    
-    if (normalized === 'completed') {
-        return {
-            title: 'Refund Successful',
-            message: 'Your refund has been successfully completed and credited to your bank account.',
-            icon: CheckCircle2,
-            color: 'emerald',
-            statusLabel: 'Refunded',
-        };
-    } else if (normalized === 'processing') {
-        return {
-            title: 'Refund Processing',
-            message: 'Your refund is being processed and will be credited to your bank account within 5-7 working days after processing.',
-            icon: Clock3,
-            color: 'blue',
-            statusLabel: 'Refund Processing',
-        };
-    } else if (normalized === 'failed') {
+    const normalizedGateway = String(gatewayStatus || '').toLowerCase();
+    const normalizedCredit = String(creditStatus || 'none').toLowerCase();
+
+    if (normalized === 'failed') {
         return {
             title: 'Refund Failed',
             message: (
@@ -74,15 +60,45 @@ function getRefundStatusInfo(status) {
             statusLabel: 'Refund Failed',
             showSupport: true,
         };
-    } else {
+    }
+
+    if (normalizedCredit === 'credited' || normalized === 'completed') {
         return {
-            title: 'Refund Initiated by Admin',
-            message: 'Your refund has been successfully initiated and is being processed. It will take 3-5 working days to process and 5-7 working days to be credited to your bank account.',
-            icon: Clock3,
-            color: 'amber',
-            statusLabel: 'Refund Initiated',
+            title: 'Refund Successful',
+            message: 'Your refund has been successfully credited to your bank account.',
+            icon: CheckCircle2,
+            color: 'emerald',
+            statusLabel: 'Credited',
         };
     }
+
+    if (normalizedGateway === 'processed' || normalizedCredit === 'pending_credit') {
+        return {
+            title: 'Refund Processed',
+            message: 'The payment gateway has confirmed your refund. We are waiting for the bank to credit it to your account.',
+            icon: CircleDotDashed,
+            color: 'blue',
+            statusLabel: 'Processed',
+        };
+    }
+
+    if (normalized === 'processing') {
+        return {
+            title: 'Refund Processing',
+            message: 'Your refund is being processed and will be credited to your bank account within 5-7 working days after processing.',
+            icon: Clock3,
+            color: 'blue',
+            statusLabel: 'Refund Processing',
+        };
+    }
+
+    return {
+        title: 'Refund Initiated by Admin',
+        message: 'Your refund has been successfully initiated and is being processed. It will take 3-5 working days to process and 5-7 working days to be credited to your bank account.',
+        icon: Clock3,
+        color: 'amber',
+        statusLabel: 'Refund Initiated',
+    };
 }
 
 
@@ -174,7 +190,9 @@ export default function RefundPage() {
     }, [lineItemId, order]);
 
     const refundStatus = String(selectedItem?.refundStatus || order?.refundStatus || 'pending').toLowerCase();
-    const statusInfo = getRefundStatusInfo(refundStatus);
+    const refundGatewayStatus = String(selectedItem?.refundGatewayStatus || order?.refundGatewayStatus || '').toLowerCase();
+    const refundCreditStatus = String(selectedItem?.refundCreditStatus || order?.refundCreditStatus || 'none').toLowerCase();
+    const statusInfo = getRefundStatusInfo(refundStatus, refundGatewayStatus, refundCreditStatus, selectedItem?.refundCreditedAt || order?.refundCreditedAt);
     const StatusIcon = statusInfo.icon;
     
     const refundAmount =
@@ -187,6 +205,8 @@ export default function RefundPage() {
     const refundMethod = paymentMethod === 'ONLINE' ? 'UPI (Bank Account)' : 'Wallet Credit';
     
     const processedOn =
+        selectedItem?.refundCreditedAt ||
+        order?.refundCreditedAt ||
         selectedItem?.refundGatewayUpdatedAt ||
         order?.refundGatewayUpdatedAt ||
         selectedItem?.refundTime ||
@@ -215,13 +235,19 @@ export default function RefundPage() {
             key: 'processing',
             label: 'Refund Processing',
             date: 'Takes 3-5 working days',
-            done: ['processing', 'completed'].includes(refundStatus),
+            done: ['processing', 'completed'].includes(refundStatus) || refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
+        },
+        {
+            key: 'processed',
+            label: 'Refund Processed',
+            date: 'Gateway confirmed',
+            done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited' || refundStatus === 'completed',
         },
         {
             key: 'credited',
             label: 'Amount Credited',
             date: 'Within 5-7 working days after processing',
-            done: refundStatus === 'completed',
+            done: refundCreditStatus === 'credited' || refundStatus === 'completed',
         },
     ];
 

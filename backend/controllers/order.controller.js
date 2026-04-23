@@ -340,6 +340,8 @@ export const getMyOrders = async (req, res) => {
         refundGatewayStatus: o.refundGatewayStatus || null,
         refundGatewayAmount: Number(o.refundGatewayAmount || 0),
         refundGatewayUpdatedAt: o.refundGatewayUpdatedAt || null,
+        refundCreditStatus: o.refundCreditStatus || "none",
+        refundCreditedAt: o.refundCreditedAt || null,
         refundExpectedCreditStartDate: o.refundExpectedCreditStartDate || null,
         refundExpectedCreditEndDate: o.refundExpectedCreditEndDate || null,
         refundEstimatedCompletionDate: o.refundEstimatedCompletionDate || null,
@@ -360,6 +362,15 @@ export const getAllOrders = async (req, res) => {
     const orders = await Order.find()
       .populate("user", "name phone role")
       .sort({ createdAt: -1 });
+
+    await Promise.all(
+      orders.map(async (order) => {
+        const needsSync = Boolean(order?.razorpayRefundId || order?.refundId) &&
+          ["pending", "processing", "failed"].includes(String(order?.refundStatus || "").toLowerCase());
+        if (!needsSync) return null;
+        return syncRazorpayRefundTracking(order).catch(() => null);
+      })
+    );
 
     res.json(orders);
   } catch (err) {
@@ -433,6 +444,8 @@ export const getOrderTracking = async (req, res) => {
         refundGatewayStatus: order.refundGatewayStatus || null,
         refundGatewayAmount: Number(order.refundGatewayAmount || 0),
         refundGatewayUpdatedAt: order.refundGatewayUpdatedAt || null,
+        refundCreditStatus: order.refundCreditStatus || "none",
+        refundCreditedAt: order.refundCreditedAt || null,
         refundExpectedCreditStartDate: order.refundExpectedCreditStartDate || null,
         refundExpectedCreditEndDate: order.refundExpectedCreditEndDate || null,
         refundEstimatedCompletionDate: order.refundEstimatedCompletionDate || null,

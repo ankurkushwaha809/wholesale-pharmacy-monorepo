@@ -83,12 +83,11 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
     switch (String(status || "").toLowerCase()) {
       case "captured":
       case "processed":
-      case "completed":
         return {
           bg: "bg-emerald-50",
           text: "text-emerald-700",
           dotColor: "bg-emerald-500",
-          label: "Completed",
+          label: "Processed",
         };
       case "pending":
       case "created":
@@ -98,6 +97,21 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
           text: "text-blue-700",
           dotColor: "bg-blue-500",
           label: "Processing",
+        };
+      case "pending_credit":
+        return {
+          bg: "bg-amber-50",
+          text: "text-amber-700",
+          dotColor: "bg-amber-500",
+          label: "Pending Credit",
+        };
+      case "credited":
+      case "completed":
+        return {
+          bg: "bg-emerald-50",
+          text: "text-emerald-700",
+          dotColor: "bg-emerald-500",
+          label: "Credited",
         };
       case "failed":
         return {
@@ -160,6 +174,7 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
 
   const paymentStatusBadge = getStatusBadge(data.payment?.status);
   const refundStatusBadge = getStatusBadge(data.refundGatewayStatus);
+  const refundCreditStatusBadge = getStatusBadge(data.refundCreditStatus);
 
   const RazorpayField = ({ label, value, copyable = false }) => (
     <div className="py-4 border-b border-gray-100 last:border-b-0 flex justify-between items-start">
@@ -241,6 +256,10 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
             <RazorpayField label="Currency" value={data.refundDetails.currency || "INR"} />
             <RazorpayField label="Refund speed" value={data.refundDetails.speed?.charAt(0).toUpperCase() + (data.refundDetails.speed?.slice(1) || "Normal")} />
             <RazorpayField label="Issued on" value={formatDate(data.refundDetails.created_at)} />
+            <RazorpayField label="Gateway Status" value={refundStatusBadge.label} />
+            {data.refundCreditStatus && (
+              <RazorpayField label="Credit Status" value={refundCreditStatusBadge.label} />
+            )}
 
             {/* Timeline */}
             <div className="py-4 border-b border-gray-100">

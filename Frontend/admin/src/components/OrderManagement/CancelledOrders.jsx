@@ -31,6 +31,38 @@ const paymentStatusClass = (value) => {
   return "bg-gray-100 text-gray-700";
 };
 
+const getRefundStatusMeta = (order) => {
+  const refundStatus = String(order?.refundStatus || "none").toLowerCase();
+  const gatewayStatus = String(order?.refundGatewayStatus || "").toLowerCase();
+  const creditStatus = String(order?.refundCreditStatus || "none").toLowerCase();
+
+  if (refundStatus === "failed") {
+    return { label: "Failed", className: "bg-red-100 text-red-800" };
+  }
+
+  if (creditStatus === "credited" || refundStatus === "completed") {
+    return { label: "Refund Successful", className: "bg-emerald-100 text-emerald-800" };
+  }
+
+  if (gatewayStatus === "processed") {
+    return { label: "Processed", className: "bg-blue-100 text-blue-800" };
+  }
+
+  if (creditStatus === "pending_credit") {
+    return { label: "Pending Credit", className: "bg-amber-100 text-amber-800" };
+  }
+
+  if (refundStatus === "processing") {
+    return { label: "Processing", className: "bg-sky-100 text-sky-800" };
+  }
+
+  if (refundStatus === "pending") {
+    return { label: "Pending", className: "bg-amber-100 text-amber-800" };
+  }
+
+  return { label: "None", className: "bg-gray-100 text-gray-700" };
+};
+
 const CancelledOrders = () => {
   const {
     getallOrders,
@@ -96,6 +128,8 @@ const CancelledOrders = () => {
             refundRequestedAt: res?.refundRequestedAt || entry.refundRequestedAt,
             refundGatewayStatus: res?.refundGatewayStatus || entry.refundGatewayStatus,
             refundGatewayAmount: Number(res?.refundGatewayAmount ?? entry.refundGatewayAmount ?? 0),
+              refundCreditStatus: res?.refundCreditStatus || entry.refundCreditStatus,
+              refundCreditedAt: res?.refundCreditedAt || entry.refundCreditedAt,
             refundEstimatedCompletionDate:
               res?.refundEstimatedCompletionDate || entry.refundEstimatedCompletionDate,
             refundFailureReason: res?.refundFailureReason || entry.refundFailureReason,
@@ -178,17 +212,7 @@ const CancelledOrders = () => {
                 const paymentStatus = String(order.paymentStatus || "unpaid").toLowerCase();
                 const canRefund = ["refund_pending", "paid"].includes(paymentStatus);
                 const shiprocketCancelStatus = String(order.shiprocketCancelStatus || "not_required").toLowerCase();
-                const refundStatus = String(order.refundStatus || "none").toLowerCase();
-
-                const getRefundStatusLabel = (status) => {
-                  if (status === "completed") return { label: "Completed", class: "bg-emerald-100 text-emerald-800" };
-                  if (status === "processing") return { label: "Processing", class: "bg-blue-100 text-blue-800" };
-                  if (status === "pending") return { label: "Pending", class: "bg-amber-100 text-amber-800" };
-                  if (status === "failed") return { label: "Failed", class: "bg-red-100 text-red-800" };
-                  return { label: "None", class: "bg-gray-100 text-gray-700" };
-                };
-
-                const statusInfo = getRefundStatusLabel(refundStatus);
+                const statusInfo = getRefundStatusMeta(order);
 
                 return (
                   <tr key={order._id} className="border-t border-gray-100 hover:bg-gray-50">
@@ -207,15 +231,20 @@ const CancelledOrders = () => {
                       </span>
                     </td>
                     <td className="p-3 text-xs font-mono text-gray-700">{order.refundId || "-"}</td>
-                    <td className="p-3 text-gray-600">{formatDate(order.refundTime)}</td>
+                    <td className="p-3 text-gray-600">{formatDate(order.refundCreditedAt || order.refundTime || order.refundGatewayUpdatedAt)}</td>
                     <td className="p-3 text-xs text-gray-600">
                       <div className="space-y-1">
                         <div className="font-medium text-gray-900">
-                          {String(order.refundGatewayStatus || order.refundStatus || "none").toUpperCase()}
+                          {String(order.refundCreditStatus === "credited"
+                            ? "CREDITED"
+                            : order.refundGatewayStatus || order.refundStatus || "none").toUpperCase()}
                         </div>
                         <div>Amount: ₹{Number(order.refundGatewayAmount || order.refundAmount || 0).toFixed(2)}</div>
                         {order.refundRequestedAt ? (
                           <div>Requested: {formatDate(order.refundRequestedAt)}</div>
+                        ) : null}
+                        {order.refundCreditedAt ? (
+                          <div>Credited: {formatDate(order.refundCreditedAt)}</div>
                         ) : null}
                         {order.refundEstimatedCompletionDate ? (
                           <div>ETA: {formatDate(order.refundEstimatedCompletionDate)}</div>

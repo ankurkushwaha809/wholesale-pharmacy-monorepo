@@ -66,6 +66,50 @@ const shiprocketCancelBadge = (status) => {
     return { label: "Not Required", className: "bg-gray-100 text-gray-700" };
 };
 
+const getRefundLifecycle = (order) => {
+    const refundStatus = String(order?.refundStatus || "none").toLowerCase();
+    const gatewayStatus = String(order?.refundGatewayStatus || "").toLowerCase();
+    const creditStatus = String(order?.refundCreditStatus || "none").toLowerCase();
+
+    if (refundStatus === "failed") {
+        return {
+            key: "failed",
+            label: "Refund Failed",
+            description: order?.refundFailureReason || "Unable to process refund",
+        };
+    }
+
+    if (creditStatus === "credited" || refundStatus === "completed") {
+        return {
+            key: "credited",
+            label: "Refund Successful",
+            description: `Amount credited to ${order?.paymentMethod === "ONLINE" ? "customer's bank account" : "wallet"}.`,
+        };
+    }
+
+    if (gatewayStatus === "processed" || creditStatus === "pending_credit") {
+        return {
+            key: "processed",
+            label: "Refund Processed",
+            description: "Gateway has confirmed the refund. Waiting for bank credit to reach the customer.",
+        };
+    }
+
+    if (refundStatus === "pending") {
+        return {
+            key: "pending",
+            label: "Refund Pending",
+            description: "Refund request has been initiated and is waiting to be processed.",
+        };
+    }
+
+    return {
+        key: "processing",
+        label: "Refund Processing",
+        description: "Refund request is currently being processed.",
+    };
+};
+
 /* ---------------- DEFAULT ORDER ---------------- */
 
 const DEFAULT_ORDER = {
@@ -297,6 +341,7 @@ const OrderDetail = () => {
     const normalizedPaymentStatus = String(order.paymentStatus || "unpaid").toLowerCase();
     const shiprocketCancelStatus = String(order.shiprocketCancelStatus || "not_required").toLowerCase();
     const shiprocketCancelInfo = shiprocketCancelBadge(shiprocketCancelStatus);
+                const refundLifecycle = getRefundLifecycle(order);
     const canProcessRefund =
         String(order.status || "").toUpperCase() === "CANCELLED" &&
         ["refund_pending", "paid"].includes(normalizedPaymentStatus);
@@ -366,9 +411,12 @@ const OrderDetail = () => {
                     />
                     <Info label="Total Amount" value={`₹${order.totalAmt}`} />
                     <Info label="Status" value={(order.status || "PLACED").toUpperCase()} />
+                    <Info label="Refund Status" value={refundLifecycle.label} />
+                    {order.refundCreditStatus ? <Info label="Refund Credit Status" value={String(order.refundCreditStatus).toUpperCase()} /> : null}
                     {order.refundRequestedAt ? <Info label="Refund Requested" value={formatDateTime(order.refundRequestedAt)} /> : null}
                     {order.refundGatewayStatus ? <Info label="Razorpay Refund Status" value={String(order.refundGatewayStatus).toUpperCase()} /> : null}
                     {order.refundEstimatedCompletionDate ? <Info label="Refund ETA" value={formatDateTime(order.refundEstimatedCompletionDate)} /> : null}
+                    {order.refundCreditedAt ? <Info label="Refund Credited" value={formatDateTime(order.refundCreditedAt)} /> : null}
                     {order.refundId ? <Info label="Refund ID" value={order.refundId} /> : null}
                     {order.refundTime ? <Info label="Refund Time" value={formatDateTime(order.refundTime)} /> : null}
                 </Card>
@@ -447,19 +495,34 @@ const OrderDetail = () => {
                 {String(order.status || "").toUpperCase() === "CANCELLED" && normalizedPaymentStatus !== "unpaid" ? (
                     <Card title="Refund Timeline">
                         <div className="space-y-3">
-                            {order.refundStatus === "completed" ? (
+                            {refundLifecycle.key === "credited" ? (
                                 <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
                                     <div className="flex items-start gap-2">
                                         <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
                                         <div>
-                                            <p className="font-semibold text-emerald-900">Refund Processed</p>
+                                            <p className="font-semibold text-emerald-900">Refund Successful</p>
                                             <p className="text-sm text-emerald-700 mt-1">
-                                                Amount credited to {order.paymentMethod === "ONLINE" ? "customer's bank account" : "wallet"} on {formatDate(order.refundAt)}
+                                                Amount credited to {order.paymentMethod === "ONLINE" ? "customer's bank account" : "wallet"} on {formatDate(order.refundCreditedAt || order.refundAt)}
                                             </p>
                                         </div>
                                     </div>
                                 </div>
-                            ) : order.refundStatus === "processing" ? (
+                            ) : refundLifecycle.key === "processed" ? (
+                                <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
+                                    <div className="flex items-start gap-2">
+                                        <div className="text-blue-600 font-bold text-xl mt-0.5">⟳</div>
+                                        <div>
+                                            <p className="font-semibold text-blue-900">Refund Processed</p>
+                                            <p className="text-sm text-blue-700 mt-1">
+                                                Gateway has confirmed the refund.
+                                            </p>
+                                            <p className="text-xs text-blue-600 mt-2">
+                                                Pending credit to customer account. Estimated credit date: {formatDate(order.refundExpectedCreditEndDate)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : refundLifecycle.key === "processing" ? (
                                 <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
                                     <div className="flex items-start gap-2">
                                         <div className="text-blue-600 font-bold text-xl animate-pulse mt-0.5">⟳</div>
@@ -474,17 +537,14 @@ const OrderDetail = () => {
                                         </div>
                                     </div>
                                 </div>
-                            ) : order.refundStatus === "pending" ? (
+                            ) : refundLifecycle.key === "pending" ? (
                                 <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
                                     <div className="flex items-start gap-2">
                                         <div className="text-amber-600 font-bold text-lg mt-1">⧗</div>
                                         <div>
-                                            <p className="font-semibold text-amber-900">Refund Will Be Processed</p>
+                                            <p className="font-semibold text-amber-900">Refund Pending</p>
                                             <p className="text-sm text-amber-700 font-medium mt-2">
-                                                Takes 3–5 working days
-                                            </p>
-                                            <p className="text-xs text-amber-600 mt-2">
-                                                Amount will be credited to customer's {order.paymentMethod === "ONLINE" ? "bank account" : "wallet"} within 5–7 working days after the refund is processed.
+                                                Refund request is queued for processing.
                                             </p>
                                         </div>
                                     </div>

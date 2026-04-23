@@ -198,6 +198,8 @@ export default function OrdersScreen() {
             // Refund timeline info
             const isCancelled = (status as string).toUpperCase() === "CANCELLED";
             const refundStatus = (item.refundStatus as string) || "none";
+            const refundGatewayStatus = String(item.refundGatewayStatus || "").toLowerCase();
+            const refundCreditStatus = String(item.refundCreditStatus || "none").toLowerCase();
             const paymentStatus = (item.paymentStatus as string) || "unpaid";
             const isPaid = ["paid", "refund_pending", "refunded"].includes(paymentStatus.toLowerCase());
             const estimatedCompletionDate = item.refundEstimatedCompletionDate ? new Date(String(item.refundEstimatedCompletionDate)) : null;
@@ -223,12 +225,12 @@ export default function OrdersScreen() {
                 {/* Refund Timeline Information */}
                 {isCancelled && isPaid ? (
                   <View className="mt-3 p-3 rounded-lg border">
-                    {refundStatus === "completed" ? (
+                    {refundCreditStatus === "credited" || refundStatus === "completed" ? (
                       <View className="bg-emerald-50 border-emerald-200">
                         <View className="flex-row items-center gap-2 mb-1">
                           <Ionicons name="checkmark-circle" size={16} color="#059669" />
                           <Text className="text-xs font-semibold text-emerald-900">
-                            Refunded
+                            Refund Successful
                           </Text>
                         </View>
                         <Text className="text-xs text-emerald-700 ml-6">
@@ -246,6 +248,23 @@ export default function OrdersScreen() {
                         <Text className="text-xs text-red-700 ml-6">
                           {item.refundFailureReason || "Unable to process. Contact support."}
                         </Text>
+                      </View>
+                    ) : refundGatewayStatus === "processed" || refundCreditStatus === "pending_credit" ? (
+                      <View className="bg-blue-50 border-blue-200">
+                        <View className="flex-row items-center gap-2 mb-1">
+                          <Ionicons name="checkmark-done-circle" size={16} color="#0369a1" />
+                          <Text className="text-xs font-semibold text-blue-900">
+                            Refund Processed
+                          </Text>
+                        </View>
+                        <Text className="text-xs text-blue-700 ml-6">
+                          Gateway confirmed the refund. Pending credit to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"}.
+                        </Text>
+                        {item.refundRequestedAt ? (
+                          <Text className="text-xs text-blue-600 ml-6 mt-1">
+                            Initiated on {new Date(String(item.refundRequestedAt)).toLocaleDateString()}
+                          </Text>
+                        ) : null}
                       </View>
                     ) : refundStatus === "processing" ? (
                       <View className="bg-blue-50 border-blue-200">
@@ -269,7 +288,7 @@ export default function OrdersScreen() {
                         <View className="flex-row items-center gap-2 mb-1">
                           <Ionicons name="time" size={16} color="#b45309" />
                           <Text className="text-xs font-semibold text-amber-900">
-                            Refund in Process
+                            Refund Pending
                           </Text>
                         </View>
                         <Text className="text-xs text-amber-700 ml-6">
