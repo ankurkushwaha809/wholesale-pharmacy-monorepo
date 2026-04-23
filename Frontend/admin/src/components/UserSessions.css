@@ -207,25 +207,72 @@
   white-space: nowrap;
 }
 
+/* ✅ NEW: Sessions Tabs */
+.sessions-tabs {
+  display: flex;
+  gap: 12px;
+  background: white;
+  padding: 16px 24px;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  border-bottom: 2px solid #e5e7eb;
+  margin-bottom: 0;
+}
+
+.tab-btn {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  bottom: -16px;
+  margin-bottom: -2px;
+}
+
+.tab-btn:hover {
+  color: #3b82f6;
+  border-bottom-color: #bfdbfe;
+}
+
+.tab-btn.active {
+  color: #3b82f6;
+  border-bottom-color: #3b82f6;
+}
+
+/* ✅ NEW: Section Description */
+.section-description {
+  font-size: 13px;
+  color: #999;
+  margin: 0 0 16px 0;
+  font-style: italic;
+}
+
 /* Sessions List Section */
 .sessions-list-section {
   background: white;
   padding: 24px;
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  margin-bottom: 24px;
 }
 
 .sessions-list-section h2 {
   font-size: 18px;
   font-weight: 700;
   color: #1a1a1a;
-  margin: 0 0 20px 0;
+  margin: 0 0 8px 0;
 }
 
 .sessions-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
   gap: 16px;
+  margin-top: 16px;
 }
 
 /* Session Card */
@@ -335,6 +382,17 @@
   font-family: 'Monaco', 'Courier New', monospace;
   font-size: 12px;
   color: #374151;
+}
+
+/* ✅ NEW: Revoked Badge */
+.revoked-badge {
+  background: #fee;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-family: 'Monaco', 'Courier New', monospace;
+  font-size: 12px;
+  color: #c33;
+  font-weight: 600;
 }
 
 /* Expand Button */
@@ -462,6 +520,15 @@
 
   .user-card {
     flex-direction: column;
+  }
+
+  .sessions-tabs {
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    padding: 8px 16px;
+    font-size: 13px;
   }
 
   .sessions-grid {

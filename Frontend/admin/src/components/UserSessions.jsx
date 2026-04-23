@@ -27,13 +27,15 @@ export const notifySessionRefresh = () => {
 export default function UserSessionManagement() {
   const { fetchUserSessions, revokeUserSession, revokeAllUserSessions, verifyAdminSecurityPassword } = useContextApi();
   const [selectedUserId, setSelectedUserId] = useState("");
-  const [userSessions, setUserSessions] = useState([]);
+  const [activeSessions, setActiveSessions] = useState([]);
+  const [allSessions, setAllSessions] = useState([]);
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [revoking, setRevoking] = useState(null);
   const [showDetails, setShowDetails] = useState({});
+  const [activeTab, setActiveTab] = useState("active"); // "active" or "history"
   const unsubscribeRef = useRef(null);
 
   // Password verification states
@@ -114,16 +116,21 @@ export default function UserSessionManagement() {
         setUserData({
           ...(response.data?.user || {}),
           totalActiveSessions: Number(response.data?.totalActiveSessions || 0),
+          totalLogins: Number(response.data?.totalLogins || 0),
         });
-        setUserSessions(response.data?.sessions || []);
+        setActiveSessions(response.data?.sessions || []);
+        setAllSessions(response.data?.allSessions || []);
         setError("");
+        setActiveTab("active"); // Show active sessions by default
       } else {
         setError(response?.message || "Failed to fetch sessions");
-        setUserSessions([]);
+        setActiveSessions([]);
+        setAllSessions([]);
       }
     } catch (err) {
       setError(err?.message || "Error fetching sessions");
-      setUserSessions([]);
+      setActiveSessions([]);
+      setAllSessions([]);
     } finally {
       setLoading(false);
     }
@@ -144,9 +151,12 @@ export default function UserSessionManagement() {
 
       if (response?.success) {
         setSuccess(`Session revoked successfully`);
-        // Remove from list
-        setUserSessions(
-          userSessions.filter((s) => (s.sessionId || s._id) !== sessionId)
+        // Remove from both lists
+        setActiveSessions(
+          activeSessions.filter((s) => (s.sessionId || s._id) !== sessionId)
+        );
+        setAllSessions(
+          allSessions.filter((s) => (s.sessionId || s._id) !== sessionId)
         );
         setTimeout(() => setSuccess(""), 3000);
       } else {
@@ -176,7 +186,8 @@ export default function UserSessionManagement() {
 
       if (response?.success) {
         setSuccess(response?.message || "All sessions revoked successfully");
-        setUserSessions([]);
+        setActiveSessions([]);
+        setAllSessions([]);
         setTimeout(() => setSuccess(""), 3000);
       } else {
         setError(response?.message || "Failed to revoke all sessions");
@@ -195,11 +206,131 @@ export default function UserSessionManagement() {
     }));
   };
 
+  // Render session card component
+  const renderSessionCard = (session) => (
+    <div key={session._id} className="session-card">
+      <div className="session-header">
+        <div className="session-device">
+          <Monitor size={20} />
+          <div className="device-info">
+            <p className="device-name">
+              {session.deviceInfo?.browser || "Unknown Browser"} on{" "}
+              {session.deviceInfo?.os || "Unknown OS"}
+            </p>
+            <p className="device-platform">
+              {session.deviceInfo?.platform === "mobile" ? "📱 Mobile" : "🖥️ Desktop"}
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => handleRevokeSession(session.sessionId || session._id)}
+          disabled={revoking === (session.sessionId || session._id)}
+          className="btn-logout"
+          title="Logout this session"
+        >
+          {revoking === (session.sessionId || session._id) ? (
+            <Loader2 size={18} className="spinner" />
+          ) : (
+            <LogOut size={18} />
+          )}
+        </button>
+      </div>
+
+      <div className="session-info">
+        <div className="info-row">
+          <Clock size={16} />
+          <span>Logged in: {formatDate(session.loginAt)}</span>
+        </div>
+
+        {session.lastActivityAt && (
+          <div className="info-row">
+            <Clock size={16} />
+            <span>Last active: {formatTimeDifference(session.lastActivityAt)}</span>
+          </div>
+        )}
+
+        {session.expiresAt && (
+          <div className="info-row">
+            <Clock size={16} />
+            <span>Expires: {formatDate(session.expiresAt)}</span>
+          </div>
+        )}
+
+        {session.ipAddress && (
+          <div className="info-row">
+            <span className="ip-badge">IP: {session.ipAddress}</span>
+          </div>
+        )}
+
+        {session.isRevoked && (
+          <div className="info-row">
+            <span className="revoked-badge">❌ Revoked - {formatDate(session.revokedAt)}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Expandable Details */}
+      <button
+        onClick={() => toggleDetails(session._id)}
+        className="expand-btn"
+      >
+        {showDetails[session._id] ? (
+          <>
+            <EyeOff size={14} /> Hide Details
+          </>
+        ) : (
+          <>
+            <Eye size={14} /> Show Details
+          </>
+        )}
+      </button>
+
+      {showDetails[session._id] && (
+        <div className="session-details">
+          <div className="detail-group">
+            <h4>Device Information</h4>
+            <p><strong>Browser:</strong> {session.deviceInfo?.browser || "Unknown"}</p>
+            <p><strong>OS:</strong> {session.deviceInfo?.os || "Unknown"}</p>
+            <p><strong>Platform:</strong> {session.deviceInfo?.platform || "Unknown"}</p>
+          </div>
+
+          {session.location?.city && (
+            <div className="detail-group">
+              <h4>Location</h4>
+              <p className="location-info">
+                <MapPin size={14} />
+                <span>
+                  {session.location.city}
+                  {session.location.country && `, ${session.location.country}`}
+                </span>
+              </p>
+              {session.location.approximate && (
+                <p className="location-note">Approximate location (IP-based)</p>
+              )}
+            </div>
+          )}
+
+          <div className="detail-group">
+            <h4>Session Details</h4>
+            <p><strong>Session ID:</strong></p>
+            <p className="mono">{session.sessionId}</p>
+            {session.revokeReason && (
+              <>
+                <p><strong>Revoke Reason:</strong> {session.revokeReason}</p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="user-sessions-container">
       <div className="sessions-header">
         <h1>User Session Management</h1>
-        <p>View and manage active login sessions for users</p>
+        <p>View all login history and manage active sessions</p>
       </div>
 
       {/* Password Verification Modal */}
@@ -244,202 +375,144 @@ export default function UserSessionManagement() {
             <div className="search-box">
               <input
                 type="text"
-                placeholder="Enter User ID or Email (paste full ID)"
+                placeholder="Enter User ID"
                 value={selectedUserId}
                 onChange={(e) => setSelectedUserId(e.target.value)}
                 onKeyPress={(e) => e.key === "Enter" && handleFetchUserSessions()}
-            className="user-input"
-          />
-          <button
-            onClick={handleFetchUserSessions}
-            disabled={loading || !selectedUserId.trim()}
-            className="search-btn"
-          >
-            {loading ? <Loader2 size={18} className="spinner" /> : "Search Sessions"}
-          </button>
-        </div>
-
-        {error && (
-          <div className="alert alert-error">
-            <AlertCircle size={18} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {success && (
-          <div className="alert alert-success">
-            <span>{success}</span>
-          </div>
-        )}
-      </div>
-
-      {/* User Info Section */}
-      {userData && (
-        <div className="user-info-section">
-          <div className="user-card">
-            <div className="user-details">
-              <div className="detail-row">
-                <span className="label">Name:</span>
-                <span className="value">{userData.name || "N/A"}</span>
-              </div>
-              <div className="detail-row">
-                <span className="label">Email:</span>
-                <span className="value">{userData.email || "N/A"}</span>
-              </div>
-              <div className="detail-row">
-                <span className="label">Phone:</span>
-                <span className="value">{userData.phone || "N/A"}</span>
-              </div>
-              <div className="detail-row">
-                <span className="label">Active Sessions:</span>
-                <span className="value sessions-count">{userData.totalActiveSessions}</span>
-              </div>
+                className="user-input"
+              />
+              <button
+                onClick={handleFetchUserSessions}
+                disabled={loading || !selectedUserId.trim()}
+                className="search-btn"
+              >
+                {loading ? <Loader2 size={18} className="spinner" /> : "Search Sessions"}
+              </button>
             </div>
 
-            {userData.totalActiveSessions > 0 && (
-              <button
-                onClick={handleRevokeAllSessions}
-                disabled={loading}
-                className="btn btn-danger btn-revoke-all"
-              >
-                <LogOut size={16} />
-                Logout All Sessions
-              </button>
+            {error && (
+              <div className="alert alert-error">
+                <AlertCircle size={18} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {success && (
+              <div className="alert alert-success">
+                <span>{success}</span>
+              </div>
             )}
           </div>
-        </div>
-      )}
 
-      {/* Sessions List */}
-      {userData && userSessions.length > 0 && (
-        <div className="sessions-list-section">
-          <h2>Active Sessions ({userSessions.length})</h2>
-
-          <div className="sessions-grid">
-            {userSessions.map((session) => (
-              <div key={session._id} className="session-card">
-                <div className="session-header">
-                  <div className="session-device">
-                    <Monitor size={20} />
-                    <div className="device-info">
-                      <p className="device-name">
-                        {session.deviceInfo?.browser || "Unknown Browser"} on{" "}
-                        {session.deviceInfo?.os || "Unknown OS"}
-                      </p>
-                      <p className="device-platform">
-                        {session.deviceInfo?.platform === "mobile" ? "📱 Mobile" : "🖥️ Desktop"}
-                      </p>
-                    </div>
+          {/* User Info Section */}
+          {userData && (
+            <div className="user-info-section">
+              <div className="user-card">
+                <div className="user-details">
+                  <div className="detail-row">
+                    <span className="label">Name:</span>
+                    <span className="value">{userData.name || "N/A"}</span>
                   </div>
+                  <div className="detail-row">
+                    <span className="label">Email:</span>
+                    <span className="value">{userData.email || "N/A"}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="label">Phone:</span>
+                    <span className="value">{userData.phone || "N/A"}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="label">Active Sessions:</span>
+                    <span className="value sessions-count">{userData.totalActiveSessions}</span>
+                  </div>
+                  <div className="detail-row">
+                    <span className="label">Total Logins (History):</span>
+                    <span className="value sessions-count">{userData.totalLogins}</span>
+                  </div>
+                </div>
 
+                {userData.totalActiveSessions > 0 && (
                   <button
-                    onClick={() => handleRevokeSession(session.sessionId || session._id)}
-                    disabled={revoking === (session.sessionId || session._id)}
-                    className="btn-logout"
-                    title="Logout this session"
+                    onClick={handleRevokeAllSessions}
+                    disabled={loading}
+                    className="btn btn-danger btn-revoke-all"
                   >
-                    {revoking === (session.sessionId || session._id) ? (
-                      <Loader2 size={18} className="spinner" />
-                    ) : (
-                      <LogOut size={18} />
-                    )}
+                    <LogOut size={16} />
+                    Logout All Sessions
                   </button>
-                </div>
-
-                <div className="session-info">
-                  <div className="info-row">
-                    <Clock size={16} />
-                    <span>Logged in: {formatDate(session.loginAt)}</span>
-                  </div>
-
-                  <div className="info-row">
-                    <Clock size={16} />
-                    <span>Last active: {formatTimeDifference(session.lastActivityAt)}</span>
-                  </div>
-
-                  <div className="info-row">
-                    <Clock size={16} />
-                    <span>Expires: {formatDate(session.expiresAt)}</span>
-                  </div>
-
-                  {session.ipAddress && (
-                    <div className="info-row">
-                      <span className="ip-badge">IP: {session.ipAddress}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Expandable Details */}
-                <button
-                  onClick={() => toggleDetails(session._id)}
-                  className="expand-btn"
-                >
-                  {showDetails[session._id] ? (
-                    <>
-                      <EyeOff size={14} /> Hide Details
-                    </>
-                  ) : (
-                    <>
-                      <Eye size={14} /> Show Details
-                    </>
-                  )}
-                </button>
-
-                {showDetails[session._id] && (
-                  <div className="session-details">
-                    <div className="detail-group">
-                      <h4>Device Information</h4>
-                      <p><strong>Browser:</strong> {session.deviceInfo?.browser || "Unknown"}</p>
-                      <p><strong>OS:</strong> {session.deviceInfo?.os || "Unknown"}</p>
-                      <p><strong>Platform:</strong> {session.deviceInfo?.platform || "Unknown"}</p>
-                    </div>
-
-                    {session.location?.city && (
-                      <div className="detail-group">
-                        <h4>Location</h4>
-                        <p className="location-info">
-                          <MapPin size={14} />
-                          <span>
-                            {session.location.city}
-                            {session.location.country && `, ${session.location.country}`}
-                          </span>
-                        </p>
-                        {session.location.approximate && (
-                          <p className="location-note">Approximate location (IP-based)</p>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="detail-group">
-                      <h4>Session Details</h4>
-                      <p><strong>Session ID:</strong></p>
-                      <p className="mono">{session.sessionId}</p>
-                    </div>
-                  </div>
                 )}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          )}
 
-      {/* Empty State */}
-      {userData && userSessions.length === 0 && (
-        <div className="empty-state">
-          <Monitor size={48} />
-          <h3>No Active Sessions</h3>
-          <p>This user has no active login sessions</p>
-        </div>
-      )}
+          {/* Tabs for Active Sessions vs History */}
+          {userData && (activeSessions.length > 0 || allSessions.length > 0) && (
+            <div className="sessions-tabs">
+              <button
+                className={`tab-btn ${activeTab === "active" ? "active" : ""}`}
+                onClick={() => setActiveTab("active")}
+              >
+                Active Sessions ({userData.totalActiveSessions})
+              </button>
+              <button
+                className={`tab-btn ${activeTab === "history" ? "active" : ""}`}
+                onClick={() => setActiveTab("history")}
+              >
+                Login History ({userData.totalLogins})
+              </button>
+            </div>
+          )}
 
-      {/* Initial State */}
-      {!userData && (
-        <div className="empty-state">
-          <Monitor size={48} />
-          <h3>Search for a User</h3>
-          <p>Enter a user ID above to view their active sessions</p>
-        </div>
-      )}
+          {/* Active Sessions Section */}
+          {userData && activeTab === "active" && activeSessions.length > 0 && (
+            <div className="sessions-list-section">
+              <h2>Active Sessions ({activeSessions.length})</h2>
+              <p className="section-description">Currently logged-in sessions that can be revoked</p>
+
+              <div className="sessions-grid">
+                {activeSessions.map((session) => renderSessionCard(session))}
+              </div>
+            </div>
+          )}
+
+          {/* Login History Section */}
+          {userData && activeTab === "history" && allSessions.length > 0 && (
+            <div className="sessions-list-section">
+              <h2>Login History ({allSessions.length})</h2>
+              <p className="section-description">All login sessions (past and present) - you can logout any session</p>
+
+              <div className="sessions-grid">
+                {allSessions.map((session) => renderSessionCard(session))}
+              </div>
+            </div>
+          )}
+
+          {/* Empty State for Active Sessions */}
+          {userData && activeTab === "active" && activeSessions.length === 0 && (
+            <div className="empty-state">
+              <Monitor size={48} />
+              <h3>No Active Sessions</h3>
+              <p>This user has no currently logged-in sessions</p>
+            </div>
+          )}
+
+          {/* Empty State for History */}
+          {userData && activeTab === "history" && allSessions.length === 0 && (
+            <div className="empty-state">
+              <Monitor size={48} />
+              <h3>No Login History</h3>
+              <p>This user has no login history</p>
+            </div>
+          )}
+
+          {/* Initial State */}
+          {!userData && (
+            <div className="empty-state">
+              <Monitor size={48} />
+              <h3>Search for a User</h3>
+              <p>Enter a user ID above to view their login history and active sessions</p>
+            </div>
+          )}
         </>
       )}
     </div>
