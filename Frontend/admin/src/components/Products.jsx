@@ -78,19 +78,23 @@ const normalizeObjectId = (value) => {
 };
 
 const Products = () => {
-  const { getProducts, GetCategoryData, deleteProducts } = useContextApi();
+  const { getProducts, GetCategoryData, deleteProducts, updateProducts } = useContextApi();
 
   const [editProductId, setEditProductId] = useState(null);
   const [editProduct, setEditProduct] = useState(null);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
+  const [visibilityFilter, setVisibilityFilter] = useState({ active: true, inactive: true });
+  const [selectedProductIds, setSelectedProductIds] = useState([]);
   const [openAddModal, setOpenAddModal] = useState(false);
   const [openBulkModal, setOpenBulkModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
   const [deleteId, setDeleteId] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isApplyingVisibility, setIsApplyingVisibility] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [loading, setLoading] = useState(true); // Loading placeholder
 
   /* ================= FETCH PRODUCTS ================= */
@@ -130,13 +134,160 @@ const Products = () => {
   };
 
   /* ================= FILTER & PAGINATION ================= */
-  const filteredProducts = useMemo(() => {
-    return products.filter((p) =>
-      (p.productName || p.name || "").toLowerCase().includes(search.toLowerCase())
-    );
-  }, [products, search]);
+  const isProductActive = (product) => {
+    const value = product?.isActive;
+    if (typeof value === "boolean") return value;
+    return String(value).toLowerCase() === "true";
+  };
 
-  useEffect(() => setCurrentPage(1), [search]);
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      const matchesSearch = (p.productName || p.name || "").toLowerCase().includes(search.toLowerCase());
+      if (!matchesSearch) return false;
+
+      const active = isProductActive(p);
+      if (active && visibilityFilter.active) return true;
+      if (!active && visibilityFilter.inactive) return true;
+      return false;
+    });
+  }, [products, search, visibilityFilter]);
+
+  const filteredProductIds = useMemo(
+    () => filteredProducts.map((p) => normalizeObjectId(p?._id || p?.id)).filter(Boolean),
+    [filteredProducts]
+  );
+
+  const areAllFilteredSelected =
+    filteredProductIds.length > 0 && filteredProductIds.every((id) => selectedProductIds.includes(id));
+
+  const isAllVisibilitySelected = visibilityFilter.active && visibilityFilter.inactive;
+  const currentVisibilityMode = isAllVisibilitySelected
+    ? "all"
+    : visibilityFilter.active
+    ? "active"
+    : visibilityFilter.inactive
+    ? "inactive"
+    : "none";
+
+  const handleVisibilityTab = (type) => {
+    if (type === "all") {
+      setVisibilityFilter({ active: true, inactive: true });
+      setSelectedProductIds([]);
+      return;
+    }
+    if (type === "active") {
+      setVisibilityFilter({ active: true, inactive: false });
+      setSelectedProductIds([]);
+      return;
+    }
+    setVisibilityFilter({ active: false, inactive: true });
+    setSelectedProductIds([]);
+  };
+
+  const handleToggleSelectAllProducts = (checked) => {
+    if (checked) {
+      setSelectedProductIds(filteredProductIds);
+      return;
+    }
+
+    setSelectedProductIds((prev) => prev.filter((id) => !filteredProductIds.includes(id)));
+  };
+
+  const handleToggleProductSelection = (productId, checked) => {
+    if (!productId) return;
+    if (checked) {
+      setSelectedProductIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
+      return;
+    }
+    setSelectedProductIds((prev) => prev.filter((id) => id !== productId));
+  };
+
+  const refreshProducts = async () => {
+    const data = await getProducts();
+    setProducts(Array.isArray(data) ? data : []);
+  };
+
+  const buildVisibilityPayload = (product, nextActive) => ({
+    _id: normalizeObjectId(product?._id || product?.id),
+    productName: String(product?.productName || product?.name || "").trim(),
+    mrp: Number(product?.mrp ?? 0),
+    sellingPrice: Number(product?.sellingPrice ?? product?.price ?? product?.finalSellingPrice ?? 0),
+    weight: Number(product?.weight ?? 0),
+    category: normalizeObjectId(product?.category?._id || product?.category),
+    brand: normalizeObjectId(product?.brand?._id || product?.brand),
+    discountPercent: Number(product?.discountPercent ?? 0),
+    gstPercent: Number(product?.gstPercent ?? 0),
+    gstMode: String(product?.gstMode || "exclude"),
+    composition: product?.composition || "",
+    ingredients: product?.ingredients || "",
+    keyUses: product?.keyUses || "",
+    safetyInformation: product?.safetyInformation || "",
+    manufacturer: product?.manufacturer || "",
+    hsnCode: product?.hsnCode || "",
+    batchNumber: product?.batchNumber || "",
+    expiryDate: product?.expiryDate ? new Date(product.expiryDate).toISOString() : "",
+    stockQuantity: Number(product?.stockQuantity ?? product?.stock ?? 0),
+    minStockLevel: Number(product?.minStockLevel ?? 0),
+    minOrderQty: Number(product?.minOrderQty ?? 1),
+    prescriptionRequired: Boolean(product?.prescriptionRequired ?? product?.isPrescriptionRequired ?? false),
+    packing: product?.packing || "",
+    packSize: product?.packSize || "",
+    isActive: Boolean(nextActive),
+  });
+
+  const handleApplyVisibility = async (nextActive) => {
+    if (selectedProductIds.length === 0) {
+      alert("Please select at least one product.");
+      return;
+    }
+
+    setIsApplyingVisibility(true);
+    try {
+      const selectedProducts = products.filter((p) => selectedProductIds.includes(normalizeObjectId(p?._id || p?.id)));
+
+      for (const product of selectedProducts) {
+        const payload = buildVisibilityPayload(product, nextActive);
+        if (!payload._id || !payload.productName || !payload.category || !payload.brand || payload.weight <= 0) {
+          throw new Error("Some selected products are missing required fields (name/category/brand/weight).");
+        }
+        await updateProducts(payload);
+      }
+
+      await refreshProducts();
+      setSelectedProductIds([]);
+    } catch (error) {
+      alert(error?.response?.data?.message || error?.message || "Failed to update selected products");
+      console.error("Bulk visibility update error:", error);
+    } finally {
+      setIsApplyingVisibility(false);
+    }
+  };
+
+  const handleBulkDeleteSelected = async () => {
+    if (selectedProductIds.length === 0) {
+      alert("Please select at least one product.");
+      return;
+    }
+
+    const confirmed = window.confirm(`Delete ${selectedProductIds.length} selected product(s)? This action cannot be undone.`);
+    if (!confirmed) return;
+
+    setIsBulkDeleting(true);
+    try {
+      for (const productId of selectedProductIds) {
+        await deleteProducts(productId);
+      }
+      await refreshProducts();
+      setSelectedProductIds([]);
+    } catch (error) {
+      alert(error?.response?.data?.message || error?.message || "Failed to delete selected products");
+      console.error("Bulk delete error:", error);
+    } finally {
+      setIsBulkDeleting(false);
+    }
+  };
+
+  useEffect(() => setCurrentPage(1), [search, visibilityFilter]);
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const paginatedProducts = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -212,9 +363,81 @@ const Products = () => {
             <Search size={18} className="absolute top-3 left-3 text-gray-400" />
             <input type="text" placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)} className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-400" />
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 border rounded-lg hover:bg-gray-100">
-            <Filter size={18} /> Filters
-          </button>
+          <div className="flex flex-wrap items-center gap-3 px-4 py-2 border rounded-lg bg-white">
+            <div className="flex items-center gap-2 text-gray-600 mr-1">
+              <Filter size={18} />
+              <span className="text-sm font-medium">Visibility</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleVisibilityTab("all")}
+                className={`px-3 py-1.5 rounded-full text-sm font-medium border transition ${isAllVisibilitySelected ? "bg-blue-50 text-blue-700 border-blue-300" : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"}`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => handleVisibilityTab("active")}
+                className={`px-3 py-1.5 rounded-full text-sm font-medium border transition ${visibilityFilter.active && !visibilityFilter.inactive ? "bg-blue-50 text-blue-700 border-blue-300" : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"}`}
+              >
+                Active Only
+              </button>
+              <button
+                type="button"
+                onClick={() => handleVisibilityTab("inactive")}
+                className={`px-3 py-1.5 rounded-full text-sm font-medium border transition ${!visibilityFilter.active && visibilityFilter.inactive ? "bg-blue-50 text-blue-700 border-blue-300" : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"}`}
+              >
+                Inactive Only
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+          <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={areAllFilteredSelected}
+              onChange={(e) => handleToggleSelectAllProducts(e.target.checked)}
+              className="w-4 h-4 text-blue-600 rounded"
+            />
+            Select All Visible Products
+          </label>
+
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-600">Selected (current tab): {selectedProductIds.length}</span>
+            {currentVisibilityMode !== "active" && (
+              <button
+                type="button"
+                onClick={() => handleApplyVisibility(true)}
+                disabled={isApplyingVisibility || selectedProductIds.length === 0}
+                className="px-3 py-1.5 text-sm rounded-md border border-green-300 text-green-700 bg-green-50 hover:bg-green-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isApplyingVisibility ? "Applying..." : "Set Active"}
+              </button>
+            )}
+            {currentVisibilityMode !== "inactive" && (
+              <button
+                type="button"
+                onClick={() => handleApplyVisibility(false)}
+                disabled={isApplyingVisibility || selectedProductIds.length === 0}
+                className="px-3 py-1.5 text-sm rounded-md border border-red-300 text-red-700 bg-red-50 hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isApplyingVisibility ? "Applying..." : "Set Inactive"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleBulkDeleteSelected}
+              disabled={isBulkDeleting || selectedProductIds.length === 0 || isApplyingVisibility}
+              className="px-3 py-1.5 text-sm rounded-md border border-red-300 text-red-700 bg-red-50 hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isBulkDeleting ? "Deleting..." : "Delete Selected"}
+            </button>
+          </div>
         </div>
 
         {/* Table */}
@@ -222,6 +445,7 @@ const Products = () => {
           <table className="w-full text-sm">
             <thead className="border-b text-gray-600">
               <tr>
+                <th className="text-left py-3 w-10">Select</th>
                 <th className="text-left py-3 w-12">Image</th>
                 <th className="text-left py-3">Name</th>
                 <th className="text-left py-3">Category</th>
@@ -238,7 +462,7 @@ const Products = () => {
             <tbody>
               {loading && Array.from({ length: 5 }).map((_, idx) => (
                 <tr key={idx}>
-                  {Array.from({ length: 11 }).map((__, cidx) => (
+                  {Array.from({ length: 12 }).map((__, cidx) => (
                     <td key={cidx} className="py-3">
                       <div className="h-4 bg-gray-200 rounded animate-pulse w-full"></div>
                     </td>
@@ -248,12 +472,13 @@ const Products = () => {
 
               {!loading && paginatedProducts.length === 0 && (
                 <tr>
-                  <td colSpan={11} className="text-center py-8 text-gray-500">No products found</td>
+                  <td colSpan={12} className="text-center py-8 text-gray-500">No products found</td>
                 </tr>
               )}
 
               {!loading && paginatedProducts.map((p) => {
                 const productId = normalizeObjectId(p._id || p.id);
+                const isSelected = selectedProductIds.includes(productId);
                 const stock = p.stockQuantity ?? p.stock ?? 0;
                 const minStock = p.minStockLevel ?? 5;
                 const price = p.finalSellingPrice ?? p.price ?? p.sellingPrice;
@@ -263,6 +488,14 @@ const Products = () => {
 
                 return (
                   <tr key={productId} className="border-b hover:bg-gray-50">
+                    <td className="py-3">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={(e) => handleToggleProductSelection(productId, e.target.checked)}
+                        className="w-4 h-4 text-blue-600 rounded"
+                      />
+                    </td>
                     <td className="py-3">
                       {getProductImageUrl(p) ? (
                         <img
@@ -332,8 +565,7 @@ const Products = () => {
           }} 
           onSuccess={async () => { 
             try { 
-              const data = await getProducts(); 
-              setProducts(Array.isArray(data) ? data : []); 
+              await refreshProducts(); 
             } catch (err) { 
               console.error("Error refreshing products:", err); 
             } 
@@ -345,8 +577,7 @@ const Products = () => {
           onClose={() => setOpenBulkModal(false)} 
           onSuccess={async () => { 
             try { 
-              const data = await getProducts(); 
-              setProducts(Array.isArray(data) ? data : []); 
+              await refreshProducts(); 
             } catch (err) { 
               console.error("Error refreshing products:", err); 
             } 
