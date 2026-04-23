@@ -3,25 +3,33 @@ import { X, Upload, FileSpreadsheet, Download } from "lucide-react";
 import * as XLSX from "xlsx";
 import { useContextApi } from "../hooks/useContextApi";
 
-const TEMPLATE_HEADERS = [
-  "Product Name",
-  "MRP",
-  "Selling Price",
-  "Composition",
-  "Manufacturer",
-  "Category",
-  "Brand",
-  "Discount %",
-  "GST Mode",
-  "GST %",
-  "HSN Code",
-  "Batch Number",
-  "Expiry Date",
-  "Stock Qty",
-  "Min Stock",
-  "Min Order",
-  "Active",
-  "Prescription Required",
+
+// Unified product fields for template and validation (keep in sync with AddProductModal and backend Product model)
+const PRODUCT_FIELDS = [
+  { label: "Product Name", key: "productName", required: true },
+  { label: "MRP", key: "mrp", required: true },
+  { label: "Selling Price", key: "sellingPrice", required: true },
+  { label: "Weight (kg)", key: "weight", required: true },
+  { label: "Composition", key: "composition" },
+  { label: "Ingredients", key: "ingredients" },
+  { label: "Key Uses", key: "keyUses" },
+  { label: "Safety Information", key: "safetyInformation" },
+  { label: "Packing", key: "packing" },
+  { label: "Pack Size", key: "packSize" },
+  { label: "Discount %", key: "discountPercent" },
+  { label: "GST Mode", key: "gstMode" },
+  { label: "GST %", key: "gstPercent" },
+  { label: "Category", key: "categoryName", required: true },
+  { label: "Brand", key: "brandName" },
+  { label: "Manufacturer", key: "manufacturer" },
+  { label: "HSN Code", key: "hsnCode" },
+  { label: "Batch Number", key: "batchNumber" },
+  { label: "Expiry Date", key: "expiryDate" },
+  { label: "Stock Qty", key: "stockQuantity" },
+  { label: "Min Stock", key: "minStockLevel" },
+  { label: "Min Order", key: "minOrderQty" },
+  { label: "Active", key: "isActive" },
+  { label: "Prescription Required", key: "prescriptionRequired" },
 ];
 
 const BulkUploadModal = ({ onClose, onSuccess }) => {
@@ -33,12 +41,42 @@ const BulkUploadModal = ({ onClose, onSuccess }) => {
   const inputRef = useRef(null);
 
   const downloadTemplate = () => {
+    const headers = PRODUCT_FIELDS.map(f => f.label);
+    const exampleRow = PRODUCT_FIELDS.map(f => {
+      switch (f.key) {
+        case "productName": return "Example Product";
+        case "mrp": return 100;
+        case "sellingPrice": return 80;
+        case "weight": return 0.5;
+        case "composition": return "Paracetamol 500mg";
+        case "ingredients": return "Paracetamol";
+        case "keyUses": return "Fever, Pain";
+        case "safetyInformation": return "Keep away from children";
+        case "packing": return "Strip of 10";
+        case "packSize": return "10";
+        case "discountPercent": return 20;
+        case "gstMode": return "exclude";
+        case "gstPercent": return 12;
+        case "categoryName": return "Medicines";
+        case "brandName": return "BrandX";
+        case "manufacturer": return "ABC Pharma";
+        case "hsnCode": return "3004";
+        case "batchNumber": return "BATCH001";
+        case "expiryDate": return "2025-12-31";
+        case "stockQuantity": return 100;
+        case "minStockLevel": return 10;
+        case "minOrderQty": return 1;
+        case "isActive": return "true";
+        case "prescriptionRequired": return "false";
+        default: return "";
+      }
+    });
     const ws = XLSX.utils.aoa_to_sheet([
-      TEMPLATE_HEADERS,
-      ["Example Product", 100, 80, "Paracetamol 500mg", "ABC Pharma", "Medicines", "BrandX", 20, "exclude", 12, "3004", "BATCH001", "2025-12-31", 100, 10, 1, "true", "false"],
-      ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""],
+      headers,
+      exampleRow,
+      PRODUCT_FIELDS.map(() => ""),
     ]);
-    ws["!cols"] = TEMPLATE_HEADERS.map(() => ({ wch: 14 }));
+    ws["!cols"] = headers.map(() => ({ wch: 18 }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Products");
     XLSX.writeFile(wb, "product_bulk_template.xlsx");

@@ -104,74 +104,56 @@ export const createProduct = async (req, res) => {
       return res.status(400).json({ success: false, message: "Product name is required" });
     }
     const sellingPrice = Number(data.sellingPrice);
-    const mrp = Number(data.mrp);
-    const discountPercent = Number(data.discountPercent ?? 0);
-    const gstPercent = Number(data.gstPercent ?? 0);
-    const weight = Number(data.weight);
-    const pricingError = validatePricingFields({ mrp, sellingPrice, discountPercent, gstPercent });
-    if (pricingError) {
-      return res.status(400).json({ success: false, message: pricingError });
-    }
-    const weightError = validateWeightField(weight);
-    if (weightError) {
-      return res.status(400).json({ success: false, message: weightError });
-    }
-    data.weight = Math.round(weight * 100) / 100;
-    data.discountPercent = normalizePercent(discountPercent, 100);
-    data.gstMode = resolveGstMode({ rawMode: req.body?.gstMode, gstPercent, fallbackMode: data.gstMode });
-    data.gstPercent = data.gstMode === "include" ? normalizePercent(gstPercent) : 0;
-    const catId = String(data.category ?? "").trim();
-    const brandId = String(data.brand ?? "").trim();
-    if (!catId || !mongoose.Types.ObjectId.isValid(catId)) {
-      return res.status(400).json({ success: false, message: "Category is required and must be valid" });
-    }
-    if (!brandId || !mongoose.Types.ObjectId.isValid(brandId)) {
-      return res.status(400).json({ success: false, message: "Brand is required and must be valid" });
-    }
-    data.category = catId;
-    data.brand = brandId;
-    if (req.files?.length) {
-      try {
-        data.productImages = await uploadImagesToCloudinary(req.files, {
-          folder: "lucent/products",
-        });
-        if (!data.productImages || data.productImages.length === 0) {
-          return res.status(500).json({ success: false, message: "Failed to upload images to cloud storage" });
-        }
-      } catch (uploadError) {
-        console.error("Image upload error:", uploadError);
-        return res.status(500).json({ success: false, message: "Image upload failed: " + uploadError.message });
-      }
-    } else if (Array.isArray(req.body.productImages)) {
-      data.productImages = req.body.productImages.filter(isKeepableImageValue);
-    } else {
-      data.productImages = [];
-    }
-    const product = await Product.create(data);
-    await product.populate(["category", "brand"]);
-    invalidateCache("products:");
-    res.status(201).json(product);
-  } catch (error) {
-    console.error("Product creation error:", error);
-    res.status(resolveProductErrorStatus(error)).json({ success: false, message: error.message });
-  }
-};
-
-export const updateProduct = async (req, res) => {
-  try {
-    const product = await Product.findById(req.params.id);
-    if (!product) return res.status(404).json({ message: "Product not found" });
-
-    const data = parseProductBody(req.body || {});
-    const name = (data.productName ?? product.productName ?? "").toString().trim();
-    if (!name) {
-      return res.status(400).json({ success: false, message: "Product name is required" });
-    }
-    const sellingPrice = Number(data.sellingPrice ?? product.sellingPrice);
-    const mrp = Number(data.mrp ?? product.mrp);
-    const discountPercent = Number(data.discountPercent ?? product.discountPercent ?? 0);
-    const gstPercent = Number(data.gstPercent ?? product.gstPercent ?? 0);
-    const weight = Number(data.weight ?? product.weight);
+    const COL_MAP = {
+      "product name": "productName",
+      "productname": "productName",
+      "name": "productName",
+      "mrp": "mrp",
+      "selling price": "sellingPrice",
+      "sellingprice": "sellingPrice",
+      "price": "sellingPrice",
+      "composition": "composition",
+      "ingredients": "ingredients",
+      "key uses": "keyUses",
+      "keyuses": "keyUses",
+      "safety information": "safetyInformation",
+      "safetyinformation": "safetyInformation",
+      "manufacturer": "manufacturer",
+      "category": "categoryName",
+      "category name": "categoryName",
+      "brand": "brandName",
+      "brand name": "brandName",
+      "discount": "discountPercent",
+      "discount %": "discountPercent",
+      "discountpercent": "discountPercent",
+      "gst": "gstPercent",
+      "gst %": "gstPercent",
+      "gstpercent": "gstPercent",
+      "gst mode": "gstMode",
+      "gstmode": "gstMode",
+      "hsn code": "hsnCode",
+      "hsncode": "hsnCode",
+      "batch number": "batchNumber",
+      "batchnumber": "batchNumber",
+      "expiry date": "expiryDate",
+      "expirydate": "expiryDate",
+      "stock": "stockQuantity",
+      "stock qty": "stockQuantity",
+      "stockquantity": "stockQuantity",
+      "min stock": "minStockLevel",
+      "minstocklevel": "minStockLevel",
+      "min order": "minOrderQty",
+      "minorderqty": "minOrderQty",
+      "weight": "weight",
+      "weight (kg)": "weight",
+      "packing": "packing",
+      "pack size": "packSize",
+      "packsize": "packSize",
+      "active": "isActive",
+      "isactive": "isActive",
+      "prescription required": "prescriptionRequired",
+      "prescriptionrequired": "prescriptionRequired",
+    };
     const pricingError = validatePricingFields({ mrp, sellingPrice, discountPercent, gstPercent });
     if (pricingError) {
       return res.status(400).json({ success: false, message: pricingError });
@@ -379,6 +361,31 @@ export const bulkImportProducts = async (req, res) => {
           errors.push({ row: i + 1, message: "Valid product weight (> 0 kg) is required" });
           continue;
         }
+        // Validate packSize, packing (optional)
+        if (obj.packSize && typeof obj.packSize !== "string") {
+          errors.push({ row: i + 1, message: "Pack Size must be a string" });
+          continue;
+        }
+        if (obj.packing && typeof obj.packing !== "string") {
+          errors.push({ row: i + 1, message: "Packing must be a string" });
+          continue;
+        }
+        // Validate minOrderQty
+        const minOrderQty = toNum(obj.minOrderQty);
+        if (minOrderQty != null && minOrderQty < 1) {
+          errors.push({ row: i + 1, message: "Min Order Qty must be >= 1" });
+          continue;
+        }
+        // Validate expiryDate (optional)
+        let expiryDate = undefined;
+        if (obj.expiryDate) {
+          const d = new Date(obj.expiryDate);
+          if (isNaN(d.getTime())) {
+            errors.push({ row: i + 1, message: "Expiry Date must be a valid date (YYYY-MM-DD)" });
+            continue;
+          }
+          expiryDate = d;
+        }
 
         let categoryId = obj.category;
         if (obj.categoryName && !categoryId) {
@@ -400,14 +407,6 @@ export const bulkImportProducts = async (req, res) => {
           ingredients: (obj.ingredients || "").toString().trim() || undefined,
           keyUses: (obj.keyUses || "").toString().trim() || undefined,
           safetyInformation: (obj.safetyInformation || "").toString().trim() || undefined,
-          descriptionTextColor: (obj.descriptionTextColor || "").toString().trim() || undefined,
-          descriptionBgColor: (obj.descriptionBgColor || "").toString().trim() || undefined,
-          ingredientsTextColor: (obj.ingredientsTextColor || "").toString().trim() || undefined,
-          ingredientsBgColor: (obj.ingredientsBgColor || "").toString().trim() || undefined,
-          keyUsesTextColor: (obj.keyUsesTextColor || "").toString().trim() || undefined,
-          keyUsesBgColor: (obj.keyUsesBgColor || "").toString().trim() || undefined,
-          safetyTextColor: (obj.safetyTextColor || "").toString().trim() || undefined,
-          safetyBgColor: (obj.safetyBgColor || "").toString().trim() || undefined,
           manufacturer: (obj.manufacturer || "").toString().trim() || undefined,
           category: categoryId || undefined,
           brand: brandId || undefined,
@@ -416,14 +415,15 @@ export const bulkImportProducts = async (req, res) => {
           gstMode,
           hsnCode: (obj.hsnCode || "").toString().trim() || undefined,
           batchNumber: (obj.batchNumber || "").toString().trim() || undefined,
-          expiryDate: obj.expiryDate ? new Date(obj.expiryDate) : undefined,
+          expiryDate,
           stockQuantity: toNum(obj.stockQuantity) ?? 0,
           minStockLevel: toNum(obj.minStockLevel) ?? 0,
-          minOrderQty: toNum(obj.minOrderQty) ?? 1,
+          minOrderQty: minOrderQty ?? 1,
           weight: Math.round(weight * 100) / 100,
           isActive: toBool(obj.isActive) ?? true,
           prescriptionRequired: toBool(obj.prescriptionRequired) ?? false,
-          productImages: [],
+          packing: obj.packing,
+          packSize: obj.packSize,
         });
 
         created.push(product);
