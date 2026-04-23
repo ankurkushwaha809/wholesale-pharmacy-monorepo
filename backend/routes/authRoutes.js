@@ -7,6 +7,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import User from "../model/User.js";
+import Session from "../model/Session.js";
 import Agent from "../model/Agent.js";
 import Otp from "../model/Otp.js";
 import AdminOtp from "../model/AdminOtp.js";
@@ -537,6 +538,7 @@ router.post("/password-reset/complete", async (req, res) => {
     }
 
     user.password = await bcrypt.hash(trimmedPassword, 10);
+    user.passwordChangedAt = new Date();
     await user.save();
 
     res.json({
@@ -792,7 +794,20 @@ router.post("/admin/forgot-password/reset", async (req, res) => {
     }
 
     user.password = await bcrypt.hash(newPassword, 10);
+    user.passwordChangedAt = new Date();
     await user.save();
+
+    await Session.updateMany(
+      { user: user._id, isRevoked: false },
+      {
+        $set: {
+          isRevoked: true,
+          revokedAt: new Date(),
+          revokedBy: user._id,
+          revokeReason: "admin_password_reset",
+        },
+      }
+    );
 
     res.json({ message: "Password reset successful. Please login with your new password." });
   } catch (error) {
@@ -831,7 +846,20 @@ router.put("/admin/password", protect, authorizeRoles("admin"), async (req, res)
     }
 
     user.password = await bcrypt.hash(newPassword, 10);
+    user.passwordChangedAt = new Date();
     await user.save();
+
+    await Session.updateMany(
+      { user: user._id, isRevoked: false },
+      {
+        $set: {
+          isRevoked: true,
+          revokedAt: new Date(),
+          revokedBy: user._id,
+          revokeReason: "admin_password_change",
+        },
+      }
+    );
 
     res.json({ message: "Password updated successfully" });
   } catch (error) {

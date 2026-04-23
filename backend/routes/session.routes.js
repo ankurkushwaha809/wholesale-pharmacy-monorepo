@@ -1,5 +1,6 @@
 import express from "express";
 import crypto from "crypto";
+import mongoose from "mongoose";
 import Session from "../model/Session.js";
 import User from "../model/User.js";
 import { protect } from "../middleware/protect.js";
@@ -14,10 +15,19 @@ const router = express.Router();
  */
 router.get("/user/:userId", protect, authorizeRoles("admin"), async (req, res) => {
   try {
-    const { userId } = req.params;
+    const rawIdentifier = String(req.params.userId || "").trim();
+    const decodedIdentifier = decodeURIComponent(rawIdentifier);
 
-    // Verify user exists
-    const user = await User.findById(userId).select("_id email name phone");
+    let user = null;
+    if (mongoose.Types.ObjectId.isValid(decodedIdentifier)) {
+      user = await User.findById(decodedIdentifier).select("_id email name phone");
+    }
+
+    // Allow admin search by email as well (e.g. kuremedi370@gmail.com)
+    if (!user) {
+      user = await User.findOne({ email: decodedIdentifier.toLowerCase() }).select("_id email name phone");
+    }
+
     if (!user) {
       return res.status(404).json({
         success: false,
@@ -26,7 +36,7 @@ router.get("/user/:userId", protect, authorizeRoles("admin"), async (req, res) =
     }
 
     // Get all active sessions for the user
-    const sessions = await Session.getActiveSessions(userId);
+    const sessions = await Session.getActiveSessions(user._id);
 
     // Format sessions for response
     const formattedSessions = sessions.map((session) => ({

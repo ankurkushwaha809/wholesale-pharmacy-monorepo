@@ -15,6 +15,19 @@ export const protect = async (req, res, next) => {
       if (!req.user) {
         return res.status(401).json({ message: "User not found" });
       }
+
+      // Invalidate tokens issued before a password change.
+      if (req.user.passwordChangedAt) {
+        const passwordChangedAtSec = Math.floor(new Date(req.user.passwordChangedAt).getTime() / 1000);
+        const tokenIssuedAtSec = Number(decoded?.iat || 0);
+        if (tokenIssuedAtSec > 0 && tokenIssuedAtSec < passwordChangedAtSec) {
+          return res.status(401).json({
+            message: "Password was changed. Please log in again.",
+            reason: "password_changed",
+          });
+        }
+      }
+
       if (req.user.isBlocked) {
         const reason = String(req.user.blockReason || "").trim();
         return res.status(403).json({

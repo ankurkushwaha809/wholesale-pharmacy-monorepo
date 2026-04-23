@@ -1519,8 +1519,9 @@ export const ContextProvider = ({ children }) => {
   // ✅ Session Management Functions
   const fetchUserSessions = async (userId) => {
     try {
+      const identifier = encodeURIComponent(String(userId || "").trim());
       const response = await axios.get(
-        `${BASE_URL}/sessions/user/${userId}`,
+        `${BASE_URL}/sessions/user/${identifier}`,
         { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
       );
       return response.data;

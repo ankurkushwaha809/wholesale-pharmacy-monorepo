@@ -22,6 +22,7 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
     password: { type: String }, // optional for OTP-only users
+    passwordChangedAt: { type: Date, default: null },
     phone: {
       type: String,
       required: true,
