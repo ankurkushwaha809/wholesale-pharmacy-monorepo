@@ -60,7 +60,7 @@ router.get("/orders", async (req, res) => {
     await Promise.all(
       orders.map(async (order) => {
         const needsSync = Boolean(order?.razorpayRefundId || order?.refundId) &&
-          ["pending", "processing"].includes(String(order?.refundStatus || "").toLowerCase());
+          ["pending", "processing", "failed"].includes(String(order?.refundStatus || "").toLowerCase());
         if (!needsSync) return null;
         return syncRazorpayRefundTracking(order).catch(() => null);
       })
@@ -162,7 +162,7 @@ router.get("/orders/:orderId", async (req, res) => {
       return res.status(404).json({ message: "Order not found" });
     }
 
-    if (Boolean(order?.razorpayRefundId || order?.refundId) && ["pending", "processing"].includes(String(order?.refundStatus || "").toLowerCase())) {
+    if (Boolean(order?.razorpayRefundId || order?.refundId) && ["pending", "processing", "failed"].includes(String(order?.refundStatus || "").toLowerCase())) {
       await syncRazorpayRefundTracking(order).catch(() => null);
       await order.populate("user", "name email phone");
     }

@@ -462,7 +462,7 @@ export const createRefundWithProduction = async ({
       status: refundResponse.status,
       amount: refundResponse.amount,
       createdAt: new Date(),
-      auditLogId,
+      auditLogId: auditId,
       isIdempotent: false,
     };
   } catch (error) {

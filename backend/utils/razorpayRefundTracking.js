@@ -79,9 +79,6 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
   }
 
   const currentRefundStatus = String(order.refundStatus || "none").toLowerCase();
-  if (!force && currentRefundStatus === "failed" && order.refundFailureReason) {
-    return { order, updated: false, gatewayRefund: null };
-  }
 
   const hasExpectedCreditRange = Boolean(order.refundExpectedCreditStartDate && order.refundExpectedCreditEndDate);
   if (!force && currentRefundStatus === "completed" && order.refundProcessed && hasExpectedCreditRange) {

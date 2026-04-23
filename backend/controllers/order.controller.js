@@ -303,7 +303,7 @@ export const getMyOrders = async (req, res) => {
     await Promise.all(
       orders.map(async (order) => {
         const needsSync = Boolean(order?.razorpayRefundId || order?.refundId) &&
-          ["pending", "processing"].includes(String(order?.refundStatus || "").toLowerCase());
+          ["pending", "processing", "failed"].includes(String(order?.refundStatus || "").toLowerCase());
         if (!needsSync) return null;
         return syncRazorpayRefundTracking(order).catch(() => null);
       })
@@ -396,7 +396,7 @@ export const getOrderTracking = async (req, res) => {
       }
     }
 
-    if (Boolean(order?.razorpayRefundId || order?.refundId) && ["pending", "processing"].includes(String(order?.refundStatus || "").toLowerCase())) {
+    if (Boolean(order?.razorpayRefundId || order?.refundId) && ["pending", "processing", "failed"].includes(String(order?.refundStatus || "").toLowerCase())) {
       await syncRazorpayRefundTracking(order).catch(() => null);
     }
     
