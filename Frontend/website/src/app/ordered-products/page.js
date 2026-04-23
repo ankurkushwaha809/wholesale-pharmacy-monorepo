@@ -261,6 +261,7 @@ export default function OrderedProductsPage() {
                             const isDelivered = item.isDelivered;
                             const canViewRefund = String(item.status || '').toUpperCase() === 'CANCELLED';
                             const canReturnOrder = isDelivered && !canViewRefund;
+                            const isCancelled = String(item.status || '').toUpperCase() === 'CANCELLED';
                             const productInitial = String(item.productName || 'P').slice(0, 1).toUpperCase();
 
                             return (
@@ -273,22 +274,28 @@ export default function OrderedProductsPage() {
                                             <span className="text-slate-500">Invoice Downloads:</span>
                                             <button
                                                 type="button"
+                                                disabled={isCancelled}
                                                 onClick={() => handleDownloadInvoice(item.orderId)}
-                                                className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-1 text-slate-700 transition-colors hover:border-teal-500 hover:text-teal-700"
+                                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 transition-colors ${isCancelled ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400' : 'border-slate-300 bg-white text-slate-700 hover:border-teal-500 hover:text-teal-700'}`}
                                             >
                                                 <FileText className="w-3.5 h-3.5" />
                                                 PDF
                                             </button>
                                             <button
                                                 type="button"
-                                                disabled
-                                                title="JPEG invoice will be available soon"
+                                                disabled={true}
+                                                title={isCancelled ? "This order has been cancelled, so invoice download is not available." : "JPEG invoice will be available soon"}
                                                 className="inline-flex cursor-not-allowed items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-slate-400"
                                             >
                                                 <FileImage className="w-3.5 h-3.5" />
                                                 JPEG
                                             </button>
                                         </div>
+                                        {isCancelled ? (
+                                            <p className="mt-2 text-xs font-medium text-amber-700">
+                                                This order has been cancelled, so invoice download is not available.
+                                            </p>
+                                        ) : null}
                                     </div>
 
                                     <p className="text-lg md:text-xl font-semibold text-slate-800">Ordered Item(s)</p>
