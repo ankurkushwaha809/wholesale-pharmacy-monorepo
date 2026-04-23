@@ -52,7 +52,7 @@ const BulkUploadModal = ({ onClose, onSuccess }) => {
         case "ingredients": return "Paracetamol";
         case "keyUses": return "Fever, Pain";
         case "safetyInformation": return "Keep away from children";
-        case "packing": return "Strip of 10";
+        case "packing": return "10 tabs, 1 pouch, Strip of 15";
         case "packSize": return "10";
         case "discountPercent": return 20;
         case "gstMode": return "exclude";

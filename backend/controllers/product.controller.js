@@ -319,6 +319,26 @@ export const bulkImportProducts = async (req, res) => {
     const catByName = Object.fromEntries(categories.map((c) => [String(c.name).toLowerCase().trim(), c._id]));
     const brandByName = Object.fromEntries(brands.map((b) => [String(b.name).toLowerCase().trim(), b._id]));
 
+
+    // Pre-check: collect all unique brand/category names from input
+    const inputCategories = new Set();
+    const inputBrands = new Set();
+    for (const row of products) {
+      if (row.categoryName) inputCategories.add(String(row.categoryName).toLowerCase().trim());
+      if (row.brandName) inputBrands.add(String(row.brandName).toLowerCase().trim());
+    }
+    // Check for any category mismatch
+    const missingCategories = Array.from(inputCategories).filter(cat => !catByName[cat]);
+    const missingBrands = Array.from(inputBrands).filter(brand => brand && !brandByName[brand]);
+    if (missingCategories.length > 0 || missingBrands.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Bulk upload failed: ${missingCategories.length ? `Missing categories: ${missingCategories.join(", ")}. ` : ""}${missingBrands.length ? `Missing brands: ${missingBrands.join(", ")}.` : ""}`.trim(),
+        missingCategories,
+        missingBrands
+      });
+    }
+
     const created = [];
     const errors = [];
 

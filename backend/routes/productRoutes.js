@@ -1,7 +1,7 @@
 import express from "express";
 import Product from "../model/Product.js";
 import { productUpload } from "../middleware/productUpload.js";
-import { createProduct, updateProduct, bulkImportProducts } from "../controllers/product.controller.js";
+import { createProduct, bulkImportProducts } from "../controllers/product.controller.js";
 import { calculateUnitPricing } from "../utils/pricing.js";
 import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
 
@@ -140,13 +140,6 @@ router.get("/:id", async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 });
-
-// ✏️ UPDATE Product (with optional multiple images via form-data)
-router.put(
-  "/:id",
-  productUpload.array("productImages", 6),
-  updateProduct
-);
 
 // ❌ DELETE Product
 router.delete("/:id", async (req, res) => {
