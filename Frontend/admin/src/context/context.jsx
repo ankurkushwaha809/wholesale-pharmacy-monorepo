@@ -14,9 +14,7 @@ const PRODUCT_UPLOAD_TIMEOUT_MS = 90000;
 const GENERAL_API_BASE_CANDIDATES = Array.from(
   new Set([BASE_URL, "https://backend.kuremedi.com/api"])
 );
-const PRODUCT_UPLOAD_BASE_CANDIDATES = Array.from(
-  new Set([BASE_URL, "https://backend.kuremedi.com/api"])
-);
+const PRODUCT_UPLOAD_BASE_CANDIDATES = [BASE_URL];
 
 const shouldRetryUploadOnAlternateHost = (error) => {
   if (error?.response) return false;

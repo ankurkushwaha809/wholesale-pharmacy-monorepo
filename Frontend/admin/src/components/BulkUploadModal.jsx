@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { X, Upload, FileSpreadsheet, Download } from "lucide-react";
 import * as XLSX from "xlsx";
 import { useContextApi } from "../hooks/useContextApi";
@@ -33,12 +33,95 @@ const PRODUCT_FIELDS = [
 ];
 
 const BulkUploadModal = ({ onClose, onSuccess }) => {
-  const { bulkImportProducts } = useContextApi();
+  const { bulkImportProducts, GetCategoryData, getBrands } = useContextApi();
   const [loading, setLoading] = useState(false);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
   const [parseError, setParseError] = useState(null);
+  const [validationErrors, setValidationErrors] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState([]);
   const inputRef = useRef(null);
+
+  const normalizeText = (value) => String(value || "").trim().toLowerCase();
+
+  const extractList = (response) => {
+    if (Array.isArray(response)) return response;
+    if (response && Array.isArray(response.data)) return response.data;
+    return [];
+  };
+
+  const getRowValue = (row, keys) => {
+    for (const key of keys) {
+      if (row[key] !== undefined && row[key] !== null && String(row[key]).trim() !== "") {
+        return row[key];
+      }
+    }
+    return "";
+  };
+
+  useEffect(() => {
+    let active = true;
+
+    const loadCatalogs = async () => {
+      try {
+        const [categoryRes, brandRes] = await Promise.all([
+          GetCategoryData(),
+          getBrands(),
+        ]);
+
+        if (!active) return;
+
+        setCategories(extractList(categoryRes));
+        setBrands(extractList(brandRes));
+      } catch (error) {
+        if (!active) return;
+        setParseError(error.response?.data?.message || error.message || "Failed to load category and brand lists");
+        setCategories([]);
+        setBrands([]);
+      } finally {
+        if (active) setCatalogLoading(false);
+      }
+    };
+
+    loadCatalogs();
+
+    return () => {
+      active = false;
+    };
+  }, [GetCategoryData, getBrands]);
+
+  const validateRows = (rows) => {
+    const categoryNames = new Set(categories.map((category) => normalizeText(category?.name)));
+    const brandNames = new Set(brands.map((brand) => normalizeText(brand?.name)));
+    const errors = [];
+
+    rows.forEach((row, index) => {
+      const rowNumber = index + 1;
+      const rawCategory = getRowValue(row, ["Category", "category", "categoryName", "Category Name"]);
+      const rawBrand = getRowValue(row, ["Brand", "brand", "brandName", "Brand Name"]);
+      const categoryName = normalizeText(rawCategory);
+      const brandName = normalizeText(rawBrand);
+
+      if (!categoryName) {
+        errors.push(`Row ${rowNumber}: Category is required.`);
+      } else if (!categoryNames.has(categoryName)) {
+        errors.push(`Row ${rowNumber}: Category "${rawCategory}" does not match any existing category.`);
+      }
+
+      if (rawBrand && !brandNames.has(brandName)) {
+        errors.push(`Row ${rowNumber}: Brand "${rawBrand}" does not match any existing brand.`);
+      }
+    });
+
+    return errors;
+  };
+
+  const clearMessages = () => {
+    setParseError(null);
+    setValidationErrors([]);
+  };
 
   const downloadTemplate = () => {
     const headers = PRODUCT_FIELDS.map(f => f.label);
@@ -123,7 +206,7 @@ const BulkUploadModal = ({ onClose, onSuccess }) => {
   const handleFileChange = async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    setParseError(null);
+    clearMessages();
     setResult(null);
     setFile(f);
 
@@ -140,20 +223,43 @@ const BulkUploadModal = ({ onClose, onSuccess }) => {
       alert("Please select an Excel file first.");
       return;
     }
+    if (catalogLoading) {
+      setParseError("Please wait while category and brand data is loading.");
+      return;
+    }
     setLoading(true);
     setResult(null);
-    setParseError(null);
+    clearMessages();
     try {
       const products = await parseExcel(file);
       if (products.length === 0) {
         setParseError("No valid product rows found in the file.");
         return;
       }
+
+      const rowErrors = validateRows(products);
+      if (rowErrors.length > 0) {
+        setParseError("Bulk upload blocked. Fix the issues below and try again.");
+        setValidationErrors(rowErrors);
+        return;
+      }
+
       const res = await bulkImportProducts(products);
       setResult(res);
       if (res.created > 0 && onSuccess) onSuccess();
     } catch (err) {
-      setParseError(err.response?.data?.message || err.message || "Upload failed");
+      const responseData = err.response?.data || {};
+      const details = [];
+
+      if (Array.isArray(responseData.missingCategories) && responseData.missingCategories.length > 0) {
+        details.push(`Missing categories: ${responseData.missingCategories.join(", ")}`);
+      }
+      if (Array.isArray(responseData.missingBrands) && responseData.missingBrands.length > 0) {
+        details.push(`Missing brands: ${responseData.missingBrands.join(", ")}`);
+      }
+
+      setParseError(responseData.message || err.message || "Upload failed");
+      setValidationErrors(details);
     } finally {
       setLoading(false);
     }
@@ -210,8 +316,15 @@ const BulkUploadModal = ({ onClose, onSuccess }) => {
           </div>
 
           {parseError && (
-            <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">
-              {parseError}
+            <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm space-y-2">
+              <p className="font-semibold">{parseError}</p>
+              {validationErrors.length > 0 && (
+                <ul className="list-disc pl-5 space-y-1 text-xs leading-5">
+                  {validationErrors.map((message, index) => (
+                    <li key={`${message}-${index}`}>{message}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
 
@@ -242,13 +355,18 @@ const BulkUploadModal = ({ onClose, onSuccess }) => {
           </button>
           <button
             onClick={handleSubmit}
-            disabled={loading || !file}
+            disabled={loading || !file || catalogLoading}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {loading ? (
               <>
                 <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
                 Uploading...
+              </>
+            ) : catalogLoading ? (
+              <>
+                <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+                Loading...
               </>
             ) : (
               <>

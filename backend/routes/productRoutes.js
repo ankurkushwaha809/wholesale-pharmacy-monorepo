@@ -36,6 +36,13 @@ router.post(
   createProduct
 );
 
+// ✏️ UPDATE Product (with optional multiple images via form-data)
+router.put(
+  "/:id",
+  productUpload.array("productImages", 6),
+  createProduct
+);
+
 // 📤 BULK IMPORT Products (JSON body: { products: [...] })
 router.post("/bulk", bulkImportProducts);
 

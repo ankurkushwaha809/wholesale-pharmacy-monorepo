@@ -104,6 +104,23 @@ export const createProduct = async (req, res) => {
       return res.status(400).json({ success: false, message: "Product name is required" });
     }
     const sellingPrice = Number(data.sellingPrice);
+    const productId = String(req.params?.id || "").trim();
+    let product = null;
+
+    if (productId) {
+      if (!mongoose.Types.ObjectId.isValid(productId)) {
+        return res.status(400).json({ success: false, message: "Valid product id is required" });
+      }
+
+      product = await Product.findById(productId);
+      if (!product) {
+        return res.status(404).json({ success: false, message: "Product not found" });
+      }
+    }
+
+    if (!product) {
+      product = new Product();
+    }
     const COL_MAP = {
       "product name": "productName",
       "productname": "productName",
@@ -319,21 +336,27 @@ export const bulkImportProducts = async (req, res) => {
     const catByName = Object.fromEntries(categories.map((c) => [String(c.name).toLowerCase().trim(), c._id]));
     const brandByName = Object.fromEntries(brands.map((b) => [String(b.name).toLowerCase().trim(), b._id]));
 
-
-    // Pre-check: collect all unique brand/category names from input
-    const inputCategories = new Set();
-    const inputBrands = new Set();
+    const missingCategories = [];
+    const missingBrands = [];
     for (const row of products) {
-      if (row.categoryName) inputCategories.add(String(row.categoryName).toLowerCase().trim());
-      if (row.brandName) inputBrands.add(String(row.brandName).toLowerCase().trim());
+      const rowCategory = String(row.categoryName || row.Category || row.category || "").trim();
+      const rowBrand = String(row.brandName || row.Brand || row.brand || "").trim();
+
+      if (!rowCategory) {
+        missingCategories.push("Category is required");
+      } else if (!catByName[rowCategory.toLowerCase()]) {
+        missingCategories.push(rowCategory);
+      }
+
+      if (rowBrand && !brandByName[rowBrand.toLowerCase()]) {
+        missingBrands.push(rowBrand);
+      }
     }
-    // Check for any category mismatch
-    const missingCategories = Array.from(inputCategories).filter(cat => !catByName[cat]);
-    const missingBrands = Array.from(inputBrands).filter(brand => brand && !brandByName[brand]);
+
     if (missingCategories.length > 0 || missingBrands.length > 0) {
       return res.status(400).json({
         success: false,
-        message: `Bulk upload failed: ${missingCategories.length ? `Missing categories: ${missingCategories.join(", ")}. ` : ""}${missingBrands.length ? `Missing brands: ${missingBrands.join(", ")}.` : ""}`.trim(),
+        message: `Bulk upload blocked: ${missingCategories.length ? `invalid categories: ${missingCategories.join(", ")}. ` : ""}${missingBrands.length ? `invalid brands: ${missingBrands.join(", ")}.` : ""}`.trim(),
         missingCategories,
         missingBrands
       });
