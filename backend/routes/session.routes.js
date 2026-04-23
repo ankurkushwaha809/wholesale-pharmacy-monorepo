@@ -35,8 +35,22 @@ router.get("/user/:userId", protect, authorizeRoles("admin"), async (req, res) =
       });
     }
 
-    // Get all active sessions for the user
+    // Get active sessions and full login history for this user.
     const sessions = await Session.getActiveSessions(user._id);
+    const allSessions = await Session.find({ user: user._id }).sort({ loginAt: -1 }).lean();
+    const formattedAllSessions = allSessions.map((session) => ({
+      _id: session._id.toString(),
+      sessionId: session.sessionId,
+      loginAt: session.loginAt,
+      lastActivityAt: session.lastActivityAt,
+      expiresAt: session.expiresAt,
+      ipAddress: session.ipAddress,
+      deviceInfo: session.deviceInfo,
+      location: session.location,
+      isRevoked: !!session.isRevoked,
+      revokedAt: session.revokedAt || null,
+      revokeReason: session.revokeReason || null,
+    }));
 
     // Format sessions for response
     const formattedSessions = sessions.map((session) => ({
@@ -62,6 +76,8 @@ router.get("/user/:userId", protect, authorizeRoles("admin"), async (req, res) =
           phone: user.phone,
         },
         sessions: formattedSessions,
+        allSessions: formattedAllSessions,
+        totalLogins: allSessions.length,
         totalActiveSessions: formattedSessions.length,
       },
     });
@@ -127,7 +143,12 @@ router.post("/revoke/:sessionId", protect, authorizeRoles("admin"), async (req, 
     const { reason } = req.body;
     const adminId = req.user._id || req.user.id;
 
-    const session = await Session.findOne({ sessionId });
+    const sessionLookup = [{ sessionId }];
+    if (mongoose.Types.ObjectId.isValid(sessionId)) {
+      sessionLookup.push({ _id: sessionId });
+    }
+
+    const session = await Session.findOne({ $or: sessionLookup });
 
     if (!session) {
       return res.status(404).json({
@@ -273,7 +294,12 @@ router.delete("/logout/:sessionId", protect, async (req, res) => {
     const { sessionId } = req.params;
     const userId = req.user._id || req.user.id;
 
-    const session = await Session.findOne({ sessionId });
+    const sessionLookup = [{ sessionId }];
+    if (mongoose.Types.ObjectId.isValid(sessionId)) {
+      sessionLookup.push({ _id: sessionId });
+    }
+
+    const session = await Session.findOne({ $or: sessionLookup });
 
     if (!session) {
       return res.status(404).json({

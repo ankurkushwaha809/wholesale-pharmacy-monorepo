@@ -111,7 +111,10 @@ export default function UserSessionManagement() {
       const response = await fetchUserSessions(selectedUserId);
 
       if (response?.success) {
-        setUserData(response.data?.user);
+        setUserData({
+          ...(response.data?.user || {}),
+          totalActiveSessions: Number(response.data?.totalActiveSessions || 0),
+        });
         setUserSessions(response.data?.sessions || []);
         setError("");
       } else {
@@ -142,7 +145,9 @@ export default function UserSessionManagement() {
       if (response?.success) {
         setSuccess(`Session revoked successfully`);
         // Remove from list
-        setUserSessions(userSessions.filter(s => s._id !== sessionId));
+        setUserSessions(
+          userSessions.filter((s) => (s.sessionId || s._id) !== sessionId)
+        );
         setTimeout(() => setSuccess(""), 3000);
       } else {
         setError(response?.message || "Failed to revoke session");
@@ -156,7 +161,7 @@ export default function UserSessionManagement() {
 
   // Revoke all sessions for user
   const handleRevokeAllSessions = async () => {
-    if (!userData?.user?._id) return;
+    if (!userData?._id) return;
 
     if (!window.confirm("This will logout all sessions for this user. Continue?")) {
       return;
@@ -167,7 +172,7 @@ export default function UserSessionManagement() {
     setSuccess("");
 
     try {
-      const response = await revokeAllUserSessions(userData.user._id);
+      const response = await revokeAllUserSessions(userData._id);
 
       if (response?.success) {
         setSuccess(response?.message || "All sessions revoked successfully");
@@ -275,15 +280,15 @@ export default function UserSessionManagement() {
             <div className="user-details">
               <div className="detail-row">
                 <span className="label">Name:</span>
-                <span className="value">{userData.user.name || "N/A"}</span>
+                <span className="value">{userData.name || "N/A"}</span>
               </div>
               <div className="detail-row">
                 <span className="label">Email:</span>
-                <span className="value">{userData.user.email || "N/A"}</span>
+                <span className="value">{userData.email || "N/A"}</span>
               </div>
               <div className="detail-row">
                 <span className="label">Phone:</span>
-                <span className="value">{userData.user.phone || "N/A"}</span>
+                <span className="value">{userData.phone || "N/A"}</span>
               </div>
               <div className="detail-row">
                 <span className="label">Active Sessions:</span>
@@ -328,12 +333,12 @@ export default function UserSessionManagement() {
                   </div>
 
                   <button
-                    onClick={() => handleRevokeSession(session._id)}
-                    disabled={revoking === session._id}
+                    onClick={() => handleRevokeSession(session.sessionId || session._id)}
+                    disabled={revoking === (session.sessionId || session._id)}
                     className="btn-logout"
                     title="Logout this session"
                   >
-                    {revoking === session._id ? (
+                    {revoking === (session.sessionId || session._id) ? (
                       <Loader2 size={18} className="spinner" />
                     ) : (
                       <LogOut size={18} />

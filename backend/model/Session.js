@@ -77,7 +77,17 @@ const sessionSchema = new mongoose.Schema(
     },
     revokeReason: {
       type: String,
-      enum: ["admin_logout", "security_breach", "user_logout", "token_expired", "manual_revoke"],
+      enum: [
+        "admin_logout",
+        "admin_revoke",
+        "admin_revoke_all",
+        "admin_password_change",
+        "admin_password_reset",
+        "security_breach",
+        "user_logout",
+        "token_expired",
+        "manual_revoke",
+      ],
       default: "manual_revoke",
     },
   },
