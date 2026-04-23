@@ -185,8 +185,7 @@ export function AppSidebar({ collapsed = false }) {
         const primaryAdminEmail = String(profile?.primaryAdminEmail || "").trim().toLowerCase();
         const isPrimary =
           !!profile?.isPrimaryAdmin ||
-          (!!primaryAdminEmail && email === primaryAdminEmail) ||
-          email === "kuremedi370@gmail.com";
+          (!!primaryAdminEmail && email === primaryAdminEmail);
         setIsPrimaryAdmin(isPrimary);
       } catch {
         setIsPrimaryAdmin(false);

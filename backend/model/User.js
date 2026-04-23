@@ -101,6 +101,7 @@ const userSchema = new mongoose.Schema(
     ],
 
     role: { type: String, enum: ["user", "vendor", "admin", "agent"], default: "user" },
+    isPrimaryAdmin: { type: Boolean, default: false },
     isVerified: { type: Boolean, default: false },
     isBlocked: { type: Boolean, default: false },
     blockReason: { type: String, trim: true, default: "" },

@@ -119,6 +119,37 @@ const stripPassword = (user) => {
 };
 
 const isPrimaryAdminEmail = (email) => normalizeEmail(email) === PRIMARY_ADMIN_EMAIL;
+const isPrimaryAdminUser = (user) =>
+  String(user?.role || "").toLowerCase() === "admin" &&
+  (Boolean(user?.isPrimaryAdmin) || isPrimaryAdminEmail(user?.email));
+const ensurePrimaryAdminUser = async () => {
+  let primaryAdmin = await User.findOne({ role: "admin", isPrimaryAdmin: true });
+  if (primaryAdmin) return primaryAdmin;
+
+  primaryAdmin = await User.findOne({ role: "admin", email: PRIMARY_ADMIN_EMAIL });
+  if (primaryAdmin) {
+    primaryAdmin.isPrimaryAdmin = true;
+    await primaryAdmin.save();
+    return primaryAdmin;
+  }
+
+  // Fallback recovery: if no primary is configured, promote the oldest admin.
+  primaryAdmin = await User.findOne({ role: "admin" }).sort({ createdAt: 1 });
+  if (primaryAdmin) {
+    primaryAdmin.isPrimaryAdmin = true;
+    await primaryAdmin.save();
+  }
+  return primaryAdmin;
+};
+const hasPrimaryAdminAccess = async (user) => {
+  if (isPrimaryAdminUser(user)) return true;
+  const primaryAdmin = await ensurePrimaryAdminUser();
+  return String(primaryAdmin?._id || "") === String(user?._id || "");
+};
+const getPrimaryAdminEmail = async () => {
+  const primaryAdmin = await ensurePrimaryAdminUser();
+  return normalizeEmail(primaryAdmin?.email || PRIMARY_ADMIN_EMAIL);
+};
 const hashValue = (value) =>
   crypto.createHash("sha256").update(String(value || "")).digest("hex");
 
@@ -881,10 +912,16 @@ router.post("/admin/security/verify-password", protect, authorizeRoles("admin"),
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(401).json({ message: "Invalid password" });
 
+    const canAccessPrimaryAdmin = await hasPrimaryAdminAccess(user);
+    if (canAccessPrimaryAdmin && !user.isPrimaryAdmin) {
+      user.isPrimaryAdmin = true;
+      await user.save();
+    }
+
     res.json({
       message: "Access verified",
-      isPrimaryAdmin: isPrimaryAdminEmail(user.email),
-      primaryAdminEmail: PRIMARY_ADMIN_EMAIL,
+      isPrimaryAdmin: canAccessPrimaryAdmin,
+      primaryAdminEmail: await getPrimaryAdminEmail(),
     });
   } catch (error) {
     res.status(500).json({ message: "Server error" });
@@ -969,7 +1006,7 @@ router.put("/admin/security-questions", protect, authorizeRoles("admin"), async 
 
 router.post("/admin/email-change/request-old", protect, authorizeRoles("admin"), async (req, res) => {
   try {
-    if (!isPrimaryAdminEmail(req.user?.email)) {
+    if (!(await hasPrimaryAdminAccess(req.user))) {
       return res.status(403).json({ message: "Only primary admin can change the primary email" });
     }
 
@@ -1017,7 +1054,7 @@ router.post("/admin/email-change/request-old", protect, authorizeRoles("admin"),
 
 router.post("/admin/email-change/verify-old", protect, authorizeRoles("admin"), async (req, res) => {
   try {
-    if (!isPrimaryAdminEmail(req.user?.email)) {
+    if (!(await hasPrimaryAdminAccess(req.user))) {
       return res.status(403).json({ message: "Only primary admin can change the primary email" });
     }
 
@@ -1070,7 +1107,7 @@ router.post("/admin/email-change/verify-old", protect, authorizeRoles("admin"), 
 
 router.post("/admin/email-change/verify-new", protect, authorizeRoles("admin"), async (req, res) => {
   try {
-    if (!isPrimaryAdminEmail(req.user?.email)) {
+    if (!(await hasPrimaryAdminAccess(req.user))) {
       return res.status(403).json({ message: "Only primary admin can change the primary email" });
     }
 
@@ -1100,6 +1137,7 @@ router.post("/admin/email-change/verify-new", protect, authorizeRoles("admin"), 
     if (existing) return res.status(400).json({ message: "New email already exists" });
 
     user.email = newEmail;
+    user.isPrimaryAdmin = true;
     await user.save();
 
     await AdminOtp.deleteMany({
@@ -1120,10 +1158,17 @@ router.post("/admin/email-change/verify-new", protect, authorizeRoles("admin"), 
 // ----------------------
 router.get("/admin/users", protect, authorizeRoles("admin"), async (req, res) => {
   try {
-    const admins = await User.find({ role: "admin", email: { $ne: PRIMARY_ADMIN_EMAIL } })
-      .select("-password")
-      .sort({ createdAt: -1 });
-    res.json({ total: admins.length, admins, primaryAdminEmail: PRIMARY_ADMIN_EMAIL });
+    const primaryAdmin = await ensurePrimaryAdminUser();
+    const adminFilter = primaryAdmin?._id
+      ? { role: "admin", _id: { $ne: primaryAdmin._id } }
+      : { role: "admin", email: { $ne: PRIMARY_ADMIN_EMAIL } };
+
+    const admins = await User.find(adminFilter).select("-password").sort({ createdAt: -1 });
+    res.json({
+      total: admins.length,
+      admins,
+      primaryAdminEmail: normalizeEmail(primaryAdmin?.email || PRIMARY_ADMIN_EMAIL),
+    });
   } catch (error) {
     res.status(500).json({ message: "Server error" });
   }
@@ -1131,7 +1176,7 @@ router.get("/admin/users", protect, authorizeRoles("admin"), async (req, res) =>
 
 router.post("/admin/users", protect, authorizeRoles("admin"), async (req, res) => {
   try {
-    if (!isPrimaryAdminEmail(req.user?.email)) {
+    if (!(await hasPrimaryAdminAccess(req.user))) {
       return res.status(403).json({ message: "Only primary admin can add new admin users" });
     }
 
@@ -1174,7 +1219,7 @@ router.post("/admin/users", protect, authorizeRoles("admin"), async (req, res) =
 
 router.delete("/admin/users/:userId", protect, authorizeRoles("admin"), async (req, res) => {
   try {
-    if (!isPrimaryAdminEmail(req.user?.email)) {
+    if (!(await hasPrimaryAdminAccess(req.user))) {
       return res.status(403).json({ message: "Only primary admin can remove admin users" });
     }
 
@@ -1188,7 +1233,7 @@ router.delete("/admin/users/:userId", protect, authorizeRoles("admin"), async (r
     if (admin.role !== "admin") {
       return res.status(400).json({ message: "Selected user is not an admin" });
     }
-    if (isPrimaryAdminEmail(admin.email)) {
+    if (isPrimaryAdminUser(admin)) {
       return res.status(400).json({ message: "Primary admin account cannot be removed" });
     }
 
@@ -1415,8 +1460,15 @@ router.get("/me", protect, async (req, res) => {
 
     const userObj = user.toObject();
     if (userObj.role === "admin") {
-      userObj.isPrimaryAdmin = isPrimaryAdminEmail(userObj.email);
-      userObj.primaryAdminEmail = PRIMARY_ADMIN_EMAIL;
+      const canAccessPrimaryAdmin = await hasPrimaryAdminAccess(user);
+      if (canAccessPrimaryAdmin && !user.isPrimaryAdmin) {
+        user.isPrimaryAdmin = true;
+        await user.save();
+        userObj.isPrimaryAdmin = true;
+      } else {
+        userObj.isPrimaryAdmin = canAccessPrimaryAdmin;
+      }
+      userObj.primaryAdminEmail = await getPrimaryAdminEmail();
     }
 
     res.json(userObj);
@@ -1433,6 +1485,7 @@ router.put("/me", protect, async (req, res) => {
     const { name, email, phone } = req.body;
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ message: "User not found" });
+    const wasPrimaryAdmin = await hasPrimaryAdminAccess(user);
 
     const trimmedName = String(name || "").trim();
     const normalizedEmail = normalizeEmail(email);
@@ -1452,12 +1505,16 @@ router.put("/me", protect, async (req, res) => {
       user.phone = normalizedPhone;
     }
 
+    if (wasPrimaryAdmin) {
+      user.isPrimaryAdmin = true;
+    }
+
     await user.save();
     const userObj = user.toObject();
     delete userObj.password;
     if (userObj.role === "admin") {
-      userObj.isPrimaryAdmin = isPrimaryAdminEmail(userObj.email);
-      userObj.primaryAdminEmail = PRIMARY_ADMIN_EMAIL;
+      userObj.isPrimaryAdmin = isPrimaryAdminUser(userObj);
+      userObj.primaryAdminEmail = await getPrimaryAdminEmail();
     }
     res.json(userObj);
   } catch (error) {

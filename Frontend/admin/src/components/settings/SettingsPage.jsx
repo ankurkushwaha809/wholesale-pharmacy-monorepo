@@ -86,7 +86,6 @@ export default function SettingsPage() {
         if (backendPrimaryEmail && adminEmail === backendPrimaryEmail) return false;
         if (knownPrimaryEmail && adminEmail === knownPrimaryEmail) return false;
         if (isPrimaryAdmin && currentEmail && adminEmail === currentEmail) return false;
-        if (adminEmail === "kuremedi370@gmail.com") return false;
         return true;
       });
       setAdmins(filteredAdmins);
@@ -108,8 +107,7 @@ export default function SettingsPage() {
         const primaryAdminEmail = String(profile?.primaryAdminEmail || "").trim().toLowerCase();
         const isPrimary =
           !!profile?.isPrimaryAdmin ||
-          (!!primaryAdminEmail && email === primaryAdminEmail) ||
-          email === "kuremedi370@gmail.com";
+          (!!primaryAdminEmail && email === primaryAdminEmail);
         setCurrentAdminEmail(email);
         setIsPrimaryAdmin(isPrimary);
         if (profile?.primaryAdminEmail) {
