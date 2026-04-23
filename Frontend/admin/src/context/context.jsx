@@ -107,12 +107,28 @@ if (!adminAxiosInterceptorAttached) {
       const status = Number(error?.response?.status || 0);
       const dataMessage = String(error?.response?.data?.message || "").toLowerCase();
       const fallbackMessage = String(error?.message || "").toLowerCase();
+      const errorCode = String(error?.response?.data?.code || "").toUpperCase();
+      const errorReason = String(error?.response?.data?.reason || "").toLowerCase();
+      
       const isUnauthorized = status === 401;
+      
+      // ✅ COMPREHENSIVE LOGOUT DETECTION
+      // Check for: token expiration, password change, session revocation, account blocking
       const looksLikeTokenFailure =
         dataMessage.includes("token") ||
         dataMessage.includes("expired") ||
+        dataMessage.includes("password") ||
+        dataMessage.includes("changed") ||
+        dataMessage.includes("session") ||
+        dataMessage.includes("logged out") ||
         fallbackMessage.includes("token") ||
-        fallbackMessage.includes("expired");
+        fallbackMessage.includes("expired") ||
+        fallbackMessage.includes("password") ||
+        fallbackMessage.includes("session") ||
+        errorCode.includes("TOKEN_EXPIRED") ||
+        errorCode.includes("SESSION_REVOKED") ||
+        errorReason.includes("password_changed") ||
+        errorReason.includes("session_expired");
 
       if (isUnauthorized && looksLikeTokenFailure && typeof window !== "undefined") {
         const currentToken = getStoredAdminToken();
