@@ -391,12 +391,23 @@ export const ContextProvider = ({ children }) => {
 
   const getProducts = async () => {
     try {
-      const response = await axios.get(`${BASE_URL}/products?includeInactive=true`);
+      const response = await axios.get(`${BASE_URL}/products/admin/all`);
       console.log("✅ Products fetched:", response.data);
       return response.data; // array of products
     } catch (error) {
-      console.error("❌ Error fetching products:", error.response?.data || error);
-      throw error;
+      const statusCode = Number(error?.response?.status || 0);
+      const message = String(error?.response?.data?.message || error?.message || "").toLowerCase();
+      const isMissingRoute = statusCode === 404 || message.includes("route not found");
+
+      if (!isMissingRoute) {
+        console.error("❌ Error fetching products:", error.response?.data || error);
+        throw error;
+      }
+
+      // Backward compatibility for deployments that don't yet expose /products/admin/all.
+      const fallbackResponse = await axios.get(`${BASE_URL}/products?includeInactive=true`);
+      console.log("✅ Products fetched (fallback):", fallbackResponse.data);
+      return fallbackResponse.data;
     }
   };
 

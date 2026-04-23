@@ -49,18 +49,14 @@ router.post("/bulk", bulkImportProducts);
 // 📖 READ All Products (populate category & brand). Query: ?category=name|?categoryId=id|?brand=name|?brandId=id
 router.get("/", async (req, res) => {
   try {
-    const { category, categoryId, brand, brandId, search, includeInactive } = req.query;
+    const { category, categoryId, brand, brandId, search } = req.query;
     const hasPagination = req.query.limit != null || req.query.skip != null;
     const limit = Math.max(1, Math.min(Number(req.query.limit) || 24, 60));
     const skip = Math.max(0, Number(req.query.skip) || 0);
     const filter = {};
 
-    // Default behavior for public clients: show only active products.
-    // Admin can opt in to full list with ?includeInactive=true
-    const allowInactive = String(includeInactive || "").toLowerCase() === "true";
-    if (!allowInactive) {
-      filter.isActive = true;
-    }
+    // Website-facing default: only active products
+    filter.isActive = true;
 
     if (search && typeof search === "string" && search.trim()) {
       filter.productName = { $regex: search.trim(), $options: "i" };
@@ -83,8 +79,8 @@ router.get("/", async (req, res) => {
     }
 
     const cacheKey = hasPagination
-      ? `products:list:${JSON.stringify({ category, categoryId, brand, brandId, search, includeInactive: allowInactive, limit, skip })}`
-      : `products:list:${JSON.stringify({ category, categoryId, brand, brandId, search, includeInactive: allowInactive })}`;
+      ? `products:list:${JSON.stringify({ category, categoryId, brand, brandId, search, activeOnly: true, limit, skip })}`
+      : `products:list:${JSON.stringify({ category, categoryId, brand, brandId, search, activeOnly: true })}`;
 
     const cached = getCachedValue(cacheKey);
     if (cached) return res.json(cached);
@@ -105,6 +101,22 @@ router.get("/", async (req, res) => {
     const products = await query.lean();
     const payload = products.map((p) => attachPricing(p));
     setCachedValue(cacheKey, payload, 60 * 1000);
+    res.json(payload);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// 📖 READ All Products for Admin (includes inactive)
+router.get("/admin/all", async (req, res) => {
+  try {
+    const products = await Product.find({})
+      .populate("category", "name description image")
+      .populate("brand", "name logo")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const payload = products.map((p) => attachPricing(p));
     res.json(payload);
   } catch (error) {
     res.status(500).json({ message: error.message });
