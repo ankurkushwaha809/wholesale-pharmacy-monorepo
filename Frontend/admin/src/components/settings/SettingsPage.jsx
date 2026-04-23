@@ -13,10 +13,8 @@ export default function SettingsPage() {
     getAdminSecurityQuestions,
     updateAdminSecurityQuestions,
     revokeAllAdminSessions,
-    requestAdminEmailChangeOldOtp,
-    verifyAdminEmailChangeOldOtp,
-    verifyAdminEmailChangeNewOtp,
     getMyProfile,
+    updateMyProfile,
     getAdminUsers,
     createAdminUser,
     deleteAdminUser,
@@ -44,11 +42,10 @@ export default function SettingsPage() {
     email: "",
     password: "",
   });
-  const [emailChangeForm, setEmailChangeForm] = useState({
-    currentEmail: "",
-    oldEmailOtp: "",
-    newEmail: "",
-    newEmailOtp: "",
+  const [profileForm, setProfileForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
   });
   const [securityQuestionsForm, setSecurityQuestionsForm] = useState([
     { question: "", answer: "" },
@@ -66,14 +63,13 @@ export default function SettingsPage() {
   const [verifyingAccess, setVerifyingAccess] = useState(false);
   const [loadingAdmins, setLoadingAdmins] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [savingAdmin, setSavingAdmin] = useState(false);
-  const [savingEmailChange, setSavingEmailChange] = useState("");
   const [loadingSecurityQuestions, setLoadingSecurityQuestions] = useState(false);
   const [savingSecurityQuestions, setSavingSecurityQuestions] = useState(false);
   const [removingAdminId, setRemovingAdminId] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
-  const [devOtp, setDevOtp] = useState("");
 
   const loadAdmins = async () => {
     try {
@@ -119,7 +115,11 @@ export default function SettingsPage() {
         if (profile?.primaryAdminEmail) {
           setPrimaryAdminEmail(String(profile.primaryAdminEmail));
         }
-        setEmailChangeForm((prev) => ({ ...prev, currentEmail: email }));
+        setProfileForm({
+          name: String(profile?.name || "").trim(),
+          email,
+          phone: String(profile?.phone || "").trim(),
+        });
       } catch {
         setCurrentAdminEmail("");
         setIsPrimaryAdmin(false);
@@ -207,67 +207,48 @@ export default function SettingsPage() {
     }
   };
 
-  const handleRequestOldEmailOtp = async () => {
+  const handleUpdateProfile = async (event) => {
+    event.preventDefault();
     setErrorMsg("");
     setSuccessMsg("");
-    try {
-      setSavingEmailChange("request-old");
-      const response = await requestAdminEmailChangeOldOtp({
-        currentEmail: emailChangeForm.currentEmail.trim(),
-        newEmail: emailChangeForm.newEmail.trim(),
-      });
-      setSuccessMsg(response?.message || "OTP sent to current email");
-      setDevOtp(response?.devOtp || "");
-    } catch (error) {
-      setErrorMsg(error?.response?.data?.message || "Failed to send OTP to current email");
-    } finally {
-      setSavingEmailChange("");
-    }
-  };
 
-  const handleVerifyOldEmailOtp = async () => {
-    setErrorMsg("");
-    setSuccessMsg("");
-    try {
-      setSavingEmailChange("verify-old");
-      const response = await verifyAdminEmailChangeOldOtp({
-        currentEmail: emailChangeForm.currentEmail.trim(),
-        newEmail: emailChangeForm.newEmail.trim(),
-        otp: emailChangeForm.oldEmailOtp.trim(),
-      });
-      setSuccessMsg(response?.message || "Current email verified. OTP sent to new email.");
-      setDevOtp(response?.devOtp || "");
-    } catch (error) {
-      setErrorMsg(error?.response?.data?.message || "Failed to verify current email OTP");
-    } finally {
-      setSavingEmailChange("");
-    }
-  };
+    const trimmedName = String(profileForm.name || "").trim();
+    const trimmedEmail = String(profileForm.email || "").trim().toLowerCase();
+    const trimmedPhone = String(profileForm.phone || "").trim();
 
-  const handleVerifyNewEmailOtp = async () => {
-    setErrorMsg("");
-    setSuccessMsg("");
+    if (!trimmedName) {
+      setErrorMsg("Name is required");
+      return;
+    }
+
+    if (!trimmedEmail) {
+      setErrorMsg("Email is required");
+      return;
+    }
+
+    if (!trimmedPhone) {
+      setErrorMsg("Phone number is required");
+      return;
+    }
+
     try {
-      setSavingEmailChange("verify-new");
-      const response = await verifyAdminEmailChangeNewOtp({
-        currentEmail: emailChangeForm.currentEmail.trim(),
-        newEmail: emailChangeForm.newEmail.trim(),
-        otp: emailChangeForm.newEmailOtp.trim(),
+      setSavingProfile(true);
+      const updated = await updateMyProfile({
+        name: trimmedName,
+        email: trimmedEmail,
+        phone: trimmedPhone,
       });
-      setSuccessMsg(response?.message || "Email changed successfully");
-      setDevOtp("");
-      setCurrentAdminEmail(emailChangeForm.newEmail.trim().toLowerCase());
-      setPrimaryAdminEmail(emailChangeForm.newEmail.trim().toLowerCase());
-      setEmailChangeForm({
-        currentEmail: emailChangeForm.newEmail.trim().toLowerCase(),
-        oldEmailOtp: "",
-        newEmail: "",
-        newEmailOtp: "",
+      setProfileForm({
+        name: String(updated?.name || trimmedName),
+        email: String(updated?.email || trimmedEmail),
+        phone: String(updated?.phone || trimmedPhone),
       });
+      setCurrentAdminEmail(String(updated?.email || trimmedEmail));
+      setSuccessMsg("Profile updated successfully");
     } catch (error) {
-      setErrorMsg(error?.response?.data?.message || "Failed to change email");
+      setErrorMsg(error?.response?.data?.message || "Failed to update profile");
     } finally {
-      setSavingEmailChange("");
+      setSavingProfile(false);
     }
   };
 
@@ -398,12 +379,6 @@ export default function SettingsPage() {
       {successMsg ? (
         <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{successMsg}</div>
       ) : null}
-      {devOtp ? (
-        <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">
-          Dev OTP: <span className="font-semibold">{devOtp}</span>
-        </div>
-      ) : null}
-
       <div className="grid gap-6 xl:grid-cols-2">
         <section className="rounded-xl bg-white shadow-sm border border-gray-100 p-6">
           <h2 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
@@ -553,102 +528,59 @@ export default function SettingsPage() {
       <section className="mt-6 rounded-xl bg-white shadow-sm border border-gray-100 p-6">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h2 className="text-xl font-semibold text-gray-900">Change Primary Email</h2>
-            <p className="text-sm text-gray-500 mt-1">
-              Verify the current email first, then verify the new email to complete the change.
-            </p>
+            <h2 className="text-xl font-semibold text-gray-900">Update Profile</h2>
+            <p className="text-sm text-gray-500 mt-1">Admin can update name, email and phone number.</p>
           </div>
-          {!isPrimaryAdmin ? (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
-              Only the primary admin can change the primary email.
-            </div>
-          ) : null}
         </div>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
+        <form className="mt-5 grid gap-4 md:grid-cols-2" onSubmit={handleUpdateProfile}>
           <label className="block text-sm font-medium text-gray-700">
-            Current Email
-            <input
-              type="email"
-              value={emailChangeForm.currentEmail}
-              onChange={(e) => setEmailChangeForm((prev) => ({ ...prev, currentEmail: e.target.value }))}
-              className="mt-2 w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-400"
-              required
-              readOnly={!isPrimaryAdmin}
-            />
-          </label>
-
-          <label className="block text-sm font-medium text-gray-700">
-            OTP Old Email
+            Name
             <input
               type="text"
-              value={emailChangeForm.oldEmailOtp}
-              onChange={(e) => setEmailChangeForm((prev) => ({ ...prev, oldEmailOtp: e.target.value }))}
-              placeholder="Enter OTP from current email"
+              value={profileForm.name}
+              onChange={(e) => setProfileForm((prev) => ({ ...prev, name: e.target.value }))}
+              placeholder="Enter name"
               className="mt-2 w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-400"
               required
-              disabled={!isPrimaryAdmin}
             />
           </label>
 
           <label className="block text-sm font-medium text-gray-700">
-            Add New Email
+            Email
             <input
               type="email"
-              value={emailChangeForm.newEmail}
-              onChange={(e) => setEmailChangeForm((prev) => ({ ...prev, newEmail: e.target.value }))}
-              placeholder="new-email@example.com"
+              value={profileForm.email}
+              onChange={(e) => setProfileForm((prev) => ({ ...prev, email: e.target.value }))}
+              placeholder="Enter email"
               className="mt-2 w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-400"
               required
-              disabled={!isPrimaryAdmin}
             />
           </label>
 
-          <label className="block text-sm font-medium text-gray-700">
-            OTP New Email
+          <label className="block text-sm font-medium text-gray-700 md:col-span-2">
+            Phone Number
             <input
               type="text"
-              value={emailChangeForm.newEmailOtp}
-              onChange={(e) => setEmailChangeForm((prev) => ({ ...prev, newEmailOtp: e.target.value }))}
-              placeholder="Enter OTP from new email"
+              value={profileForm.phone}
+              onChange={(e) => setProfileForm((prev) => ({ ...prev, phone: e.target.value }))}
+              placeholder="Enter phone number"
               className="mt-2 w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-400"
               required
-              disabled={!isPrimaryAdmin}
             />
           </label>
-        </div>
 
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={handleRequestOldEmailOtp}
-            disabled={savingEmailChange || !isPrimaryAdmin || !emailChangeForm.currentEmail || !emailChangeForm.newEmail}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-blue-700 font-medium hover:bg-blue-100 disabled:opacity-60"
-          >
-            {savingEmailChange === "request-old" ? <Loader2 size={16} className="animate-spin" /> : null}
-            Send OTP to Current Email
-          </button>
-
-          <button
-            type="button"
-            onClick={handleVerifyOldEmailOtp}
-            disabled={savingEmailChange || !isPrimaryAdmin || !emailChangeForm.oldEmailOtp || !emailChangeForm.currentEmail || !emailChangeForm.newEmail}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white font-medium hover:bg-blue-700 disabled:bg-blue-300"
-          >
-            {savingEmailChange === "verify-old" ? <Loader2 size={16} className="animate-spin" /> : null}
-            Verify Old Email OTP
-          </button>
-
-          <button
-            type="button"
-            onClick={handleVerifyNewEmailOtp}
-            disabled={savingEmailChange || !isPrimaryAdmin || !emailChangeForm.newEmailOtp || !emailChangeForm.currentEmail || !emailChangeForm.newEmail}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-white font-medium hover:bg-emerald-700 disabled:bg-emerald-300"
-          >
-            {savingEmailChange === "verify-new" ? <Loader2 size={16} className="animate-spin" /> : null}
-            Verify New Email OTP & Change
-          </button>
-        </div>
+          <div className="md:col-span-2 mt-1">
+            <button
+              type="submit"
+              disabled={savingProfile}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-white font-medium hover:bg-emerald-700 disabled:bg-emerald-300"
+            >
+              {savingProfile ? <Loader2 size={16} className="animate-spin" /> : null}
+              {savingProfile ? "Saving..." : "Save Profile"}
+            </button>
+          </div>
+        </form>
       </section>
 
       <section className="mt-6 rounded-xl bg-white shadow-sm border border-gray-100 p-6">
