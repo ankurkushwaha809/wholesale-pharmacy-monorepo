@@ -171,6 +171,10 @@ export const createProduct = async (req, res) => {
       "prescription required": "prescriptionRequired",
       "prescriptionrequired": "prescriptionRequired",
     };
+    const mrp = Number(data.mrp);
+    const weight = Number(data.weight);
+    const discountPercent = Number(data.discountPercent ?? 0);
+    const gstPercent = Number(data.gstPercent ?? 0);
     const pricingError = validatePricingFields({ mrp, sellingPrice, discountPercent, gstPercent });
     if (pricingError) {
       return res.status(400).json({ success: false, message: pricingError });
