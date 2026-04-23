@@ -391,7 +391,7 @@ export const ContextProvider = ({ children }) => {
 
   const getProducts = async () => {
     try {
-      const response = await axios.get(`${BASE_URL}/products`);
+      const response = await axios.get(`${BASE_URL}/products?includeInactive=true`);
       console.log("✅ Products fetched:", response.data);
       return response.data; // array of products
     } catch (error) {
