@@ -1,3 +1,5 @@
+import { clearAdminSecuritySessionAccess } from "./adminSecurityAccessSession";
+
 const INVALID_TOKEN_VALUES = new Set(["", "null", "undefined"]);
 
 const normalizeToken = (value) => {
@@ -30,6 +32,7 @@ export const clearAdminSession = () => {
   try {
     localStorage.removeItem("adminToken");
     localStorage.removeItem("adminRefreshToken");
+    clearAdminSecuritySessionAccess();
   } catch (_) {
     // no-op
   }

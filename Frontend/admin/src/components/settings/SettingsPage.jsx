@@ -2,6 +2,11 @@ import React, { useEffect, useState } from "react";
 import { KeyRound, Shield, UserPlus, UserMinus, Loader2, RefreshCcw } from "lucide-react";
 import { useContextApi } from "../../hooks/useContextApi";
 import { clearAdminSession } from "../../utils/adminAuthToken";
+import {
+  hasAdminSecuritySessionAccess,
+  grantAdminSecuritySessionAccess,
+  clearAdminSecuritySessionAccess,
+} from "../../utils/adminSecurityAccessSession";
 import { notifySessionRefresh } from "../UserSessions";
 import SettingsNavigation from "./SettingsNavigation";
 import "./SettingsNavigation.css";
@@ -57,7 +62,7 @@ export default function SettingsPage() {
   const [currentAdminEmail, setCurrentAdminEmail] = useState("");
   const [primaryAdminEmail, setPrimaryAdminEmail] = useState("ankurkushwaha237@gmail.com");
   const [isPrimaryAdmin, setIsPrimaryAdmin] = useState(false);
-  const [accessGranted, setAccessGranted] = useState(false);
+  const [accessGranted, setAccessGranted] = useState(() => hasAdminSecuritySessionAccess());
   const [accessPassword, setAccessPassword] = useState("");
   const [accessError, setAccessError] = useState("");
   const [verifyingAccess, setVerifyingAccess] = useState(false);
@@ -134,6 +139,7 @@ export default function SettingsPage() {
     try {
       setVerifyingAccess(true);
       const response = await verifyAdminSecurityPassword(accessPassword);
+      grantAdminSecuritySessionAccess();
       setAccessGranted(true);
       setIsPrimaryAdmin(!!response?.isPrimaryAdmin);
       if (response?.primaryAdminEmail) {
@@ -176,6 +182,7 @@ export default function SettingsPage() {
 
       // Clear the stored auth token immediately
       clearAdminSession();
+      clearAdminSecuritySessionAccess();
 
       // Redirect to login after 2 seconds so user can read the message
       setTimeout(() => {

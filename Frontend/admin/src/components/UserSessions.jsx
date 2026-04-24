@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useContextApi } from "@/hooks/useContextApi";
 import { LogOut, Clock, MapPin, Monitor, Eye, EyeOff, AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import {
+  hasAdminSecuritySessionAccess,
+  grantAdminSecuritySessionAccess,
+} from "@/utils/adminSecurityAccessSession";
 import SettingsNavigation from "./settings/SettingsNavigation";
 import "./settings/SettingsNavigation.css";
 import "./UserSessions.css";
@@ -39,7 +43,7 @@ export default function UserSessionManagement() {
   const unsubscribeRef = useRef(null);
 
   // Password verification states
-  const [accessGranted, setAccessGranted] = useState(false);
+  const [accessGranted, setAccessGranted] = useState(() => hasAdminSecuritySessionAccess());
   const [accessPassword, setAccessPassword] = useState("");
   const [accessError, setAccessError] = useState("");
   const [verifyingAccess, setVerifyingAccess] = useState(false);
@@ -68,6 +72,7 @@ export default function UserSessionManagement() {
     try {
       setVerifyingAccess(true);
       await verifyAdminSecurityPassword(accessPassword);
+      grantAdminSecuritySessionAccess();
       setAccessGranted(true);
       setAccessPassword("");
     } catch (error) {

@@ -56,6 +56,61 @@ import UserSessionManagement from "../components/UserSessions";
 
 const SIDEBAR_WIDTH = 288; // 18rem = 288px (w-72)
 
+const LEGACY_TAB_REDIRECTS = {
+  "General Settings": "Home",
+};
+
+const VALID_DASHBOARD_TABS = new Set([
+  "Home",
+  "Referral Earnings",
+  "Referral Tracking",
+  "Processing Orders",
+  "All Notifications",
+  "Send Notification",
+  "Email Marketing",
+  "Retailer KYC",
+  "Agent KYC",
+  "Pending Verifications",
+  "Wallet Overview",
+  "Referral Settings",
+  "Returns",
+  "All Agents",
+  "Agent Performance",
+  "Push Notifications",
+  "All Retailers",
+  "Pending Approvals",
+  "License Expire",
+  "Rejected Retailers",
+  "KYC History",
+  "All Tickets",
+  "Payout Requests",
+  "Campaigns",
+  "Open Tickets",
+  "Closed Tickets",
+  "All Agencies",
+  "Add Agent",
+  "Add Agency",
+  "Agency Reports",
+  "Products",
+  "Categories",
+  "Brands",
+  "Inventory",
+  "Low Stock Alerts",
+  "Minimum Checkout",
+  "User Sessions",
+  "All Orders",
+  "Cancelled Orders",
+  "Withdrawals",
+  "Transactions",
+  "Commissions",
+  "Sales Analytics",
+  "User Analytics",
+  "Traffic Reports",
+  "Admin Security",
+  "Delivered Orders",
+  "Order Detail",
+]);
+
 const Dashboard = () => {
   const { activeTab, setActiveTab, getMyProfile } = useContextApi();
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -82,14 +137,12 @@ const Dashboard = () => {
   // Sync URL -> activeTab on mount and when URL changes
   useEffect(() => {
     const tabFromUrl = searchParams.get("tab");
-    if (tabFromUrl) {
-      if (tabFromUrl === "Admin Security" && !isPrimaryAdmin) {
-        setActiveTab("General Settings");
-      } else {
-        setActiveTab(tabFromUrl);
-      }
-    }
-  }, [searchParams, setActiveTab, isPrimaryAdmin]);
+    if (!tabFromUrl) return;
+
+    const normalizedTab = LEGACY_TAB_REDIRECTS[tabFromUrl] || tabFromUrl;
+    const finalTab = VALID_DASHBOARD_TABS.has(normalizedTab) ? normalizedTab : "Home";
+    setActiveTab(finalTab);
+  }, [searchParams, setActiveTab]);
 
   // Keep URL in sync with activeTab whenever activeTab changes
   useEffect(() => {
