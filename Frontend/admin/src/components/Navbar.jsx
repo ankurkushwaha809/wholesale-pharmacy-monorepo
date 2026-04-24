@@ -21,7 +21,6 @@ const Navbar = ({ className = "" }) => {
     const [lowStockProducts, setLowStockProducts] = useState([]);
     const [showNotifications, setShowNotifications] = useState(false);
     const [showCalendar, setShowCalendar] = useState(false);
-    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [calendarMonth, setCalendarMonth] = useState(() => {
         const now = new Date();
         return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -199,17 +198,9 @@ const Navbar = ({ className = "" }) => {
     };
 
     const handleLogout = () => {
-        setShowLogoutConfirm(true);
-    };
-
-    const confirmLogout = () => {
         logout();
         setSearchParams({});
         navigate("/login");
-    };
-
-    const cancelLogout = () => {
-        setShowLogoutConfirm(false);
     };
 
     return (
@@ -407,33 +398,6 @@ const Navbar = ({ className = "" }) => {
                 </div>
             </nav>
 
-            {showLogoutConfirm && (
-                <div className="fixed inset-0 z-60 bg-black/40 flex items-center justify-center p-4">
-                    <div className="w-full max-w-sm rounded-xl bg-white border border-gray-200 shadow-2xl p-5">
-                        <h3 className="text-lg font-semibold text-gray-900">Confirm Logout</h3>
-                        <p className="mt-2 text-sm text-gray-600">
-                            Are you sure you want to logout from admin panel?
-                        </p>
-
-                        <div className="mt-5 flex items-center justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={cancelLogout}
-                                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="button"
-                                onClick={confirmLogout}
-                                className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
-                            >
-                                Logout
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
         </>
     );
 };
