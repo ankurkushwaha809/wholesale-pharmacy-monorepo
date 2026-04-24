@@ -8,7 +8,7 @@ import {
 } from "../utils/adminAuthToken";
 
 const AdminLogin = () => {
-  const { loginuser, getAdminForgotSecurityQuestions, verifyAdminForgotSecurityAnswers, resetAdminForgotPassword } = useContextApi();
+  const { loginuser, getAdminForgotSecurityQuestions, verifyAdminForgotSecurityAnswers, resetAdminForgotPassword, setActiveTab } = useContextApi();
   const navigate = useNavigate();
 
   // ✅ Check if user is already authenticated on mount and page load
@@ -64,6 +64,7 @@ const AdminLogin = () => {
         // Save tokens
         localStorage.setItem("adminToken", response.data?.token);
         localStorage.setItem("adminRefreshToken", response.data?.token);
+        setActiveTab("Home");
         
 
         navigate("/");

@@ -162,6 +162,7 @@ export const ContextProvider = ({ children }) => {
   const login = (name) => setUser(name);
   const logout = () => {
     clearAdminSession();
+    setActiveTab("Home");
     setUser(null);
   };
 
