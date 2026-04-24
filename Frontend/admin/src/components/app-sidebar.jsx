@@ -76,6 +76,7 @@ const items = [
       { title: "Inventory", icon: Archive },
       { title: "Low Stock Alerts", icon: BarChart3 },
       { title: "Minimum Checkout", icon: Settings },
+      { title: "History", icon: FileText },
     ],
   },
   {
