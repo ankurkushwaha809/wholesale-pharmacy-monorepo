@@ -221,6 +221,13 @@ export default function UserSessionManagement() {
     return parts.join(", ");
   };
 
+  const sanitizeDetailValue = (value) => {
+    const normalized = String(value || "").trim();
+    if (!normalized) return "";
+    if (normalized.toLowerCase() === "unknown") return "";
+    return normalized;
+  };
+
   // Revoke a specific session
   const handleRevokeSession = async (sessionId) => {
     if (!window.confirm("Are you sure you want to logout this session?")) {
@@ -558,9 +565,12 @@ export default function UserSessionManagement() {
               <p><strong>OS:</strong> {formatOsLabel(session)}</p>
               <p><strong>Platform:</strong> {session.deviceInfo?.platform || "Unknown"}</p>
               <p><strong>Device Type:</strong> {formatDeviceTypeLabel(session)}</p>
-              <p><strong>Device Model:</strong> {session.deviceInfo?.deviceModel || "Unknown"}</p>
-              <p><strong>Device Vendor:</strong> {session.deviceInfo?.deviceVendor || "Unknown"}</p>
-              <p><strong>User Agent:</strong> {session.userAgent || "N/A"}</p>
+              {sanitizeDetailValue(session.deviceInfo?.deviceModel) ? (
+                <p><strong>Device Model:</strong> {sanitizeDetailValue(session.deviceInfo?.deviceModel)}</p>
+              ) : null}
+              {sanitizeDetailValue(session.deviceInfo?.deviceVendor) ? (
+                <p><strong>Device Vendor:</strong> {sanitizeDetailValue(session.deviceInfo?.deviceVendor)}</p>
+              ) : null}
             </div>
 
             {formatLocationLabel(session) && (
