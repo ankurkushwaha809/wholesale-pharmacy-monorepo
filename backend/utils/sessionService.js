@@ -68,11 +68,14 @@ const isPublicIp = (ipAddress) => {
   const ip = normalizeIp(ipAddress);
   if (!ip) return false;
   if (ip === "127.0.0.1") return false;
+  if (ip === "::1") return false;
+  if (ip === "::") return false;
   if (ip.startsWith("10.")) return false;
   if (ip.startsWith("192.168.")) return false;
   if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(ip)) return false;
   if (ip.startsWith("169.254.")) return false;
-  if (ip.includes(":")) return false; // skip IPv6/private for now
+  if (/^fc|^fd/i.test(ip)) return false;
+  if (/^fe8|^fe9|^fea|^feb/i.test(ip)) return false;
   return true;
 };
 
@@ -84,10 +87,12 @@ const isPublicIp = (ipAddress) => {
  */
 export const getClientIp = (req) => {
   const forwarded = req.headers["x-forwarded-for"];
+  const cloudflareIp = req.headers["cf-connecting-ip"];
+  const realIp = req.headers["x-real-ip"];
   if (forwarded) {
     return forwarded.split(",")[0].trim();
   }
-  return req.headers["x-real-ip"] || req.connection.remoteAddress || "Unknown";
+  return cloudflareIp || realIp || req.connection.remoteAddress || "Unknown";
 };
 
 /**

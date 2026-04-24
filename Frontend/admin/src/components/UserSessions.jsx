@@ -523,6 +523,13 @@ export default function UserSessionManagement() {
             </div>
           )}
 
+          {formatLocationLabel(session) && (
+            <div className="info-row">
+              <MapPin size={16} />
+              <span>Location: {formatLocationLabel(session)}</span>
+            </div>
+          )}
+
           {session.userId && (
             <div className="info-row">
               <span className="ip-badge">User ID: {session.userId}</span>
