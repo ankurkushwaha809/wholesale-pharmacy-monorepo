@@ -839,7 +839,11 @@ export const createPaymentOrder = async (req, res) => {
     }
 
     if (razorpayAmountPaise < 100) {
-      await Order.findByIdAndDelete(order._id);
+      await Order.findByIdAndUpdate(order._id, {
+        status: "CANCELLED",
+        orderStatus: "CANCELLED",
+        paymentStatus: "failed",
+      });
       return res.status(400).json({
         message: "Minimum online payable amount is ₹1.00",
         code: "RAZORPAY_MIN_AMOUNT_NOT_MET",
@@ -868,7 +872,11 @@ export const createPaymentOrder = async (req, res) => {
         },
       });
     } catch (sdkErr) {
-      await Order.findByIdAndDelete(order._id);
+      await Order.findByIdAndUpdate(order._id, {
+        status: "CANCELLED",
+        orderStatus: "CANCELLED",
+        paymentStatus: "failed",
+      });
       const gatewayDescription = sdkErr?.error?.description || sdkErr?.description;
       const errorMsg = gatewayDescription || sdkErr?.message || "Failed to create Razorpay order";
 
@@ -886,7 +894,11 @@ export const createPaymentOrder = async (req, res) => {
     }
 
     if (!razorpayOrder?.id) {
-      await Order.findByIdAndDelete(order._id);
+      await Order.findByIdAndUpdate(order._id, {
+        status: "CANCELLED",
+        orderStatus: "CANCELLED",
+        paymentStatus: "failed",
+      });
       return res.status(502).json({
         message: "Razorpay order creation returned invalid response",
         code: "RAZORPAY_INVALID_RESPONSE",

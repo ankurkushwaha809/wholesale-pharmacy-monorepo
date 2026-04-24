@@ -4,6 +4,8 @@ import { productUpload } from "../middleware/productUpload.js";
 import { createProduct, bulkImportProducts } from "../controllers/product.controller.js";
 import { calculateUnitPricing } from "../utils/pricing.js";
 import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
+import { protect } from "../middleware/protect.js";
+import { authorizeRoles } from "../middleware/authorize.js";
 
 const router = express.Router();
 
@@ -32,6 +34,8 @@ const attachPricing = (productDoc) => {
 // ➕ CREATE Product (with optional multiple images via form-data)
 router.post(
   "/",
+  protect,
+  authorizeRoles("admin"),
   productUpload.array("productImages", 6),
   createProduct
 );
@@ -39,12 +43,14 @@ router.post(
 // ✏️ UPDATE Product (with optional multiple images via form-data)
 router.put(
   "/:id",
+  protect,
+  authorizeRoles("admin"),
   productUpload.array("productImages", 6),
   createProduct
 );
 
 // 📤 BULK IMPORT Products (JSON body: { products: [...] })
-router.post("/bulk", bulkImportProducts);
+router.post("/bulk", protect, authorizeRoles("admin"), bulkImportProducts);
 
 // 📖 READ All Products (populate category & brand). Query: ?category=name|?categoryId=id|?brand=name|?brandId=id
 router.get("/", async (req, res) => {
@@ -108,7 +114,7 @@ router.get("/", async (req, res) => {
 });
 
 // 📖 READ All Products for Admin (includes inactive)
-router.get("/admin/all", async (req, res) => {
+router.get("/admin/all", protect, authorizeRoles("admin"), async (req, res) => {
   try {
     const products = await Product.find({})
       .populate("category", "name description image")
@@ -168,7 +174,7 @@ router.get("/:id", async (req, res) => {
 });
 
 // ❌ DELETE Product
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", protect, authorizeRoles("admin"), async (req, res) => {
   try {
     const deletedProduct = await Product.findByIdAndDelete(req.params.id);
 

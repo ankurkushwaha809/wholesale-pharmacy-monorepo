@@ -1,6 +1,6 @@
 import express from "express";
 import { protect } from "../middleware/protect.js";
-import { requireKycApproved } from "../middleware/authorize.js";
+import { authorizeRoles, requireKycApproved } from "../middleware/authorize.js";
 import Order from "../model/Order.js";
 import { getShiprocketWalletBalance } from "../services/shiprocket.service.js";
 import { syncRazorpayRefundTracking } from "../utils/razorpayRefundTracking.js";
@@ -50,7 +50,7 @@ const normalizeShiprocketCancelMeta = (status, error) => {
   };
 };
 
-router.get("/orders", async (req, res) => {
+router.get("/orders", protect, authorizeRoles("admin"), async (req, res) => {
   try {
     const orders = await Order.find()
       .populate("user", "name email phone")
@@ -152,7 +152,7 @@ router.get("/orders", async (req, res) => {
   }
 });
 
-router.get("/orders/:orderId", async (req, res) => {
+router.get("/orders/:orderId", protect, authorizeRoles("admin"), async (req, res) => {
   try {
     const { orderId } = req.params;
 
@@ -277,16 +277,16 @@ const shiprocketWalletBalanceHandler = async (req, res) => {
   }
 };
 
-router.get("/shiprocket/wallet-balance", shiprocketWalletBalanceHandler);
-router.get("/shiprocket/balance", shiprocketWalletBalanceHandler);
-router.get("/shiprocket/wallet", shiprocketWalletBalanceHandler);
-router.get("/wallet-balance", shiprocketWalletBalanceHandler);
+router.get("/shiprocket/wallet-balance", protect, authorizeRoles("admin"), shiprocketWalletBalanceHandler);
+router.get("/shiprocket/balance", protect, authorizeRoles("admin"), shiprocketWalletBalanceHandler);
+router.get("/shiprocket/wallet", protect, authorizeRoles("admin"), shiprocketWalletBalanceHandler);
+router.get("/wallet-balance", protect, authorizeRoles("admin"), shiprocketWalletBalanceHandler);
 
-router.put("/update-status", updateOrderStatus);
-router.post("/orders/:orderId/shiprocket/generate-awb", generateOrderAwb);
-router.post("/orders/:orderId/process-refund", processOrderRefund);
-router.post("/orders/:orderId/retry-shiprocket-cancel", retryShiprocketCancel);
-router.get("/orders/:orderId/razorpay-details", getRazorpayPaymentDetails);
+router.put("/update-status", protect, authorizeRoles("admin"), updateOrderStatus);
+router.post("/orders/:orderId/shiprocket/generate-awb", protect, authorizeRoles("admin"), generateOrderAwb);
+router.post("/orders/:orderId/process-refund", protect, authorizeRoles("admin"), processOrderRefund);
+router.post("/orders/:orderId/retry-shiprocket-cancel", protect, authorizeRoles("admin"), retryShiprocketCancel);
+router.get("/orders/:orderId/razorpay-details", protect, authorizeRoles("admin"), getRazorpayPaymentDetails);
 
 router.post("/webhook", handleRazorpayWebhook);
 router.post("/create-order", protect, requireKycApproved, createPaymentOrder);

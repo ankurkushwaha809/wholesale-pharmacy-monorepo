@@ -1,6 +1,8 @@
 import express from "express";
 import Config from "../model/Config.js";
 import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
+import { protect } from "../middleware/protect.js";
+import { authorizeRoles } from "../middleware/authorize.js";
 
 const router = express.Router();
 
@@ -73,7 +75,7 @@ router.get("/referral-amount", async (req, res) => {
  * PUT /api/config/referral-amount
  * Admin: Set single amount (legacy - updates retailerReferee and retailerReferrer)
  */
-router.put("/referral-amount", async (req, res) => {
+router.put("/referral-amount", protect, authorizeRoles("admin"), async (req, res) => {
   try {
     const amount = Math.round(Number(req.body.amount) || 0);
     if (amount < 0 || amount > 100000) {
@@ -120,7 +122,7 @@ router.get("/referral-rewards", async (req, res) => {
  *   mrToMrReferee         // MR → MR: referee amount
  * }
  */
-router.put("/referral-rewards", async (req, res) => {
+router.put("/referral-rewards", protect, authorizeRoles("admin"), async (req, res) => {
   try {
     const rewards = await getReferralRewards();
     const clamp = (n, def) => Math.max(0, Math.min(100000, Math.round(Number(n)) || def));
@@ -181,7 +183,7 @@ router.get("/minimum-checkout-amount", async (req, res) => {
  * Admin: Set minimum checkout amount in INR.
  * Body: { amount }
  */
-router.put("/minimum-checkout-amount", async (req, res) => {
+router.put("/minimum-checkout-amount", protect, authorizeRoles("admin"), async (req, res) => {
   try {
     const amount = Math.round((Number(req.body.amount) || 0) * 100) / 100;
     if (amount < 0 || amount > 1000000) {
@@ -222,7 +224,7 @@ router.get("/refund-policy", async (req, res) => {
  * Admin: Set refund policy (number of days)
  * Body: { days }
  */
-router.put("/refund-policy", async (req, res) => {
+router.put("/refund-policy", protect, authorizeRoles("admin"), async (req, res) => {
   try {
     let days = Math.round(Number(req.body.days) || DEFAULT_REFUND_POLICY_DAYS);
     if (days < 1 || days > 365) {
