@@ -38,7 +38,7 @@ export const clearAdminSession = () => {
   }
 };
 
-export const isAdminTokenValid = (token) => {
+export const isAdminTokenValid = (token, skewSeconds = 30) => {
   const safeToken = normalizeToken(token);
   if (!safeToken) return false;
 
@@ -46,10 +46,12 @@ export const isAdminTokenValid = (token) => {
   if (parts.length !== 3) return false;
 
   try {
-    // Validate JWT payload is parseable; backend remains source of truth
-    // for expiration, revocation, and password-change invalidation checks.
     const payload = JSON.parse(decodeBase64Url(parts[1]));
-    return typeof payload === "object" && payload !== null;
+    const exp = Number(payload?.exp || 0);
+    if (!Number.isFinite(exp) || exp <= 0) return false;
+
+    const now = Math.floor(Date.now() / 1000);
+    return exp > now + Math.max(0, Number(skewSeconds) || 0);
   } catch (_) {
     return false;
   }

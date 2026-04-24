@@ -96,6 +96,13 @@ const normalizeOrderStatus = (status) => {
   return raw;
 };
 
+const extractBearerToken = (authorizationHeader) => {
+  const rawHeader = String(authorizationHeader || "").trim();
+  if (!rawHeader) return "";
+  const match = rawHeader.match(/^Bearer\s+(.+)$/i);
+  return match ? String(match[1] || "").trim() : "";
+};
+
 // Attach interceptor once to normalize axios errors across the admin app.
 let adminAxiosInterceptorAttached = false;
 if (!adminAxiosInterceptorAttached) {
@@ -109,6 +116,11 @@ if (!adminAxiosInterceptorAttached) {
       const fallbackMessage = String(error?.message || "").toLowerCase();
       const errorCode = String(error?.response?.data?.code || "").toUpperCase();
       const errorReason = String(error?.response?.data?.reason || "").toLowerCase();
+      const requestAuthHeader =
+        error?.config?.headers?.Authorization ||
+        error?.config?.headers?.authorization ||
+        "";
+      const failedRequestToken = extractBearerToken(requestAuthHeader);
       
       const isUnauthorized = status === 401;
       
@@ -132,7 +144,14 @@ if (!adminAxiosInterceptorAttached) {
 
       if (isUnauthorized && looksLikeTokenFailure && typeof window !== "undefined") {
         const currentToken = getStoredAdminToken();
-        if (currentToken) {
+        const shouldLogoutCurrentSession =
+          Boolean(currentToken) &&
+          Boolean(failedRequestToken) &&
+          currentToken === failedRequestToken;
+
+        // Only force logout if the failing request used the current active token.
+        // This avoids false logouts from public/unauthed requests or stale in-flight requests.
+        if (shouldLogoutCurrentSession) {
           clearAdminSession();
           if (window.location.pathname !== "/login") {
             window.location.replace("/login?session=expired");
