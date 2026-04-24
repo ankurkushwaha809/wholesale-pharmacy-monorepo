@@ -61,7 +61,7 @@ export default function SettingsPage() {
 
   const [admins, setAdmins] = useState([]);
   const [currentAdminEmail, setCurrentAdminEmail] = useState("");
-  const [primaryAdminEmail, setPrimaryAdminEmail] = useState("ankurkushwaha237@gmail.com");
+  const [primaryAdminEmail, setPrimaryAdminEmail] = useState("kuremedi370@gmail.com");
   const [isPrimaryAdmin, setIsPrimaryAdmin] = useState(false);
   const [accessGranted, setAccessGranted] = useState(() => hasAdminSecuritySessionAccess());
   const [accessPassword, setAccessPassword] = useState("");
