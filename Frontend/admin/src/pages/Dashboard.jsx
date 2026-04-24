@@ -115,20 +115,21 @@ const Dashboard = () => {
   const { activeTab, setActiveTab, getMyProfile } = useContextApi();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [isPrimaryAdmin, setIsPrimaryAdmin] = useState(false);
+  const [canAccessAdminSecurity, setCanAccessAdminSecurity] = useState(false);
 
   useEffect(() => {
     const loadProfile = async () => {
       try {
         const profile = await getMyProfile();
+        const role = String(profile?.role || "").trim().toLowerCase();
         const email = String(profile?.email || "").trim().toLowerCase();
         const primaryAdminEmail = String(profile?.primaryAdminEmail || "").trim().toLowerCase();
         const isPrimary =
           !!profile?.isPrimaryAdmin ||
           (!!primaryAdminEmail && email === primaryAdminEmail);
-        setIsPrimaryAdmin(isPrimary);
+        setCanAccessAdminSecurity(role === "admin" || isPrimary);
       } catch {
-        setIsPrimaryAdmin(false);
+        setCanAccessAdminSecurity(false);
       }
     };
     loadProfile();
@@ -249,7 +250,7 @@ const Dashboard = () => {
       case "Traffic Reports":
         return <Traffic />;
       case "Admin Security":
-        return isPrimaryAdmin ? <SettingsPage /> : <PlaceholderPage title="Access Denied" />;
+        return canAccessAdminSecurity ? <SettingsPage /> : <PlaceholderPage title="Access Denied" />;
       case "Delivered Orders":
         return <DeliveredOrders />;
       case "Order Detail":
