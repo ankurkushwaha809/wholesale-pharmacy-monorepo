@@ -40,11 +40,15 @@ router.get("/user/:userId", protect, authorizeRoles("admin"), async (req, res) =
     const allSessions = await Session.find({ user: user._id }).sort({ loginAt: -1 }).lean();
     const formattedAllSessions = allSessions.map((session) => ({
       _id: session._id.toString(),
+      userId: String(session.user || user._id || ""),
+      username: session.username || user.name || "",
+      userEmail: session.userEmail || user.email || "",
       sessionId: session.sessionId,
       loginAt: session.loginAt,
       lastActivityAt: session.lastActivityAt,
       expiresAt: session.expiresAt,
       ipAddress: session.ipAddress,
+      userAgent: session.userAgent || "",
       deviceInfo: session.deviceInfo,
       location: session.location,
       isRevoked: !!session.isRevoked,
@@ -55,11 +59,15 @@ router.get("/user/:userId", protect, authorizeRoles("admin"), async (req, res) =
     // Format sessions for response
     const formattedSessions = sessions.map((session) => ({
       _id: session._id.toString(),
+      userId: String(session.user || user._id || ""),
+      username: session.username || user.name || "",
+      userEmail: session.userEmail || user.email || "",
       sessionId: session.sessionId,
       loginAt: session.loginAt,
       lastActivityAt: session.lastActivityAt,
       expiresAt: session.expiresAt,
       ipAddress: session.ipAddress,
+      userAgent: session.userAgent || "",
       deviceInfo: session.deviceInfo,
       location: session.location,
       isCurrentSession: false, // Can be marked as true if it matches current token
@@ -105,11 +113,15 @@ router.get("/my-sessions", protect, async (req, res) => {
 
     const formattedSessions = sessions.map((session) => ({
       _id: session._id.toString(),
+      userId: String(session.user || userId || ""),
+      username: session.username || req.user?.name || "",
+      userEmail: session.userEmail || req.user?.email || "",
       sessionId: session.sessionId,
       loginAt: session.loginAt,
       lastActivityAt: session.lastActivityAt,
       expiresAt: session.expiresAt,
       ipAddress: session.ipAddress,
+      userAgent: session.userAgent || "",
       deviceInfo: session.deviceInfo,
       location: session.location,
     }));

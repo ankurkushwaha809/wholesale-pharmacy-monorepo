@@ -8,6 +8,17 @@ const sessionSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    username: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    userEmail: {
+      type: String,
+      trim: true,
+      default: "",
+      lowercase: true,
+    },
     sessionId: {
       type: String,
       required: true,
@@ -34,12 +45,21 @@ const sessionSchema = new mongoose.Schema(
     },
     deviceInfo: {
       browser: { type: String, default: "" },
+      browserVersion: { type: String, default: "" },
       os: { type: String, default: "" },
+      osVersion: { type: String, default: "" },
       platform: { type: String, default: "" }, // "desktop", "mobile", "tablet"
+      deviceType: { type: String, default: "" },
+      deviceModel: { type: String, default: "" },
+      deviceVendor: { type: String, default: "" },
     },
     location: {
       country: { type: String, default: "" },
+      region: { type: String, default: "" },
       city: { type: String, default: "" },
+      timezone: { type: String, default: "" },
+      latitude: { type: Number, default: null },
+      longitude: { type: Number, default: null },
       approximate: { type: Boolean, default: true }, // true if IP-based geolocation
     },
     loginAt: {

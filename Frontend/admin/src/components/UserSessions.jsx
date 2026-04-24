@@ -192,6 +192,35 @@ export default function UserSessionManagement() {
     return "just now";
   };
 
+  const formatBrowserLabel = (session) => {
+    const browser = String(session?.deviceInfo?.browser || "Unknown Browser").trim();
+    const version = String(session?.deviceInfo?.browserVersion || "").trim();
+    return version ? `${browser} ${version}` : browser;
+  };
+
+  const formatOsLabel = (session) => {
+    const os = String(session?.deviceInfo?.os || "Unknown OS").trim();
+    const version = String(session?.deviceInfo?.osVersion || "").trim();
+    return version ? `${os} ${version}` : os;
+  };
+
+  const formatDeviceTypeLabel = (session) => {
+    const type = String(session?.deviceInfo?.deviceType || session?.deviceInfo?.platform || "desktop")
+      .trim()
+      .toLowerCase();
+    if (type === "mobile") return "Mobile";
+    if (type === "tablet") return "Tablet";
+    return "Desktop";
+  };
+
+  const formatLocationLabel = (session) => {
+    const city = String(session?.location?.city || "").trim();
+    const region = String(session?.location?.region || "").trim();
+    const country = String(session?.location?.country || "").trim();
+    const parts = [city, region, country].filter(Boolean);
+    return parts.join(", ");
+  };
+
   // Revoke a specific session
   const handleRevokeSession = async (sessionId) => {
     if (!window.confirm("Are you sure you want to logout this session?")) {
@@ -435,11 +464,14 @@ export default function UserSessionManagement() {
             <Monitor size={20} />
             <div className="device-info">
               <p className="device-name">
-                {session.deviceInfo?.browser || "Unknown Browser"} on{" "}
-                {session.deviceInfo?.os || "Unknown OS"}
+                {formatBrowserLabel(session)} on {formatOsLabel(session)}
               </p>
               <p className="device-platform">
-                {session.deviceInfo?.platform === "mobile" ? "📱 Mobile" : "🖥️ Desktop"}
+                {formatDeviceTypeLabel(session) === "Mobile"
+                  ? "📱 Mobile"
+                  : formatDeviceTypeLabel(session) === "Tablet"
+                  ? "Tablet"
+                  : "🖥️ Desktop"}
               </p>
             </div>
           </div>
@@ -484,6 +516,18 @@ export default function UserSessionManagement() {
             </div>
           )}
 
+          {session.userId && (
+            <div className="info-row">
+              <span className="ip-badge">User ID: {session.userId}</span>
+            </div>
+          )}
+
+          {(session.username || userData?.name) && (
+            <div className="info-row">
+              <span className="ip-badge">Username: {session.username || userData?.name}</span>
+            </div>
+          )}
+
           {session.isRevoked && (
             <div className="info-row">
               <span className="revoked-badge">❌ Revoked - {formatDate(session.revokedAt)}</span>
@@ -510,21 +554,25 @@ export default function UserSessionManagement() {
           <div className="session-details">
             <div className="detail-group">
               <h4>Device Information</h4>
-              <p><strong>Browser:</strong> {session.deviceInfo?.browser || "Unknown"}</p>
-              <p><strong>OS:</strong> {session.deviceInfo?.os || "Unknown"}</p>
+              <p><strong>Browser:</strong> {formatBrowserLabel(session)}</p>
+              <p><strong>OS:</strong> {formatOsLabel(session)}</p>
               <p><strong>Platform:</strong> {session.deviceInfo?.platform || "Unknown"}</p>
+              <p><strong>Device Type:</strong> {formatDeviceTypeLabel(session)}</p>
+              <p><strong>Device Model:</strong> {session.deviceInfo?.deviceModel || "Unknown"}</p>
+              <p><strong>Device Vendor:</strong> {session.deviceInfo?.deviceVendor || "Unknown"}</p>
+              <p><strong>User Agent:</strong> {session.userAgent || "N/A"}</p>
             </div>
 
-            {session.location?.city && (
+            {formatLocationLabel(session) && (
               <div className="detail-group">
                 <h4>Location</h4>
                 <p className="location-info">
                   <MapPin size={14} />
-                  <span>
-                    {session.location.city}
-                    {session.location.country && `, ${session.location.country}`}
-                  </span>
+                  <span>{formatLocationLabel(session)}</span>
                 </p>
+                {session.location?.timezone ? (
+                  <p><strong>Timezone:</strong> {session.location.timezone}</p>
+                ) : null}
                 {session.location.approximate && (
                   <p className="location-note">Approximate location (IP-based)</p>
                 )}
@@ -533,6 +581,9 @@ export default function UserSessionManagement() {
 
             <div className="detail-group">
               <h4>Session Details</h4>
+              <p><strong>User ID:</strong> {session.userId || userData?._id || "N/A"}</p>
+              <p><strong>Username:</strong> {session.username || userData?.name || "N/A"}</p>
+              <p><strong>User Email:</strong> {session.userEmail || userData?.email || "N/A"}</p>
               <p><strong>Session ID:</strong></p>
               <p className="mono">{session.sessionId}</p>
               {session.revokeReason && (

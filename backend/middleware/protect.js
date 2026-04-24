@@ -142,6 +142,23 @@ export const protect = async (req, res, next) => {
         });
       }
 
+      const requestIp =
+        String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
+        String(req.headers["x-real-ip"] || "").trim() ||
+        String(req.connection?.remoteAddress || "").trim();
+      const requestUserAgent = String(req.headers["user-agent"] || "").trim();
+
+      await Session.updateOne(
+        { _id: session._id },
+        {
+          $set: {
+            lastActivityAt: new Date(),
+            ...(requestIp ? { ipAddress: requestIp } : {}),
+            ...(requestUserAgent ? { userAgent: requestUserAgent } : {}),
+          },
+        }
+      );
+
       // ✅ All checks passed - token and session are valid
       next();
     } catch (error) {

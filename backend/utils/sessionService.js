@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import UAParser from "ua-parser-js";
 import Session from "../model/Session.js";
+import User from "../model/User.js";
 
 /**
  * Generate a secure session ID from JWT token
@@ -29,19 +30,50 @@ export const parseDeviceInfo = (userAgent) => {
   try {
     const parser = new UAParser(userAgent);
     const result = parser.getResult();
+    const deviceType = result.device.type || "desktop";
 
     return {
       browser: result.browser.name || "Unknown",
+      browserVersion: result.browser.version || "",
       os: result.os.name || "Unknown",
-      platform: result.device.type || "desktop", // "mobile", "tablet", "desktop"
+      osVersion: result.os.version || "",
+      platform: deviceType, // "mobile", "tablet", "desktop"
+      deviceType,
+      deviceModel: result.device.model || "",
+      deviceVendor: result.device.vendor || "",
     };
   } catch (error) {
     return {
       browser: "Unknown",
+      browserVersion: "",
       os: "Unknown",
+      osVersion: "",
       platform: "desktop",
+      deviceType: "desktop",
+      deviceModel: "",
+      deviceVendor: "",
     };
   }
+};
+
+const normalizeIp = (ipAddress) => {
+  const raw = String(ipAddress || "").trim();
+  if (!raw) return "";
+  if (raw === "::1") return "127.0.0.1";
+  if (raw.startsWith("::ffff:")) return raw.slice(7);
+  return raw;
+};
+
+const isPublicIp = (ipAddress) => {
+  const ip = normalizeIp(ipAddress);
+  if (!ip) return false;
+  if (ip === "127.0.0.1") return false;
+  if (ip.startsWith("10.")) return false;
+  if (ip.startsWith("192.168.")) return false;
+  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(ip)) return false;
+  if (ip.startsWith("169.254.")) return false;
+  if (ip.includes(":")) return false; // skip IPv6/private for now
+  return true;
 };
 
 /**
@@ -65,11 +97,55 @@ export const getClientIp = (req) => {
  * @returns {object} Location info
  */
 export const getLocationFromIp = async (ipAddress) => {
-  // TODO: Integrate with ip-geolocation service (MaxMind, IPStack, etc.)
-  // For now, return empty location
+  const normalizedIp = normalizeIp(ipAddress);
+  if (!isPublicIp(normalizedIp)) {
+    return {
+      country: "",
+      region: "",
+      city: "",
+      timezone: "",
+      latitude: null,
+      longitude: null,
+      approximate: true,
+    };
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 2000);
+    const response = await fetch(`https://ipapi.co/${encodeURIComponent(normalizedIp)}/json/`, {
+      signal: controller.signal,
+      headers: {
+        Accept: "application/json",
+      },
+    });
+    clearTimeout(timeout);
+
+    if (!response.ok) {
+      throw new Error(`Geo lookup failed with status ${response.status}`);
+    }
+
+    const data = await response.json();
+    return {
+      country: String(data?.country_name || "").trim(),
+      region: String(data?.region || "").trim(),
+      city: String(data?.city || "").trim(),
+      timezone: String(data?.timezone || "").trim(),
+      latitude: Number.isFinite(Number(data?.latitude)) ? Number(data.latitude) : null,
+      longitude: Number.isFinite(Number(data?.longitude)) ? Number(data.longitude) : null,
+      approximate: true,
+    };
+  } catch (_) {
+    // Best effort lookup only; do not block login on geo failures.
+  }
+
   return {
     country: "",
+    region: "",
     city: "",
+    timezone: "",
+    latitude: null,
+    longitude: null,
     approximate: true,
   };
 };
@@ -87,9 +163,12 @@ export const createSession = async (userId, token, tokenExpirySeconds = 604800, 
     const sessionId = generateSessionId(token);
     const tokenHash = hashToken(token);
     const expiresAt = new Date(Date.now() + tokenExpirySeconds * 1000);
+    const user = await User.findById(userId).select("_id name email").lean();
 
     const sessionData = {
       user: userId,
+      username: String(user?.name || "").trim(),
+      userEmail: String(user?.email || "").trim().toLowerCase(),
       sessionId,
       tokenHash,
       expiresAt,
@@ -100,13 +179,7 @@ export const createSession = async (userId, token, tokenExpirySeconds = 604800, 
       sessionData.userAgent = req.headers["user-agent"] || "";
       sessionData.deviceInfo = parseDeviceInfo(req.headers["user-agent"] || "");
 
-      // Optional: Get location from IP
-      // sessionData.location = await getLocationFromIp(sessionData.ipAddress);
-      sessionData.location = {
-        country: "",
-        city: "",
-        approximate: true,
-      };
+      sessionData.location = await getLocationFromIp(sessionData.ipAddress);
     }
 
     const session = await Session.create(sessionData);
@@ -119,6 +192,8 @@ export const createSession = async (userId, token, tokenExpirySeconds = 604800, 
 
       const update = {
         user: userId,
+        username: String(user?.name || "").trim(),
+        userEmail: String(user?.email || "").trim().toLowerCase(),
         expiresAt,
         isRevoked: false,
         revokedAt: null,
@@ -131,6 +206,7 @@ export const createSession = async (userId, token, tokenExpirySeconds = 604800, 
         update.ipAddress = getClientIp(req);
         update.userAgent = req.headers["user-agent"] || "";
         update.deviceInfo = parseDeviceInfo(req.headers["user-agent"] || "");
+        update.location = await getLocationFromIp(update.ipAddress);
       }
 
       const revivedSession = await Session.findOneAndUpdate(
