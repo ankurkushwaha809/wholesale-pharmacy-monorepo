@@ -237,6 +237,67 @@ router.post("/revoke-all/:userId", protect, authorizeRoles("admin"), async (req,
 });
 
 /**
+ * POST /api/sessions/delete-history/:userId
+ * Admin only: Delete selected session history records for a user.
+ * Body: { sessionIds?: string[], deleteAll?: boolean }
+ */
+router.post("/delete-history/:userId", protect, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { sessionIds = [], deleteAll = false } = req.body || {};
+
+    const user = await User.findById(userId).select("_id email name");
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const query = { user: user._id };
+
+    if (!deleteAll) {
+      const validSessionIds = Array.isArray(sessionIds)
+        ? sessionIds
+            .map((value) => String(value || "").trim())
+            .filter((value) => mongoose.Types.ObjectId.isValid(value))
+        : [];
+
+      if (validSessionIds.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "At least one valid session must be selected",
+        });
+      }
+
+      query._id = { $in: validSessionIds };
+    }
+
+    const result = await Session.deleteMany(query);
+
+    return res.status(200).json({
+      success: true,
+      message: deleteAll
+        ? "All session history deleted successfully"
+        : "Selected session history deleted successfully",
+      data: {
+        userId: user._id,
+        userEmail: user.email,
+        deletedCount: result.deletedCount || 0,
+        deleteAll: Boolean(deleteAll),
+      },
+    });
+  } catch (error) {
+    console.error("Error deleting session history:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete session history",
+      error: error.message,
+    });
+  }
+});
+
+/**
  * POST /api/sessions/revoke-all-mine
  * User revokes ALL their own sessions (for security after password change)
  * This will revoke ALL sessions including the current one and force re-login

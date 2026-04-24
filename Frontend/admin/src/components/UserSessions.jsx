@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useContextApi } from "@/hooks/useContextApi";
-import { LogOut, Clock, MapPin, Monitor, Eye, EyeOff, AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import toast from "react-hot-toast";
+import { LogOut, Clock, MapPin, Monitor, Eye, EyeOff, AlertCircle, Loader2, RefreshCw, Square, CheckSquare, Trash2 } from "lucide-react";
 import {
   hasAdminSecuritySessionAccess,
   grantAdminSecuritySessionAccess,
@@ -29,7 +30,7 @@ export const notifySessionRefresh = () => {
 };
 
 export default function UserSessionManagement() {
-  const { fetchUserSessions, revokeUserSession, revokeAllUserSessions, verifyAdminSecurityPassword, getAdminUsers } = useContextApi();
+  const { fetchUserSessions, revokeUserSession, revokeAllUserSessions, deleteUserSessionHistory, verifyAdminSecurityPassword, getAdminUsers } = useContextApi();
   const [admins, setAdmins] = useState([]);
   const [selectedAdmin, setSelectedAdmin] = useState(null);
   const [activeSessions, setActiveSessions] = useState([]);
@@ -41,8 +42,10 @@ export default function UserSessionManagement() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [revoking, setRevoking] = useState(null);
+  const [bulkDeletingHistory, setBulkDeletingHistory] = useState(false);
   const [showDetails, setShowDetails] = useState({});
   const [activeTab, setActiveTab] = useState("active"); // "active" or "history"
+  const [selectedHistorySessionIds, setSelectedHistorySessionIds] = useState([]);
   const unsubscribeRef = useRef(null);
 
   // Password verification states
@@ -90,6 +93,20 @@ export default function UserSessionManagement() {
     if (!accessGranted) return;
     loadAdmins();
   }, [accessGranted]);
+
+  useEffect(() => {
+    setSelectedHistorySessionIds([]);
+    setShowDetails({});
+  }, [selectedAdmin?._id, selectedAdmin?.email]);
+
+  useEffect(() => {
+    const validSessionIds = new Set(
+      allSessions.map((session) => String(session?._id || "").trim()).filter(Boolean)
+    );
+    setSelectedHistorySessionIds((current) =>
+      current.filter((sessionId) => validSessionIds.has(String(sessionId)))
+    );
+  }, [allSessions]);
 
   const getAdminIdentifier = (admin) => String(admin?._id || admin?.email || "").trim();
 
@@ -245,6 +262,128 @@ export default function UserSessionManagement() {
     }));
   };
 
+  const historySelectedCount = selectedHistorySessionIds.length;
+  const allHistorySelected = allSessions.length > 0 && historySelectedCount === allSessions.length;
+  const someHistorySelected = historySelectedCount > 0 && !allHistorySelected;
+
+  const isHistorySessionSelected = (sessionId) =>
+    selectedHistorySessionIds.includes(String(sessionId || ""));
+
+  const handleToggleHistorySelection = (sessionId) => {
+    const normalizedSessionId = String(sessionId || "").trim();
+    if (!normalizedSessionId) return;
+
+    setSelectedHistorySessionIds((current) =>
+      current.includes(normalizedSessionId)
+        ? current.filter((item) => item !== normalizedSessionId)
+        : [...current, normalizedSessionId]
+    );
+  };
+
+  const handleToggleSelectAllHistory = () => {
+    if (allHistorySelected) {
+      setSelectedHistorySessionIds([]);
+      return;
+    }
+
+    setSelectedHistorySessionIds(
+      allSessions.map((session) => String(session?._id || "").trim()).filter(Boolean)
+    );
+  };
+
+  const applyDeleteSelectedHistory = async () => {
+    if (!userData?._id || historySelectedCount === 0) return;
+
+    const deletedSessionIds = new Set(selectedHistorySessionIds.map((sessionId) => String(sessionId)));
+    const nextActiveSessions = activeSessions.filter((session) => !deletedSessionIds.has(String(session?._id || "")));
+    const nextAllSessions = allSessions.filter((session) => !deletedSessionIds.has(String(session?._id || "")));
+
+    setBulkDeletingHistory(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const response = await deleteUserSessionHistory(userData._id, {
+        sessionIds: selectedHistorySessionIds,
+      });
+
+      if (response?.success) {
+        setActiveSessions(nextActiveSessions);
+        setAllSessions(nextAllSessions);
+        setUserData((current) =>
+          current
+            ? {
+                ...current,
+                totalActiveSessions: nextActiveSessions.length,
+                totalLogins: nextAllSessions.length,
+              }
+            : current
+        );
+        setSelectedHistorySessionIds([]);
+        setSuccess(response?.message || "Selected history deleted successfully");
+        setTimeout(() => setSuccess(""), 3000);
+      } else {
+        setError(response?.message || "Failed to delete selected history");
+      }
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || "Error deleting history");
+    } finally {
+      setBulkDeletingHistory(false);
+    }
+  };
+
+  const handleDeleteSelectedHistory = () => {
+    if (historySelectedCount === 0) {
+      toast.error("Select at least one session first");
+      return;
+    }
+
+    toast.custom(
+      (t) => (
+        <div
+          className={`w-[min(92vw,420px)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl transition-all ${
+            t.visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+              <Trash2 size={18} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold text-slate-900">Delete History</h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Delete {historySelectedCount} selected session history item{historySelectedCount > 1 ? "s" : ""}?
+              </p>
+
+              <div className="mt-4 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => toast.dismiss(t.id)}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkDeletingHistory}
+                  onClick={() => {
+                    toast.dismiss(t.id);
+                    applyDeleteSelectedHistory();
+                  }}
+                  className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {bulkDeletingHistory ? "Deleting..." : "Delete"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ),
+      { duration: Infinity }
+    );
+  };
+
   const renderAdminItem = (admin) => {
     const identifier = getAdminIdentifier(admin);
     const isSelected = identifier && identifier === getAdminIdentifier(selectedAdmin);
@@ -270,8 +409,24 @@ export default function UserSessionManagement() {
   };
 
   // Render session card component
-  const renderSessionCard = (session) => (
-    <div key={session._id} className="session-card">
+  const renderSessionCard = (session) => {
+    const sessionId = String(session?._id || "").trim();
+    const showHistorySelection = activeTab === "history";
+    const isSelected = showHistorySelection && isHistorySessionSelected(sessionId);
+
+    return (
+    <div key={session._id} className={`session-card ${showHistorySelection ? "session-card-selectable" : ""} ${isSelected ? "selected" : ""}`}>
+      {showHistorySelection ? (
+        <button
+          type="button"
+          className="session-select-box"
+          onClick={() => handleToggleHistorySelection(sessionId)}
+          aria-label={isSelected ? "Deselect session" : "Select session"}
+        >
+          {isSelected ? <CheckSquare size={20} /> : <Square size={20} />}
+        </button>
+      ) : null}
+
       <div className="session-header">
         <div className="session-device">
           <Monitor size={20} />
@@ -385,7 +540,9 @@ export default function UserSessionManagement() {
             )}
           </div>
         </div>
-      )}
+      </div>
+      );
+    };
     </div>
   );
 
@@ -558,6 +715,32 @@ export default function UserSessionManagement() {
             <div className="sessions-list-section">
               <h2>Login History ({allSessions.length})</h2>
               <p className="section-description">All login sessions (past and present) - you can logout any session</p>
+
+              <div className="history-actions">
+                <label className="select-all-control">
+                  <input
+                    type="checkbox"
+                    checked={allHistorySelected}
+                    ref={(input) => {
+                      if (input) input.indeterminate = someHistorySelected;
+                    }}
+                    onChange={handleToggleSelectAllHistory}
+                  />
+                  <span>
+                    Select All {historySelectedCount > 0 ? `(${historySelectedCount} selected)` : ""}
+                  </span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={handleDeleteSelectedHistory}
+                  disabled={historySelectedCount === 0 || bulkDeletingHistory}
+                  className="btn btn-danger btn-delete-history"
+                >
+                  <Trash2 size={16} />
+                  {bulkDeletingHistory ? "Deleting..." : `Delete History${historySelectedCount > 0 ? ` (${historySelectedCount})` : ""}`}
+                </button>
+              </div>
 
               <div className="sessions-grid">
                 {allSessions.map((session) => renderSessionCard(session))}

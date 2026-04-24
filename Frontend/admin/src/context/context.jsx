@@ -1658,6 +1658,20 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
+  const deleteUserSessionHistory = async (userId, payload = {}) => {
+    try {
+      const response = await axios.post(
+        `${BASE_URL}/sessions/delete-history/${userId}`,
+        payload,
+        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+      );
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error deleting session history:", error.response?.data || error);
+      throw error;
+    }
+  };
+
   const getSessionCount = async (userId) => {
     try {
       const response = await axios.get(
@@ -1696,7 +1710,7 @@ export const ContextProvider = ({ children }) => {
         getAgents, getAgentById, createAgent, updateAgent, deleteAgent, updateAgentKycStatus, getUploadBaseUrl, getReferralsTracking, reprocessReferralReward,
         getMarketingBanners, createMarketingBanner, updateMarketingBanner, deleteMarketingBanner,
         getSupportTickets, getSupportTicketById, replySupportTicket, updateSupportTicketStatus, addSupportCallNote, updateSupportTicketNotes, initiateSupportCall,
-        fetchUserSessions, revokeUserSession, revokeAllUserSessions, getSessionCount,
+        fetchUserSessions, revokeUserSession, revokeAllUserSessions, deleteUserSessionHistory, getSessionCount,
       }}
     >
       {children}
