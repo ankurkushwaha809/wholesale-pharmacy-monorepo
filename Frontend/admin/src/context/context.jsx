@@ -52,7 +52,7 @@ const requestGetWithFallback = async (path) => {
   throw lastError || new Error("Request failed");
 };
 
-const requestProductUploadWithFallback = async ({ method, id, formData }) => {
+const requestProductUploadWithFallback = async ({ method, id, formData, headers = {} }) => {
   let lastError = null;
   const triedHosts = [];
 
@@ -65,7 +65,7 @@ const requestProductUploadWithFallback = async ({ method, id, formData }) => {
         url: buildProductUploadUrl(base, id),
         data: formData,
         timeout: PRODUCT_UPLOAD_TIMEOUT_MS,
-        headers: { "Content-Type": "multipart/form-data" },
+        headers: { ...headers, "Content-Type": "multipart/form-data" },
       });
       return response.data;
     } catch (error) {
@@ -480,7 +480,9 @@ export const ContextProvider = ({ children }) => {
 
   const getProducts = async () => {
     try {
-      const response = await axios.get(`${BASE_URL}/products/admin/all`);
+      const response = await axios.get(`${BASE_URL}/products/admin/all`, {
+        headers: getAuthHeaders(),
+      });
       console.log("✅ Products fetched:", response.data);
       return response.data; // array of products
     } catch (error) {
@@ -494,7 +496,9 @@ export const ContextProvider = ({ children }) => {
       }
 
       // Backward compatibility for deployments that don't yet expose /products/admin/all.
-      const fallbackResponse = await axios.get(`${BASE_URL}/products?includeInactive=true`);
+      const fallbackResponse = await axios.get(`${BASE_URL}/products?includeInactive=true`, {
+        headers: getAuthHeaders(),
+      });
       console.log("✅ Products fetched (fallback):", fallbackResponse.data);
       return fallbackResponse.data;
     }
@@ -502,7 +506,9 @@ export const ContextProvider = ({ children }) => {
 
   const createProducts = async (data) => {
     try {
-      const response = await axios.post(`${BASE_URL}/products`, data);
+      const response = await axios.post(`${BASE_URL}/products`, data, {
+        headers: getAuthHeaders(),
+      });
       console.log("✅ Product created:", response.data);
       return response.data;
     } catch (error) {
@@ -516,6 +522,7 @@ export const ContextProvider = ({ children }) => {
       return await requestProductUploadWithFallback({
         method: "post",
         formData,
+        headers: getAuthHeaders(),
       });
     } catch (error) {
       console.error("❌ Error creating product:", error.response?.data || error);
@@ -534,6 +541,7 @@ export const ContextProvider = ({ children }) => {
         method: "put",
         id: stringId,
         formData,
+        headers: getAuthHeaders(),
       });
     } catch (error) {
       console.error("❌ Error updating product:", error.response?.data || error);
@@ -548,7 +556,10 @@ export const ContextProvider = ({ children }) => {
       }
       const response = await axios.put(
         `${BASE_URL}/products/${data._id}`,
-        data
+        data,
+        {
+          headers: getAuthHeaders(),
+        }
       );
       console.log("✅ Product updated:", response.data);
       return response.data;
@@ -565,7 +576,9 @@ export const ContextProvider = ({ children }) => {
       if (!stringId) {
         throw new Error("Product ID is required for deletion");
       }
-      const response = await axios.delete(`${BASE_URL}/products/${stringId}`);
+      const response = await axios.delete(`${BASE_URL}/products/${stringId}`, {
+        headers: getAuthHeaders(),
+      });
       console.log("✅ Product deleted:", response.data);
       return response.data;
     } catch (error) {
@@ -576,7 +589,11 @@ export const ContextProvider = ({ children }) => {
 
   const bulkImportProducts = async (products) => {
     try {
-      const response = await axios.post(`${BASE_URL}/products/bulk`, { products });
+      const response = await axios.post(
+        `${BASE_URL}/products/bulk`,
+        { products },
+        { headers: getAuthHeaders() }
+      );
       return response.data;
     } catch (error) {
       console.error("❌ Bulk import failed:", error.response?.data || error);
@@ -1250,7 +1267,9 @@ export const ContextProvider = ({ children }) => {
 
   const updateProduct = async (id, data) => {
     try {
-      const response = await axios.put(`${BASE_URL}/products/${id}`, data);
+      const response = await axios.put(`${BASE_URL}/products/${id}`, data, {
+        headers: getAuthHeaders(),
+      });
       return response.data;
     } catch (error) {
       console.error("❌ Error updating product:", error.response?.data || error);
