@@ -175,21 +175,20 @@ export function AppSidebar({ collapsed = false }) {
   const [openItem, setOpenItem] = useState(null);
   const { setActiveTab, activeTab, getMyProfile } = useContextApi();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [canAccessAdminSecurity, setCanAccessAdminSecurity] = useState(false);
+  const [isPrimaryAdmin, setIsPrimaryAdmin] = useState(false);
 
   useEffect(() => {
     const loadProfile = async () => {
       try {
         const profile = await getMyProfile();
-        const role = String(profile?.role || "").trim().toLowerCase();
         const email = String(profile?.email || "").trim().toLowerCase();
         const primaryAdminEmail = String(profile?.primaryAdminEmail || "").trim().toLowerCase();
         const isPrimary =
           !!profile?.isPrimaryAdmin ||
           (!!primaryAdminEmail && email === primaryAdminEmail);
-        setCanAccessAdminSecurity(role === "admin" || isPrimary);
+        setIsPrimaryAdmin(isPrimary);
       } catch {
-        setCanAccessAdminSecurity(false);
+        setIsPrimaryAdmin(false);
       }
     };
     loadProfile();
@@ -269,7 +268,7 @@ export function AppSidebar({ collapsed = false }) {
                             {item.children
                               .filter((child) => {
                                 if (item.title === "Settings" && child.title === "Admin Security") {
-                                  return canAccessAdminSecurity;
+                                  return isPrimaryAdmin;
                                 }
                                 return true;
                               })
