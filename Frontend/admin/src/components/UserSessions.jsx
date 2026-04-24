@@ -415,136 +415,137 @@ export default function UserSessionManagement() {
     const isSelected = showHistorySelection && isHistorySessionSelected(sessionId);
 
     return (
-    <div key={session._id} className={`session-card ${showHistorySelection ? "session-card-selectable" : ""} ${isSelected ? "selected" : ""}`}>
-      {showHistorySelection ? (
-        <button
-          type="button"
-          className="session-select-box"
-          onClick={() => handleToggleHistorySelection(sessionId)}
-          aria-label={isSelected ? "Deselect session" : "Select session"}
-        >
-          {isSelected ? <CheckSquare size={20} /> : <Square size={20} />}
-        </button>
-      ) : null}
-
-      <div className="session-header">
-        <div className="session-device">
-          <Monitor size={20} />
-          <div className="device-info">
-            <p className="device-name">
-              {session.deviceInfo?.browser || "Unknown Browser"} on{" "}
-              {session.deviceInfo?.os || "Unknown OS"}
-            </p>
-            <p className="device-platform">
-              {session.deviceInfo?.platform === "mobile" ? "📱 Mobile" : "🖥️ Desktop"}
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => handleRevokeSession(session.sessionId || session._id)}
-          disabled={revoking === (session.sessionId || session._id)}
-          className="btn-logout"
-          title="Logout this session"
-        >
-          {revoking === (session.sessionId || session._id) ? (
-            <Loader2 size={18} className="spinner" />
-          ) : (
-            <LogOut size={18} />
-          )}
-        </button>
-      </div>
-
-      <div className="session-info">
-        <div className="info-row">
-          <Clock size={16} />
-          <span>Logged in: {formatDate(session.loginAt)}</span>
-        </div>
-
-        {session.lastActivityAt && (
-          <div className="info-row">
-            <Clock size={16} />
-            <span>Last active: {formatTimeDifference(session.lastActivityAt)}</span>
-          </div>
-        )}
-
-        {session.expiresAt && (
-          <div className="info-row">
-            <Clock size={16} />
-            <span>Expires: {formatDate(session.expiresAt)}</span>
-          </div>
-        )}
-
-        {session.ipAddress && (
-          <div className="info-row">
-            <span className="ip-badge">IP: {session.ipAddress}</span>
-          </div>
-        )}
-
-        {session.isRevoked && (
-          <div className="info-row">
-            <span className="revoked-badge">❌ Revoked - {formatDate(session.revokedAt)}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Expandable Details */}
-      <button
-        onClick={() => toggleDetails(session._id)}
-        className="expand-btn"
+      <div
+        key={session._id}
+        className={`session-card ${showHistorySelection ? "session-card-selectable" : ""} ${isSelected ? "selected" : ""}`}
       >
-        {showDetails[session._id] ? (
-          <>
-            <EyeOff size={14} /> Hide Details
-          </>
-        ) : (
-          <>
-            <Eye size={14} /> Show Details
-          </>
-        )}
-      </button>
+        {showHistorySelection ? (
+          <button
+            type="button"
+            className="session-select-box"
+            onClick={() => handleToggleHistorySelection(sessionId)}
+            aria-label={isSelected ? "Deselect session" : "Select session"}
+          >
+            {isSelected ? <CheckSquare size={20} /> : <Square size={20} />}
+          </button>
+        ) : null}
 
-      {showDetails[session._id] && (
-        <div className="session-details">
-          <div className="detail-group">
-            <h4>Device Information</h4>
-            <p><strong>Browser:</strong> {session.deviceInfo?.browser || "Unknown"}</p>
-            <p><strong>OS:</strong> {session.deviceInfo?.os || "Unknown"}</p>
-            <p><strong>Platform:</strong> {session.deviceInfo?.platform || "Unknown"}</p>
+        <div className="session-header">
+          <div className="session-device">
+            <Monitor size={20} />
+            <div className="device-info">
+              <p className="device-name">
+                {session.deviceInfo?.browser || "Unknown Browser"} on{" "}
+                {session.deviceInfo?.os || "Unknown OS"}
+              </p>
+              <p className="device-platform">
+                {session.deviceInfo?.platform === "mobile" ? "📱 Mobile" : "🖥️ Desktop"}
+              </p>
+            </div>
           </div>
 
-          {session.location?.city && (
-            <div className="detail-group">
-              <h4>Location</h4>
-              <p className="location-info">
-                <MapPin size={14} />
-                <span>
-                  {session.location.city}
-                  {session.location.country && `, ${session.location.country}`}
-                </span>
-              </p>
-              {session.location.approximate && (
-                <p className="location-note">Approximate location (IP-based)</p>
-              )}
+          <button
+            onClick={() => handleRevokeSession(session.sessionId || session._id)}
+            disabled={revoking === (session.sessionId || session._id)}
+            className="btn-logout"
+            title="Logout this session"
+          >
+            {revoking === (session.sessionId || session._id) ? (
+              <Loader2 size={18} className="spinner" />
+            ) : (
+              <LogOut size={18} />
+            )}
+          </button>
+        </div>
+
+        <div className="session-info">
+          <div className="info-row">
+            <Clock size={16} />
+            <span>Logged in: {formatDate(session.loginAt)}</span>
+          </div>
+
+          {session.lastActivityAt && (
+            <div className="info-row">
+              <Clock size={16} />
+              <span>Last active: {formatTimeDifference(session.lastActivityAt)}</span>
             </div>
           )}
 
-          <div className="detail-group">
-            <h4>Session Details</h4>
-            <p><strong>Session ID:</strong></p>
-            <p className="mono">{session.sessionId}</p>
-            {session.revokeReason && (
-              <>
-                <p><strong>Revoke Reason:</strong> {session.revokeReason}</p>
-              </>
-            )}
-          </div>
+          {session.expiresAt && (
+            <div className="info-row">
+              <Clock size={16} />
+              <span>Expires: {formatDate(session.expiresAt)}</span>
+            </div>
+          )}
+
+          {session.ipAddress && (
+            <div className="info-row">
+              <span className="ip-badge">IP: {session.ipAddress}</span>
+            </div>
+          )}
+
+          {session.isRevoked && (
+            <div className="info-row">
+              <span className="revoked-badge">❌ Revoked - {formatDate(session.revokedAt)}</span>
+            </div>
+          )}
         </div>
+
+        <button
+          onClick={() => toggleDetails(session._id)}
+          className="expand-btn"
+        >
+          {showDetails[session._id] ? (
+            <>
+              <EyeOff size={14} /> Hide Details
+            </>
+          ) : (
+            <>
+              <Eye size={14} /> Show Details
+            </>
+          )}
+        </button>
+
+        {showDetails[session._id] && (
+          <div className="session-details">
+            <div className="detail-group">
+              <h4>Device Information</h4>
+              <p><strong>Browser:</strong> {session.deviceInfo?.browser || "Unknown"}</p>
+              <p><strong>OS:</strong> {session.deviceInfo?.os || "Unknown"}</p>
+              <p><strong>Platform:</strong> {session.deviceInfo?.platform || "Unknown"}</p>
+            </div>
+
+            {session.location?.city && (
+              <div className="detail-group">
+                <h4>Location</h4>
+                <p className="location-info">
+                  <MapPin size={14} />
+                  <span>
+                    {session.location.city}
+                    {session.location.country && `, ${session.location.country}`}
+                  </span>
+                </p>
+                {session.location.approximate && (
+                  <p className="location-note">Approximate location (IP-based)</p>
+                )}
+              </div>
+            )}
+
+            <div className="detail-group">
+              <h4>Session Details</h4>
+              <p><strong>Session ID:</strong></p>
+              <p className="mono">{session.sessionId}</p>
+              {session.revokeReason && (
+                <>
+                  <p><strong>Revoke Reason:</strong> {session.revokeReason}</p>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
-      );
-    };
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="user-sessions-container">
