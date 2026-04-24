@@ -112,6 +112,38 @@ export const createSession = async (userId, token, tokenExpirySeconds = 604800, 
     const session = await Session.create(sessionData);
     return session;
   } catch (error) {
+    // If tokenHash already exists (rare race or same token issued), revive/update that session.
+    if (Number(error?.code) === 11000) {
+      const tokenHash = hashToken(token);
+      const expiresAt = new Date(Date.now() + tokenExpirySeconds * 1000);
+
+      const update = {
+        user: userId,
+        expiresAt,
+        isRevoked: false,
+        revokedAt: null,
+        revokedBy: null,
+        revokeReason: "manual_revoke",
+        lastActivityAt: new Date(),
+      };
+
+      if (req) {
+        update.ipAddress = getClientIp(req);
+        update.userAgent = req.headers["user-agent"] || "";
+        update.deviceInfo = parseDeviceInfo(req.headers["user-agent"] || "");
+      }
+
+      const revivedSession = await Session.findOneAndUpdate(
+        { tokenHash },
+        { $set: update },
+        { new: true }
+      );
+
+      if (revivedSession) {
+        return revivedSession;
+      }
+    }
+
     console.error("Error creating session:", error);
     throw new Error("Failed to create session: " + error.message);
   }

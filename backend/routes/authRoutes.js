@@ -668,13 +668,8 @@ router.post("/login", async (req, res) => {
     // Generate JWT token
     const token = generateToken({ id: user._id });
 
-    // Create session record
-    try {
-      await createSession(user._id, token, 604800, req); // 7 days expiry
-    } catch (sessionError) {
-      console.error("Session creation failed:", sessionError);
-      // Don't fail login if session creation fails, but log the error
-    }
+    // Create session record (mandatory to avoid instant logout on protected APIs)
+    await createSession(user._id, token, 604800, req); // 7 days expiry
 
     res.json({
       message: "Login successful",

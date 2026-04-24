@@ -139,10 +139,23 @@ export const deleteCategory = async (req, res) => {
         .json({ success: false, message: "Category not found" });
     }
 
-    await category.deleteOne();
+    if (!category.isActive) {
+      return res.json({
+        success: true,
+        message: "Category is already inactive",
+        category,
+      });
+    }
+
+    category.isActive = false;
+    await category.save();
     invalidateCache("categories:");
 
-    res.json({ success: true, message: "Category deleted successfully" });
+    res.json({
+      success: true,
+      message: "Category deactivated successfully",
+      category,
+    });
   } catch (error) {
     console.error("❌ Delete category error:", error.message);
     res

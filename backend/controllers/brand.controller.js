@@ -106,10 +106,23 @@ export const deleteBrand = async (req, res) => {
         .json({ success: false, message: "Brand not found" });
     }
 
-    await brand.deleteOne();
+    if (!brand.isActive) {
+      return res.json({
+        success: true,
+        message: "Brand is already inactive",
+        brand,
+      });
+    }
+
+    brand.isActive = false;
+    await brand.save();
     invalidateCache("brands:");
 
-    res.json({ success: true, message: "Brand deleted successfully" });
+    res.json({
+      success: true,
+      message: "Brand deactivated successfully",
+      brand,
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });
   }
