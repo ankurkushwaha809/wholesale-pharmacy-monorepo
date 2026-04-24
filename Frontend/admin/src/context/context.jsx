@@ -160,7 +160,10 @@ export const ContextProvider = ({ children }) => {
 
 
   const login = (name) => setUser(name);
-  const logout = () => setUser(null);
+  const logout = () => {
+    clearAdminSession();
+    setUser(null);
+  };
 
 
 
