@@ -1159,14 +1159,31 @@ router.post("/admin/email-change/verify-new", protect, authorizeRoles("admin"), 
 router.get("/admin/users", protect, authorizeRoles("admin"), async (req, res) => {
   try {
     const primaryAdmin = await ensurePrimaryAdminUser();
-    const adminFilter = primaryAdmin?._id
-      ? { role: "admin", _id: { $ne: primaryAdmin._id } }
-      : { role: "admin", email: { $ne: PRIMARY_ADMIN_EMAIL } };
+    const admins = await User.find({
+      $or: [
+        { role: "admin" },
+        { isPrimaryAdmin: true },
+        { email: PRIMARY_ADMIN_EMAIL },
+      ],
+    })
+      .select("-password")
+      .sort({ createdAt: -1 });
+    const primaryAdminId = String(primaryAdmin?._id || "");
+    const seenKeys = new Set();
+    const normalizedAdmins = admins.filter((admin) => {
+      const key = String(admin?._id || admin?.email || "").trim().toLowerCase();
+      if (!key || seenKeys.has(key)) return false;
+      seenKeys.add(key);
+      return true;
+    });
 
-    const admins = await User.find(adminFilter).select("-password").sort({ createdAt: -1 });
     res.json({
-      total: admins.length,
-      admins,
+      total: normalizedAdmins.length,
+      admins: normalizedAdmins.map((admin) => ({
+        ...admin.toObject(),
+        isPrimaryAdmin:
+          Boolean(admin?.isPrimaryAdmin) || String(admin?._id || "") === primaryAdminId,
+      })),
       primaryAdminEmail: normalizeEmail(primaryAdmin?.email || PRIMARY_ADMIN_EMAIL),
     });
   } catch (error) {

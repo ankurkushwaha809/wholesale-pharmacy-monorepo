@@ -29,12 +29,15 @@ export const notifySessionRefresh = () => {
 };
 
 export default function UserSessionManagement() {
-  const { fetchUserSessions, revokeUserSession, revokeAllUserSessions, verifyAdminSecurityPassword } = useContextApi();
-  const [selectedUserId, setSelectedUserId] = useState("");
+  const { fetchUserSessions, revokeUserSession, revokeAllUserSessions, verifyAdminSecurityPassword, getAdminUsers } = useContextApi();
+  const [admins, setAdmins] = useState([]);
+  const [selectedAdmin, setSelectedAdmin] = useState(null);
   const [activeSessions, setActiveSessions] = useState([]);
   const [allSessions, setAllSessions] = useState([]);
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [loadingAdminSessions, setLoadingAdminSessions] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [revoking, setRevoking] = useState(null);
@@ -51,9 +54,9 @@ export default function UserSessionManagement() {
   // Subscribe to password change events
   useEffect(() => {
     unsubscribeRef.current = sessionRefreshEmitter.subscribe(() => {
-      if (selectedUserId) {
+      if (selectedAdmin?._id || selectedAdmin?.email) {
         console.log("🔄 Refreshing user sessions after password change...");
-        handleFetchUserSessions();
+        handleFetchSelectedAdminSessions(selectedAdmin);
       }
     });
 
@@ -62,7 +65,76 @@ export default function UserSessionManagement() {
         unsubscribeRef.current();
       }
     };
-  }, [selectedUserId]);
+  }, [selectedAdmin]);
+
+  const loadAdmins = async () => {
+    try {
+      setLoadingAdmins(true);
+      setError("");
+      const response = await getAdminUsers();
+      const adminList = Array.isArray(response?.admins) ? response.admins : [];
+      setAdmins(adminList);
+      if (!selectedAdmin && adminList.length === 1) {
+        setSelectedAdmin(adminList[0]);
+        await handleFetchSelectedAdminSessions(adminList[0]);
+      }
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to load admin users");
+      setAdmins([]);
+    } finally {
+      setLoadingAdmins(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!accessGranted) return;
+    loadAdmins();
+  }, [accessGranted]);
+
+  const getAdminIdentifier = (admin) => String(admin?._id || admin?.email || "").trim();
+
+  const handleFetchSelectedAdminSessions = async (admin) => {
+    const identifier = getAdminIdentifier(admin);
+    if (!identifier) {
+      setError("Unable to determine the selected admin");
+      return;
+    }
+
+    setSelectedAdmin(admin);
+    setLoadingAdminSessions(true);
+    setLoading(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const response = await fetchUserSessions(identifier);
+
+      if (response?.success) {
+        setUserData({
+          ...(response.data?.user || {}),
+          totalActiveSessions: Number(response.data?.totalActiveSessions || 0),
+          totalLogins: Number(response.data?.totalLogins || 0),
+        });
+        setActiveSessions(response.data?.sessions || []);
+        setAllSessions(response.data?.allSessions || []);
+        setError("");
+        setActiveTab("active");
+      } else {
+        setError(response?.message || "Failed to fetch sessions");
+        setUserData(null);
+        setActiveSessions([]);
+        setAllSessions([]);
+      }
+    } catch (err) {
+      setError(err?.message || "Error fetching sessions");
+      setUserData(null);
+      setActiveSessions([]);
+      setAllSessions([]);
+    } finally {
+      setLoading(false);
+      setLoadingAdminSessions(false);
+    }
+  };
 
   // Password verification handler
   const handleVerifyAccess = async (event) => {
@@ -101,44 +173,6 @@ export default function UserSessionManagement() {
     if (hours > 0) return `${hours}h ago`;
     if (minutes > 0) return `${minutes}m ago`;
     return "just now";
-  };
-
-  // Fetch sessions for a specific user
-  const handleFetchUserSessions = async () => {
-    if (!selectedUserId.trim()) {
-      setError("Please enter a user ID");
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-    setSuccess("");
-
-    try {
-      const response = await fetchUserSessions(selectedUserId);
-
-      if (response?.success) {
-        setUserData({
-          ...(response.data?.user || {}),
-          totalActiveSessions: Number(response.data?.totalActiveSessions || 0),
-          totalLogins: Number(response.data?.totalLogins || 0),
-        });
-        setActiveSessions(response.data?.sessions || []);
-        setAllSessions(response.data?.allSessions || []);
-        setError("");
-        setActiveTab("active"); // Show active sessions by default
-      } else {
-        setError(response?.message || "Failed to fetch sessions");
-        setActiveSessions([]);
-        setAllSessions([]);
-      }
-    } catch (err) {
-      setError(err?.message || "Error fetching sessions");
-      setActiveSessions([]);
-      setAllSessions([]);
-    } finally {
-      setLoading(false);
-    }
   };
 
   // Revoke a specific session
@@ -209,6 +243,30 @@ export default function UserSessionManagement() {
       ...prev,
       [sessionId]: !prev[sessionId]
     }));
+  };
+
+  const renderAdminItem = (admin) => {
+    const identifier = getAdminIdentifier(admin);
+    const isSelected = identifier && identifier === getAdminIdentifier(selectedAdmin);
+    const displayName = String(admin?.name || "").trim();
+    const displayEmail = String(admin?.email || "").trim();
+
+    return (
+      <button
+        key={identifier}
+        type="button"
+        onClick={() => handleFetchSelectedAdminSessions(admin)}
+        className={`admin-session-item ${isSelected ? "active" : ""}`}
+      >
+        <div className="admin-session-item-main">
+          <span className="admin-session-item-name">{displayName || displayEmail || "Unnamed admin"}</span>
+          {displayEmail ? <span className="admin-session-item-email">{displayEmail}</span> : null}
+        </div>
+        <span className="admin-session-item-action">
+          {loadingAdminSessions && isSelected ? "Loading..." : "View sessions"}
+        </span>
+      </button>
+    );
   };
 
   // Render session card component
@@ -375,39 +433,54 @@ export default function UserSessionManagement() {
         <>
           <SettingsNavigation />
 
-          {/* User Search Section */}
-          <div className="search-section">
-            <div className="search-box">
-              <input
-                type="text"
-                placeholder="Enter User ID"
-                value={selectedUserId}
-                onChange={(e) => setSelectedUserId(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && handleFetchUserSessions()}
-                className="user-input"
-              />
-              <button
-                onClick={handleFetchUserSessions}
-                disabled={loading || !selectedUserId.trim()}
-                className="search-btn"
-              >
-                {loading ? <Loader2 size={18} className="spinner" /> : "Search Sessions"}
-              </button>
+          <div className="admin-list-section">
+            <div className="admin-list-header">
+              <h2>Admin Users</h2>
+              <p>Select an admin to view login history and active sessions.</p>
             </div>
 
-            {error && (
-              <div className="alert alert-error">
-                <AlertCircle size={18} />
-                <span>{error}</span>
+            {loadingAdmins ? (
+              <div className="admin-list-loading">
+                <Loader2 size={18} className="spinner" /> Loading admin users...
               </div>
-            )}
+            ) : null}
 
-            {success && (
-              <div className="alert alert-success">
-                <span>{success}</span>
+            {!loadingAdmins && admins.length > 0 ? (
+              <div className="admin-list-grid">
+                {admins.map((admin) => renderAdminItem(admin))}
               </div>
-            )}
+            ) : null}
+
+            {!loadingAdmins && admins.length === 0 ? (
+              <div className="empty-state admin-empty-state">
+                <Monitor size={48} />
+                <h3>No admin users found</h3>
+                <p>There are no admin accounts available in the database.</p>
+              </div>
+            ) : null}
           </div>
+
+          {selectedAdmin ? (
+            <div className="selected-admin-summary">
+              <div>
+                <h3>{selectedAdmin.name || selectedAdmin.email || "Selected admin"}</h3>
+                <p>{selectedAdmin.email || selectedAdmin._id}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {error && (
+            <div className="alert alert-error">
+              <AlertCircle size={18} />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {success && (
+            <div className="alert alert-success">
+              <span>{success}</span>
+            </div>
+          )}
 
           {/* User Info Section */}
           {userData && (
@@ -511,11 +584,11 @@ export default function UserSessionManagement() {
           )}
 
           {/* Initial State */}
-          {!userData && (
+          {!userData && !selectedAdmin && (
             <div className="empty-state">
               <Monitor size={48} />
-              <h3>Search for a User</h3>
-              <p>Enter a user ID above to view their login history and active sessions</p>
+              <h3>Select an Admin</h3>
+              <p>Choose an admin above to view their login history and active sessions</p>
             </div>
           )}
         </>
