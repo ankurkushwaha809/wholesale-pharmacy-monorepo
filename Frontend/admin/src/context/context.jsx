@@ -1,5 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
+import { toast } from "react-hot-toast";
 import { ContextApi } from "./contextApi";
 import { ADMIN_API_BASE_URL, ADMIN_UPLOAD_BASE_URL } from "../lib/baseUrl";
 import { getErrorMessage } from "../utils/errorHandler";
@@ -167,16 +168,57 @@ export const ContextProvider = ({ children }) => {
   };
 
   const logoutWithConfirmation = () => {
-    const shouldLogout =
-      typeof window === "undefined" ||
-      window.confirm("Are you sure you want to logout from admin panel?");
+    if (typeof window === "undefined") return false;
 
-    if (!shouldLogout) return false;
+    toast.custom(
+      (t) => (
+        <div
+          className={`w-[min(92vw,420px)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl transition-all ${
+            t.visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 9v4" />
+                <path d="M12 17h.01" />
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3l-8.47-14.14a2 2 0 0 0-3.42 0Z" />
+              </svg>
+            </div>
 
-    logout();
-    if (typeof window !== "undefined") {
-      window.location.replace("/login");
-    }
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold text-slate-900">Confirm Logout</h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Are you sure you want to logout from the admin panel?
+              </p>
+
+              <div className="mt-4 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => toast.dismiss(t.id)}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    toast.dismiss(t.id);
+                    logout();
+                    window.location.replace("/login");
+                  }}
+                  className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ),
+      { duration: Infinity }
+    );
+
     return true;
   };
 
