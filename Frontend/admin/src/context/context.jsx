@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { ContextApi } from "./contextApi";
 import { ADMIN_API_BASE_URL, ADMIN_UPLOAD_BASE_URL } from "../lib/baseUrl";
 import { getErrorMessage } from "../utils/errorHandler";
+import { clearAdminSecuritySessionAccess } from "../utils/adminSecurityAccessSession";
 import {
   clearAdminSession,
   getStoredAdminToken,
@@ -158,6 +159,15 @@ export const ContextProvider = ({ children }) => {
   const [activeTab, setActiveTab] = useState("Home"); // ✅ fixed typo
 
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+
+  useEffect(() => {
+    const isInsideAdminSecurityArea =
+      activeTab === "Admin Security" || activeTab === "User Sessions";
+
+    if (!isInsideAdminSecurityArea) {
+      clearAdminSecuritySessionAccess();
+    }
+  }, [activeTab]);
 
 
   const login = (name) => setUser(name);
