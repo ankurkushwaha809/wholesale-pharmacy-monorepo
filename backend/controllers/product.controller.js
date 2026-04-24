@@ -3,38 +3,6 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import Product from "../model/Product.js";
-import GeneralAuditLog from "../models/GeneralAuditLog.js";
-  // DEACTIVATE PRODUCT (soft delete)
-  try {
-    const productId = String(req.params.id || "").trim();
-    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
-      return res.status(400).json({ success: false, message: "Invalid product ID" });
-    }
-    const product = await Product.findById(productId);
-    if (!product) {
-      return res.status(404).json({ success: false, message: "Product not found" });
-    }
-    if (!product.isActive) {
-      return res.json({ success: true, message: "Product is already inactive", product });
-    }
-    product.isActive = false;
-    await product.save();
-    // Log to GeneralAuditLog
-    await GeneralAuditLog.create({
-      entityType: "product",
-      entityId: product._id,
-      entityName: product.productName,
-      action: "delete",
-      deletedBy: req.user?._id,
-      deletedByName: req.user?.name || req.user?.email || "",
-      details: { reason: "deactivated via admin panel" },
-    });
-    invalidateCache("products:");
-    res.json({ success: true, message: "Product deactivated successfully", product });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message || "Server error" });
-  }
-};
 import Category from "../model/Category.js";
 import Brand from "../model/Brand.js";
 import { normalizeGstMode, normalizePercent } from "../utils/pricing.js";

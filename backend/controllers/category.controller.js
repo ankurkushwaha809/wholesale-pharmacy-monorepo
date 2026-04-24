@@ -1,4 +1,3 @@
-import GeneralAuditLog from "../models/GeneralAuditLog.js";
 import Category from "../model/Category.js";
 import { uploadImageToCloudinary } from "../utils/cloudinaryUpload.js";
 import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
@@ -140,33 +139,10 @@ export const deleteCategory = async (req, res) => {
         .json({ success: false, message: "Category not found" });
     }
 
-    if (!category.isActive) {
-      return res.json({
-        success: true,
-        message: "Category is already inactive",
-        category,
-      });
-    }
-
-    category.isActive = false;
-    await category.save();
-    // Log to GeneralAuditLog
-    await GeneralAuditLog.create({
-      entityType: "category",
-      entityId: category._id,
-      entityName: category.name,
-      action: "delete",
-      deletedBy: req.user?._id,
-      deletedByName: req.user?.name || req.user?.email || "",
-      details: { reason: "deactivated via admin panel" },
-    });
+    await category.deleteOne();
     invalidateCache("categories:");
 
-    res.json({
-      success: true,
-      message: "Category deactivated successfully",
-      category,
-    });
+    res.json({ success: true, message: "Category deleted successfully" });
   } catch (error) {
     console.error("❌ Delete category error:", error.message);
     res

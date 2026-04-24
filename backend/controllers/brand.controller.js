@@ -1,4 +1,3 @@
-import GeneralAuditLog from "../models/GeneralAuditLog.js";
 import Brand from "../model/Brand.js";
 import { uploadImageToCloudinary } from "../utils/cloudinaryUpload.js";
 import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
@@ -107,33 +106,10 @@ export const deleteBrand = async (req, res) => {
         .json({ success: false, message: "Brand not found" });
     }
 
-    if (!brand.isActive) {
-      return res.json({
-        success: true,
-        message: "Brand is already inactive",
-        brand,
-      });
-    }
-
-    brand.isActive = false;
-    await brand.save();
-    // Log to GeneralAuditLog
-    await GeneralAuditLog.create({
-      entityType: "brand",
-      entityId: brand._id,
-      entityName: brand.name,
-      action: "delete",
-      deletedBy: req.user?._id,
-      deletedByName: req.user?.name || req.user?.email || "",
-      details: { reason: "deactivated via admin panel" },
-    });
+    await brand.deleteOne();
     invalidateCache("brands:");
 
-    res.json({
-      success: true,
-      message: "Brand deactivated successfully",
-      brand,
-    });
+    res.json({ success: true, message: "Brand deleted successfully" });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });
   }

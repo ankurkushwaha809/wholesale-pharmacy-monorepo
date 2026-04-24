@@ -226,8 +226,6 @@ const Dashboard = () => {
         return <Brands />;
       case "Inventory":
         return <Inventory />;
-      case "History":
-        return require("../components/History").default ? require("../components/History").default() : null;
       case "Low Stock Alerts":
         return <LowStockAlerts />;
       case "Minimum Checkout":
