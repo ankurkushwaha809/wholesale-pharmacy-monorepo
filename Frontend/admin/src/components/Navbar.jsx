@@ -15,7 +15,7 @@ const Navbar = ({ className = "" }) => {
     const loggedInSalesName = "KUREMEDI LUCENT bio";
     const navigate = useNavigate();
     const [, setSearchParams] = useSearchParams();
-    const { setActiveTab, getProducts } = useContextApi();
+    const { setActiveTab, getProducts, logout } = useContextApi();
 
     const [lowStockCount, setLowStockCount] = useState(0);
     const [lowStockProducts, setLowStockProducts] = useState([]);
@@ -203,7 +203,8 @@ const Navbar = ({ className = "" }) => {
     };
 
     const confirmLogout = () => {
-        localStorage.clear();
+        logout();
+        setSearchParams({});
         navigate("/login");
     };
 
@@ -327,7 +328,7 @@ const Navbar = ({ className = "" }) => {
 
                         {showNotifications && (
                             <div className="absolute right-0 mt-2 w-96 rounded-2xl border border-slate-200 bg-white shadow-2xl z-50 overflow-hidden">
-                                <div className="px-4 py-4 border-b border-slate-100 bg-gradient-to-r from-red-50 via-amber-50 to-orange-50">
+                                <div className="px-4 py-4 border-b border-slate-100 bg-linear-to-r from-red-50 via-amber-50 to-orange-50">
                                     <p className="text-sm font-semibold text-slate-900">Inventory Notifications</p>
                                     <p className="text-xs text-slate-600 mt-0.5">
                                         {lowStockCount > 0
@@ -407,7 +408,7 @@ const Navbar = ({ className = "" }) => {
             </nav>
 
             {showLogoutConfirm && (
-                <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-60 bg-black/40 flex items-center justify-center p-4">
                     <div className="w-full max-w-sm rounded-xl bg-white border border-gray-200 shadow-2xl p-5">
                         <h3 className="text-lg font-semibold text-gray-900">Confirm Logout</h3>
                         <p className="mt-2 text-sm text-gray-600">
