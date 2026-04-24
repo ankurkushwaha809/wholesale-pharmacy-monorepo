@@ -45,6 +45,7 @@ export default function SettingsPage() {
   const [newAdminForm, setNewAdminForm] = useState({
     name: "",
     email: "",
+    phone: "",
     password: "",
   });
   const [profileForm, setProfileForm] = useState({
@@ -431,7 +432,7 @@ export default function SettingsPage() {
           <h2 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
             <UserPlus size={18} /> Add Admin
           </h2>
-          <p className="text-sm text-gray-500 mt-1">Create another admin account with email and password.</p>
+          <p className="text-sm text-gray-500 mt-1">Create another admin account with name, email, phone, and password.</p>
           {!isPrimaryAdmin ? (
             <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
               Only the primary admin can add admin users.
@@ -455,7 +456,14 @@ export default function SettingsPage() {
               className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-400"
               required
             />
-            {/* Phone field removed */}
+            <input
+              type="tel"
+              placeholder="Phone"
+              value={newAdminForm.phone}
+              onChange={(e) => setNewAdminForm((prev) => ({ ...prev, phone: e.target.value }))}
+              className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-400"
+              required
+            />
             <input
               type="password"
               placeholder="Password"
