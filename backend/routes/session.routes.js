@@ -23,7 +23,7 @@ router.get("/user/:userId", protect, authorizeRoles("admin"), async (req, res) =
       user = await User.findById(decodedIdentifier).select("_id email name phone");
     }
 
-    // Allow admin search by email as well (e.g. kuremedi370@gmail.com)
+    // Allow admin search by email as well.
     if (!user) {
       user = await User.findOne({ email: decodedIdentifier.toLowerCase() }).select("_id email name phone");
     }

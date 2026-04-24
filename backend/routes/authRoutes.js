@@ -66,9 +66,10 @@ const normalizePhone = (value) => String(value || "").trim();
 const isSmsConfigError = (errorMessage) =>
   /credentials not configured|not configured/i.test(String(errorMessage || ""));
 const isNonProduction = () => process.env.NODE_ENV !== "production";
-const PRIMARY_ADMIN_EMAIL = normalizeEmail(
-  process.env.PRIMARY_ADMIN_EMAIL || "kuremedi370@gmail.com"
-);
+const PRIMARY_ADMIN_EMAIL = normalizeEmail(process.env.PRIMARY_ADMIN_EMAIL || "");
+if (process.env.NODE_ENV === "production" && !PRIMARY_ADMIN_EMAIL) {
+  console.warn("[AUTH] PRIMARY_ADMIN_EMAIL is not set; using oldest admin fallback for primary admin detection.");
+}
 const ADMIN_SECURITY_QUESTION_OPTIONS = [
   "What was the name of your first school?",
   "What is your mother's maiden name?",
@@ -118,7 +119,8 @@ const stripPassword = (user) => {
   return userObj;
 };
 
-const isPrimaryAdminEmail = (email) => normalizeEmail(email) === PRIMARY_ADMIN_EMAIL;
+const isPrimaryAdminEmail = (email) =>
+  Boolean(PRIMARY_ADMIN_EMAIL) && normalizeEmail(email) === PRIMARY_ADMIN_EMAIL;
 const isPrimaryAdminUser = (user) =>
   String(user?.role || "").toLowerCase() === "admin" &&
   (Boolean(user?.isPrimaryAdmin) || isPrimaryAdminEmail(user?.email));
@@ -126,7 +128,9 @@ const ensurePrimaryAdminUser = async () => {
   let primaryAdmin = await User.findOne({ role: "admin", isPrimaryAdmin: true });
   if (primaryAdmin) return primaryAdmin;
 
-  primaryAdmin = await User.findOne({ role: "admin", email: PRIMARY_ADMIN_EMAIL });
+  primaryAdmin = PRIMARY_ADMIN_EMAIL
+    ? await User.findOne({ role: "admin", email: PRIMARY_ADMIN_EMAIL })
+    : null;
   if (primaryAdmin) {
     primaryAdmin.isPrimaryAdmin = true;
     await primaryAdmin.save();
@@ -148,7 +152,7 @@ const hasPrimaryAdminAccess = async (user) => {
 };
 const getPrimaryAdminEmail = async () => {
   const primaryAdmin = await ensurePrimaryAdminUser();
-  return normalizeEmail(primaryAdmin?.email || PRIMARY_ADMIN_EMAIL);
+  return normalizeEmail(primaryAdmin?.email || PRIMARY_ADMIN_EMAIL || "");
 };
 const hashValue = (value) =>
   crypto.createHash("sha256").update(String(value || "")).digest("hex");

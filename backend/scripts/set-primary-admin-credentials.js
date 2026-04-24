@@ -22,13 +22,13 @@ async function run() {
 
     await mongoose.connect(process.env.MONGO_URI, options);
 
-    const configuredPrimary = String(
-      process.env.PRIMARY_ADMIN_EMAIL || "kuremedi370@gmail.com"
-    )
+    const configuredPrimary = String(process.env.PRIMARY_ADMIN_EMAIL || "")
       .trim()
       .toLowerCase();
 
-    let user = await User.findOne({ email: configuredPrimary });
+    let user = configuredPrimary
+      ? await User.findOne({ email: configuredPrimary })
+      : null;
     if (!user) {
       user = await User.findOne({ role: "admin" }).sort({ createdAt: 1 });
     }
