@@ -107,6 +107,32 @@ const extractBearerToken = (authorizationHeader) => {
 let adminAxiosInterceptorAttached = false;
 if (!adminAxiosInterceptorAttached) {
   axios.defaults.timeout = 45000;
+  axios.interceptors.request.use((config) => {
+    const nextConfig = config || {};
+    const requestUrl = String(nextConfig.url || "");
+    const shouldAttachToken =
+      requestUrl.includes("/api/") ||
+      requestUrl.includes("backend.kuremedi.com");
+
+    if (!shouldAttachToken) {
+      return nextConfig;
+    }
+
+    const token = getStoredAdminToken();
+    if (!token || !isAdminTokenValid(token)) {
+      return nextConfig;
+    }
+
+    const headers = nextConfig.headers || {};
+    const hasAuthHeader = Boolean(headers.Authorization || headers.authorization);
+    if (!hasAuthHeader) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    nextConfig.headers = headers;
+    return nextConfig;
+  });
+
   axios.interceptors.response.use(
     (response) => response,
     (error) => {
