@@ -30,8 +30,8 @@ export const getStoredAdminToken = () => {
 export const clearAdminSession = () => {
   if (typeof window === "undefined") return;
   try {
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("adminRefreshToken");
+    localStorage.clear();
+    sessionStorage.clear();
     clearAdminSecuritySessionAccess();
   } catch (_) {
     // no-op

@@ -8,13 +8,11 @@ import {
     AlertTriangle,
     PackageX,
 } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useContextApi } from "../hooks/useContextApi";
  
 const Navbar = ({ className = "" }) => {
     const loggedInSalesName = "KUREMEDI LUCENT bio";
-    const navigate = useNavigate();
-    const [, setSearchParams] = useSearchParams();
     const { setActiveTab, getProducts, logoutWithConfirmation } = useContextApi();
 
     const [lowStockCount, setLowStockCount] = useState(0);
@@ -198,10 +196,7 @@ const Navbar = ({ className = "" }) => {
     };
 
     const handleLogout = () => {
-        const didLogout = logoutWithConfirmation();
-        if (!didLogout) return;
-        setSearchParams({});
-        navigate("/login");
+        logoutWithConfirmation();
     };
 
     return (
