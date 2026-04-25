@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import AddProductModal from "./AddProductModal";
 import BulkUploadModal from "./BulkUploadModal";
 import {
@@ -123,7 +123,14 @@ const Products = () => {
     setIsDeleting(true);
     try {
       await deleteProducts(normalizedDeleteId);
-      setProducts(prev => prev.filter(p => normalizeObjectId(p?._id || p?.id) !== normalizedDeleteId));
+      setProducts((prev) =>
+        prev.map((p) =>
+          normalizeObjectId(p?._id || p?.id) === normalizedDeleteId
+            ? { ...p, isActive: false }
+            : p
+        )
+      );
+      setSelectedProductIds((prev) => prev.filter((id) => id !== normalizedDeleteId));
       setDeleteId(null);
     } catch (error) {
       alert("Failed to delete product.");
@@ -152,13 +159,22 @@ const Products = () => {
     });
   }, [products, search, visibilityFilter]);
 
-  const filteredProductIds = useMemo(
-    () => filteredProducts.map((p) => normalizeObjectId(p?._id || p?.id)).filter(Boolean),
-    [filteredProducts]
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage));
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredProducts.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredProducts, currentPage]);
+
+  const visibleProductIds = useMemo(
+    () => paginatedProducts.map((p) => normalizeObjectId(p?._id || p?.id)).filter(Boolean),
+    [paginatedProducts]
   );
 
-  const areAllFilteredSelected =
-    filteredProductIds.length > 0 && filteredProductIds.every((id) => selectedProductIds.includes(id));
+  const areAllVisibleSelected =
+    visibleProductIds.length > 0 && visibleProductIds.every((id) => selectedProductIds.includes(id));
+  const someVisibleSelected =
+    visibleProductIds.some((id) => selectedProductIds.includes(id)) && !areAllVisibleSelected;
+  const selectAllVisibleRef = useRef(null);
 
   const isAllVisibilitySelected = visibilityFilter.active && visibilityFilter.inactive;
   const currentVisibilityMode = isAllVisibilitySelected
@@ -186,11 +202,11 @@ const Products = () => {
 
   const handleToggleSelectAllProducts = (checked) => {
     if (checked) {
-      setSelectedProductIds(filteredProductIds);
+      setSelectedProductIds((prev) => [...new Set([...prev, ...visibleProductIds])]);
       return;
     }
 
-    setSelectedProductIds((prev) => prev.filter((id) => !filteredProductIds.includes(id)));
+    setSelectedProductIds((prev) => prev.filter((id) => !visibleProductIds.includes(id)));
   };
 
   const handleToggleProductSelection = (productId, checked) => {
@@ -269,16 +285,36 @@ const Products = () => {
       return;
     }
 
-    const confirmed = window.confirm(`Delete ${selectedProductIds.length} selected product(s)? This action cannot be undone.`);
+    const selectedProducts = products.filter((p) =>
+      selectedProductIds.includes(normalizeObjectId(p?._id || p?.id))
+    );
+    const activeSelectedProducts = selectedProducts.filter((p) => isProductActive(p));
+
+    if (activeSelectedProducts.length === 0) {
+      alert("Selected products are already inactive.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Deactivate ${activeSelectedProducts.length} selected product(s)? They will move to Inactive products.`
+    );
     if (!confirmed) return;
 
     setIsBulkDeleting(true);
     try {
-      for (const productId of selectedProductIds) {
-        await deleteProducts(productId);
-      }
+      const deletionResults = await Promise.allSettled(
+        activeSelectedProducts.map((product) =>
+          deleteProducts(normalizeObjectId(product?._id || product?.id))
+        )
+      );
+
+      const failedCount = deletionResults.filter((result) => result.status === "rejected").length;
       await refreshProducts();
       setSelectedProductIds([]);
+
+      if (failedCount > 0) {
+        alert(`Deactivated ${activeSelectedProducts.length - failedCount} product(s). ${failedCount} failed.`);
+      }
     } catch (error) {
       alert(error?.response?.data?.message || error?.message || "Failed to delete selected products");
       console.error("Bulk delete error:", error);
@@ -287,12 +323,19 @@ const Products = () => {
     }
   };
 
+  useEffect(() => {
+    const allProductIds = new Set(
+      products.map((p) => normalizeObjectId(p?._id || p?.id)).filter(Boolean)
+    );
+    setSelectedProductIds((prev) => prev.filter((id) => allProductIds.has(id)));
+  }, [products]);
+
+  useEffect(() => {
+    if (!selectAllVisibleRef.current) return;
+    selectAllVisibleRef.current.indeterminate = someVisibleSelected;
+  }, [someVisibleSelected]);
+
   useEffect(() => setCurrentPage(1), [search, visibilityFilter]);
-  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
-  const paginatedProducts = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredProducts.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredProducts, currentPage]);
   const goToPage = (page) => setCurrentPage(Math.min(Math.max(page, 1), totalPages));
 
   /* ================= STATS ================= */
@@ -399,8 +442,9 @@ const Products = () => {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
           <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
             <input
+              ref={selectAllVisibleRef}
               type="checkbox"
-              checked={areAllFilteredSelected}
+              checked={areAllVisibleSelected}
               onChange={(e) => handleToggleSelectAllProducts(e.target.checked)}
               className="w-4 h-4 text-blue-600 rounded"
             />
