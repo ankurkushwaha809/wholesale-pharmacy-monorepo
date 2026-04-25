@@ -122,14 +122,25 @@ const Products = () => {
     if (!normalizedDeleteId) return;
     setIsDeleting(true);
     try {
-      await deleteProducts(normalizedDeleteId);
-      setProducts((prev) =>
-        prev.map((p) =>
-          normalizeObjectId(p?._id || p?.id) === normalizedDeleteId
-            ? { ...p, isActive: false }
-            : p
-        )
-      );
+      const response = await deleteProducts(normalizedDeleteId);
+      const wasPermanentlyDeleted = String(response?.message || "")
+        .toLowerCase()
+        .includes("permanently deleted");
+
+      if (wasPermanentlyDeleted) {
+        setProducts((prev) =>
+          prev.filter((p) => normalizeObjectId(p?._id || p?.id) !== normalizedDeleteId)
+        );
+      } else {
+        setProducts((prev) =>
+          prev.map((p) =>
+            normalizeObjectId(p?._id || p?.id) === normalizedDeleteId
+              ? { ...p, isActive: false }
+              : p
+          )
+        );
+      }
+
       setSelectedProductIds((prev) => prev.filter((id) => id !== normalizedDeleteId));
       setDeleteId(null);
     } catch (error) {
@@ -285,27 +296,15 @@ const Products = () => {
       return;
     }
 
-    const selectedProducts = products.filter((p) =>
-      selectedProductIds.includes(normalizeObjectId(p?._id || p?.id))
-    );
-    const activeSelectedProducts = selectedProducts.filter((p) => isProductActive(p));
-
-    if (activeSelectedProducts.length === 0) {
-      alert("Selected products are already inactive.");
-      return;
-    }
-
     const confirmed = window.confirm(
-      `Deactivate ${activeSelectedProducts.length} selected product(s)? They will move to Inactive products.`
+      `Delete ${selectedProductIds.length} selected product(s)? Active products will be deactivated, and inactive products will be permanently deleted.`
     );
     if (!confirmed) return;
 
     setIsBulkDeleting(true);
     try {
       const deletionResults = await Promise.allSettled(
-        activeSelectedProducts.map((product) =>
-          deleteProducts(normalizeObjectId(product?._id || product?.id))
-        )
+        selectedProductIds.map((productId) => deleteProducts(productId))
       );
 
       const failedCount = deletionResults.filter((result) => result.status === "rejected").length;
@@ -313,7 +312,7 @@ const Products = () => {
       setSelectedProductIds([]);
 
       if (failedCount > 0) {
-        alert(`Deactivated ${activeSelectedProducts.length - failedCount} product(s). ${failedCount} failed.`);
+        alert(`Deleted ${selectedProductIds.length - failedCount} product(s). ${failedCount} failed.`);
       }
     } catch (error) {
       alert(error?.response?.data?.message || error?.message || "Failed to delete selected products");

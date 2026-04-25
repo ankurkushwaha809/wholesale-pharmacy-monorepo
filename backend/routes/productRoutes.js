@@ -182,9 +182,10 @@ router.delete("/:id", protect, authorizeRoles("admin"), async (req, res) => {
       return res.status(404).json({ message: "Product not found" });
 
     if (!product.isActive) {
+      await Product.findByIdAndDelete(req.params.id);
+      invalidateCache("products:");
       return res.json({
-        message: "Product is already inactive",
-        product,
+        message: "Product permanently deleted successfully",
       });
     }
 
