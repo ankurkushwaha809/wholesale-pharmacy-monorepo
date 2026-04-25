@@ -1,8 +1,20 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
+
+export const metadata = {
+  title: 'Terms & Conditions | KureMedi',
+  description: 'Read the KureMedi terms and conditions for app and website usage, payments, accounts, and refunds.',
+  alternates: {
+    canonical: '/terms-and-conditions',
+  },
+  openGraph: {
+    title: 'Terms & Conditions | KureMedi',
+    description: 'Read the KureMedi terms and conditions for app and website usage, payments, accounts, and refunds.',
+    url: 'https://www.kuremedi.com/terms-and-conditions',
+    type: 'article',
+  },
+};
 
 const SECTIONS = [
   {

@@ -1,8 +1,20 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
+
+export const metadata = {
+  title: 'Privacy Policy | KureMedi',
+  description: 'Read the KureMedi privacy policy to understand how we collect, use, store, and protect your data.',
+  alternates: {
+    canonical: '/privacy-policy',
+  },
+  openGraph: {
+    title: 'Privacy Policy | KureMedi',
+    description: 'Read the KureMedi privacy policy to understand how we collect, use, store, and protect your data.',
+    url: 'https://www.kuremedi.com/privacy-policy',
+    type: 'article',
+  },
+};
 
 const SECTIONS = [
   {

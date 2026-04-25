@@ -19,6 +19,7 @@ export default function Footer() {
 
     const supportLinks = [
         { href: '/support', label: 'Customer Support' },
+        { href: '/policy', label: 'Policy Center' },
         { href: '/privacy-policy', label: 'Privacy Policy' },
         { href: '/terms-and-conditions', label: 'Terms & Conditions' },
         { href: '/contact', label: 'Contact Us' },

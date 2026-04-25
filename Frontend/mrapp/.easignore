@@ -1,42 +1,60 @@
 # Dependencies - EAS installs these from package-lock.json
+
 node_modules/
 
 # Git
+
 .git/
 .gitignore
 
 # Expo / Metro cache
+
 .expo/
 dist/
 web-build/
-.metro-health-check*
+.metro-health-check\*
+
+# Gradle cache/locks from local Android builds (can break tarball upload on Windows)
+
+**/.gradle/
+**/\*.lock
+android/build/
+android/app/build/
+android/.cxx/
 
 # Debug and logs
-*.log
-npm-debug.*
-yarn-debug.*
-yarn-error.*
+
+_.log
+npm-debug._
+yarn-debug._
+yarn-error._
 
 # OS and IDE
+
 .DS_Store
-*.pem
+\*.pem
 Thumbs.db
 
 # Tests and docs (not needed for build)
-__tests__/
-**/*.test.*
-**/*.spec.*
-*.md
+
+**tests**/
+**/_.test._
+**/_.spec._
+\*.md
 docs/
 
 # Local env (use EAS env vars instead)
+
 .env
-.env.*
+.env.\*
 !.env.example
 
 # TypeScript build info
-*.tsbuildinfo
+
+\*.tsbuildinfo
 
 # Optional: uncomment if you have large assets not needed at build time
+
 # assets/videos/
-# *.mp4
+
+# \*.mp4

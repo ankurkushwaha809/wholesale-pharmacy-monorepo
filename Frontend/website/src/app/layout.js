@@ -22,8 +22,24 @@ export const metadata = {
     template: "%s | KureMedi",
   },
   description: "KureMedi - Your trusted partner in pharmaceutical excellence. Committed to delivering quality healthcare solutions worldwide.",
+  metadataBase: new URL("https://www.kuremedi.com"),
+  alternates: {
+    canonical: "/",
+  },
   icons: {
     icon: "/icon.png",
+  },
+  openGraph: {
+    title: "KureMedi - Pharmaceutical Excellence",
+    description: "KureMedi - Your trusted partner in pharmaceutical excellence. Committed to delivering quality healthcare solutions worldwide.",
+    url: "https://www.kuremedi.com",
+    siteName: "KureMedi",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "KureMedi - Pharmaceutical Excellence",
+    description: "KureMedi - Your trusted partner in pharmaceutical excellence. Committed to delivering quality healthcare solutions worldwide.",
   },
 };
 
