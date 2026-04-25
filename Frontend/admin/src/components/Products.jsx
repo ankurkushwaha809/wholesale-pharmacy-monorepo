@@ -122,24 +122,10 @@ const Products = () => {
     if (!normalizedDeleteId) return;
     setIsDeleting(true);
     try {
-      const response = await deleteProducts(normalizedDeleteId);
-      const wasPermanentlyDeleted = String(response?.message || "")
-        .toLowerCase()
-        .includes("permanently deleted");
-
-      if (wasPermanentlyDeleted) {
-        setProducts((prev) =>
-          prev.filter((p) => normalizeObjectId(p?._id || p?.id) !== normalizedDeleteId)
-        );
-      } else {
-        setProducts((prev) =>
-          prev.map((p) =>
-            normalizeObjectId(p?._id || p?.id) === normalizedDeleteId
-              ? { ...p, isActive: false }
-              : p
-          )
-        );
-      }
+      await deleteProducts(normalizedDeleteId);
+      setProducts((prev) =>
+        prev.filter((p) => normalizeObjectId(p?._id || p?.id) !== normalizedDeleteId)
+      );
 
       setSelectedProductIds((prev) => prev.filter((id) => id !== normalizedDeleteId));
       setDeleteId(null);
@@ -297,7 +283,7 @@ const Products = () => {
     }
 
     const confirmed = window.confirm(
-      `Delete ${selectedProductIds.length} selected product(s)? Active products will be deactivated, and inactive products will be permanently deleted.`
+      `Delete ${selectedProductIds.length} selected product(s)? This action cannot be undone.`
     );
     if (!confirmed) return;
 

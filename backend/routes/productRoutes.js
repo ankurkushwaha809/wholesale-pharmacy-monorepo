@@ -176,27 +176,16 @@ router.get("/:id", async (req, res) => {
 // ❌ DELETE Product
 router.delete("/:id", protect, authorizeRoles("admin"), async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const product = await Product.findByIdAndDelete(req.params.id);
 
-    if (!product)
+    if (!product) {
       return res.status(404).json({ message: "Product not found" });
-
-    if (!product.isActive) {
-      await Product.findByIdAndDelete(req.params.id);
-      invalidateCache("products:");
-      return res.json({
-        message: "Product permanently deleted successfully",
-      });
     }
-
-    product.isActive = false;
-    await product.save();
 
     invalidateCache("products:");
 
     res.json({
-      message: "Product deactivated successfully",
-      product,
+      message: "Product deleted successfully",
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
