@@ -1,56 +1,58 @@
-import React from 'react';
-import Link from 'next/link';
-import { ChevronLeft } from 'lucide-react';
+import React from "react";
+import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 
 export const metadata = {
-  title: 'Terms & Conditions | KureMedi',
-  description: 'Read the KureMedi terms and conditions for app and website usage, payments, accounts, and refunds.',
+  title: "Terms & Conditions | KureMedi",
+  description:
+    "Read the KureMedi terms and conditions for app and website usage, payments, accounts, and refunds.",
   alternates: {
-    canonical: '/terms-and-conditions',
+    canonical: "/terms-and-conditions",
   },
   openGraph: {
-    title: 'Terms & Conditions | KureMedi',
-    description: 'Read the KureMedi terms and conditions for app and website usage, payments, accounts, and refunds.',
-    url: 'https://www.kuremedi.com/terms-and-conditions',
-    type: 'article',
+    title: "Terms & Conditions | KureMedi",
+    description:
+      "Read the KureMedi terms and conditions for app and website usage, payments, accounts, and refunds.",
+    url: "https://www.kuremedi.com/terms-and-conditions",
+    type: "article",
   },
 };
 
 const SECTIONS = [
   {
-    title: 'Acceptance of Terms',
+    title: "Acceptance of Terms",
     content:
-      'By using the Kuremedi app and website, you agree to these Terms and Conditions. If you do not agree, please do not use our services. We reserve the right to modify these terms at any time.',
+      "By using the Kuremedi app and website, you agree to these Terms and Conditions. If you do not agree, please do not use our services. We reserve the right to modify these terms at any time.",
   },
   {
-    title: 'Eligibility',
+    title: "Eligibility",
     content:
-      'You must be at least 18 years of age to use our services. You must provide accurate information during registration and KYC verification. Use is limited to individuals who can legally enter into binding contracts.',
+      "You must be at least 18 years of age to use our services. You must provide accurate information during registration and KYC verification. Use is limited to individuals who can legally enter into binding contracts.",
   },
   {
-    title: 'Account & KYC',
+    title: "Account & KYC",
     content:
-      'You are responsible for maintaining the confidentiality of your account. KYC verification is required to access certain features. You agree to provide genuine identity and address proofs as required by applicable regulations.',
+      "You are responsible for maintaining the confidentiality of your account. KYC verification is required to access certain features. You agree to provide genuine identity and address proofs as required by applicable regulations.",
   },
   {
-    title: 'Orders & Payments',
+    title: "Orders & Payments",
     content:
-      'All orders are subject to availability. Prices and taxes are as displayed at checkout. Payment must be made through supported methods. We reserve the right to cancel orders in case of fraud or policy violations.',
+      "All orders are subject to availability. Prices and taxes are as displayed at checkout. Payment must be made through supported methods. We reserve the right to cancel orders in case of fraud or policy violations.",
   },
   {
-    title: 'Returns & Refunds',
+    title: "Returns & Refunds",
     content:
-      'Returns and refunds are subject to our return policy and applicable regulations. Prescription medicines may have different return rules. Please refer to individual product and order details for eligibility.',
+      "Returns and refunds are subject to our return policy and applicable regulations. Prescription medicines may have different return rules. Please refer to individual product and order details for eligibility.",
   },
   {
-    title: 'Prohibited Use',
+    title: "Prohibited Use",
     content:
-      'You must not misuse our services for illegal purposes, falsify prescriptions, resell products commercially without authorization, or attempt to circumvent security measures. Violations may result in account suspension.',
+      "You must not misuse our services for illegal purposes, falsify prescriptions, resell products commercially without authorization, or attempt to circumvent security measures. Violations may result in account suspension.",
   },
   {
-    title: 'Limitation of Liability',
+    title: "Limitation of Liability",
     content:
-      'Kuremedi shall not be liable for any indirect, incidental, or consequential damages arising from use of the app or services. Our liability is limited to the amount paid for the specific order in question.',
+      "Kuremedi shall not be liable for any indirect, incidental, or consequential damages arising from use of the app or services. Our liability is limited to the amount paid for the specific order in question.",
   },
 ];
 
@@ -89,7 +91,7 @@ export default function TermsAndConditionsPage() {
         </div>
 
         <p className="text-sm text-gray-500 text-center mt-8">
-          For queries, reach us via{' '}
+          For queries, reach us via{" "}
           <Link href="/support" className="text-teal-700 hover:underline">
             Support
           </Link>

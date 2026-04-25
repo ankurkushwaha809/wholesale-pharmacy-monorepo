@@ -21,7 +21,8 @@ export const metadata = {
     default: "KureMedi - Pharmaceutical Excellence",
     template: "%s | KureMedi",
   },
-  description: "KureMedi - Your trusted partner in pharmaceutical excellence. Committed to delivering quality healthcare solutions worldwide.",
+  description:
+    "KureMedi - Your trusted partner in pharmaceutical excellence. Committed to delivering quality healthcare solutions worldwide.",
   metadataBase: new URL("https://www.kuremedi.com"),
   alternates: {
     canonical: "/",
@@ -31,7 +32,8 @@ export const metadata = {
   },
   openGraph: {
     title: "KureMedi - Pharmaceutical Excellence",
-    description: "KureMedi - Your trusted partner in pharmaceutical excellence. Committed to delivering quality healthcare solutions worldwide.",
+    description:
+      "KureMedi - Your trusted partner in pharmaceutical excellence. Committed to delivering quality healthcare solutions worldwide.",
     url: "https://www.kuremedi.com",
     siteName: "KureMedi",
     type: "website",
@@ -39,7 +41,8 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "KureMedi - Pharmaceutical Excellence",
-    description: "KureMedi - Your trusted partner in pharmaceutical excellence. Committed to delivering quality healthcare solutions worldwide.",
+    description:
+      "KureMedi - Your trusted partner in pharmaceutical excellence. Committed to delivering quality healthcare solutions worldwide.",
   },
 };
 
@@ -54,9 +57,7 @@ export default function RootLayout({ children }) {
           <Toaster position="top-center" toastOptions={{ duration: 4000 }} />
           <Header />
           <GlobalKycPendingBanner />
-          <main className="min-h-screen">
-            {children}
-          </main>
+          <main className="min-h-screen">{children}</main>
           <Footer />
         </Providers>
       </body>

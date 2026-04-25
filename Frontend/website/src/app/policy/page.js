@@ -1,39 +1,41 @@
-import Link from 'next/link';
+import Link from "next/link";
 
 export const metadata = {
-  title: 'KureMedi Policy Center',
-  description: 'Access KureMedi privacy policy, terms and conditions, FAQ, and support pages in one place.',
+  title: "KureMedi Policy Center",
+  description:
+    "Access KureMedi privacy policy, terms and conditions, FAQ, and support pages in one place.",
   alternates: {
-    canonical: '/policy',
+    canonical: "/policy",
   },
   openGraph: {
-    title: 'KureMedi Policy Center',
-    description: 'Access KureMedi privacy policy, terms and conditions, FAQ, and support pages in one place.',
-    url: 'https://www.kuremedi.com/policy',
-    type: 'website',
+    title: "KureMedi Policy Center",
+    description:
+      "Access KureMedi privacy policy, terms and conditions, FAQ, and support pages in one place.",
+    url: "https://www.kuremedi.com/policy",
+    type: "website",
   },
 };
 
 const policyLinks = [
   {
-    href: '/privacy-policy',
-    title: 'Privacy Policy',
-    description: 'How we collect, use, store, and protect your data.',
+    href: "/privacy-policy",
+    title: "Privacy Policy",
+    description: "How we collect, use, store, and protect your data.",
   },
   {
-    href: '/terms-and-conditions',
-    title: 'Terms & Conditions',
-    description: 'Rules for using the KureMedi app and website.',
+    href: "/terms-and-conditions",
+    title: "Terms & Conditions",
+    description: "Rules for using the KureMedi app and website.",
   },
   {
-    href: '/faq',
-    title: 'FAQ',
-    description: 'Common questions about orders, payments, KYC, and support.',
+    href: "/faq",
+    title: "FAQ",
+    description: "Common questions about orders, payments, KYC, and support.",
   },
   {
-    href: '/contact',
-    title: 'Contact',
-    description: 'Get help from the KureMedi support team.',
+    href: "/contact",
+    title: "Contact",
+    description: "Get help from the KureMedi support team.",
   },
 ];
 
@@ -42,13 +44,16 @@ export default function PolicyCenterPage() {
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,#ecfeff_0%,#f8fafc_38%,#ffffff_100%)] px-4 py-16">
       <div className="mx-auto w-full max-w-5xl">
         <div className="mb-8 max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-teal-700">KureMedi</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-teal-700">
+            KureMedi
+          </p>
           <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
             Policy Center
           </h1>
           <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
-            Find KureMedi&apos;s privacy policy, terms, FAQ, and support information in one place.
-            This page is designed so search engines can surface the official policy pages clearly.
+            Find KureMedi&apos;s privacy policy, terms, FAQ, and support
+            information in one place. This page is designed so search engines
+            can surface the official policy pages clearly.
           </p>
         </div>
 
@@ -67,7 +72,9 @@ export default function PolicyCenterPage() {
                   Open
                 </span>
               </div>
-              <p className="mt-3 text-sm leading-6 text-slate-600">{item.description}</p>
+              <p className="mt-3 text-sm leading-6 text-slate-600">
+                {item.description}
+              </p>
             </Link>
           ))}
         </div>

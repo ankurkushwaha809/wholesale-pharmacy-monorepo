@@ -1,51 +1,53 @@
-import React from 'react';
-import Link from 'next/link';
-import { ChevronLeft } from 'lucide-react';
+import React from "react";
+import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 
 export const metadata = {
-  title: 'Privacy Policy | KureMedi',
-  description: 'Read the KureMedi privacy policy to understand how we collect, use, store, and protect your data.',
+  title: "Privacy Policy | KureMedi",
+  description:
+    "Read the KureMedi privacy policy to understand how we collect, use, store, and protect your data.",
   alternates: {
-    canonical: '/privacy-policy',
+    canonical: "/privacy-policy",
   },
   openGraph: {
-    title: 'Privacy Policy | KureMedi',
-    description: 'Read the KureMedi privacy policy to understand how we collect, use, store, and protect your data.',
-    url: 'https://www.kuremedi.com/privacy-policy',
-    type: 'article',
+    title: "Privacy Policy | KureMedi",
+    description:
+      "Read the KureMedi privacy policy to understand how we collect, use, store, and protect your data.",
+    url: "https://www.kuremedi.com/privacy-policy",
+    type: "article",
   },
 };
 
 const SECTIONS = [
   {
-    title: 'Information We Collect',
+    title: "Information We Collect",
     content:
-      'We collect information you provide directly (name, phone, email, address), order and payment details, and information from your device such as IP address and app usage data to provide and improve our pharmacy services.',
+      "We collect information you provide directly (name, phone, email, address), order and payment details, and information from your device such as IP address and app usage data to provide and improve our pharmacy services.",
   },
   {
-    title: 'How We Use Your Information',
+    title: "How We Use Your Information",
     content:
-      'Your information is used to process orders, verify KYC, manage your wallet, send order updates, provide customer support, and improve our services. We may also use it for promotional communications if you have opted in.',
+      "Your information is used to process orders, verify KYC, manage your wallet, send order updates, provide customer support, and improve our services. We may also use it for promotional communications if you have opted in.",
   },
   {
-    title: 'Data Sharing',
+    title: "Data Sharing",
     content:
-      'We do not sell your personal data. We may share information with service providers (payment processors, delivery partners) strictly to fulfil your orders. We comply with applicable laws and only share when necessary.',
+      "We do not sell your personal data. We may share information with service providers (payment processors, delivery partners) strictly to fulfil your orders. We comply with applicable laws and only share when necessary.",
   },
   {
-    title: 'Data Security',
+    title: "Data Security",
     content:
-      'We implement industry-standard security measures to protect your data. Sensitive information such as health-related details and payment data is encrypted and stored securely.',
+      "We implement industry-standard security measures to protect your data. Sensitive information such as health-related details and payment data is encrypted and stored securely.",
   },
   {
-    title: 'Your Rights',
+    title: "Your Rights",
     content:
-      'You have the right to access, correct, or delete your personal data. You may also opt out of marketing communications. Contact our support team for any privacy-related requests.',
+      "You have the right to access, correct, or delete your personal data. You may also opt out of marketing communications. Contact our support team for any privacy-related requests.",
   },
   {
-    title: 'Updates',
+    title: "Updates",
     content:
-      'We may update this Privacy Policy from time to time. We will notify you of significant changes via the app or email. Continued use of the app after changes constitutes acceptance.',
+      "We may update this Privacy Policy from time to time. We will notify you of significant changes via the app or email. Continued use of the app after changes constitutes acceptance.",
   },
 ];
 
@@ -63,11 +65,12 @@ export default function PrivacyPolicyPage() {
           Back to Home
         </Link>
 
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Privacy Policy</h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          Privacy Policy
+        </h1>
         <p className="text-sm text-gray-600 mb-8">
-          Last updated: {LAST_UPDATED}. Kuremedi
-          respects your privacy. This policy describes how we collect, use, and
-          protect your information.
+          Last updated: {LAST_UPDATED}. Kuremedi respects your privacy. This
+          policy describes how we collect, use, and protect your information.
         </p>
 
         <div className="space-y-4">
@@ -85,7 +88,7 @@ export default function PrivacyPolicyPage() {
         </div>
 
         <p className="text-sm text-gray-500 text-center mt-8">
-          For questions, contact us through{' '}
+          For questions, contact us through{" "}
           <Link href="/support" className="text-teal-700 hover:underline">
             Support
           </Link>

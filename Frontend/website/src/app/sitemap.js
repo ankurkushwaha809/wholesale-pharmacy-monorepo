@@ -1,19 +1,18 @@
 export default function sitemap() {
-  const baseUrl = 'https://www.kuremedi.com';
+  const baseUrl = "https://www.kuremedi.com";
   const routes = [
-    '',
-    '/policy',
-    '/privacy-policy',
-    '/terms-and-conditions',
-    '/faq',
-    '/contact',
-    '/support',
+    "",
+    "/policy",
+    "/privacy-policy",
+    "/terms-and-conditions",
+    "/faq",
+    "/contact",
   ];
 
   return routes.map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
-    changeFrequency: route === '' ? 'daily' : 'weekly',
-    priority: route === '' ? 1 : 0.7,
+    changeFrequency: route === "" ? "daily" : "weekly",
+    priority: route === "" ? 1 : 0.7,
   }));
 }
