@@ -63,3 +63,18 @@ input[type="number"]::-webkit-inner-spin-button {
   animation: marquee 28s linear infinite;
   will-change: transform;
 }
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(110deg, #dce8f5 8%, #f4f8ff 18%, #dce8f5 33%);
+  background-size: 220% 100%;
+  animation: shimmer 1.7s linear infinite;
+}

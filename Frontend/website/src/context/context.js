@@ -1,14 +1,69 @@
 "use client";
 
-import { createContext, useState, useContext, useCallback, useEffect, useRef } from "react";
+import {
+  createContext,
+  useState,
+  useContext,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
 import * as api from "@/api";
 import { getImageUrl } from "@/utils/product";
 
 export const AppContext = createContext();
 
+const PUBLIC_CACHE_PREFIX = "website:public-cache:";
+
+function getStoredPublicCache(cacheKey) {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(
+      `${PUBLIC_CACHE_PREFIX}${cacheKey}`,
+    );
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+
+    const expiresAt = Number(parsed.expiresAt || 0);
+    if (!expiresAt || expiresAt <= Date.now()) {
+      window.localStorage.removeItem(`${PUBLIC_CACHE_PREFIX}${cacheKey}`);
+      return null;
+    }
+
+    return parsed.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function setStoredPublicCache(cacheKey, value, ttlMs) {
+  if (typeof window === "undefined") return;
+  try {
+    const expiresAt = Date.now() + Math.max(1000, Number(ttlMs) || 0);
+    window.localStorage.setItem(
+      `${PUBLIC_CACHE_PREFIX}${cacheKey}`,
+      JSON.stringify({ value, expiresAt }),
+    );
+  } catch {
+    // Ignore storage quota / serialization issues.
+  }
+}
+
+function removeStoredPublicCache(cacheKey) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(`${PUBLIC_CACHE_PREFIX}${cacheKey}`);
+  } catch {
+    // Ignore storage access failures.
+  }
+}
+
 export const useAppContext = () => {
   const context = useContext(AppContext);
-  if (!context) throw new Error("useAppContext must be used within AppProvider");
+  if (!context)
+    throw new Error("useAppContext must be used within AppProvider");
   return context;
 };
 
@@ -16,7 +71,9 @@ function mapCartItem(item) {
   const p = item?.product;
   if (!p?._id) return null;
   const rawImages = p.productImages || p.images || p.image || [];
-  const imgs = Array.isArray(rawImages) ? rawImages : [rawImages].filter(Boolean);
+  const imgs = Array.isArray(rawImages)
+    ? rawImages
+    : [rawImages].filter(Boolean);
   const firstImg = imgs[0] || "";
   const imgUrl = getImageUrl(firstImg);
   return {
@@ -25,7 +82,8 @@ function mapCartItem(item) {
     price: Number(p.finalSellingPrice ?? p.sellingPrice ?? 0),
     image: imgUrl,
     qty: item.quantity ?? 1,
-    stockQuantity: p.stockQuantity != null ? Number(p.stockQuantity) : undefined,
+    stockQuantity:
+      p.stockQuantity != null ? Number(p.stockQuantity) : undefined,
     gstPercent: Number(p.gstPercent ?? 0),
     gstAmount: Number(p.gstAmount ?? item?.pricing?.gstAmount ?? 0),
     minOrderQty: p.minOrderQty != null ? Number(p.minOrderQty) : undefined,
@@ -53,7 +111,10 @@ export const AppProvider = ({ children }) => {
     const t = localStorage.getItem("token");
     const u = localStorage.getItem("user");
     if (t) setToken(t);
-    if (u) try { setUser(JSON.parse(u)); } catch (e) { }
+    if (u)
+      try {
+        setUser(JSON.parse(u));
+      } catch (e) {}
   }, []);
 
   const login = useCallback((authToken, userData) => {
@@ -106,99 +167,168 @@ export const AppProvider = ({ children }) => {
     }
   }, [token]);
 
-  const fetchWithCache = useCallback(async (cacheKey, loader, ttlMs = 60000) => {
-    const now = Date.now();
-    const cached = publicCacheRef.current.get(cacheKey);
-    if (cached?.value !== undefined && cached.expiresAt > now) {
-      return cached.value;
-    }
-    if (cached?.promise) {
-      return cached.promise;
-    }
+  const fetchWithCache = useCallback(
+    async (cacheKey, loader, ttlMs = 60000) => {
+      const now = Date.now();
+      const cached = publicCacheRef.current.get(cacheKey);
+      if (cached?.value !== undefined && cached.expiresAt > now) {
+        return cached.value;
+      }
 
-    const promise = Promise.resolve()
-      .then(loader)
-      .then((value) => {
+      const storedValue = getStoredPublicCache(cacheKey);
+      if (storedValue !== null && storedValue !== undefined) {
         publicCacheRef.current.set(cacheKey, {
-          value,
-          expiresAt: Date.now() + Math.max(1000, Number(ttlMs) || 0),
+          value: storedValue,
+          expiresAt: now + Math.max(1000, Number(ttlMs) || 0),
         });
-        return value;
-      })
-      .catch((error) => {
-        publicCacheRef.current.delete(cacheKey);
-        throw error;
-      });
+        return storedValue;
+      }
 
-    publicCacheRef.current.set(cacheKey, { promise, expiresAt: now + Math.max(1000, Number(ttlMs) || 0) });
-    return promise;
-  }, []);
+      if (cached?.promise) {
+        return cached.promise;
+      }
+
+      const promise = Promise.resolve()
+        .then(loader)
+        .then((value) => {
+          publicCacheRef.current.set(cacheKey, {
+            value,
+            expiresAt: Date.now() + Math.max(1000, Number(ttlMs) || 0),
+          });
+          setStoredPublicCache(cacheKey, value, ttlMs);
+          return value;
+        })
+        .catch((error) => {
+          publicCacheRef.current.delete(cacheKey);
+          removeStoredPublicCache(cacheKey);
+          throw error;
+        });
+
+      publicCacheRef.current.set(cacheKey, {
+        promise,
+        expiresAt: now + Math.max(1000, Number(ttlMs) || 0),
+      });
+      return promise;
+    },
+    [],
+  );
 
   const serializeParams = useCallback((params = {}) => {
     const clean = Object.fromEntries(
       Object.entries(params)
         .filter(([, value]) => value != null && value !== "")
-        .sort(([a], [b]) => a.localeCompare(b))
+        .sort(([a], [b]) => a.localeCompare(b)),
     );
     return JSON.stringify(clean);
   }, []);
 
-  const getCategories = useCallback(() => fetchWithCache("categories:all", () => api.getCategories(), 5 * 60 * 1000), [fetchWithCache]);
-  const getBrands = useCallback(() => fetchWithCache("brands:all", () => api.getBrands(), 5 * 60 * 1000), [fetchWithCache]);
-  const getMarketingBanners = useCallback(() => fetchWithCache("banners:active", () => api.getMarketingBanners(), 5 * 60 * 1000), [fetchWithCache]);
-  const getProducts = useCallback((params = {}) => {
-    const cacheKey = `products:${serializeParams(params)}`;
-    return fetchWithCache(cacheKey, () => api.getProducts(params), 60 * 1000);
-  }, [fetchWithCache, serializeParams]);
-  const getProductById = useCallback((id) => fetchWithCache(`product:${String(id || "").trim()}`, () => api.getProductById(id), 60 * 1000), [fetchWithCache]);
+  const getCategories = useCallback(
+    () =>
+      fetchWithCache(
+        "categories:all",
+        () => api.getCategories(),
+        5 * 60 * 1000,
+      ),
+    [fetchWithCache],
+  );
+  const getBrands = useCallback(
+    () => fetchWithCache("brands:all", () => api.getBrands(), 5 * 60 * 1000),
+    [fetchWithCache],
+  );
+  const getMarketingBanners = useCallback(
+    () =>
+      fetchWithCache(
+        "banners:active",
+        () => api.getMarketingBanners(),
+        5 * 60 * 1000,
+      ),
+    [fetchWithCache],
+  );
+  const getProducts = useCallback(
+    (params = {}) => {
+      const cacheKey = `products:${serializeParams(params)}`;
+      return fetchWithCache(cacheKey, () => api.getProducts(params), 60 * 1000);
+    },
+    [fetchWithCache, serializeParams],
+  );
+  const getProductById = useCallback(
+    (id) =>
+      fetchWithCache(
+        `product:${String(id || "").trim()}`,
+        () => api.getProductById(id),
+        60 * 1000,
+      ),
+    [fetchWithCache],
+  );
 
   useEffect(() => {
     refreshCart();
   }, [refreshCart]);
 
-  const addToCart = useCallback(async (productId, quantity = 1) => {
-    if (!token) return;
-    setCartLoading(true);
-    try {
-      await api.addToCart(productId, quantity);
-      await refreshCart();
-    } finally {
-      setCartLoading(false);
-    }
-  }, [token, refreshCart]);
+  const addToCart = useCallback(
+    async (productId, quantity = 1) => {
+      if (!token) return;
+      setCartLoading(true);
+      try {
+        await api.addToCart(productId, quantity);
+        await refreshCart();
+      } finally {
+        setCartLoading(false);
+      }
+    },
+    [token, refreshCart],
+  );
 
-  const updateCartQty = useCallback(async (productId, quantity) => {
-    if (!token) return;
-    setCartLoading(true);
-    try {
-      if (quantity <= 0) await api.removeFromCart(productId);
-      else await api.updateCartQty(productId, quantity);
-      await refreshCart();
-    } finally {
-      setCartLoading(false);
-    }
-  }, [token, refreshCart]);
+  const updateCartQty = useCallback(
+    async (productId, quantity) => {
+      if (!token) return;
+      setCartLoading(true);
+      try {
+        if (quantity <= 0) await api.removeFromCart(productId);
+        else await api.updateCartQty(productId, quantity);
+        await refreshCart();
+      } finally {
+        setCartLoading(false);
+      }
+    },
+    [token, refreshCart],
+  );
 
-  const removeFromCart = useCallback(async (productId) => {
-    if (!token) return;
-    setCartLoading(true);
-    try {
-      await api.removeFromCart(productId);
-      await refreshCart();
-    } finally {
-      setCartLoading(false);
-    }
-  }, [token, refreshCart]);
+  const removeFromCart = useCallback(
+    async (productId) => {
+      if (!token) return;
+      setCartLoading(true);
+      try {
+        await api.removeFromCart(productId);
+        await refreshCart();
+      } finally {
+        setCartLoading(false);
+      }
+    },
+    [token, refreshCart],
+  );
 
   const toggleWishlist = useCallback((item) => {
     setWishlistItems((prev) => {
       const exists = prev.find((p) => p._id === item._id);
       if (exists) return prev.filter((p) => p._id !== item._id);
-      return [...prev, { _id: item._id, name: item.name, price: item.price, image: item.image, unit: item.unit || "1 unit" }];
+      return [
+        ...prev,
+        {
+          _id: item._id,
+          name: item.name,
+          price: item.price,
+          image: item.image,
+          unit: item.unit || "1 unit",
+        },
+      ];
     });
   }, []);
 
-  const isInWishlist = useCallback((id) => wishlistItems.some((p) => p._id === id), [wishlistItems]);
+  const isInWishlist = useCallback(
+    (id) => wishlistItems.some((p) => p._id === id),
+    [wishlistItems],
+  );
 
   const getProductImageUrl = (path) => getImageUrl(path);
   const getBrandImageUrl = (path) => getImageUrl(path);
@@ -215,49 +345,59 @@ export const AppProvider = ({ children }) => {
     }
   }, [token]);
 
-  const loadTicketChat = useCallback(async (ticketId) => {
-    if (!token) return;
-    setSupportLoading(true);
-    try {
-      const res = await api.getSupportTicketById(ticketId);
-      const data = res?.data || res;
-      setMessages(data?.messages || []);
-      setActiveTicket(data?.ticket || data);
-    } catch (err) {
-      console.error("Error loading chat:", err);
-    } finally {
-      setSupportLoading(false);
-    }
-  }, [token]);
-
-  const sendSupportMsg = useCallback(async (text, category = "OTHER", extra = {}) => {
-    if (!token || !text.trim()) return;
-    try {
-      if (!activeTicket || activeTicket.status === "CLOSED") {
-        const res = await api.createSupportTicket({
-          message: text,
-          category,
-          contactName: extra.contactName,
-          contactPhone: extra.contactPhone,
-          contactEmail: extra.contactEmail,
-          problemType: extra.problemType || category,
-          attachment: extra.attachment,
-        });
-        const newTicket = res?.data || res;
-        setActiveTicket(newTicket);
-        setMessages([]);
-        fetchSupportTickets();
-      } else {
-        const res = await api.sendSupportMessage(activeTicket._id, text, extra.attachment);
-        const newMsg = res?.data || res;
-        setMessages((prev) => [...prev, newMsg]);
-        fetchSupportTickets();
+  const loadTicketChat = useCallback(
+    async (ticketId) => {
+      if (!token) return;
+      setSupportLoading(true);
+      try {
+        const res = await api.getSupportTicketById(ticketId);
+        const data = res?.data || res;
+        setMessages(data?.messages || []);
+        setActiveTicket(data?.ticket || data);
+      } catch (err) {
+        console.error("Error loading chat:", err);
+      } finally {
+        setSupportLoading(false);
       }
-    } catch (err) {
-      console.error("Failed to send message:", err);
-      throw err;
-    }
-  }, [token, activeTicket, fetchSupportTickets]);
+    },
+    [token],
+  );
+
+  const sendSupportMsg = useCallback(
+    async (text, category = "OTHER", extra = {}) => {
+      if (!token || !text.trim()) return;
+      try {
+        if (!activeTicket || activeTicket.status === "CLOSED") {
+          const res = await api.createSupportTicket({
+            message: text,
+            category,
+            contactName: extra.contactName,
+            contactPhone: extra.contactPhone,
+            contactEmail: extra.contactEmail,
+            problemType: extra.problemType || category,
+            attachment: extra.attachment,
+          });
+          const newTicket = res?.data || res;
+          setActiveTicket(newTicket);
+          setMessages([]);
+          fetchSupportTickets();
+        } else {
+          const res = await api.sendSupportMessage(
+            activeTicket._id,
+            text,
+            extra.attachment,
+          );
+          const newMsg = res?.data || res;
+          setMessages((prev) => [...prev, newMsg]);
+          fetchSupportTickets();
+        }
+      } catch (err) {
+        console.error("Failed to send message:", err);
+        throw err;
+      }
+    },
+    [token, activeTicket, fetchSupportTickets],
+  );
 
   // POLLING LOGIC (Syncs with your mobile 4s interval)
   useEffect(() => {
@@ -269,13 +409,15 @@ export const AppProvider = ({ children }) => {
           const serverMsgs = data?.messages || [];
 
           setMessages((prev) => {
-            const existingIds = new Set(prev.map(m => m._id));
-            const newMsgs = serverMsgs.filter(m => !existingIds.has(m._id));
+            const existingIds = new Set(prev.map((m) => m._id));
+            const newMsgs = serverMsgs.filter((m) => !existingIds.has(m._id));
             if (newMsgs.length === 0) return prev;
-            const merged = [...prev, ...newMsgs].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+            const merged = [...prev, ...newMsgs].sort(
+              (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+            );
             return merged;
           });
-        } catch (e) { }
+        } catch (e) {}
       }, 4000);
     }
     return () => clearInterval(pollingRef.current);
@@ -285,7 +427,11 @@ export const AppProvider = ({ children }) => {
     <AppContext.Provider
       value={{
         // Auth & Identity
-        user, token, login, logout, refreshUser,
+        user,
+        token,
+        login,
+        logout,
+        refreshUser,
         sendOtp: api.sendOtp,
         verifyOtp: api.verifyOtp,
         loginWithPassword: api.loginWithPassword,
@@ -295,9 +441,15 @@ export const AppProvider = ({ children }) => {
         completeRegistration: api.completeRegistration,
 
         // Support System
-        supportTickets, activeTicket, messages, supportLoading,
-        fetchSupportTickets, loadTicketChat, sendSupportMsg,
-        setActiveTicket, setMessages,
+        supportTickets,
+        activeTicket,
+        messages,
+        supportLoading,
+        fetchSupportTickets,
+        loadTicketChat,
+        sendSupportMsg,
+        setActiveTicket,
+        setMessages,
 
         // Products & Media
         getCategories,
@@ -305,11 +457,20 @@ export const AppProvider = ({ children }) => {
         getProductById,
         getBrands,
         getMarketingBanners,
-        getImageUrl, getProductImageUrl, getBrandImageUrl,
+        getImageUrl,
+        getProductImageUrl,
+        getBrandImageUrl,
 
         // Cart & Wishlist
-        cartItems, cartLoading, addToCart, updateCartQty,
-        removeFromCart, refreshCart, wishlistItems, toggleWishlist, isInWishlist,
+        cartItems,
+        cartLoading,
+        addToCart,
+        updateCartQty,
+        removeFromCart,
+        refreshCart,
+        wishlistItems,
+        toggleWishlist,
+        isInWishlist,
       }}
     >
       {children}

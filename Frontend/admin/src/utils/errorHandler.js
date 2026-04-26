@@ -121,7 +121,7 @@ export const getErrorMessage = (error, context = {}) => {
   }
 
   if (error.message?.includes("Network") || error.message?.includes("network")) {
-    return "Network request failed. Check internet connectivity and API availability, then try again.";
+    return "API unreachable or blocked by CORS. Check backend URL/server availability and your network, then try again.";
   }
 
   // Custom error message
@@ -131,6 +131,43 @@ export const getErrorMessage = (error, context = {}) => {
 
   // Last resort
   return "An unexpected error occurred. Please try again.";
+};
+
+export const getErrorName = (error, context = {}) => {
+  if (!error) return "UNKNOWN_ERROR";
+
+  const status = Number(error?.response?.status || 0);
+  const code = String(error?.code || "").toUpperCase();
+
+  if (isLikelyUploadRequest(error, context)) {
+    if (code === "ERR_NETWORK" && !error?.response) return "UPLOAD_API_UNREACHABLE_OR_CORS";
+    if (code === "ECONNABORTED") return "UPLOAD_TIMEOUT";
+  }
+
+  if (code === "ERR_NETWORK" && !error?.response) return "API_UNREACHABLE_OR_CORS";
+  if (code === "ECONNABORTED") return "REQUEST_TIMEOUT";
+
+  const statusNames = {
+    400: "BAD_REQUEST",
+    401: "UNAUTHORIZED",
+    403: "FORBIDDEN",
+    404: "NOT_FOUND",
+    409: "CONFLICT",
+    413: "PAYLOAD_TOO_LARGE",
+    422: "VALIDATION_ERROR",
+    429: "RATE_LIMITED",
+    500: "INTERNAL_SERVER_ERROR",
+    502: "BAD_GATEWAY",
+    503: "SERVICE_UNAVAILABLE",
+    504: "GATEWAY_TIMEOUT",
+  };
+
+  if (statusNames[status]) return statusNames[status];
+
+  const fallbackName = String(error?.name || "").trim();
+  if (fallbackName) return fallbackName.replace(/\s+/g, "_").toUpperCase();
+
+  return "REQUEST_FAILED";
 };
 
 /**
