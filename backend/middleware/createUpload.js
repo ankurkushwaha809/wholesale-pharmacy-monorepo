@@ -1,7 +1,11 @@
 import multer from "multer";
 import fs from "fs";
 
-export const createUploadMiddleware = (uploadDir, fileFilter = null, options = {}) => {
+export const createUploadMiddleware = (
+  uploadDir,
+  fileFilter = null,
+  options = {},
+) => {
   const { fileSize = 5 * 1024 * 1024, files = 10 } = options;
   if (!fs.existsSync("uploads")) fs.mkdirSync("uploads", { recursive: true });
   if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
@@ -37,9 +41,13 @@ export const productUpload = createUploadMiddleware(
     if (allowedMime.test(mime) || allowedExt.test(original)) {
       cb(null, true);
     } else {
-      cb(new Error("Only image files (jpeg, jpg, png, webp, gif, heic, heif) are allowed"));
+      cb(
+        new Error(
+          "Only image files (jpeg, jpg, png, webp, gif, heic, heif) are allowed",
+        ),
+      );
     }
-  }
+  },
 );
 
 export const brandUpload = createUploadMiddleware("uploads/brands");

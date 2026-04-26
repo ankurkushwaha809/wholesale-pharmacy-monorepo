@@ -30,11 +30,14 @@ const isLikelyUploadRequest = (error, context = {}) => {
 const buildUploadNetworkMessage = (context = {}) => {
   const files = Array.isArray(context?.files) ? context.files : [];
   const maxImageBytes = Number(context?.maxImageBytes || 0);
-  const maxImageMB = maxImageBytes > 0 ? formatBytes(maxImageBytes).replace(/ B$/, "") : "10";
+  const maxImageMB =
+    maxImageBytes > 0 ? formatBytes(maxImageBytes).replace(/ B$/, "") : "10";
   const hasAnyOversized =
-    maxImageBytes > 0 && files.some((file) => Number(file?.size || 0) > maxImageBytes);
+    maxImageBytes > 0 &&
+    files.some((file) => Number(file?.size || 0) > maxImageBytes);
   const fileCount = files.length;
-  const detailsText = fileCount > 0 ? ` (${fileCount} image${fileCount > 1 ? "s" : ""})` : "";
+  const detailsText =
+    fileCount > 0 ? ` (${fileCount} image${fileCount > 1 ? "s" : ""})` : "";
 
   if (hasAnyOversized) {
     return `Upload blocked${detailsText}. Please upload images up to ${maxImageMB} each.`;
@@ -48,11 +51,15 @@ export const getErrorMessage = (error, context = {}) => {
   // Handle upload-specific transport errors before reading any injected response message.
   if (isLikelyUploadRequest(error, context) && error.code === "ECONNABORTED") {
     const maxImageBytes = Number(context?.maxImageBytes || 0);
-    const maxImageMB = maxImageBytes > 0 ? formatBytes(maxImageBytes).replace(/ B$/, "") : "10";
+    const maxImageMB =
+      maxImageBytes > 0 ? formatBytes(maxImageBytes).replace(/ B$/, "") : "10";
     return `Upload timed out. Please upload images up to ${maxImageMB} each and try again.`;
   }
 
-  if ((error.code === "ERR_NETWORK" || !error.response) && isLikelyUploadRequest(error, context)) {
+  if (
+    (error.code === "ERR_NETWORK" || !error.response) &&
+    isLikelyUploadRequest(error, context)
+  ) {
     return buildUploadNetworkMessage(context);
   }
 
@@ -101,11 +108,17 @@ export const getErrorMessage = (error, context = {}) => {
       401: "Unauthorized: Please log in again",
       403: "Forbidden: You don't have permission to perform this action",
       404: "Not Found: The requested resource does not exist",
-      409: "Conflict: " + (error.response.data?.message || "This resource already exists"),
+      409:
+        "Conflict: " +
+        (error.response.data?.message || "This resource already exists"),
       413: "Request too large: File size exceeds maximum allowed",
-      422: "Validation Error: " + (error.response.data?.message || "Please check your input"),
+      422:
+        "Validation Error: " +
+        (error.response.data?.message || "Please check your input"),
       429: "Too Many Requests: Please wait before trying again",
-      500: "Server Error: " + (error.response.data?.message || "Something went wrong on the server"),
+      500:
+        "Server Error: " +
+        (error.response.data?.message || "Something went wrong on the server"),
       502: "Service Unavailable: Bad Gateway - Server is not responding",
       503: "Service Unavailable: Server is temporarily unavailable",
       504: "Gateway Timeout: Request took too long",
@@ -123,7 +136,10 @@ export const getErrorMessage = (error, context = {}) => {
     return "Request timeout: The server is not responding. Please check your connection.";
   }
 
-  if (error.message?.includes("Network") || error.message?.includes("network")) {
+  if (
+    error.message?.includes("Network") ||
+    error.message?.includes("network")
+  ) {
     return "API unreachable or blocked by CORS. Check backend URL/server availability and your network, then try again.";
   }
 
@@ -143,11 +159,13 @@ export const getErrorName = (error, context = {}) => {
   const code = String(error?.code || "").toUpperCase();
 
   if (isLikelyUploadRequest(error, context)) {
-    if (code === "ERR_NETWORK" && !error?.response) return "UPLOAD_API_UNREACHABLE_OR_CORS";
+    if (code === "ERR_NETWORK" && !error?.response)
+      return "UPLOAD_API_UNREACHABLE_OR_CORS";
     if (code === "ECONNABORTED") return "UPLOAD_TIMEOUT";
   }
 
-  if (code === "ERR_NETWORK" && !error?.response) return "API_UNREACHABLE_OR_CORS";
+  if (code === "ERR_NETWORK" && !error?.response)
+    return "API_UNREACHABLE_OR_CORS";
   if (code === "ECONNABORTED") return "REQUEST_TIMEOUT";
 
   const statusNames = {
@@ -178,7 +196,9 @@ export const getErrorName = (error, context = {}) => {
  */
 export const formatErrorDisplay = (error, maxLength = 200) => {
   const message = getErrorMessage(error);
-  return message.length > maxLength ? message.substring(0, maxLength) + "..." : message;
+  return message.length > maxLength
+    ? message.substring(0, maxLength) + "..."
+    : message;
 };
 
 /**

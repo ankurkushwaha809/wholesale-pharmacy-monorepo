@@ -63,20 +63,22 @@ const allowedOrigins = [
 ];
 
 // Middlewares
-app.use(cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, Postman, etc)
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      // For development, allow all origins as fallback
-      callback(null, true);
-    }
-  },
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-  credentials: true,
-}));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests with no origin (mobile apps, Postman, etc)
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        // For development, allow all origins as fallback
+        callback(null, true);
+      }
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
+  }),
+);
 // Razorpay webhook must receive the exact raw request body for signature verification.
 app.use("/api/payment/webhook", express.raw({ type: "application/json" }));
 
@@ -122,16 +124,32 @@ app.use("/api/sessions", sessionRoutes);
 // Error handler – must have 4 args
 app.use((err, req, res, next) => {
   if (err?.type === "entity.too.large" || err?.status === 413) {
-    return res.status(413).json({ message: "Payload too large. Banner image can be up to 10MB." });
+    return res
+      .status(413)
+      .json({ message: "Payload too large. Banner image can be up to 10MB." });
   }
   if (err?.code === "LIMIT_FILE_SIZE") {
-    return res.status(413).json({ message: "One or more images exceed the allowed file size (10MB for banners)." });
+    return res
+      .status(413)
+      .json({
+        message:
+          "One or more images exceed the allowed file size (10MB for banners).",
+      });
   }
   if (err?.code === "LIMIT_FILE_COUNT") {
-    return res.status(400).json({ message: "Too many files uploaded. Maximum 6 product images are allowed." });
+    return res
+      .status(400)
+      .json({
+        message:
+          "Too many files uploaded. Maximum 6 product images are allowed.",
+      });
   }
   if (err.code === "LIMIT_UNEXPECTED_FILE") {
-    return res.status(400).json({ message: "Invalid upload field. Use productImages for product photos." });
+    return res
+      .status(400)
+      .json({
+        message: "Invalid upload field. Use productImages for product photos.",
+      });
   }
   res.status(500).json({ message: err.message || "Server error" });
 });
@@ -144,5 +162,4 @@ app.use((req, res) => {
 const server = http.createServer(app);
 attachSupportWs(server);
 
-server.listen(PORT, "0.0.0.0", () => {
-});
+server.listen(PORT, "0.0.0.0", () => {});

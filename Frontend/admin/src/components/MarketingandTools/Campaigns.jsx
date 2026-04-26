@@ -15,7 +15,9 @@ const getWordCount = (text) => {
 };
 
 const clampToWordLimit = (text, maxWords) => {
-  const normalizedText = String(text || "").replace(/\s+/g, " ").trim();
+  const normalizedText = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!normalizedText) return "";
   const words = normalizedText.split(" ");
   if (words.length <= maxWords) return text;
@@ -103,16 +105,19 @@ const Campaigns = () => {
   };
 
   const selectedProduct = products.find((p) => p._id === targetProductId);
-  const resolvedTitle = useProductNameAsTitle && selectedProduct
-    ? String(selectedProduct.productName || selectedProduct.name || "").trim()
-    : title.trim();
+  const resolvedTitle =
+    useProductNameAsTitle && selectedProduct
+      ? String(selectedProduct.productName || selectedProduct.name || "").trim()
+      : title.trim();
   const subtitleWordCount = getWordCount(subtitle);
 
   const handleSubtitleChange = (e) => {
     const nextValue = e.target.value;
     const limitedText = clampToWordLimit(nextValue, MAX_SUBTITLE_WORDS);
     if (limitedText !== nextValue) {
-      toast.error(`Only ${MAX_SUBTITLE_WORDS} words are allowed in subheader description.`);
+      toast.error(
+        `Only ${MAX_SUBTITLE_WORDS} words are allowed in subheader description.`,
+      );
     }
     setSubtitle(limitedText);
   };
@@ -120,7 +125,8 @@ const Campaigns = () => {
   const handleCreateBanner = async (e) => {
     e.preventDefault();
     if (!bannerName.trim()) return toast.error("Banner name is required");
-    const selectedFile = bannerFile || bannerFileInputRef.current?.files?.[0] || null;
+    const selectedFile =
+      bannerFile || bannerFileInputRef.current?.files?.[0] || null;
     if (!selectedFile) return toast.error("Please choose an image");
     if (selectedFile.size > MAX_BANNER_IMAGE_SIZE_BYTES) {
       return toast.error("Image size must be 10MB or smaller.");
@@ -181,7 +187,11 @@ const Campaigns = () => {
   const handleToggleActive = async (banner) => {
     try {
       await updateMarketingBanner(banner._id, { isActive: !banner.isActive });
-      setBanners((prev) => prev.map((b) => (b._id === banner._id ? { ...b, isActive: !b.isActive } : b)));
+      setBanners((prev) =>
+        prev.map((b) =>
+          b._id === banner._id ? { ...b, isActive: !b.isActive } : b,
+        ),
+      );
     } catch (error) {
       toast.error(error?.response?.data?.message || "Update failed");
     }
@@ -291,13 +301,10 @@ const Campaigns = () => {
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
-
       {/* ================= HEADER ================= */}
       <div className="flex justify-between items-start mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            Marketing Tools
-          </h1>
+          <h1 className="text-3xl font-bold text-gray-900">Marketing Tools</h1>
           <p className="text-gray-500">
             Manage campaigns, banners, offers, and notifications
           </p>
@@ -335,17 +342,24 @@ const Campaigns = () => {
             >
               {tab}
             </button>
-          )
+          ),
         )}
       </div>
 
       {activeTab === "Banners" ? (
         <div className="space-y-6">
-          <form onSubmit={handleCreateBanner} className="bg-white rounded-xl shadow p-5">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Add Website Banner</h2>
+          <form
+            onSubmit={handleCreateBanner}
+            className="bg-white rounded-xl shadow p-5"
+          >
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              Add Website Banner
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="md:col-span-2">
-                <label className="text-sm font-medium text-gray-700">Banner Name</label>
+                <label className="text-sm font-medium text-gray-700">
+                  Banner Name
+                </label>
                 <input
                   type="text"
                   value={bannerName}
@@ -355,14 +369,19 @@ const Campaigns = () => {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-700">Image</label>
+                <label className="text-sm font-medium text-gray-700">
+                  Image
+                </label>
                 <input
                   ref={bannerFileInputRef}
                   type="file"
                   accept="image/*"
                   onChange={(e) => {
                     const selected = e.target.files?.[0] || null;
-                    if (selected && selected.size > MAX_BANNER_IMAGE_SIZE_BYTES) {
+                    if (
+                      selected &&
+                      selected.size > MAX_BANNER_IMAGE_SIZE_BYTES
+                    ) {
                       toast.error("Image size must be 10MB or smaller.");
                       setBannerFile(null);
                       e.target.value = "";
@@ -375,8 +394,12 @@ const Campaigns = () => {
                   }}
                   className="mt-1 w-full border rounded-lg px-3 py-2 text-sm"
                 />
-                <p className="mt-1 text-xs text-red-500 font-semibold">Recommended banner size: 1920 x 720 (Width x Height)</p>
-                <p className="mt-1 text-xs text-gray-600">Maximum file size: 10MB</p>
+                <p className="mt-1 text-xs text-red-500 font-semibold">
+                  Recommended banner size: 1920 x 720 (Width x Height)
+                </p>
+                <p className="mt-1 text-xs text-gray-600">
+                  Maximum file size: 10MB
+                </p>
               </div>
               <div className="flex items-end justify-between border rounded-lg px-3 py-2">
                 <span className="text-sm text-gray-700">Show on website</span>
@@ -391,7 +414,9 @@ const Campaigns = () => {
 
             <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="text-sm font-medium text-gray-700">Click action</label>
+                <label className="text-sm font-medium text-gray-700">
+                  Click action
+                </label>
                 <select
                   value={bannerTargetType}
                   onChange={(e) => setBannerTargetType(e.target.value)}
@@ -405,7 +430,9 @@ const Campaigns = () => {
 
               {bannerTargetType === "product" ? (
                 <div className="md:col-span-2">
-                  <label className="text-sm font-medium text-gray-700">Select product</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Select product
+                  </label>
                   <select
                     value={targetProductId}
                     onChange={(e) => setTargetProductId(e.target.value)}
@@ -414,7 +441,7 @@ const Campaigns = () => {
                     <option value="">Choose a product</option>
                     {products.map((p) => (
                       <option key={p._id} value={p._id}>
-                        {(p.productName || p.name || "Product")} ({p._id})
+                        {p.productName || p.name || "Product"} ({p._id})
                       </option>
                     ))}
                   </select>
@@ -422,7 +449,9 @@ const Campaigns = () => {
                     <input
                       type="checkbox"
                       checked={useProductNameAsTitle}
-                      onChange={(e) => setUseProductNameAsTitle(e.target.checked)}
+                      onChange={(e) =>
+                        setUseProductNameAsTitle(e.target.checked)
+                      }
                     />
                     Use selected product name as banner heading
                   </label>
@@ -431,7 +460,9 @@ const Campaigns = () => {
 
               {bannerTargetType === "custom" ? (
                 <div className="md:col-span-2">
-                  <label className="text-sm font-medium text-gray-700">Redirect URL / Path</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Redirect URL / Path
+                  </label>
                   <input
                     type="text"
                     value={customRedirectUrl}
@@ -443,7 +474,9 @@ const Campaigns = () => {
               ) : null}
 
               <div>
-                <label className="text-sm font-medium text-gray-700">Button text on banner</label>
+                <label className="text-sm font-medium text-gray-700">
+                  Button text on banner
+                </label>
                 <input
                   type="text"
                   value={ctaText}
@@ -456,22 +489,30 @@ const Campaigns = () => {
             </div>
 
             <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Banner content design</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
+                Banner content design
+              </p>
               <div className="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div className="md:col-span-2">
-                  <label className="text-sm font-medium text-gray-700">Header text</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Header text
+                  </label>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     maxLength={80}
                     placeholder="Mega healthcare sale"
-                    disabled={useProductNameAsTitle && bannerTargetType === "product"}
+                    disabled={
+                      useProductNameAsTitle && bannerTargetType === "product"
+                    }
                     className="mt-1 w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-100"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="text-sm font-medium text-gray-700">Subheader description</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Subheader description
+                  </label>
                   <textarea
                     value={subtitle}
                     onChange={handleSubtitleChange}
@@ -479,12 +520,16 @@ const Campaigns = () => {
                     placeholder="Flat discounts with fast delivery"
                     className="mt-1 w-full resize-y border rounded-lg px-3 py-2 text-sm"
                   />
-                  <p className={`mt-1 text-xs ${subtitleWordCount >= MAX_SUBTITLE_WORDS ? "text-red-500" : "text-gray-500"}`}>
+                  <p
+                    className={`mt-1 text-xs ${subtitleWordCount >= MAX_SUBTITLE_WORDS ? "text-red-500" : "text-gray-500"}`}
+                  >
                     {subtitleWordCount}/{MAX_SUBTITLE_WORDS} words
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Text color</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Text color
+                  </label>
                   <input
                     type="color"
                     value={textColor}
@@ -493,7 +538,9 @@ const Campaigns = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Subheader color</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Subheader color
+                  </label>
                   <input
                     type="color"
                     value={subtitleColor}
@@ -502,7 +549,9 @@ const Campaigns = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Button color</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Button color
+                  </label>
                   <input
                     type="color"
                     value={buttonColor}
@@ -511,7 +560,9 @@ const Campaigns = () => {
                   />
                 </div>
                 <div className="lg:col-span-2 rounded-lg border border-gray-200 p-3 bg-white">
-                  <p className="text-xs text-gray-500 mb-1">Live text preview</p>
+                  <p className="text-xs text-gray-500 mb-1">
+                    Live text preview
+                  </p>
                   <p className="text-lg font-bold" style={{ color: textColor }}>
                     {resolvedTitle || "Your banner heading"}
                   </p>
@@ -542,30 +593,53 @@ const Campaigns = () => {
 
           <div className="bg-white rounded-xl shadow p-5">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-semibold text-gray-900">Uploaded Banners ({banners.length})</h3>
-              <button onClick={loadBanners} className="text-sm text-blue-600 hover:underline">Refresh</button>
+              <h3 className="text-base font-semibold text-gray-900">
+                Uploaded Banners ({banners.length})
+              </h3>
+              <button
+                onClick={loadBanners}
+                className="text-sm text-blue-600 hover:underline"
+              >
+                Refresh
+              </button>
             </div>
             {loading ? (
               <p className="text-sm text-gray-500">Loading banners...</p>
             ) : banners.length === 0 ? (
-              <p className="text-sm text-gray-500">No banners yet. Upload first banner to start website slider.</p>
+              <p className="text-sm text-gray-500">
+                No banners yet. Upload first banner to start website slider.
+              </p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {banners.map((banner) => (
-                  <div key={banner._id} className="rounded-xl border border-gray-200 overflow-hidden">
+                  <div
+                    key={banner._id}
+                    className="rounded-xl border border-gray-200 overflow-hidden"
+                  >
                     <img
                       src={getBannerImageUrl(banner.image)}
                       alt={banner.name}
                       className="h-40 w-full object-cover"
                     />
                     <div className="p-3 space-y-2">
-                      <p className="font-medium text-gray-900 truncate">{banner.name}</p>
-                      <p className="text-xs text-gray-500 truncate">
-                        Target: {banner.redirectUrl ? banner.redirectUrl : "No redirect"}
+                      <p className="font-medium text-gray-900 truncate">
+                        {banner.name}
                       </p>
-                      <p className="text-xs text-gray-500">Button: {banner.ctaText || "Shop now"}</p>
-                      <p className="text-xs text-gray-500 truncate">Header: {banner.title || "-"}</p>
-                      <p className="text-xs text-gray-500 truncate">Subheader: {banner.subtitle || "-"}</p>
+                      <p className="text-xs text-gray-500 truncate">
+                        Target:{" "}
+                        {banner.redirectUrl
+                          ? banner.redirectUrl
+                          : "No redirect"}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Button: {banner.ctaText || "Shop now"}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">
+                        Header: {banner.title || "-"}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">
+                        Subheader: {banner.subtitle || "-"}
+                      </p>
                       <div className="flex items-center justify-between">
                         <label className="inline-flex items-center gap-2 text-sm text-gray-700">
                           <input
@@ -609,7 +683,9 @@ const Campaigns = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl">
             <div className="sticky top-0 flex items-center justify-between border-b bg-white px-6 py-4">
-              <h2 className="text-lg font-semibold text-gray-900">Edit Banner</h2>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Edit Banner
+              </h2>
               <button
                 onClick={() => {
                   setShowEditModal(false);
@@ -625,7 +701,9 @@ const Campaigns = () => {
             <form onSubmit={handleUpdateBanner} className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Banner Name</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Banner Name
+                  </label>
                   <input
                     type="text"
                     value={bannerName}
@@ -635,13 +713,18 @@ const Campaigns = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Banner Image</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Banner Image
+                  </label>
                   <input
                     type="file"
                     accept="image/*"
                     onChange={(e) => {
                       const selected = e.target.files?.[0] || null;
-                      if (selected && selected.size > MAX_BANNER_IMAGE_SIZE_BYTES) {
+                      if (
+                        selected &&
+                        selected.size > MAX_BANNER_IMAGE_SIZE_BYTES
+                      ) {
                         toast.error("Image size must be 10MB or smaller.");
                         e.target.value = "";
                         return;
@@ -650,7 +733,10 @@ const Campaigns = () => {
                     }}
                     className="mt-1 w-full border rounded-lg px-3 py-2 text-sm"
                   />
-                  <p className="mt-1 text-xs text-gray-600">Maximum file size: 10MB (optional - leave blank to keep current image)</p>
+                  <p className="mt-1 text-xs text-gray-600">
+                    Maximum file size: 10MB (optional - leave blank to keep
+                    current image)
+                  </p>
                 </div>
               </div>
 
@@ -662,14 +748,20 @@ const Campaigns = () => {
                     onChange={(e) => setIsActive(e.target.checked)}
                     className="h-4 w-4"
                   />
-                  <span className="text-sm font-medium text-gray-700">Show on website</span>
+                  <span className="text-sm font-medium text-gray-700">
+                    Show on website
+                  </span>
                 </label>
               </div>
 
               <div className="space-y-4 rounded-lg border border-gray-200 p-4">
-                <h3 className="text-sm font-semibold text-gray-900">Redirect Settings</h3>
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Redirect Settings
+                </h3>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Click action</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Click action
+                  </label>
                   <select
                     value={bannerTargetType}
                     onChange={(e) => setBannerTargetType(e.target.value)}
@@ -683,7 +775,9 @@ const Campaigns = () => {
 
                 {bannerTargetType === "product" && (
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Select product</label>
+                    <label className="text-sm font-medium text-gray-700">
+                      Select product
+                    </label>
                     <select
                       value={targetProductId}
                       onChange={(e) => setTargetProductId(e.target.value)}
@@ -692,7 +786,7 @@ const Campaigns = () => {
                       <option value="">Choose a product</option>
                       {products.map((p) => (
                         <option key={p._id} value={p._id}>
-                          {(p.productName || p.name || "Product")} ({p._id})
+                          {p.productName || p.name || "Product"} ({p._id})
                         </option>
                       ))}
                     </select>
@@ -701,7 +795,9 @@ const Campaigns = () => {
 
                 {bannerTargetType === "custom" && (
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Redirect URL / Path</label>
+                    <label className="text-sm font-medium text-gray-700">
+                      Redirect URL / Path
+                    </label>
                     <input
                       type="text"
                       value={customRedirectUrl}
@@ -714,9 +810,13 @@ const Campaigns = () => {
               </div>
 
               <div className="space-y-4 rounded-lg border border-blue-100 bg-blue-50/60 p-4">
-                <h3 className="text-sm font-semibold text-blue-900">Banner Content</h3>
+                <h3 className="text-sm font-semibold text-blue-900">
+                  Banner Content
+                </h3>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Button text</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Button text
+                  </label>
                   <input
                     type="text"
                     value={ctaText}
@@ -727,7 +827,9 @@ const Campaigns = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Header text</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Header text
+                  </label>
                   <input
                     type="text"
                     value={title}
@@ -738,7 +840,9 @@ const Campaigns = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Subheader description</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Subheader description
+                  </label>
                   <textarea
                     value={subtitle}
                     onChange={handleSubtitleChange}
@@ -746,7 +850,9 @@ const Campaigns = () => {
                     placeholder="Flat discounts with fast delivery"
                     className="mt-1 w-full resize-y border rounded-lg px-3 py-2 text-sm"
                   />
-                  <p className={`mt-1 text-xs ${subtitleWordCount >= MAX_SUBTITLE_WORDS ? "text-red-500" : "text-gray-500"}`}>
+                  <p
+                    className={`mt-1 text-xs ${subtitleWordCount >= MAX_SUBTITLE_WORDS ? "text-red-500" : "text-gray-500"}`}
+                  >
                     {subtitleWordCount}/{MAX_SUBTITLE_WORDS} words
                   </p>
                 </div>
@@ -754,7 +860,9 @@ const Campaigns = () => {
 
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Header color</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Header color
+                  </label>
                   <input
                     type="color"
                     value={textColor}
@@ -763,7 +871,9 @@ const Campaigns = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Subheader color</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Subheader color
+                  </label>
                   <input
                     type="color"
                     value={subtitleColor}
@@ -772,7 +882,9 @@ const Campaigns = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Button color</label>
+                  <label className="text-sm font-medium text-gray-700">
+                    Button color
+                  </label>
                   <input
                     type="color"
                     value={buttonColor}

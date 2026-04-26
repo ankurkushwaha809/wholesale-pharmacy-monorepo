@@ -14,7 +14,7 @@ import {
 const BASE_URL = ADMIN_API_BASE_URL;
 const PRODUCT_UPLOAD_TIMEOUT_MS = 90000;
 const GENERAL_API_BASE_CANDIDATES = Array.from(
-  new Set([BASE_URL, "https://backend.kuremedi.com/api"])
+  new Set([BASE_URL, "https://backend.kuremedi.com/api"]),
 );
 const PRODUCT_UPLOAD_BASE_CANDIDATES = [BASE_URL];
 
@@ -52,11 +52,20 @@ const requestGetWithFallback = async (path) => {
   throw lastError || new Error("Request failed");
 };
 
-const requestProductUploadWithFallback = async ({ method, id, formData, headers = {} }) => {
+const requestProductUploadWithFallback = async ({
+  method,
+  id,
+  formData,
+  headers = {},
+}) => {
   let lastError = null;
   const triedHosts = [];
 
-  for (let index = 0; index < PRODUCT_UPLOAD_BASE_CANDIDATES.length; index += 1) {
+  for (
+    let index = 0;
+    index < PRODUCT_UPLOAD_BASE_CANDIDATES.length;
+    index += 1
+  ) {
     const base = PRODUCT_UPLOAD_BASE_CANDIDATES[index];
     triedHosts.push(base);
     try {
@@ -71,7 +80,8 @@ const requestProductUploadWithFallback = async ({ method, id, formData, headers 
     } catch (error) {
       error.triedHosts = triedHosts.slice();
       lastError = error;
-      const isLastCandidate = index === PRODUCT_UPLOAD_BASE_CANDIDATES.length - 1;
+      const isLastCandidate =
+        index === PRODUCT_UPLOAD_BASE_CANDIDATES.length - 1;
       if (isLastCandidate || !shouldRetryUploadOnAlternateHost(error)) {
         throw error;
       }
@@ -89,7 +99,9 @@ const requestProductUploadWithFallback = async ({ method, id, formData, headers 
 };
 
 const normalizeOrderStatus = (status) => {
-  const raw = String(status || "").trim().toUpperCase();
+  const raw = String(status || "")
+    .trim()
+    .toUpperCase();
   if (!raw) return raw;
   if (raw === "SHIPPED") return "DISPATCHED";
   if (raw === "PROCESSING") return "CONFIRMED";
@@ -124,7 +136,9 @@ if (!adminAxiosInterceptorAttached) {
     }
 
     const headers = nextConfig.headers || {};
-    const hasAuthHeader = Boolean(headers.Authorization || headers.authorization);
+    const hasAuthHeader = Boolean(
+      headers.Authorization || headers.authorization,
+    );
     if (!hasAuthHeader) {
       headers.Authorization = `Bearer ${token}`;
     }
@@ -138,18 +152,22 @@ if (!adminAxiosInterceptorAttached) {
     (error) => {
       const friendly = getErrorMessage(error);
       const status = Number(error?.response?.status || 0);
-      const dataMessage = String(error?.response?.data?.message || "").toLowerCase();
+      const dataMessage = String(
+        error?.response?.data?.message || "",
+      ).toLowerCase();
       const fallbackMessage = String(error?.message || "").toLowerCase();
       const errorCode = String(error?.response?.data?.code || "").toUpperCase();
-      const errorReason = String(error?.response?.data?.reason || "").toLowerCase();
+      const errorReason = String(
+        error?.response?.data?.reason || "",
+      ).toLowerCase();
       const requestAuthHeader =
         error?.config?.headers?.Authorization ||
         error?.config?.headers?.authorization ||
         "";
       const failedRequestToken = extractBearerToken(requestAuthHeader);
-      
+
       const isUnauthorized = status === 401;
-      
+
       // ✅ COMPREHENSIVE LOGOUT DETECTION
       // Check for: token expiration, password change, session revocation, account blocking
       const looksLikeTokenFailure =
@@ -168,7 +186,11 @@ if (!adminAxiosInterceptorAttached) {
         errorReason.includes("password_changed") ||
         errorReason.includes("session_expired");
 
-      if (isUnauthorized && looksLikeTokenFailure && typeof window !== "undefined") {
+      if (
+        isUnauthorized &&
+        looksLikeTokenFailure &&
+        typeof window !== "undefined"
+      ) {
         const currentToken = getStoredAdminToken();
         const shouldLogoutCurrentSession =
           Boolean(currentToken) &&
@@ -193,13 +215,12 @@ if (!adminAxiosInterceptorAttached) {
       error.userMessage = friendly;
       error.message = friendly;
       return Promise.reject(error);
-    }
+    },
   );
   adminAxiosInterceptorAttached = true;
 }
 
 export const ContextProvider = ({ children }) => {
-
   const [user, setUser] = useState(null);
   const [activeTab, setActiveTab] = useState("Home"); // ✅ fixed typo
 
@@ -213,7 +234,6 @@ export const ContextProvider = ({ children }) => {
       clearAdminSecuritySessionAccess();
     }
   }, [activeTab]);
-
 
   const login = (name) => setUser(name);
   const logout = () => {
@@ -234,7 +254,15 @@ export const ContextProvider = ({ children }) => {
         >
           <div className="flex items-start gap-3">
             <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M12 9v4" />
                 <path d="M12 17h.01" />
                 <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3l-8.47-14.14a2 2 0 0 0-3.42 0Z" />
@@ -242,7 +270,9 @@ export const ContextProvider = ({ children }) => {
             </div>
 
             <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-semibold text-slate-900">Confirm Logout</h3>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Confirm Logout
+              </h3>
               <p className="mt-1 text-sm text-slate-600">
                 Are you sure you want to logout from the admin panel?
               </p>
@@ -271,14 +301,11 @@ export const ContextProvider = ({ children }) => {
           </div>
         </div>
       ),
-      { duration: Infinity }
+      { duration: Infinity },
     );
 
     return true;
   };
-
-
-
 
   console.log("Base URL:", BASE_URL);
 
@@ -291,7 +318,6 @@ export const ContextProvider = ({ children }) => {
       throw error;
     }
   };
-
 
   const loginuser = async (data) => {
     console.log("🟢 Sending login data:", data);
@@ -306,10 +332,7 @@ export const ContextProvider = ({ children }) => {
       console.log("✅ Login Success:", response.data);
       return response;
     } catch (error) {
-      console.error(
-        "❌ Login error:",
-        error.response?.data || error.message
-      );
+      console.error("❌ Login error:", error.response?.data || error.message);
       throw error; // ✅ rethrow so your login page catches it
     }
   };
@@ -319,49 +342,67 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/auth/admin/forgot-password/questions`,
         { email },
-        { headers: { "Content-Type": "application/json" } }
+        { headers: { "Content-Type": "application/json" } },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error loading admin forgot-password questions:", error?.response?.data || error);
+      console.error(
+        "❌ Error loading admin forgot-password questions:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
 
-  const verifyAdminForgotSecurityAnswers = async ({ email, securityQuestions }) => {
+  const verifyAdminForgotSecurityAnswers = async ({
+    email,
+    securityQuestions,
+  }) => {
     try {
       const response = await axios.post(
         `${BASE_URL}/auth/admin/forgot-password/verify-security-answers`,
         { email, securityQuestions },
-        { headers: { "Content-Type": "application/json" } }
+        { headers: { "Content-Type": "application/json" } },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error verifying admin security answers:", error?.response?.data || error);
+      console.error(
+        "❌ Error verifying admin security answers:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
 
-  const resetAdminForgotPassword = async ({ resetToken, newPassword, confirmPassword }) => {
+  const resetAdminForgotPassword = async ({
+    resetToken,
+    newPassword,
+    confirmPassword,
+  }) => {
     try {
       const response = await axios.post(
         `${BASE_URL}/auth/admin/forgot-password/reset`,
         { resetToken, newPassword, confirmPassword },
-        { headers: { "Content-Type": "application/json" } }
+        { headers: { "Content-Type": "application/json" } },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error resetting admin password via forgot-password flow:", error?.response?.data || error);
+      console.error(
+        "❌ Error resetting admin password via forgot-password flow:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
 
-
   const updateUserKYCStatus = async (userId, isVerified) => {
     try {
-      const response = await axios.put(`${BASE_URL}/auth/kyc-status/${userId}`, {
-        isVerified,
-      });
+      const response = await axios.put(
+        `${BASE_URL}/auth/kyc-status/${userId}`,
+        {
+          isVerified,
+        },
+      );
       console.log("✅ KYC status updated:", response.data);
       return response.data;
     } catch (error) {
@@ -372,10 +413,7 @@ export const ContextProvider = ({ children }) => {
 
   const AddCategoryData = async (categoryData) => {
     try {
-      const response = await axios.post(
-        `${BASE_URL}/categories`,
-        categoryData
-      );
+      const response = await axios.post(`${BASE_URL}/categories`, categoryData);
       console.log("✅ Category added successfully:", response.data);
       return response.data; // { success, message, category }
     } catch (error) {
@@ -389,7 +427,10 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(`${BASE_URL}/categories`, formData);
       return response.data;
     } catch (error) {
-      console.error("❌ Error creating category:", error.response?.data || error);
+      console.error(
+        "❌ Error creating category:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -400,31 +441,34 @@ export const ContextProvider = ({ children }) => {
       if (!stringId) {
         throw new Error("Category ID is required for update");
       }
-      const response = await axios.put(`${BASE_URL}/categories/${stringId}`, formData);
+      const response = await axios.put(
+        `${BASE_URL}/categories/${stringId}`,
+        formData,
+      );
       return response.data;
     } catch (error) {
-      console.error("❌ Error updating category:", error.response?.data || error);
+      console.error(
+        "❌ Error updating category:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
 
   const uploadImage = async (image) => {
     try {
-      const formData = new FormData()
-      formData.append('image', image)
+      const formData = new FormData();
+      formData.append("image", image);
 
       const response = await axios.post(`${BASE_URL}/file/upload`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      }
-
-
-      )
-      console.log('Response image:', response)
-      return response.data
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      console.log("Response image:", response);
+      return response.data;
     } catch (error) {
-      return error
+      return error;
     }
-  }
+  };
 
   const UpdateCategoryData = async (categoryData) => {
     try {
@@ -433,16 +477,18 @@ export const ContextProvider = ({ children }) => {
       }
       const response = await axios.put(
         `${BASE_URL}/categories/${categoryData._id}`,
-        categoryData
+        categoryData,
       );
       console.log("✅ Category updated successfully:", response.data);
       return response.data; // { success, message, category }
     } catch (error) {
-      console.error("❌ Error updating category:", error.response?.data || error);
+      console.error(
+        "❌ Error updating category:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
-
 
   const DeleteCategory = async (categoryId) => {
     try {
@@ -450,13 +496,14 @@ export const ContextProvider = ({ children }) => {
       if (!stringId) {
         throw new Error("Category ID is required for deletion");
       }
-      const response = await axios.delete(
-        `${BASE_URL}/categories/${stringId}`
-      );
+      const response = await axios.delete(`${BASE_URL}/categories/${stringId}`);
       console.log("✅ Category deleted successfully:", response.data);
       return response.data; // { success, message }
     } catch (error) {
-      console.error("❌ Error deleting category:", error.response?.data || error);
+      console.error(
+        "❌ Error deleting category:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -467,29 +514,27 @@ export const ContextProvider = ({ children }) => {
       //console.log('Categories fetched successfully:', response);
       console.table((await response).data.data);
       return response;
-
-    }
-    catch (error) {
+    } catch (error) {
       console.error("Error fetching categories:", error);
     }
-  }
+  };
 
   const updatesubcategory = async (data) => {
     try {
-      const res = axios.put(`${BASE_URL}/subcategory/update`, data)
-      return res
+      const res = axios.put(`${BASE_URL}/subcategory/update`, data);
+      return res;
     } catch (error) {
-      console.error("update subcategory ", error)
+      console.error("update subcategory ", error);
     }
-  }
+  };
   const createsubcategory = async (data) => {
     try {
-      const res = axios.post(`${BASE_URL}/subcategory/create`, data)
-      return res
+      const res = axios.post(`${BASE_URL}/subcategory/create`, data);
+      return res;
     } catch (error) {
-      console.error("update subcategory ", error)
+      console.error("update subcategory ", error);
     }
-  }
+  };
   const deletesubcategory = async (_id) => {
     try {
       const res = await axios.delete(`${BASE_URL}/subcategory/delete`, {
@@ -501,9 +546,6 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
-
-
-
   const getProducts = async () => {
     try {
       const response = await axios.get(`${BASE_URL}/products/admin/all`, {
@@ -513,18 +555,27 @@ export const ContextProvider = ({ children }) => {
       return response.data; // array of products
     } catch (error) {
       const statusCode = Number(error?.response?.status || 0);
-      const message = String(error?.response?.data?.message || error?.message || "").toLowerCase();
-      const isMissingRoute = statusCode === 404 || message.includes("route not found");
+      const message = String(
+        error?.response?.data?.message || error?.message || "",
+      ).toLowerCase();
+      const isMissingRoute =
+        statusCode === 404 || message.includes("route not found");
 
       if (!isMissingRoute) {
-        console.error("❌ Error fetching products:", error.response?.data || error);
+        console.error(
+          "❌ Error fetching products:",
+          error.response?.data || error,
+        );
         throw error;
       }
 
       // Backward compatibility for deployments that don't yet expose /products/admin/all.
-      const fallbackResponse = await axios.get(`${BASE_URL}/products?includeInactive=true`, {
-        headers: getAuthHeaders(),
-      });
+      const fallbackResponse = await axios.get(
+        `${BASE_URL}/products?includeInactive=true`,
+        {
+          headers: getAuthHeaders(),
+        },
+      );
       console.log("✅ Products fetched (fallback):", fallbackResponse.data);
       return fallbackResponse.data;
     }
@@ -538,7 +589,10 @@ export const ContextProvider = ({ children }) => {
       console.log("✅ Product created:", response.data);
       return response.data;
     } catch (error) {
-      console.error("❌ Error creating product:", error.response?.data || error);
+      console.error(
+        "❌ Error creating product:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -551,7 +605,10 @@ export const ContextProvider = ({ children }) => {
         headers: getAuthHeaders(),
       });
     } catch (error) {
-      console.error("❌ Error creating product:", error.response?.data || error);
+      console.error(
+        "❌ Error creating product:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -570,7 +627,10 @@ export const ContextProvider = ({ children }) => {
         headers: getAuthHeaders(),
       });
     } catch (error) {
-      console.error("❌ Error updating product:", error.response?.data || error);
+      console.error(
+        "❌ Error updating product:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -585,12 +645,15 @@ export const ContextProvider = ({ children }) => {
         data,
         {
           headers: getAuthHeaders(),
-        }
+        },
       );
       console.log("✅ Product updated:", response.data);
       return response.data;
     } catch (error) {
-      console.error("❌ Error updating product:", error.response?.data || error);
+      console.error(
+        "❌ Error updating product:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -608,7 +671,10 @@ export const ContextProvider = ({ children }) => {
       console.log("✅ Product deleted:", response.data);
       return response.data;
     } catch (error) {
-      console.error("❌ Error deleting product:", error.response?.data || error);
+      console.error(
+        "❌ Error deleting product:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -618,7 +684,7 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/products/bulk`,
         { products },
-        { headers: getAuthHeaders() }
+        { headers: getAuthHeaders() },
       );
       return response.data;
     } catch (error) {
@@ -635,9 +701,15 @@ export const ContextProvider = ({ children }) => {
       throw error;
     }
   };
-  const updateOrderStatus = async (orderId, field, value, extraPayload = {}) => {
+  const updateOrderStatus = async (
+    orderId,
+    field,
+    value,
+    extraPayload = {},
+  ) => {
     try {
-      const normalizedValue = field === "status" ? normalizeOrderStatus(value) : value;
+      const normalizedValue =
+        field === "status" ? normalizeOrderStatus(value) : value;
       // dynamically assign the field to update
       const payload = { orderId, [field]: normalizedValue, ...extraPayload };
       const requestConfig = { headers: getAuthHeaders() };
@@ -645,7 +717,7 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.put(
         `${BASE_URL}/payment/update-status`,
         payload,
-        requestConfig
+        requestConfig,
       );
       console.log("✅ Order status updated:", response.data);
       return response.data;
@@ -659,20 +731,26 @@ export const ContextProvider = ({ children }) => {
           const legacyResponse = await axios.put(
             `${BASE_URL}/orders/${orderId}/status`,
             { status: normalizeOrderStatus(value) },
-            { headers: getAuthHeaders() }
+            { headers: getAuthHeaders() },
           );
-          console.log("✅ Order status updated (legacy route):", legacyResponse.data);
+          console.log(
+            "✅ Order status updated (legacy route):",
+            legacyResponse.data,
+          );
           return legacyResponse.data;
         } catch (legacyError) {
           console.error(
             "❌ Error updating order status via legacy route:",
-            legacyError.response?.data || legacyError
+            legacyError.response?.data || legacyError,
           );
           throw legacyError;
         }
       }
 
-      console.error("❌ Error updating order status:", error.response?.data || error);
+      console.error(
+        "❌ Error updating order status:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -682,11 +760,14 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/payment/orders/${orderId}/process-refund`,
         {},
-        { headers: getAuthHeaders() }
+        { headers: getAuthHeaders() },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error processing refund:", error.response?.data || error);
+      console.error(
+        "❌ Error processing refund:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -696,11 +777,14 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/payment/orders/${orderId}/retry-shiprocket-cancel`,
         {},
-        { headers: getAuthHeaders() }
+        { headers: getAuthHeaders() },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error retrying Shiprocket cancellation:", error.response?.data || error);
+      console.error(
+        "❌ Error retrying Shiprocket cancellation:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -710,7 +794,7 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/payment/orders/${orderId}/shiprocket/generate-awb`,
         { force },
-        { headers: getAuthHeaders() }
+        { headers: getAuthHeaders() },
       );
       return response.data;
     } catch (error) {
@@ -721,9 +805,12 @@ export const ContextProvider = ({ children }) => {
 
   const getOrderById = async (orderId) => {
     try {
-      const response = await axios.get(`${BASE_URL}/payment/orders/${orderId}`, {
-        headers: getAuthHeaders(),
-      });
+      const response = await axios.get(
+        `${BASE_URL}/payment/orders/${orderId}`,
+        {
+          headers: getAuthHeaders(),
+        },
+      );
       return response.data;
     } catch (error) {
       console.error("❌ Error fetching order by ID:", error);
@@ -731,10 +818,11 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
-
   const getallOrders = async () => {
     const base = BASE_URL.replace(/\/$/, "");
-    const url = base.includes("/api") ? `${base}/payment/orders` : `${base}/api/payment/orders`;
+    const url = base.includes("/api")
+      ? `${base}/payment/orders`
+      : `${base}/api/payment/orders`;
     try {
       const res = await axios.get(url, { headers: getAuthHeaders() });
       return res;
@@ -787,14 +875,18 @@ export const ContextProvider = ({ children }) => {
 
   const getReferralAmount = async () => {
     const base = BASE_URL.replace(/\/$/, "");
-    const url = base.includes("/api") ? `${base}/config/referral-amount` : `${base}/api/config/referral-amount`;
+    const url = base.includes("/api")
+      ? `${base}/config/referral-amount`
+      : `${base}/api/config/referral-amount`;
     const res = await axios.get(url);
     return res.data?.amount ?? 50;
   };
 
   const setReferralAmount = async (amount) => {
     const base = BASE_URL.replace(/\/$/, "");
-    const url = base.includes("/api") ? `${base}/config/referral-amount` : `${base}/api/config/referral-amount`;
+    const url = base.includes("/api")
+      ? `${base}/config/referral-amount`
+      : `${base}/api/config/referral-amount`;
     await axios.put(url, { amount });
     return { success: true };
   };
@@ -847,7 +939,7 @@ export const ContextProvider = ({ children }) => {
       });
       const data = await res.json();
       setEnquiries((prev) =>
-        prev.map((item) => (item._id === id ? data : item))
+        prev.map((item) => (item._id === id ? data : item)),
       );
     } catch (err) {
       console.error(err);
@@ -864,15 +956,13 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
-
-  //blog 
-
+  //blog
 
   // ✅ Fetch all categories
   const fetchblogCategories = async () => {
     try {
       const res = await axios.get(`${BASE_URL}/blogcategory/get`);
-      return (res.data || []);
+      return res.data || [];
     } catch (error) {
       console.error("Error fetching blog categories:", error);
     }
@@ -882,7 +972,7 @@ export const ContextProvider = ({ children }) => {
   const addblogCategory = async (formData) => {
     try {
       const res = await axios.post(`${BASE_URL}/blogcategory/create`, formData);
-      return ((prev) => [...prev, res.data]);
+      return (prev) => [...prev, res.data];
     } catch (error) {
       console.error("Error adding category:", error);
     }
@@ -891,10 +981,11 @@ export const ContextProvider = ({ children }) => {
   // ✅ Update category
   const updateblogCategory = async (id, formData) => {
     try {
-      const res = await axios.put(`${BASE_URL}/blogcategory/update/${id}`, formData);
-      return ((prev) =>
-        prev.map((cat) => (cat._id === id ? res.data : cat))
+      const res = await axios.put(
+        `${BASE_URL}/blogcategory/update/${id}`,
+        formData,
       );
+      return (prev) => prev.map((cat) => (cat._id === id ? res.data : cat));
     } catch (error) {
       console.error("Error updating category:", error);
     }
@@ -904,7 +995,7 @@ export const ContextProvider = ({ children }) => {
   const deleteblogCategory = async (id) => {
     try {
       await axios.delete(`${BASE_URL}/blogcategory/delete/${id}`);
-      return ((prev) => prev.filter((cat) => cat._id !== id));
+      return (prev) => prev.filter((cat) => cat._id !== id);
     } catch (error) {
       console.error("Error deleting category:", error);
     }
@@ -967,8 +1058,6 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
-
-
   const getAllUsers = async () => {
     try {
       const response = await axios.get(`${BASE_URL}/auth/users`, {
@@ -981,16 +1070,25 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
-  const changeAdminPassword = async ({ currentPassword, newPassword, confirmPassword }) => {
+  const changeAdminPassword = async ({
+    currentPassword,
+    newPassword,
+    confirmPassword,
+  }) => {
     try {
       const response = await axios.put(
         `${BASE_URL}/auth/admin/password`,
         { currentPassword, newPassword, confirmPassword },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error changing admin password:", error?.response?.data || error);
+      console.error(
+        "❌ Error changing admin password:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1000,23 +1098,34 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/auth/admin/security/verify-password`,
         { password },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error verifying admin security password:", error?.response?.data || error);
+      console.error(
+        "❌ Error verifying admin security password:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
 
   const getAdminSecurityQuestions = async () => {
     try {
-      const response = await axios.get(`${BASE_URL}/auth/admin/security-questions`, {
-        headers: getAuthHeaders(),
-      });
+      const response = await axios.get(
+        `${BASE_URL}/auth/admin/security-questions`,
+        {
+          headers: getAuthHeaders(),
+        },
+      );
       return response.data;
     } catch (error) {
-      console.error("❌ Error loading admin security questions:", error?.response?.data || error);
+      console.error(
+        "❌ Error loading admin security questions:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1026,11 +1135,16 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.put(
         `${BASE_URL}/auth/admin/security-questions`,
         { securityQuestions },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error updating admin security questions:", error?.response?.data || error);
+      console.error(
+        "❌ Error updating admin security questions:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1040,11 +1154,16 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/sessions/revoke-all-mine`,
         { reason },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error revoking admin sessions:", error?.response?.data || error);
+      console.error(
+        "❌ Error revoking admin sessions:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1054,50 +1173,64 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/auth/admin/email-change/request-old`,
         { currentEmail, newEmail },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
       console.error(
         "❌ Error requesting current email OTP:",
         error?.response?.data?.message || error?.message || "Unknown error",
-        error?.response?.data || error
+        error?.response?.data || error,
       );
       throw error;
     }
   };
 
-  const verifyAdminEmailChangeOldOtp = async ({ currentEmail, newEmail, otp }) => {
+  const verifyAdminEmailChangeOldOtp = async ({
+    currentEmail,
+    newEmail,
+    otp,
+  }) => {
     try {
       const response = await axios.post(
         `${BASE_URL}/auth/admin/email-change/verify-old`,
         { currentEmail, newEmail, otp },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
       console.error(
         "❌ Error verifying current email OTP:",
         error?.response?.data?.message || error?.message || "Unknown error",
-        error?.response?.data || error
+        error?.response?.data || error,
       );
       throw error;
     }
   };
 
-  const verifyAdminEmailChangeNewOtp = async ({ currentEmail, newEmail, otp }) => {
+  const verifyAdminEmailChangeNewOtp = async ({
+    currentEmail,
+    newEmail,
+    otp,
+  }) => {
     try {
       const response = await axios.post(
         `${BASE_URL}/auth/admin/email-change/verify-new`,
         { currentEmail, newEmail, otp },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
       console.error(
         "❌ Error verifying new email OTP:",
         error?.response?.data?.message || error?.message || "Unknown error",
-        error?.response?.data || error
+        error?.response?.data || error,
       );
       throw error;
     }
@@ -1110,7 +1243,10 @@ export const ContextProvider = ({ children }) => {
       });
       return response.data;
     } catch (error) {
-      console.error("❌ Error fetching my profile:", error?.response?.data || error);
+      console.error(
+        "❌ Error fetching my profile:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1120,11 +1256,16 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.put(
         `${BASE_URL}/auth/me`,
         { name, email, phone },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error updating my profile:", error?.response?.data || error);
+      console.error(
+        "❌ Error updating my profile:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1136,7 +1277,10 @@ export const ContextProvider = ({ children }) => {
       });
       return response.data;
     } catch (error) {
-      console.error("❌ Error fetching admin users:", error?.response?.data || error);
+      console.error(
+        "❌ Error fetching admin users:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1146,23 +1290,34 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/auth/admin/users`,
         { name, email, phone, password },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error creating admin user:", error?.response?.data || error);
+      console.error(
+        "❌ Error creating admin user:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
 
   const deleteAdminUser = async (userId) => {
     try {
-      const response = await axios.delete(`${BASE_URL}/auth/admin/users/${userId}`, {
-        headers: getAuthHeaders(),
-      });
+      const response = await axios.delete(
+        `${BASE_URL}/auth/admin/users/${userId}`,
+        {
+          headers: getAuthHeaders(),
+        },
+      );
       return response.data;
     } catch (error) {
-      console.error("❌ Error deleting admin user:", error?.response?.data || error);
+      console.error(
+        "❌ Error deleting admin user:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1184,27 +1339,37 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.patch(
         `${BASE_URL}/auth/users/${userId}/block`,
         { isBlocked, reason },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error(" Error blocking/unblocking user:", error?.response?.data || error);
+      console.error(
+        " Error blocking/unblocking user:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
 
   const getDeletedUsersHistory = async (limit = 50) => {
     try {
-      const response = await axios.get(`${BASE_URL}/auth/users/deleted-history?limit=${encodeURIComponent(limit)}`, {
-        headers: getAuthHeaders(),
-      });
+      const response = await axios.get(
+        `${BASE_URL}/auth/users/deleted-history?limit=${encodeURIComponent(limit)}`,
+        {
+          headers: getAuthHeaders(),
+        },
+      );
       return response.data;
     } catch (error) {
-      console.error(" Error fetching deleted users history:", error?.response?.data || error);
+      console.error(
+        " Error fetching deleted users history:",
+        error?.response?.data || error,
+      );
       throw error;
     }
   };
-
 
   const kycStatusUpdate = async (userId, status) => {
     try {
@@ -1218,7 +1383,6 @@ export const ContextProvider = ({ children }) => {
       console.error(" Error updating KYC status:", error);
     }
   };
-
 
   // Brand APIs
   const getBrands = async () => {
@@ -1286,7 +1450,10 @@ export const ContextProvider = ({ children }) => {
       // const response = await axios.get(`${BASE_URL}/products/${id}`);
       return response.data;
     } catch (error) {
-      console.error("❌ Error fetching product:", error.response?.data || error);
+      console.error(
+        "❌ Error fetching product:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1298,7 +1465,10 @@ export const ContextProvider = ({ children }) => {
       });
       return response.data;
     } catch (error) {
-      console.error("❌ Error updating product:", error.response?.data || error);
+      console.error(
+        "❌ Error updating product:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1308,12 +1478,15 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.put(
         `${BASE_URL}/auth/kyc-status/${userId}`,
         { status },
-        { headers: getAuthHeaders() }
+        { headers: getAuthHeaders() },
       );
       console.log("✅ KYC status updated:", response.data);
       return response.data;
     } catch (error) {
-      console.error("❌ Error updating KYC status:", error.response?.data || error);
+      console.error(
+        "❌ Error updating KYC status:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1326,11 +1499,17 @@ export const ContextProvider = ({ children }) => {
       return response.data;
     } catch (error) {
       const statusCode = Number(error?.response?.status || 0);
-      const message = String(error?.response?.data?.message || error?.message || "").toLowerCase();
-      const isMissingRoute = statusCode === 404 || message.includes("route not found");
+      const message = String(
+        error?.response?.data?.message || error?.message || "",
+      ).toLowerCase();
+      const isMissingRoute =
+        statusCode === 404 || message.includes("route not found");
 
       if (!isMissingRoute) {
-        console.error("❌ Error fetching KYC history:", error.response?.data || error);
+        console.error(
+          "❌ Error fetching KYC history:",
+          error.response?.data || error,
+        );
         throw error;
       }
 
@@ -1341,8 +1520,8 @@ export const ContextProvider = ({ children }) => {
       const users = Array.isArray(usersResponse?.data?.users)
         ? usersResponse.data.users
         : Array.isArray(usersResponse?.data)
-        ? usersResponse.data
-        : [];
+          ? usersResponse.data
+          : [];
 
       const mapUserToKycHistory = (user) => {
         const docs = {
@@ -1369,7 +1548,8 @@ export const ContextProvider = ({ children }) => {
               status: user?.kyc || "BLANK",
               event: "LEGACY_SNAPSHOT",
               rejectionReason: user?.kycRejectionReason || "",
-              changedAt: user?.updatedAt || user?.createdAt || new Date().toISOString(),
+              changedAt:
+                user?.updatedAt || user?.createdAt || new Date().toISOString(),
               changedBy: null,
             },
           ],
@@ -1388,18 +1568,29 @@ export const ContextProvider = ({ children }) => {
 
   const deleteAllKycDocuments = async (userId) => {
     try {
-      const response = await axios.delete(`${BASE_URL}/auth/kyc-documents/${userId}`, {
-        headers: getAuthHeaders(),
-      });
+      const response = await axios.delete(
+        `${BASE_URL}/auth/kyc-documents/${userId}`,
+        {
+          headers: getAuthHeaders(),
+        },
+      );
       return response.data;
     } catch (error) {
       const statusCode = Number(error?.response?.status || 0);
-      const message = String(error?.response?.data?.message || error?.message || "").toLowerCase();
-      const isMissingRoute = statusCode === 404 || message.includes("route not found");
+      const message = String(
+        error?.response?.data?.message || error?.message || "",
+      ).toLowerCase();
+      const isMissingRoute =
+        statusCode === 404 || message.includes("route not found");
       if (isMissingRoute) {
-        throw new Error("Delete endpoint not deployed on backend yet. Please deploy latest backend.");
+        throw new Error(
+          "Delete endpoint not deployed on backend yet. Please deploy latest backend.",
+        );
       }
-      console.error("❌ Error deleting KYC documents:", error.response?.data || error);
+      console.error(
+        "❌ Error deleting KYC documents:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1415,7 +1606,9 @@ export const ContextProvider = ({ children }) => {
 
   const getAgents = async (statusFilter) => {
     try {
-      const url = statusFilter ? `${BASE_URL}/agents?status=${encodeURIComponent(statusFilter)}` : `${BASE_URL}/agents`;
+      const url = statusFilter
+        ? `${BASE_URL}/agents?status=${encodeURIComponent(statusFilter)}`
+        : `${BASE_URL}/agents`;
       const response = await axios.get(url, { headers: getAuthHeaders() });
       const data = response.data;
       return {
@@ -1435,7 +1628,9 @@ export const ContextProvider = ({ children }) => {
 
   const getAgentById = async (id) => {
     try {
-      const response = await axios.get(`${BASE_URL}/agents/${id}`, { headers: getAuthHeaders() });
+      const response = await axios.get(`${BASE_URL}/agents/${id}`, {
+        headers: getAuthHeaders(),
+      });
       return response.data;
     } catch (error) {
       console.error("❌ Error fetching agent:", error.response?.data || error);
@@ -1445,7 +1640,9 @@ export const ContextProvider = ({ children }) => {
 
   const createAgent = async (data) => {
     try {
-      const response = await axios.post(`${BASE_URL}/agents`, data, { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } });
+      const response = await axios.post(`${BASE_URL}/agents`, data, {
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+      });
       return response.data;
     } catch (error) {
       console.error("❌ Error creating agent:", error.response?.data || error);
@@ -1455,7 +1652,9 @@ export const ContextProvider = ({ children }) => {
 
   const updateAgent = async (id, data) => {
     try {
-      const response = await axios.put(`${BASE_URL}/agents/${id}`, data, { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } });
+      const response = await axios.put(`${BASE_URL}/agents/${id}`, data, {
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+      });
       return response.data;
     } catch (error) {
       console.error("❌ Error updating agent:", error.response?.data || error);
@@ -1465,7 +1664,9 @@ export const ContextProvider = ({ children }) => {
 
   const deleteAgent = async (id) => {
     try {
-      const response = await axios.delete(`${BASE_URL}/agents/${id}`, { headers: getAuthHeaders() });
+      const response = await axios.delete(`${BASE_URL}/agents/${id}`, {
+        headers: getAuthHeaders(),
+      });
       return response.data;
     } catch (error) {
       console.error("❌ Error deleting agent:", error.response?.data || error);
@@ -1478,11 +1679,16 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.put(
         `${BASE_URL}/agents/${agentId}/kyc-status`,
         { status },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error updating agent KYC:", error.response?.data || error);
+      console.error(
+        "❌ Error updating agent KYC:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1491,10 +1697,15 @@ export const ContextProvider = ({ children }) => {
 
   const getMarketingBanners = async () => {
     try {
-      const response = await axios.get(`${BASE_URL}/marketing/admin/banners`, { headers: getAuthHeaders() });
+      const response = await axios.get(`${BASE_URL}/marketing/admin/banners`, {
+        headers: getAuthHeaders(),
+      });
       return response.data;
     } catch (error) {
-      console.error("❌ Error fetching marketing banners:", error.response?.data || error);
+      console.error(
+        "❌ Error fetching marketing banners:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1523,12 +1734,16 @@ export const ContextProvider = ({ children }) => {
       formData.append("textColor", textColor);
       formData.append("subtitleColor", subtitleColor);
       formData.append("buttonColor", buttonColor);
-      const response = await axios.post(`${BASE_URL}/marketing/banners`, formData, {
-        headers: {
-          ...getAuthHeaders(),
-          "Content-Type": "multipart/form-data",
+      const response = await axios.post(
+        `${BASE_URL}/marketing/banners`,
+        formData,
+        {
+          headers: {
+            ...getAuthHeaders(),
+            "Content-Type": "multipart/form-data",
+          },
         },
-      });
+      );
       return response.data;
     } catch (error) {
       const errorContext = {
@@ -1539,7 +1754,10 @@ export const ContextProvider = ({ children }) => {
       };
       const errorName = getErrorName(error, errorContext);
       error.name = errorName;
-      console.error(`❌ ${errorName} while creating marketing banner:`, error.response?.data || error);
+      console.error(
+        `❌ ${errorName} while creating marketing banner:`,
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1548,44 +1766,69 @@ export const ContextProvider = ({ children }) => {
     try {
       const formData = new FormData();
       if (payload.name !== undefined) formData.append("name", payload.name);
-      if (payload.isActive !== undefined) formData.append("isActive", String(payload.isActive));
+      if (payload.isActive !== undefined)
+        formData.append("isActive", String(payload.isActive));
       if (payload.image) formData.append("image", payload.image);
-      if (payload.redirectUrl !== undefined) formData.append("redirectUrl", payload.redirectUrl);
-      if (payload.ctaText !== undefined) formData.append("ctaText", payload.ctaText);
+      if (payload.redirectUrl !== undefined)
+        formData.append("redirectUrl", payload.redirectUrl);
+      if (payload.ctaText !== undefined)
+        formData.append("ctaText", payload.ctaText);
       if (payload.title !== undefined) formData.append("title", payload.title);
-      if (payload.subtitle !== undefined) formData.append("subtitle", payload.subtitle);
-      if (payload.textColor !== undefined) formData.append("textColor", payload.textColor);
-      if (payload.subtitleColor !== undefined) formData.append("subtitleColor", payload.subtitleColor);
-      if (payload.buttonColor !== undefined) formData.append("buttonColor", payload.buttonColor);
-      const response = await axios.put(`${BASE_URL}/marketing/banners/${id}`, formData, {
-        headers: {
-          ...getAuthHeaders(),
-          "Content-Type": "multipart/form-data",
+      if (payload.subtitle !== undefined)
+        formData.append("subtitle", payload.subtitle);
+      if (payload.textColor !== undefined)
+        formData.append("textColor", payload.textColor);
+      if (payload.subtitleColor !== undefined)
+        formData.append("subtitleColor", payload.subtitleColor);
+      if (payload.buttonColor !== undefined)
+        formData.append("buttonColor", payload.buttonColor);
+      const response = await axios.put(
+        `${BASE_URL}/marketing/banners/${id}`,
+        formData,
+        {
+          headers: {
+            ...getAuthHeaders(),
+            "Content-Type": "multipart/form-data",
+          },
         },
-      });
+      );
       return response.data;
     } catch (error) {
-      console.error("❌ Error updating marketing banner:", error.response?.data || error);
+      console.error(
+        "❌ Error updating marketing banner:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
 
   const deleteMarketingBanner = async (id) => {
     try {
-      const response = await axios.delete(`${BASE_URL}/marketing/banners/${id}`, { headers: getAuthHeaders() });
+      const response = await axios.delete(
+        `${BASE_URL}/marketing/banners/${id}`,
+        { headers: getAuthHeaders() },
+      );
       return response.data;
     } catch (error) {
-      console.error("❌ Error deleting marketing banner:", error.response?.data || error);
+      console.error(
+        "❌ Error deleting marketing banner:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
 
   const getReferralsTracking = async () => {
     try {
-      const response = await axios.get(`${BASE_URL}/agents/referrals`, { headers: getAuthHeaders() });
+      const response = await axios.get(`${BASE_URL}/agents/referrals`, {
+        headers: getAuthHeaders(),
+      });
       return response.data;
     } catch (error) {
-      console.error("❌ Error fetching referrals:", error.response?.data || error);
+      console.error(
+        "❌ Error fetching referrals:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1595,11 +1838,14 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/auth/reprocess-referral-reward/${userId}`,
         {},
-        { headers: getAuthHeaders() }
+        { headers: getAuthHeaders() },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Reprocess referral reward:", error.response?.data || error);
+      console.error(
+        "❌ Reprocess referral reward:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1608,21 +1854,32 @@ export const ContextProvider = ({ children }) => {
   const getSupportTickets = async (params = {}) => {
     try {
       const q = new URLSearchParams(params).toString();
-      const url = q ? `${BASE_URL}/support/admin/tickets?${q}` : `${BASE_URL}/support/admin/tickets`;
+      const url = q
+        ? `${BASE_URL}/support/admin/tickets?${q}`
+        : `${BASE_URL}/support/admin/tickets`;
       const response = await axios.get(url, { headers: getAuthHeaders() });
       return response.data;
     } catch (error) {
-      console.error(" Error fetching support tickets:", error.response?.data || error);
+      console.error(
+        " Error fetching support tickets:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
 
   const getSupportTicketById = async (id) => {
     try {
-      const response = await axios.get(`${BASE_URL}/support/admin/tickets/${id}`, { headers: getAuthHeaders() });
+      const response = await axios.get(
+        `${BASE_URL}/support/admin/tickets/${id}`,
+        { headers: getAuthHeaders() },
+      );
       return response.data;
     } catch (error) {
-      console.error(" Error fetching support ticket:", error.response?.data || error);
+      console.error(
+        " Error fetching support ticket:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1632,11 +1889,16 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/support/admin/tickets/${id}/reply`,
         { body },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error(" Error replying to ticket:", error.response?.data || error);
+      console.error(
+        " Error replying to ticket:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1646,11 +1908,16 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.put(
         `${BASE_URL}/support/admin/tickets/${id}/status`,
         { status },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error(" Error updating ticket status:", error.response?.data || error);
+      console.error(
+        " Error updating ticket status:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1660,11 +1927,16 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/support/admin/tickets/${id}/call-note`,
         { note: note || "Outbound call made." },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error adding call note:", error.response?.data || error);
+      console.error(
+        "❌ Error adding call note:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1674,7 +1946,7 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/support/admin/tickets/${id}/initiate-call`,
         {},
-        { headers: getAuthHeaders() }
+        { headers: getAuthHeaders() },
       );
       return response.data;
     } catch (error) {
@@ -1688,11 +1960,16 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.put(
         `${BASE_URL}/support/admin/tickets/${id}/notes`,
         { adminNotes },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error updating ticket notes:", error.response?.data || error);
+      console.error(
+        "❌ Error updating ticket notes:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1703,11 +1980,16 @@ export const ContextProvider = ({ children }) => {
       const identifier = encodeURIComponent(String(userId || "").trim());
       const response = await axios.get(
         `${BASE_URL}/sessions/user/${identifier}`,
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error fetching user sessions:", error.response?.data || error);
+      console.error(
+        "❌ Error fetching user sessions:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1717,11 +1999,16 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/sessions/revoke/${sessionId}`,
         { reason: "admin_revoke" },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error revoking session:", error.response?.data || error);
+      console.error(
+        "❌ Error revoking session:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1731,11 +2018,16 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/sessions/revoke-all/${userId}`,
         { reason: "admin_revoke_all" },
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error revoking all sessions:", error.response?.data || error);
+      console.error(
+        "❌ Error revoking all sessions:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1745,24 +2037,31 @@ export const ContextProvider = ({ children }) => {
       const response = await axios.post(
         `${BASE_URL}/sessions/delete-history/${userId}`,
         payload,
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+        {
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        },
       );
       return response.data;
     } catch (error) {
-      console.error("❌ Error deleting session history:", error.response?.data || error);
+      console.error(
+        "❌ Error deleting session history:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
 
   const getSessionCount = async (userId) => {
     try {
-      const response = await axios.get(
-        `${BASE_URL}/sessions/count/${userId}`,
-        { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
-      );
+      const response = await axios.get(`${BASE_URL}/sessions/count/${userId}`, {
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+      });
       return response.data;
     } catch (error) {
-      console.error("❌ Error getting session count:", error.response?.data || error);
+      console.error(
+        "❌ Error getting session count:",
+        error.response?.data || error,
+      );
       throw error;
     }
   };
@@ -1786,17 +2085,104 @@ export const ContextProvider = ({ children }) => {
         updateKYCStatus,
         getKycHistory,
         deleteAllKycDocuments,
-        updateBlog, getAllUsers, deleteUser, blockUser, getDeletedUsersHistory, kycStatusUpdate, updateUserKYCStatus,
-        changeAdminPassword, verifyAdminSecurityPassword, getAdminSecurityQuestions, updateAdminSecurityQuestions, revokeAllAdminSessions, requestAdminEmailChangeOldOtp, verifyAdminEmailChangeOldOtp, verifyAdminEmailChangeNewOtp, getMyProfile, updateMyProfile, getAdminUsers, createAdminUser, deleteAdminUser,
-        deleteBlog, fetchblogCategories, addblogCategory, updateblogCategory, deleteblogCategory, enquiries, addEnquiry, updateEnquiry, deleteEnquiry, fetchEnquiries, user, login, getallOrders, getShiprocketWalletBalance, createProducts, createProductWithFormData, updateProductWithFormData, updateProducts, deleteProducts, bulkImportProducts, deletesubcategory, createsubcategory, updatesubcategory, updateOrderStatus, processOrderRefund, retryShiprocketCancel, generateOrderAwb, getAllEnquiries, logout, logoutWithConfirmation, activeTab, setActiveTab, GetSubCategoryData, GetCategoryData, AddCategoryData, createCategoryWithFormData, updateCategoryWithFormData, uploadImage, UpdateCategoryData, DeleteCategory, getBrands, createBrand, createBrandWithFormData, updateBrand, updateBrandWithFormData, deleteBrand, getReferralAmount, setReferralAmount, getReferralRewards, setReferralRewards,
-        getAgents, getAgentById, createAgent, updateAgent, deleteAgent, updateAgentKycStatus, getUploadBaseUrl, getReferralsTracking, reprocessReferralReward,
-        getMarketingBanners, createMarketingBanner, updateMarketingBanner, deleteMarketingBanner,
-        getSupportTickets, getSupportTicketById, replySupportTicket, updateSupportTicketStatus, addSupportCallNote, updateSupportTicketNotes, initiateSupportCall,
-        fetchUserSessions, revokeUserSession, revokeAllUserSessions, deleteUserSessionHistory, getSessionCount,
+        updateBlog,
+        getAllUsers,
+        deleteUser,
+        blockUser,
+        getDeletedUsersHistory,
+        kycStatusUpdate,
+        updateUserKYCStatus,
+        changeAdminPassword,
+        verifyAdminSecurityPassword,
+        getAdminSecurityQuestions,
+        updateAdminSecurityQuestions,
+        revokeAllAdminSessions,
+        requestAdminEmailChangeOldOtp,
+        verifyAdminEmailChangeOldOtp,
+        verifyAdminEmailChangeNewOtp,
+        getMyProfile,
+        updateMyProfile,
+        getAdminUsers,
+        createAdminUser,
+        deleteAdminUser,
+        deleteBlog,
+        fetchblogCategories,
+        addblogCategory,
+        updateblogCategory,
+        deleteblogCategory,
+        enquiries,
+        addEnquiry,
+        updateEnquiry,
+        deleteEnquiry,
+        fetchEnquiries,
+        user,
+        login,
+        getallOrders,
+        getShiprocketWalletBalance,
+        createProducts,
+        createProductWithFormData,
+        updateProductWithFormData,
+        updateProducts,
+        deleteProducts,
+        bulkImportProducts,
+        deletesubcategory,
+        createsubcategory,
+        updatesubcategory,
+        updateOrderStatus,
+        processOrderRefund,
+        retryShiprocketCancel,
+        generateOrderAwb,
+        getAllEnquiries,
+        logout,
+        logoutWithConfirmation,
+        activeTab,
+        setActiveTab,
+        GetSubCategoryData,
+        GetCategoryData,
+        AddCategoryData,
+        createCategoryWithFormData,
+        updateCategoryWithFormData,
+        uploadImage,
+        UpdateCategoryData,
+        DeleteCategory,
+        getBrands,
+        createBrand,
+        createBrandWithFormData,
+        updateBrand,
+        updateBrandWithFormData,
+        deleteBrand,
+        getReferralAmount,
+        setReferralAmount,
+        getReferralRewards,
+        setReferralRewards,
+        getAgents,
+        getAgentById,
+        createAgent,
+        updateAgent,
+        deleteAgent,
+        updateAgentKycStatus,
+        getUploadBaseUrl,
+        getReferralsTracking,
+        reprocessReferralReward,
+        getMarketingBanners,
+        createMarketingBanner,
+        updateMarketingBanner,
+        deleteMarketingBanner,
+        getSupportTickets,
+        getSupportTicketById,
+        replySupportTicket,
+        updateSupportTicketStatus,
+        addSupportCallNote,
+        updateSupportTicketNotes,
+        initiateSupportCall,
+        fetchUserSessions,
+        revokeUserSession,
+        revokeAllUserSessions,
+        deleteUserSessionHistory,
+        getSessionCount,
       }}
     >
       {children}
     </ContextApi.Provider>
-
   );
 };
