@@ -246,8 +246,8 @@ const Orders = () => {
 
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
-      <div className="flex justify-between items-start mb-6">
+    <div className="min-h-screen bg-gray-50 p-4 md:p-6">
+      <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">
             Order Management
@@ -260,7 +260,7 @@ const Orders = () => {
         <button
           onClick={refreshAllData}
           disabled={loading || walletLoading}
-          className="flex items-center gap-2 px-4 py-2 bg-white border rounded-lg text-sm hover:bg-gray-100 disabled:opacity-70"
+          className="inline-flex items-center justify-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-100 disabled:opacity-70 md:w-auto"
         >
           {loading || walletLoading ? (
             <Loader2 size={16} className="animate-spin" />
@@ -271,20 +271,21 @@ const Orders = () => {
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-6">
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => setActiveTab(key)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition
-              ${activeTab === key
+      <div className="mb-6 overflow-x-auto pb-1">
+        <div className="flex min-w-max gap-2">
+          {TABS.map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${activeTab === key
                 ? "bg-blue-600 text-white"
-                : "bg-white border text-gray-700 hover:bg-gray-100"
-              }`}
-          >
-            {label} ({tabCounts[key] ?? 0})
-          </button>
-        ))}
+                : "border bg-white text-gray-700 hover:bg-gray-100"
+                }`}
+            >
+              {label} ({tabCounts[key] ?? 0})
+            </button>
+          ))}
+        </div>
       </div>
 
       <div
@@ -334,8 +335,9 @@ const Orders = () => {
         <StatCard title="Total Revenue" value={`₹${stats.revenue.toFixed(0)}`} />
       </div>
 
-      <div className="bg-white rounded-xl shadow overflow-hidden overflow-x-auto">
-        <table className="w-full text-sm min-w-225">
+      <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-350 text-sm">
           <thead className="bg-gray-50 text-gray-600">
             <tr>
               <th className="p-3 text-left">Order ID</th>
@@ -441,10 +443,7 @@ const Orders = () => {
                 }
 
                 return (
-                  <tr
-                    key={order._id}
-                    className="border-t border-gray-100 hover:bg-gray-50"
-                  >
+                  <tr key={order._id} className="border-t border-gray-100 align-top hover:bg-gray-50">
                     <td className="p-3">
                       <span className="font-mono text-xs text-gray-600">
                         {String(order._id).slice(-8)}
@@ -520,11 +519,13 @@ const Orders = () => {
                         </div>
                       ) : null}
                     </td>
-                    <td className="p-3 text-xs max-w-75">
-                      <p className={messageClass}>{messageContent}</p>
+                    <td className="max-w-[320px] p-3 text-xs">
+                      <p className={`${messageClass} line-clamp-3`} title={messageContent}>
+                        {messageContent}
+                      </p>
                     </td>
                     <td className="p-3">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           onClick={() => handleViewOrder(order._id)}
                           className="text-blue-600 text-xs hover:text-blue-800 font-medium px-2 py-1 hover:bg-blue-50 rounded transition"
@@ -559,6 +560,7 @@ const Orders = () => {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

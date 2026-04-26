@@ -77,6 +77,13 @@ const CancelledOrders = () => {
   const [processingRefundId, setProcessingRefundId] = useState(null);
   const [retryingShiprocketId, setRetryingShiprocketId] = useState(null);
 
+  const stats = {
+    total: orders.length,
+    refundPending: orders.filter((o) => String(o?.paymentStatus || "").toLowerCase() === "refund_pending").length,
+    refunded: orders.filter((o) => String(o?.paymentStatus || "").toLowerCase() === "refunded").length,
+    refundAmount: orders.reduce((sum, o) => sum + Number(o?.refundAmount || o?.refundGatewayAmount || 0), 0),
+  };
+
   const fetchCancelledOrders = useCallback(async () => {
     setLoading(true);
     try {
@@ -158,8 +165,8 @@ const CancelledOrders = () => {
   };
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
-      <div className="flex justify-between items-center mb-6">
+    <div className="min-h-screen bg-gray-50 p-4 md:p-6">
+      <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Cancelled Orders</h1>
           <p className="text-gray-500">Manual refund management for cancelled paid orders</p>
@@ -175,8 +182,16 @@ const CancelledOrders = () => {
         </button>
       </div>
 
-      <div className="bg-white rounded-xl shadow overflow-hidden overflow-x-auto">
-        <table className="w-full text-sm min-w-245">
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard title="Cancelled Orders" value={stats.total} />
+        <StatCard title="Refund Pending" value={stats.refundPending} />
+        <StatCard title="Refunded" value={stats.refunded} />
+        <StatCard title="Refund Amount" value={`₹${stats.refundAmount.toFixed(2)}`} />
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-375 text-sm">
           <thead className="bg-gray-50 text-gray-600">
             <tr>
               <th className="p-3 text-left">Order ID</th>
@@ -215,9 +230,13 @@ const CancelledOrders = () => {
                 const statusInfo = getRefundStatusMeta(order);
 
                 return (
-                  <tr key={order._id} className="border-t border-gray-100 hover:bg-gray-50">
+                  <tr key={order._id} className="border-t border-gray-100 align-top hover:bg-gray-50">
                     <td className="p-3 font-mono text-xs text-gray-600">{String(order._id).slice(-8)}</td>
-                    <td className="p-3">{order.user?.name || order.user?.phone || "-"}</td>
+                    <td className="max-w-55 p-3">
+                      <span className="line-clamp-2" title={order.user?.name || order.user?.phone || "-"}>
+                        {order.user?.name || order.user?.phone || "-"}
+                      </span>
+                    </td>
                     <td className="p-3 font-medium">₹{order.totalAmt ?? 0}</td>
                     <td className="p-3">{order.paymentMethod || "-"}</td>
                     <td className="p-3">
@@ -230,7 +249,7 @@ const CancelledOrders = () => {
                         {statusInfo.label}
                       </span>
                     </td>
-                    <td className="p-3 text-xs font-mono text-gray-700">{order.refundId || "-"}</td>
+                    <td className="max-w-55 p-3 text-xs font-mono text-gray-700" title={order.refundId || "-"}>{order.refundId || "-"}</td>
                     <td className="p-3 text-gray-600">{formatDate(order.refundCreditedAt || order.refundTime || order.refundGatewayUpdatedAt)}</td>
                     <td className="p-3 text-xs text-gray-600">
                       <div className="space-y-1">
@@ -270,7 +289,7 @@ const CancelledOrders = () => {
                       )}
                     </td>
                     <td className="p-3">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => handleViewOrder(order._id)}
@@ -297,9 +316,17 @@ const CancelledOrders = () => {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );
 };
+
+const StatCard = ({ title, value }) => (
+  <div className="rounded-xl bg-white p-5 shadow">
+    <p className="mb-1 text-sm text-gray-500">{title}</p>
+    <h3 className="text-2xl font-bold text-gray-900">{value}</h3>
+  </div>
+);
 
 export default CancelledOrders;
