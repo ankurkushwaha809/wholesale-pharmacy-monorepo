@@ -34,14 +34,19 @@ const paymentStatusClass = (value) => {
 const getRefundStatusMeta = (order) => {
   const refundStatus = String(order?.refundStatus || "none").toLowerCase();
   const gatewayStatus = String(order?.refundGatewayStatus || "").toLowerCase();
-  const creditStatus = String(order?.refundCreditStatus || "none").toLowerCase();
+  const creditStatus = String(
+    order?.refundCreditStatus || "none",
+  ).toLowerCase();
 
   if (refundStatus === "failed") {
     return { label: "Failed", className: "bg-red-100 text-red-800" };
   }
 
   if (creditStatus === "credited" || refundStatus === "completed") {
-    return { label: "Refund Successful", className: "bg-emerald-100 text-emerald-800" };
+    return {
+      label: "Refund Successful",
+      className: "bg-emerald-100 text-emerald-800",
+    };
   }
 
   if (gatewayStatus === "processed") {
@@ -49,7 +54,10 @@ const getRefundStatusMeta = (order) => {
   }
 
   if (creditStatus === "pending_credit") {
-    return { label: "Pending Credit", className: "bg-amber-100 text-amber-800" };
+    return {
+      label: "Pending Credit",
+      className: "bg-amber-100 text-amber-800",
+    };
   }
 
   if (refundStatus === "processing") {
@@ -79,9 +87,16 @@ const CancelledOrders = () => {
 
   const stats = {
     total: orders.length,
-    refundPending: orders.filter((o) => String(o?.paymentStatus || "").toLowerCase() === "refund_pending").length,
-    refunded: orders.filter((o) => String(o?.paymentStatus || "").toLowerCase() === "refunded").length,
-    refundAmount: orders.reduce((sum, o) => sum + Number(o?.refundAmount || o?.refundGatewayAmount || 0), 0),
+    refundPending: orders.filter(
+      (o) => String(o?.paymentStatus || "").toLowerCase() === "refund_pending",
+    ).length,
+    refunded: orders.filter(
+      (o) => String(o?.paymentStatus || "").toLowerCase() === "refunded",
+    ).length,
+    refundAmount: orders.reduce(
+      (sum, o) => sum + Number(o?.refundAmount || o?.refundGatewayAmount || 0),
+      0,
+    ),
   };
 
   const fetchCancelledOrders = useCallback(async () => {
@@ -94,11 +109,13 @@ const CancelledOrders = () => {
           ? res.data.data
           : [];
       const cancelled = data.filter(
-        (o) => String(o?.status || "").toUpperCase() === "CANCELLED"
+        (o) => String(o?.status || "").toUpperCase() === "CANCELLED",
       );
       setOrders(cancelled);
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to load cancelled orders");
+      toast.error(
+        error?.response?.data?.message || "Failed to load cancelled orders",
+      );
       setOrders([]);
     } finally {
       setLoading(false);
@@ -132,16 +149,23 @@ const CancelledOrders = () => {
             refundAmount: Number(res?.refundAmount ?? entry.refundAmount ?? 0),
             refundId: res?.refundId || entry.refundId,
             refundTime: res?.refundTime || entry.refundTime,
-            refundRequestedAt: res?.refundRequestedAt || entry.refundRequestedAt,
-            refundGatewayStatus: res?.refundGatewayStatus || entry.refundGatewayStatus,
-            refundGatewayAmount: Number(res?.refundGatewayAmount ?? entry.refundGatewayAmount ?? 0),
-              refundCreditStatus: res?.refundCreditStatus || entry.refundCreditStatus,
-              refundCreditedAt: res?.refundCreditedAt || entry.refundCreditedAt,
+            refundRequestedAt:
+              res?.refundRequestedAt || entry.refundRequestedAt,
+            refundGatewayStatus:
+              res?.refundGatewayStatus || entry.refundGatewayStatus,
+            refundGatewayAmount: Number(
+              res?.refundGatewayAmount ?? entry.refundGatewayAmount ?? 0,
+            ),
+            refundCreditStatus:
+              res?.refundCreditStatus || entry.refundCreditStatus,
+            refundCreditedAt: res?.refundCreditedAt || entry.refundCreditedAt,
             refundEstimatedCompletionDate:
-              res?.refundEstimatedCompletionDate || entry.refundEstimatedCompletionDate,
-            refundFailureReason: res?.refundFailureReason || entry.refundFailureReason,
+              res?.refundEstimatedCompletionDate ||
+              entry.refundEstimatedCompletionDate,
+            refundFailureReason:
+              res?.refundFailureReason || entry.refundFailureReason,
           };
-        })
+        }),
       );
       await fetchCancelledOrders();
     } catch (error) {
@@ -158,7 +182,10 @@ const CancelledOrders = () => {
       toast(res?.message || "Shiprocket cancellation retried");
       await fetchCancelledOrders();
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to retry Shiprocket cancellation");
+      toast.error(
+        error?.response?.data?.message ||
+          "Failed to retry Shiprocket cancellation",
+      );
     } finally {
       setRetryingShiprocketId(null);
     }
@@ -169,7 +196,9 @@ const CancelledOrders = () => {
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Cancelled Orders</h1>
-          <p className="text-gray-500">Manual refund management for cancelled paid orders</p>
+          <p className="text-gray-500">
+            Manual refund management for cancelled paid orders
+          </p>
         </div>
         <button
           type="button"
@@ -177,7 +206,11 @@ const CancelledOrders = () => {
           disabled={loading}
           className="inline-flex items-center gap-2 px-4 py-2 bg-white border rounded-lg text-sm hover:bg-gray-100 disabled:opacity-70"
         >
-          {loading ? <Loader2 size={16} className="animate-spin" /> : <RefreshCcw size={16} />}
+          {loading ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <RefreshCcw size={16} />
+          )}
           Refresh
         </button>
       </div>
@@ -186,136 +219,201 @@ const CancelledOrders = () => {
         <StatCard title="Cancelled Orders" value={stats.total} />
         <StatCard title="Refund Pending" value={stats.refundPending} />
         <StatCard title="Refunded" value={stats.refunded} />
-        <StatCard title="Refund Amount" value={`₹${stats.refundAmount.toFixed(2)}`} />
+        <StatCard
+          title="Refund Amount"
+          value={`₹${stats.refundAmount.toFixed(2)}`}
+        />
       </div>
 
       <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow">
         <div className="overflow-x-auto">
           <table className="w-full min-w-375 text-sm">
-          <thead className="bg-gray-50 text-gray-600">
-            <tr>
-              <th className="p-3 text-left">Order ID</th>
-              <th className="p-3 text-left">Retailer</th>
-              <th className="p-3 text-left">Amount</th>
-              <th className="p-3 text-left">Payment Method</th>
-              <th className="p-3 text-left">Payment Status</th>
-              <th className="p-3 text-left">Refund Status</th>
-              <th className="p-3 text-left">Refund ID</th>
-              <th className="p-3 text-left">Refund Time</th>
-              <th className="p-3 text-left">Razorpay Tracking</th>
-              <th className="p-3 text-left">Shiprocket Cancel</th>
-              <th className="p-3 text-left">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+            <thead className="bg-gray-50 text-gray-600">
               <tr>
-                <td colSpan="11" className="text-center py-10">
-                  <Loader2 className="animate-spin mx-auto h-8 w-8 text-blue-500" />
-                </td>
+                <th className="p-3 text-left">Order ID</th>
+                <th className="p-3 text-left">Retailer</th>
+                <th className="p-3 text-left">Amount</th>
+                <th className="p-3 text-left">Payment Method</th>
+                <th className="p-3 text-left">Payment Status</th>
+                <th className="p-3 text-left">Refund Status</th>
+                <th className="p-3 text-left">Refund ID</th>
+                <th className="p-3 text-left">Refund Time</th>
+                <th className="p-3 text-left">Razorpay Tracking</th>
+                <th className="p-3 text-left">Shiprocket Cancel</th>
+                <th className="p-3 text-left">Actions</th>
               </tr>
-            ) : orders.length === 0 ? (
-              <tr>
-                <td colSpan="11" className="text-center py-10 text-gray-500">
-                  No cancelled orders found
-                </td>
-              </tr>
-            ) : (
-              orders.map((order) => {
-                const isRefunding = processingRefundId === order._id;
-                const isRetrying = retryingShiprocketId === order._id;
-                const paymentStatus = String(order.paymentStatus || "unpaid").toLowerCase();
-                const canRefund = ["refund_pending", "paid"].includes(paymentStatus);
-                const shiprocketCancelStatus = String(order.shiprocketCancelStatus || "not_required").toLowerCase();
-                const statusInfo = getRefundStatusMeta(order);
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan="11" className="text-center py-10">
+                    <Loader2 className="animate-spin mx-auto h-8 w-8 text-blue-500" />
+                  </td>
+                </tr>
+              ) : orders.length === 0 ? (
+                <tr>
+                  <td colSpan="11" className="text-center py-10 text-gray-500">
+                    No cancelled orders found
+                  </td>
+                </tr>
+              ) : (
+                orders.map((order) => {
+                  const isRefunding = processingRefundId === order._id;
+                  const isRetrying = retryingShiprocketId === order._id;
+                  const paymentStatus = String(
+                    order.paymentStatus || "unpaid",
+                  ).toLowerCase();
+                  const canRefund = ["refund_pending", "paid"].includes(
+                    paymentStatus,
+                  );
+                  const shiprocketCancelStatus = String(
+                    order.shiprocketCancelStatus || "not_required",
+                  ).toLowerCase();
+                  const statusInfo = getRefundStatusMeta(order);
 
-                return (
-                  <tr key={order._id} className="border-t border-gray-100 align-top hover:bg-gray-50">
-                    <td className="p-3 font-mono text-xs text-gray-600">{String(order._id).slice(-8)}</td>
-                    <td className="max-w-55 p-3">
-                      <span className="line-clamp-2" title={order.user?.name || order.user?.phone || "-"}>
-                        {order.user?.name || order.user?.phone || "-"}
-                      </span>
-                    </td>
-                    <td className="p-3 font-medium">₹{order.totalAmt ?? 0}</td>
-                    <td className="p-3">{order.paymentMethod || "-"}</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded text-xs ${paymentStatusClass(paymentStatus)}`}>
-                        {paymentStatusLabel(paymentStatus)}
-                      </span>
-                    </td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded text-xs ${statusInfo.class}`}>
-                        {statusInfo.label}
-                      </span>
-                    </td>
-                    <td className="max-w-55 p-3 text-xs font-mono text-gray-700" title={order.refundId || "-"}>{order.refundId || "-"}</td>
-                    <td className="p-3 text-gray-600">{formatDate(order.refundCreditedAt || order.refundTime || order.refundGatewayUpdatedAt)}</td>
-                    <td className="p-3 text-xs text-gray-600">
-                      <div className="space-y-1">
-                        <div className="font-medium text-gray-900">
-                          {String(order.refundCreditStatus === "credited"
-                            ? "CREDITED"
-                            : order.refundGatewayStatus || order.refundStatus || "none").toUpperCase()}
-                        </div>
-                        <div>Amount: ₹{Number(order.refundGatewayAmount || order.refundAmount || 0).toFixed(2)}</div>
-                        {order.refundRequestedAt ? (
-                          <div>Requested: {formatDate(order.refundRequestedAt)}</div>
-                        ) : null}
-                        {order.refundCreditedAt ? (
-                          <div>Credited: {formatDate(order.refundCreditedAt)}</div>
-                        ) : null}
-                        {order.refundEstimatedCompletionDate ? (
-                          <div>ETA: {formatDate(order.refundEstimatedCompletionDate)}</div>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="p-3 text-xs">
-                      {shiprocketCancelStatus === "failed" ? (
+                  return (
+                    <tr
+                      key={order._id}
+                      className="border-t border-gray-100 align-top hover:bg-gray-50"
+                    >
+                      <td className="p-3 font-mono text-xs text-gray-600">
+                        {String(order._id).slice(-8)}
+                      </td>
+                      <td className="max-w-55 p-3">
+                        <span
+                          className="line-clamp-2"
+                          title={order.user?.name || order.user?.phone || "-"}
+                        >
+                          {order.user?.name || order.user?.phone || "-"}
+                        </span>
+                      </td>
+                      <td className="p-3 font-medium">
+                        ₹{order.totalAmt ?? 0}
+                      </td>
+                      <td className="p-3">{order.paymentMethod || "-"}</td>
+                      <td className="p-3">
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs ${paymentStatusClass(paymentStatus)}`}
+                        >
+                          {paymentStatusLabel(paymentStatus)}
+                        </span>
+                      </td>
+                      <td className="p-3">
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs ${statusInfo.class}`}
+                        >
+                          {statusInfo.label}
+                        </span>
+                      </td>
+                      <td
+                        className="max-w-55 p-3 text-xs font-mono text-gray-700"
+                        title={order.refundId || "-"}
+                      >
+                        {order.refundId || "-"}
+                      </td>
+                      <td className="p-3 text-gray-600">
+                        {formatDate(
+                          order.refundCreditedAt ||
+                            order.refundTime ||
+                            order.refundGatewayUpdatedAt,
+                        )}
+                      </td>
+                      <td className="p-3 text-xs text-gray-600">
                         <div className="space-y-1">
-                          <span className="px-2 py-0.5 rounded bg-red-100 text-red-800">Failed</span>
-                          {order.shiprocketCancelError ? (
-                            <div className="text-red-700 max-w-55 truncate" title={order.shiprocketCancelError}>
-                              {order.shiprocketCancelError}
+                          <div className="font-medium text-gray-900">
+                            {String(
+                              order.refundCreditStatus === "credited"
+                                ? "CREDITED"
+                                : order.refundGatewayStatus ||
+                                    order.refundStatus ||
+                                    "none",
+                            ).toUpperCase()}
+                          </div>
+                          <div>
+                            Amount: ₹
+                            {Number(
+                              order.refundGatewayAmount ||
+                                order.refundAmount ||
+                                0,
+                            ).toFixed(2)}
+                          </div>
+                          {order.refundRequestedAt ? (
+                            <div>
+                              Requested: {formatDate(order.refundRequestedAt)}
+                            </div>
+                          ) : null}
+                          {order.refundCreditedAt ? (
+                            <div>
+                              Credited: {formatDate(order.refundCreditedAt)}
+                            </div>
+                          ) : null}
+                          {order.refundEstimatedCompletionDate ? (
+                            <div>
+                              ETA:{" "}
+                              {formatDate(order.refundEstimatedCompletionDate)}
                             </div>
                           ) : null}
                         </div>
-                      ) : shiprocketCancelStatus === "success" ? (
-                        <span className="px-2 py-0.5 rounded bg-green-100 text-green-800">Cancelled</span>
-                      ) : shiprocketCancelStatus === "pending" ? (
-                        <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800">Pending</span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-700">Not required</span>
-                      )}
-                    </td>
-                    <td className="p-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleViewOrder(order._id)}
-                          className="text-blue-600 text-xs hover:text-blue-800 font-medium px-2 py-1 hover:bg-blue-50 rounded transition"
-                        >
-                          View
-                        </button>
-                        {/* Refund button removed as refund is now automatic on cancel */}
+                      </td>
+                      <td className="p-3 text-xs">
                         {shiprocketCancelStatus === "failed" ? (
+                          <div className="space-y-1">
+                            <span className="px-2 py-0.5 rounded bg-red-100 text-red-800">
+                              Failed
+                            </span>
+                            {order.shiprocketCancelError ? (
+                              <div
+                                className="text-red-700 max-w-55 truncate"
+                                title={order.shiprocketCancelError}
+                              >
+                                {order.shiprocketCancelError}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : shiprocketCancelStatus === "success" ? (
+                          <span className="px-2 py-0.5 rounded bg-green-100 text-green-800">
+                            Cancelled
+                          </span>
+                        ) : shiprocketCancelStatus === "pending" ? (
+                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+                            Pending
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-700">
+                            Not required
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleRetryShiprocket(order._id)}
-                            disabled={isRetrying}
-                            className="text-xs px-2 py-1 rounded bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-60"
+                            onClick={() => handleViewOrder(order._id)}
+                            className="text-blue-600 text-xs hover:text-blue-800 font-medium px-2 py-1 hover:bg-blue-50 rounded transition"
                           >
-                            {isRetrying ? "Retrying..." : "Retry Shipment Cancel"}
+                            View
                           </button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                          {/* Refund button removed as refund is now automatic on cancel */}
+                          {shiprocketCancelStatus === "failed" ? (
+                            <button
+                              type="button"
+                              onClick={() => handleRetryShiprocket(order._id)}
+                              disabled={isRetrying}
+                              className="text-xs px-2 py-1 rounded bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-60"
+                            >
+                              {isRetrying
+                                ? "Retrying..."
+                                : "Retry Shipment Cancel"}
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

@@ -382,7 +382,7 @@ const HomePage = () => {
 
                         {slide.subtitle ? (
                           <p
-                            className="mt-3 max-w-[92%] text-[13px] font-semibold md:text-[17px] md:leading-relaxed line-clamp-3"
+                            className="mt-3 max-w-[92%] text-[12px] font-semibold leading-relaxed md:text-[16px]"
                             style={{
                               color: slide.subtitleColor || "#dbeafe",
                               textShadow: "0 3px 12px rgba(0,0,0,0.5)",

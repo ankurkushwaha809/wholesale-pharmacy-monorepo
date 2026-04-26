@@ -32,6 +32,14 @@ const sanitizeShortText = (value, max, fallback = "") => {
   return clean ? clean.slice(0, max) : fallback;
 };
 
+const sanitizeWordLimitedText = (value, maxWords = 40, fallback = "") => {
+  if (value === undefined || value === null) return fallback;
+  const clean = String(value).replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  const words = clean.split(" ");
+  return words.slice(0, maxWords).join(" ");
+};
+
 const sanitizeColor = (value, fallback) => {
   if (value === undefined || value === null) return fallback;
   const clean = String(value).trim();
@@ -87,7 +95,7 @@ export const createBanner = async (req, res) => {
       redirectUrl: sanitizeRedirectUrl(redirectUrl) ?? "",
       ctaText: sanitizeCtaText(ctaText),
       title: sanitizeShortText(title, 80),
-      subtitle: sanitizeShortText(subtitle, 140),
+      subtitle: sanitizeWordLimitedText(subtitle, 40),
       textColor: sanitizeColor(textColor, "#ffffff"),
       subtitleColor: sanitizeColor(subtitleColor, "#e2e8f0"),
       buttonColor: sanitizeColor(buttonColor, "#0f172a"),
@@ -97,7 +105,7 @@ export const createBanner = async (req, res) => {
 
     res.status(201).json({ success: true, message: "Banner created", banner });
   } catch (error) {
-    res.status(201).json({ success: true, message: "Banner created", banner });
+    res.status(500).json({ success: false, message: "Failed to create banner" });
   }
 };
 
@@ -128,7 +136,7 @@ export const updateBanner = async (req, res) => {
       banner.title = sanitizeShortText(title, 80, banner.title || "");
     }
     if (subtitle !== undefined) {
-      banner.subtitle = sanitizeShortText(subtitle, 140, banner.subtitle || "");
+      banner.subtitle = sanitizeWordLimitedText(subtitle, 40, banner.subtitle || "");
     }
     if (textColor !== undefined) {
       banner.textColor = sanitizeColor(textColor, banner.textColor || "#ffffff");

@@ -36,7 +36,7 @@ const bannerSchema = new mongoose.Schema(
       type: String,
       default: "",
       trim: true,
-      maxlength: 140,
+      maxlength: 600,
     },
     textColor: {
       type: String,

@@ -70,21 +70,34 @@ const isValidAwbText = (value) => {
 };
 
 const extractLegacyShiprocketMessage = (order) => {
-  const sources = [order?.shiprocketAwb, order?.shiprocketShipmentId, order?.shiprocketMessage];
+  const sources = [
+    order?.shiprocketAwb,
+    order?.shiprocketShipmentId,
+    order?.shiprocketMessage,
+  ];
   for (const source of sources) {
     const text = String(source || "").trim();
     if (!text) continue;
-    if (/insufficient balance|minimum required balance|recharge|wallet|kyc|forbidden|unauthorized|permission|validation failed|missing state/i.test(text)) {
+    if (
+      /insufficient balance|minimum required balance|recharge|wallet|kyc|forbidden|unauthorized|permission|validation failed|missing state/i.test(
+        text,
+      )
+    ) {
       return text;
     }
   }
   return "";
 };
 
-
-
 const Orders = () => {
-  const { getallOrders, getShiprocketWalletBalance, updateOrderStatus, setActiveTab: setGlobalActiveTab, setSelectedOrderId, getOrderById } = useContextApi();
+  const {
+    getallOrders,
+    getShiprocketWalletBalance,
+    updateOrderStatus,
+    setActiveTab: setGlobalActiveTab,
+    setSelectedOrderId,
+    getOrderById,
+  } = useContextApi();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("all");
@@ -98,9 +111,6 @@ const Orders = () => {
     message: "",
   });
   const [walletLoading, setWalletLoading] = useState(false);
-
-
-
 
   const handleViewOrder = (orderId) => {
     console.log("Clicked Order ID:", orderId);
@@ -117,7 +127,6 @@ const Orders = () => {
       throw error;
     }
   };
-
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -150,7 +159,10 @@ const Orders = () => {
         message: String(data?.message || ""),
       });
     } catch (err) {
-      const msg = String(err?.response?.data?.message || "Unable to fetch Shiprocket wallet balance");
+      const msg = String(
+        err?.response?.data?.message ||
+          "Unable to fetch Shiprocket wallet balance",
+      );
       setWalletData({
         balance: null,
         balanceLabel: "Unavailable",
@@ -175,12 +187,15 @@ const Orders = () => {
   const filteredOrders = orders.filter((o) => {
     const s = (o.status || "").toUpperCase();
     if (activeTab === "all") return true;
-    if (activeTab === "processing")
-      return ["PLACED", "CONFIRMED"].includes(s);
+    if (activeTab === "processing") return ["PLACED", "CONFIRMED"].includes(s);
     if (activeTab === "low_balance") {
-      const msg = String(o.shiprocketBalanceWarning || o.shiprocketMessage || "");
+      const msg = String(
+        o.shiprocketBalanceWarning || o.shiprocketMessage || "",
+      );
       const legacyMsg = extractLegacyShiprocketMessage(o);
-      return /insufficient balance|minimum required balance|recharge|wallet/i.test(msg || legacyMsg);
+      return /insufficient balance|minimum required balance|recharge|wallet/i.test(
+        msg || legacyMsg,
+      );
     }
     return s === activeTab;
   });
@@ -188,10 +203,10 @@ const Orders = () => {
   const stats = {
     total: orders.length,
     processing: orders.filter((o) =>
-      ["PLACED", "CONFIRMED"].includes((o.status || "").toUpperCase())
+      ["PLACED", "CONFIRMED"].includes((o.status || "").toUpperCase()),
     ).length,
-    shipped: orders.filter((o) =>
-      (o.status || "").toUpperCase() === "DISPATCHED"
+    shipped: orders.filter(
+      (o) => (o.status || "").toUpperCase() === "DISPATCHED",
     ).length,
     revenue: orders.reduce((sum, o) => sum + (o.totalAmt || 0), 0),
   };
@@ -201,15 +216,19 @@ const Orders = () => {
     processing: stats.processing,
     DISPATCHED: stats.shipped,
     low_balance: orders.filter((o) => {
-      const msg = String(o.shiprocketBalanceWarning || o.shiprocketMessage || "");
+      const msg = String(
+        o.shiprocketBalanceWarning || o.shiprocketMessage || "",
+      );
       const legacyMsg = extractLegacyShiprocketMessage(o);
-      return /insufficient balance|minimum required balance|recharge|wallet/i.test(msg || legacyMsg);
+      return /insufficient balance|minimum required balance|recharge|wallet/i.test(
+        msg || legacyMsg,
+      );
     }).length,
-    DELIVERED: orders.filter((o) =>
-      (o.status || "").toUpperCase() === "DELIVERED"
+    DELIVERED: orders.filter(
+      (o) => (o.status || "").toUpperCase() === "DELIVERED",
     ).length,
-    CANCELLED: orders.filter((o) =>
-      (o.status || "").toUpperCase() === "CANCELLED"
+    CANCELLED: orders.filter(
+      (o) => (o.status || "").toUpperCase() === "CANCELLED",
     ).length,
   };
 
@@ -219,13 +238,19 @@ const Orders = () => {
     const normalizedTarget = normalizeStatus(newStatus);
     const allowedTargets = getAllowedStatusOptions(normalizedCurrent);
     if (!allowedTargets.includes(normalizedTarget)) {
-      toast.error(`Invalid status transition: ${normalizedCurrent} -> ${normalizedTarget}`);
+      toast.error(
+        `Invalid status transition: ${normalizedCurrent} -> ${normalizedTarget}`,
+      );
       return;
     }
 
     setUpdatingId(orderId);
     try {
-      const result = await updateOrderStatus(orderId, "status", normalizedTarget);
+      const result = await updateOrderStatus(
+        orderId,
+        "status",
+        normalizedTarget,
+      );
       if (Array.isArray(result?.warnings) && result.warnings.length > 0) {
         result.warnings.forEach((w) => toast(w));
       } else if (result?.awbMessage) {
@@ -243,15 +268,11 @@ const Orders = () => {
     }
   };
 
-
-
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-6">
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            Order Management
-          </h1>
+          <h1 className="text-3xl font-bold text-gray-900">Order Management</h1>
           <p className="text-gray-500">
             Track and manage all orders with complete details
           </p>
@@ -277,10 +298,11 @@ const Orders = () => {
             <button
               key={key}
               onClick={() => setActiveTab(key)}
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${activeTab === key
-                ? "bg-blue-600 text-white"
-                : "border bg-white text-gray-700 hover:bg-gray-100"
-                }`}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                activeTab === key
+                  ? "bg-blue-600 text-white"
+                  : "border bg-white text-gray-700 hover:bg-gray-100"
+              }`}
             >
               {label} ({tabCounts[key] ?? 0})
             </button>
@@ -289,19 +311,24 @@ const Orders = () => {
       </div>
 
       <div
-        className={`mb-6 rounded-xl border p-5 ${walletData.isLowBalance === true
+        className={`mb-6 rounded-xl border p-5 ${
+          walletData.isLowBalance === true
             ? "border-red-200 bg-linear-to-r from-red-50 via-white to-red-50"
             : "border-emerald-200 bg-linear-to-r from-emerald-50 via-white to-cyan-50"
-          }`}
+        }`}
       >
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-xs font-semibold tracking-wider uppercase text-gray-500">Shiprocket Wallet</p>
+            <p className="text-xs font-semibold tracking-wider uppercase text-gray-500">
+              Shiprocket Wallet
+            </p>
             <h3 className="mt-1 text-2xl font-extrabold text-gray-900">
               {walletLoading
                 ? "Loading..."
                 : walletData.balanceLabel
-                  ? (walletData.balanceLabel === "Unavailable" ? walletData.balanceLabel : `${walletData.currency} ${walletData.balanceLabel}`)
+                  ? walletData.balanceLabel === "Unavailable"
+                    ? walletData.balanceLabel
+                    : `${walletData.currency} ${walletData.balanceLabel}`
                   : walletData.balance == null
                     ? "Unavailable"
                     : `${walletData.currency} ${Number(walletData.balance).toFixed(2)}`}
@@ -332,234 +359,301 @@ const Orders = () => {
         <StatCard title="Total Orders" value={stats.total} />
         <StatCard title="Processing" value={stats.processing} />
         <StatCard title="Shipped" value={stats.shipped} />
-        <StatCard title="Total Revenue" value={`₹${stats.revenue.toFixed(0)}`} />
+        <StatCard
+          title="Total Revenue"
+          value={`₹${stats.revenue.toFixed(0)}`}
+        />
       </div>
 
       <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow">
         <div className="overflow-x-auto">
           <table className="w-full min-w-350 text-sm">
-          <thead className="bg-gray-50 text-gray-600">
-            <tr>
-              <th className="p-3 text-left">Order ID</th>
-              <th className="p-3 text-left">Retailer</th>
-              <th className="p-3 text-left">Items</th>
-              <th className="p-3 text-left">Amount</th>
-              <th className="p-3 text-left">Payment</th>
-              <th className="p-3 text-left">Payment Status</th>
-              <th className="p-3 text-left">Order Date</th>
-              <th className="p-3 text-left">Status</th>
-              <th className="p-3 text-left">Shipment / AWB</th>
-              <th className="p-3 text-left">Message</th>
-              <th className="p-3 text-left">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {loading ? (
+            <thead className="bg-gray-50 text-gray-600">
               <tr>
-                <td colSpan="11" className="text-center py-10">
-                  <Loader2 className="animate-spin mx-auto h-8 w-8 text-blue-500" />
-                </td>
+                <th className="p-3 text-left">Order ID</th>
+                <th className="p-3 text-left">Retailer</th>
+                <th className="p-3 text-left">Items</th>
+                <th className="p-3 text-left">Amount</th>
+                <th className="p-3 text-left">Payment</th>
+                <th className="p-3 text-left">Payment Status</th>
+                <th className="p-3 text-left">Order Date</th>
+                <th className="p-3 text-left">Status</th>
+                <th className="p-3 text-left">Shipment / AWB</th>
+                <th className="p-3 text-left">Message</th>
+                <th className="p-3 text-left">Actions</th>
               </tr>
-            ) : filteredOrders.length === 0 ? (
-              <tr>
-                <td colSpan="11" className="text-center py-10 text-gray-500">
-                  No orders found
-                </td>
-              </tr>
-            ) : (
-              filteredOrders.map((order) => {
-                const userName =
-                  order.user?.name ||
-                  order.user?.phone ||
-                  (typeof order.user === "string" ? order.user : "-");
-                const itemCount =
-                  (order.cartItems || []).reduce((s, i) => s + (i.quantity || 0), 0) || 0;
-                const itemNames =
-                  (order.cartItems || [])
-                    .slice(0, 2)
-                    .map((i) => i.name || i.productId?.name || "Item")
-                    .join(", ") || "-";
-                const status = (order.status || "PLACED").toUpperCase();
-                const isUpdating = updatingId === order._id;
-                const shiprocketCharge = Number(order.shiprocketChargeAmount || 0);
-                const shiprocketCurrency = String(order.shiprocketChargeCurrency || "INR").toUpperCase();
-                const shiprocketCourierRate = Number(order.shiprocketCourierRate);
-                const shiprocketCourierRating = Number(order.shiprocketCourierRating);
-                const shiprocketChargeableWeight = Number(order.shiprocketChargeableWeight);
-                const shiprocketEstimatedDeliveryDays = Number(order.shiprocketEstimatedDeliveryDays);
-                const shiprocketBalanceBefore = Number(order.shiprocketBalanceBefore);
-                const shiprocketBalanceAfter = Number(order.shiprocketBalanceAfter);
-                const derivedBalanceAfter =
-                  Number.isFinite(shiprocketBalanceBefore) &&
-                  !Number.isFinite(shiprocketBalanceAfter) &&
-                  shiprocketCharge > 0
-                    ? Math.max(0, Math.round((shiprocketBalanceBefore - shiprocketCharge) * 100) / 100)
-                    : shiprocketBalanceAfter;
-                const balanceDeduction =
-                  Number.isFinite(shiprocketBalanceBefore) &&
-                  Number.isFinite(derivedBalanceAfter) &&
-                  shiprocketBalanceBefore > derivedBalanceAfter
-                    ? Math.round((shiprocketBalanceBefore - derivedBalanceAfter) * 100) / 100
-                    : 0;
-                const deductionText =
-                  balanceDeduction > 0
-                    ? `Deduction = Previous Balance - Current Balance: ${shiprocketCurrency} ${shiprocketBalanceBefore.toFixed(2)} - ${shiprocketCurrency} ${Number(derivedBalanceAfter).toFixed(2)} = ${shiprocketCurrency} ${balanceDeduction.toFixed(2)}`
-                    : shiprocketCharge > 0
-                      ? `Deducted Amount: ${shiprocketCurrency} ${shiprocketCharge.toFixed(2)}`
-                      : status === "DISPATCHED"
-                        ? `Deducted Amount: ${shiprocketCurrency} 0.00`
-                        : "";
-                const chargeText = deductionText;
-                const validAwb = isValidAwbText(order.shiprocketAwb) ? String(order.shiprocketAwb).trim() : "";
-                const shipmentId = String(order.shiprocketShipmentId || "").split(",")[0].trim();
-                const legacyShiprocketMessage = extractLegacyShiprocketMessage(order);
-                const statusOptions = getAllowedStatusOptions(status);
-                const courierSummary = order.shiprocketCourierName
-                  ? `${order.shiprocketCourierName}${Number.isFinite(shiprocketEstimatedDeliveryDays) ? ` · EDD ${shiprocketEstimatedDeliveryDays}d` : ""}`
-                  : "";
+            </thead>
 
-                let messageContent = "-";
-                let messageClass = "text-gray-600";
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan="11" className="text-center py-10">
+                    <Loader2 className="animate-spin mx-auto h-8 w-8 text-blue-500" />
+                  </td>
+                </tr>
+              ) : filteredOrders.length === 0 ? (
+                <tr>
+                  <td colSpan="11" className="text-center py-10 text-gray-500">
+                    No orders found
+                  </td>
+                </tr>
+              ) : (
+                filteredOrders.map((order) => {
+                  const userName =
+                    order.user?.name ||
+                    order.user?.phone ||
+                    (typeof order.user === "string" ? order.user : "-");
+                  const itemCount =
+                    (order.cartItems || []).reduce(
+                      (s, i) => s + (i.quantity || 0),
+                      0,
+                    ) || 0;
+                  const itemNames =
+                    (order.cartItems || [])
+                      .slice(0, 2)
+                      .map((i) => i.name || i.productId?.name || "Item")
+                      .join(", ") || "-";
+                  const status = (order.status || "PLACED").toUpperCase();
+                  const isUpdating = updatingId === order._id;
+                  const shiprocketCharge = Number(
+                    order.shiprocketChargeAmount || 0,
+                  );
+                  const shiprocketCurrency = String(
+                    order.shiprocketChargeCurrency || "INR",
+                  ).toUpperCase();
+                  const shiprocketCourierRate = Number(
+                    order.shiprocketCourierRate,
+                  );
+                  const shiprocketCourierRating = Number(
+                    order.shiprocketCourierRating,
+                  );
+                  const shiprocketChargeableWeight = Number(
+                    order.shiprocketChargeableWeight,
+                  );
+                  const shiprocketEstimatedDeliveryDays = Number(
+                    order.shiprocketEstimatedDeliveryDays,
+                  );
+                  const shiprocketBalanceBefore = Number(
+                    order.shiprocketBalanceBefore,
+                  );
+                  const shiprocketBalanceAfter = Number(
+                    order.shiprocketBalanceAfter,
+                  );
+                  const derivedBalanceAfter =
+                    Number.isFinite(shiprocketBalanceBefore) &&
+                    !Number.isFinite(shiprocketBalanceAfter) &&
+                    shiprocketCharge > 0
+                      ? Math.max(
+                          0,
+                          Math.round(
+                            (shiprocketBalanceBefore - shiprocketCharge) * 100,
+                          ) / 100,
+                        )
+                      : shiprocketBalanceAfter;
+                  const balanceDeduction =
+                    Number.isFinite(shiprocketBalanceBefore) &&
+                    Number.isFinite(derivedBalanceAfter) &&
+                    shiprocketBalanceBefore > derivedBalanceAfter
+                      ? Math.round(
+                          (shiprocketBalanceBefore - derivedBalanceAfter) * 100,
+                        ) / 100
+                      : 0;
+                  const deductionText =
+                    balanceDeduction > 0
+                      ? `Deduction = Previous Balance - Current Balance: ${shiprocketCurrency} ${shiprocketBalanceBefore.toFixed(2)} - ${shiprocketCurrency} ${Number(derivedBalanceAfter).toFixed(2)} = ${shiprocketCurrency} ${balanceDeduction.toFixed(2)}`
+                      : shiprocketCharge > 0
+                        ? `Deducted Amount: ${shiprocketCurrency} ${shiprocketCharge.toFixed(2)}`
+                        : status === "DISPATCHED"
+                          ? `Deducted Amount: ${shiprocketCurrency} 0.00`
+                          : "";
+                  const chargeText = deductionText;
+                  const validAwb = isValidAwbText(order.shiprocketAwb)
+                    ? String(order.shiprocketAwb).trim()
+                    : "";
+                  const shipmentId = String(order.shiprocketShipmentId || "")
+                    .split(",")[0]
+                    .trim();
+                  const legacyShiprocketMessage =
+                    extractLegacyShiprocketMessage(order);
+                  const statusOptions = getAllowedStatusOptions(status);
+                  const courierSummary = order.shiprocketCourierName
+                    ? `${order.shiprocketCourierName}${Number.isFinite(shiprocketEstimatedDeliveryDays) ? ` · EDD ${shiprocketEstimatedDeliveryDays}d` : ""}`
+                    : "";
 
-                if (order.shiprocketBalanceWarning) {
-                  messageContent = chargeText
-                    ? `${order.shiprocketBalanceWarning} (${chargeText})`
-                    : order.shiprocketBalanceWarning;
-                  messageClass = "text-red-700";
-                } else if (legacyShiprocketMessage) {
-                  messageContent = chargeText
-                    ? `${legacyShiprocketMessage} (${chargeText})`
-                    : legacyShiprocketMessage;
-                  messageClass = "text-red-700";
-                } else if (status === "DISPATCHED" && chargeText) {
-                  messageContent = chargeText;
-                  messageClass = "text-emerald-700";
-                } else if (order.shiprocketMessage) {
-                  messageContent = chargeText
-                    ? `${order.shiprocketMessage} (${chargeText})`
-                    : order.shiprocketMessage;
-                  messageClass = "text-amber-700";
-                }
+                  let messageContent = "-";
+                  let messageClass = "text-gray-600";
 
-                return (
-                  <tr key={order._id} className="border-t border-gray-100 align-top hover:bg-gray-50">
-                    <td className="p-3">
-                      <span className="font-mono text-xs text-gray-600">
-                        {String(order._id).slice(-8)}
-                      </span>
-                    </td>
-                    <td className="p-3">{userName}</td>
-                    <td className="p-3">
-                      <span title={itemNames}>{itemCount} items</span>
-                    </td>
-                    <td className="p-3 font-medium">₹{order.totalAmt ?? 0}</td>
-                    <td className="p-3">
-                      <span
-                        className={`px-2 py-0.5 rounded text-xs ${(order.paymentMethod || "ONLINE") === "ONLINE"
-                          ? "bg-green-100 text-green-800"
-                          : "bg-amber-100 text-amber-800"
-                          }`}
-                      >
-                        {order.paymentMethod || "ONLINE"}
-                      </span>
-                    </td>
-                    <td className="p-3">
-                      <span
-                        className={`px-2 py-0.5 rounded text-xs ${String(order.paymentStatus || "unpaid").toLowerCase() === "refunded"
-                          ? "bg-green-100 text-green-800"
-                          : String(order.paymentStatus || "unpaid").toLowerCase() === "refund_pending"
-                            ? "bg-orange-100 text-orange-800"
-                            : String(order.paymentStatus || "unpaid").toLowerCase() === "paid"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-gray-100 text-gray-700"
-                          }`}
-                      >
-                        {String(order.paymentStatus || "unpaid").toLowerCase() === "refund_pending"
-                          ? "Refund Pending"
-                          : String(order.paymentStatus || "unpaid").toLowerCase() === "refunded"
-                            ? "Refunded"
-                            : String(order.paymentStatus || "unpaid").toLowerCase() === "paid"
-                              ? "Paid"
-                              : "Unpaid"}
-                      </span>
-                    </td>
-                    <td className="p-3 text-gray-600">
-                      {formatDate(order.orderDate || order.createdAt)}
-                    </td>
-                    <td className="p-3">
-                      <span
-                        className={`px-2 py-0.5 rounded text-xs ${status === "DELIVERED"
-                          ? "bg-green-100 text-green-800"
-                          : status === "CANCELLED"
-                            ? "bg-red-100 text-red-800"
-                            : status === "DISPATCHED"
-                              ? "bg-blue-100 text-blue-800"
+                  if (order.shiprocketBalanceWarning) {
+                    messageContent = chargeText
+                      ? `${order.shiprocketBalanceWarning} (${chargeText})`
+                      : order.shiprocketBalanceWarning;
+                    messageClass = "text-red-700";
+                  } else if (legacyShiprocketMessage) {
+                    messageContent = chargeText
+                      ? `${legacyShiprocketMessage} (${chargeText})`
+                      : legacyShiprocketMessage;
+                    messageClass = "text-red-700";
+                  } else if (status === "DISPATCHED" && chargeText) {
+                    messageContent = chargeText;
+                    messageClass = "text-emerald-700";
+                  } else if (order.shiprocketMessage) {
+                    messageContent = chargeText
+                      ? `${order.shiprocketMessage} (${chargeText})`
+                      : order.shiprocketMessage;
+                    messageClass = "text-amber-700";
+                  }
+
+                  return (
+                    <tr
+                      key={order._id}
+                      className="border-t border-gray-100 align-top hover:bg-gray-50"
+                    >
+                      <td className="p-3">
+                        <span className="font-mono text-xs text-gray-600">
+                          {String(order._id).slice(-8)}
+                        </span>
+                      </td>
+                      <td className="p-3">{userName}</td>
+                      <td className="p-3">
+                        <span title={itemNames}>{itemCount} items</span>
+                      </td>
+                      <td className="p-3 font-medium">
+                        ₹{order.totalAmt ?? 0}
+                      </td>
+                      <td className="p-3">
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs ${
+                            (order.paymentMethod || "ONLINE") === "ONLINE"
+                              ? "bg-green-100 text-green-800"
                               : "bg-amber-100 text-amber-800"
                           }`}
-                      >
-                        {status}
-                      </span>
-                    </td>
-                    <td className="p-3 text-xs text-gray-600 font-mono">
-                      {shipmentId ? (
-                        <span title={`AWB: ${validAwb || "—"}`}>
-                          ID: {shipmentId}
-                          {validAwb ? ` · AWB: ${validAwb}` : ""}
+                        >
+                          {order.paymentMethod || "ONLINE"}
                         </span>
-                      ) : (
-                        "—"
-                      )}
-                      {courierSummary ? (
-                        <div className="mt-1 text-[11px] font-sans text-gray-500">
-                          {courierSummary}
-                          {Number.isFinite(shiprocketCourierRate) ? ` · ₹${shiprocketCourierRate.toFixed(2)}` : ""}
-                          {Number.isFinite(shiprocketCourierRating) ? ` · Rating ${shiprocketCourierRating.toFixed(1)}` : ""}
-                          {Number.isFinite(shiprocketChargeableWeight) ? ` · ${shiprocketChargeableWeight.toFixed(2)} kg` : ""}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="max-w-[320px] p-3 text-xs">
-                      <p className={`${messageClass} line-clamp-3`} title={messageContent}>
-                        {messageContent}
-                      </p>
-                    </td>
-                    <td className="p-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          onClick={() => handleViewOrder(order._id)}
-                          className="text-blue-600 text-xs hover:text-blue-800 font-medium px-2 py-1 hover:bg-blue-50 rounded transition"
+                      </td>
+                      <td className="p-3">
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs ${
+                            String(
+                              order.paymentStatus || "unpaid",
+                            ).toLowerCase() === "refunded"
+                              ? "bg-green-100 text-green-800"
+                              : String(
+                                    order.paymentStatus || "unpaid",
+                                  ).toLowerCase() === "refund_pending"
+                                ? "bg-orange-100 text-orange-800"
+                                : String(
+                                      order.paymentStatus || "unpaid",
+                                    ).toLowerCase() === "paid"
+                                  ? "bg-blue-100 text-blue-800"
+                                  : "bg-gray-100 text-gray-700"
+                          }`}
                         >
-                          View
-                        </button>
-                        <select
-                          value={status}
-                          onChange={(e) =>
-                            handleStatusChange(order._id, e.target.value, status)
-                          }
-                          disabled={isUpdating}
-                          className="text-xs border rounded px-2 py-1 bg-white disabled:opacity-60"
+                          {String(
+                            order.paymentStatus || "unpaid",
+                          ).toLowerCase() === "refund_pending"
+                            ? "Refund Pending"
+                            : String(
+                                  order.paymentStatus || "unpaid",
+                                ).toLowerCase() === "refunded"
+                              ? "Refunded"
+                              : String(
+                                    order.paymentStatus || "unpaid",
+                                  ).toLowerCase() === "paid"
+                                ? "Paid"
+                                : "Unpaid"}
+                        </span>
+                      </td>
+                      <td className="p-3 text-gray-600">
+                        {formatDate(order.orderDate || order.createdAt)}
+                      </td>
+                      <td className="p-3">
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs ${
+                            status === "DELIVERED"
+                              ? "bg-green-100 text-green-800"
+                              : status === "CANCELLED"
+                                ? "bg-red-100 text-red-800"
+                                : status === "DISPATCHED"
+                                  ? "bg-blue-100 text-blue-800"
+                                  : "bg-amber-100 text-amber-800"
+                          }`}
                         >
-                          {statusOptions.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                        {isUpdating && (
-                          <Loader2
-                            size={14}
-                            className="inline ml-1 animate-spin text-blue-500"
-                          />
+                          {status}
+                        </span>
+                      </td>
+                      <td className="p-3 text-xs text-gray-600 font-mono">
+                        {shipmentId ? (
+                          <span title={`AWB: ${validAwb || "—"}`}>
+                            ID: {shipmentId}
+                            {validAwb ? ` · AWB: ${validAwb}` : ""}
+                          </span>
+                        ) : (
+                          "—"
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                        {courierSummary ? (
+                          <div className="mt-1 text-[11px] font-sans text-gray-500">
+                            {courierSummary}
+                            {Number.isFinite(shiprocketCourierRate)
+                              ? ` · ₹${shiprocketCourierRate.toFixed(2)}`
+                              : ""}
+                            {Number.isFinite(shiprocketCourierRating)
+                              ? ` · Rating ${shiprocketCourierRating.toFixed(1)}`
+                              : ""}
+                            {Number.isFinite(shiprocketChargeableWeight)
+                              ? ` · ${shiprocketChargeableWeight.toFixed(2)} kg`
+                              : ""}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="max-w-[320px] p-3 text-xs">
+                        <p
+                          className={`${messageClass} line-clamp-3`}
+                          title={messageContent}
+                        >
+                          {messageContent}
+                        </p>
+                      </td>
+                      <td className="p-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            onClick={() => handleViewOrder(order._id)}
+                            className="text-blue-600 text-xs hover:text-blue-800 font-medium px-2 py-1 hover:bg-blue-50 rounded transition"
+                          >
+                            View
+                          </button>
+                          <select
+                            value={status}
+                            onChange={(e) =>
+                              handleStatusChange(
+                                order._id,
+                                e.target.value,
+                                status,
+                              )
+                            }
+                            disabled={isUpdating}
+                            className="text-xs border rounded px-2 py-1 bg-white disabled:opacity-60"
+                          >
+                            {statusOptions.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                          {isUpdating && (
+                            <Loader2
+                              size={14}
+                              className="inline ml-1 animate-spin text-blue-500"
+                            />
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
