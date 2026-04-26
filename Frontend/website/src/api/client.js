@@ -1,6 +1,7 @@
 import { API_BASE_CANDIDATES } from "../config";
 
-const getToken = () => (typeof window !== "undefined" ? localStorage.getItem("token") : null);
+const getToken = () =>
+  typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
 function buildAuthHeader() {
   const token = getToken();
@@ -25,7 +26,6 @@ function forceLogoutIfBlocked(status, data) {
   }
 
   localStorage.removeItem("token");
-  localStorage.removeItem("user");
   if (window.location.pathname !== "/login") {
     window.location.href = isBlocked ? "/login?blocked=1" : "/login";
   }
@@ -43,8 +43,14 @@ function isNetworkFailure(error) {
 
 function isHtmlResponse(raw, contentType = "") {
   const type = String(contentType || "").toLowerCase();
-  const body = String(raw || "").trim().toLowerCase();
-  return type.includes("text/html") || body.startsWith("<!doctype html") || body.startsWith("<html");
+  const body = String(raw || "")
+    .trim()
+    .toLowerCase();
+  return (
+    type.includes("text/html") ||
+    body.startsWith("<!doctype html") ||
+    body.startsWith("<html")
+  );
 }
 
 async function fetchWithFallback(path, init = {}) {
@@ -82,7 +88,7 @@ async function fetchWithFallback(path, init = {}) {
 
   if (lastError) {
     const error = new Error(
-      `Network request failed after trying ${bases.length} API host(s). Check backend availability and NEXT_PUBLIC_API_URL.`
+      `Network request failed after trying ${bases.length} API host(s). Check backend availability and NEXT_PUBLIC_API_URL.`,
     );
     error.cause = lastError;
     throw error;
@@ -113,7 +119,9 @@ async function parseResponse(res) {
 
   if (!res.ok) {
     forceLogoutIfBlocked(res.status, data);
-    const error = new Error(data?.message || `Request failed with status ${res.status}`);
+    const error = new Error(
+      data?.message || `Request failed with status ${res.status}`,
+    );
     error.status = res.status;
     error.data = data;
     throw error;

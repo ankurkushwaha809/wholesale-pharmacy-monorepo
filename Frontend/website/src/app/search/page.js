@@ -27,7 +27,13 @@ function getPackSubtitle(p) {
 // Wrap useSearchParams usage in Suspense so Next.js prerender/export is happy
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="px-4 py-6 text-center text-gray-500">Loading search...</div>}>
+    <Suspense
+      fallback={
+        <div className="px-4 py-6 text-center text-gray-500">
+          Loading search...
+        </div>
+      }
+    >
       <SearchPageInner />
     </Suspense>
   );
@@ -42,49 +48,82 @@ function SearchPageInner() {
   const [query, setQuery] = useState(initialQ);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
+  const [total, setTotal] = useState(0);
 
   const searchProducts = useCallback(
-    async (q) => {
+    async (q, pageNum = 1) => {
       if (!q || !q.trim()) {
         setProducts([]);
+        setTotal(0);
         return;
       }
       setLoading(true);
       try {
-        const res = await getProducts({ search: q.trim() });
-        const list = Array.isArray(res) ? res : res?.data ?? [];
+        const res = await getProducts({
+          search: q.trim(),
+          limit: pageSize,
+          skip: (pageNum - 1) * pageSize,
+        });
+        const list = Array.isArray(res?.products)
+          ? res.products
+          : Array.isArray(res)
+            ? res
+            : (res?.data ?? []);
         setProducts(normalizeProducts(list));
+        setTotal(Number(res?.total) || list.length || 0);
       } catch {
         setProducts([]);
+        setTotal(0);
       } finally {
         setLoading(false);
       }
     },
-    [getProducts]
+    [getProducts, pageSize],
   );
 
   useEffect(() => {
     setQuery(initialQ);
-    if (initialQ.trim()) searchProducts(initialQ);
-    else setProducts([]);
+    setPage(1);
+    if (initialQ.trim()) searchProducts(initialQ, 1);
+    else {
+      setProducts([]);
+      setTotal(0);
+    }
   }, [initialQ, searchProducts]);
 
   useEffect(() => {
     if (query === initialQ) return;
     const t = setTimeout(() => {
       if (query.trim()) {
-        router.replace(`/search?q=${encodeURIComponent(query)}`, { scroll: false });
-        searchProducts(query);
+        router.replace(`/search?q=${encodeURIComponent(query)}`, {
+          scroll: false,
+        });
+        setPage(1);
+        searchProducts(query, 1);
+      } else {
+        setProducts([]);
+        setTotal(0);
       }
     }, 400);
     return () => clearTimeout(t);
   }, [query, initialQ, router, searchProducts]);
 
+  useEffect(() => {
+    if (!initialQ.trim()) return;
+    if (page === 1) return;
+    searchProducts(initialQ, page);
+  }, [page, initialQ, searchProducts]);
+
   const handleSuggestionClick = (s) => {
     setQuery(s);
+    setPage(1);
     router.replace(`/search?q=${encodeURIComponent(s)}`, { scroll: false });
-    searchProducts(s);
+    searchProducts(s, 1);
   };
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const suggestions = React.useMemo(() => {
     const seen = new Set();
@@ -147,7 +186,8 @@ function SearchPageInner() {
             {suggestions.length > 0 && (
               <div>
                 <p className="text-gray-500 text-sm mb-3">
-                  Showing suggestions for <span className="font-medium text-gray-700">{query}</span>
+                  Showing suggestions for{" "}
+                  <span className="font-medium text-gray-700">{query}</span>
                 </p>
                 <ul className="space-y-1">
                   {suggestions.map((s, i) => (
@@ -192,6 +232,38 @@ function SearchPageInner() {
                 </Link>
               ))}
             </div>
+
+            {products.length > 0 ? (
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3">
+                <p className="text-sm text-gray-600">
+                  Showing {(page - 1) * pageSize + 1}-
+                  {Math.min(page * pageSize, total)} of {total}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={page === 1 || loading}
+                    onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold text-gray-700 disabled:opacity-50"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm font-semibold text-gray-700">
+                    {page}/{totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages || loading}
+                    onClick={() =>
+                      setPage((prev) => Math.min(totalPages, prev + 1))
+                    }
+                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold text-gray-700 disabled:opacity-50"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            ) : null}
 
             {products.length === 0 && (
               <p className="text-gray-500 text-center py-8">

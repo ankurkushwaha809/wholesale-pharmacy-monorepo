@@ -1,9 +1,14 @@
 import Banner from "../model/Banner.js";
 import { uploadImageToCloudinary } from "../utils/cloudinaryUpload.js";
-import { getCachedValue, invalidateCache, setCachedValue } from "../utils/responseCache.js";
+import {
+  getCachedValue,
+  invalidateCache,
+  setCachedValue,
+} from "../utils/responseCache.js";
 
 const parseBool = (value, defaultValue) => {
-  if (value === undefined || value === null || value === "") return defaultValue;
+  if (value === undefined || value === null || value === "")
+    return defaultValue;
   if (typeof value === "boolean") return value;
   const str = String(value).toLowerCase().trim();
   return str === "true" || str === "1" || str === "yes";
@@ -55,7 +60,9 @@ export const getActiveBanners = async (req, res) => {
     const cached = getCachedValue(cacheKey);
     if (cached) return res.json(cached);
 
-    const banners = await Banner.find({ isActive: true }).sort({ createdAt: -1 }).lean();
+    const banners = await Banner.find({ isActive: true })
+      .sort({ createdAt: -1 })
+      .lean();
     const payload = { success: true, data: banners };
     setCachedValue(cacheKey, payload, 5 * 60 * 1000);
     res.json(payload);
@@ -75,13 +82,27 @@ export const getAllBannersAdmin = async (req, res) => {
 
 export const createBanner = async (req, res) => {
   try {
-    const { name, isActive, redirectUrl, ctaText, title, subtitle, textColor, subtitleColor, buttonColor } = req.body || {};
+    const {
+      name,
+      isActive,
+      redirectUrl,
+      ctaText,
+      title,
+      subtitle,
+      textColor,
+      subtitleColor,
+      buttonColor,
+    } = req.body || {};
 
     if (!name || !String(name).trim()) {
-      return res.status(400).json({ success: false, message: "Banner name is required" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Banner name is required" });
     }
     if (!req.file?.path) {
-      return res.status(400).json({ success: false, message: "Banner image is required" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Banner image is required" });
     }
 
     const image = await uploadImageToCloudinary(req.file, {
@@ -105,7 +126,9 @@ export const createBanner = async (req, res) => {
 
     res.status(201).json({ success: true, message: "Banner created", banner });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to create banner" });
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to create banner" });
   }
 };
 
@@ -113,13 +136,27 @@ export const updateBanner = async (req, res) => {
   try {
     const banner = await Banner.findById(req.params.id);
     if (!banner) {
-      return res.status(404).json({ success: false, message: "Banner not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Banner not found" });
     }
 
-    const { name, isActive, redirectUrl, ctaText, title, subtitle, textColor, subtitleColor, buttonColor } = req.body || {};
+    const {
+      name,
+      isActive,
+      redirectUrl,
+      ctaText,
+      title,
+      subtitle,
+      textColor,
+      subtitleColor,
+      buttonColor,
+    } = req.body || {};
     if (name !== undefined) {
       if (!String(name).trim()) {
-        return res.status(400).json({ success: false, message: "Banner name is required" });
+        return res
+          .status(400)
+          .json({ success: false, message: "Banner name is required" });
       }
       banner.name = String(name).trim();
     }
@@ -127,7 +164,8 @@ export const updateBanner = async (req, res) => {
       banner.isActive = parseBool(isActive, banner.isActive);
     }
     if (redirectUrl !== undefined) {
-      banner.redirectUrl = sanitizeRedirectUrl(redirectUrl) ?? banner.redirectUrl;
+      banner.redirectUrl =
+        sanitizeRedirectUrl(redirectUrl) ?? banner.redirectUrl;
     }
     if (ctaText !== undefined) {
       banner.ctaText = sanitizeCtaText(ctaText, banner.ctaText || "Shop now");
@@ -136,16 +174,29 @@ export const updateBanner = async (req, res) => {
       banner.title = sanitizeShortText(title, 80, banner.title || "");
     }
     if (subtitle !== undefined) {
-      banner.subtitle = sanitizeWordLimitedText(subtitle, 40, banner.subtitle || "");
+      banner.subtitle = sanitizeWordLimitedText(
+        subtitle,
+        40,
+        banner.subtitle || "",
+      );
     }
     if (textColor !== undefined) {
-      banner.textColor = sanitizeColor(textColor, banner.textColor || "#ffffff");
+      banner.textColor = sanitizeColor(
+        textColor,
+        banner.textColor || "#ffffff",
+      );
     }
     if (subtitleColor !== undefined) {
-      banner.subtitleColor = sanitizeColor(subtitleColor, banner.subtitleColor || "#e2e8f0");
+      banner.subtitleColor = sanitizeColor(
+        subtitleColor,
+        banner.subtitleColor || "#e2e8f0",
+      );
     }
     if (buttonColor !== undefined) {
-      banner.buttonColor = sanitizeColor(buttonColor, banner.buttonColor || "#0f172a");
+      banner.buttonColor = sanitizeColor(
+        buttonColor,
+        banner.buttonColor || "#0f172a",
+      );
     }
     if (req.file?.path) {
       banner.image = await uploadImageToCloudinary(req.file, {
@@ -165,7 +216,9 @@ export const deleteBanner = async (req, res) => {
   try {
     const banner = await Banner.findById(req.params.id);
     if (!banner) {
-      return res.status(404).json({ success: false, message: "Banner not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Banner not found" });
     }
 
     await banner.deleteOne();

@@ -20,6 +20,12 @@ import {
   Search,
   Bell,
   PackageCheck,
+  Package,
+  MessageCircle,
+  ShieldCheck,
+  Trash2,
+  CheckSquare,
+  Square,
 } from "lucide-react";
 import Image from "next/image";
 import * as api from "@/api";
@@ -36,7 +42,6 @@ import {
 } from "@/utils/product";
 
 const ORDER_HISTORY_CACHE_TTL_MS = 60 * 1000;
-const NOTIFICATION_SEEN_KEY = "website:notifications:lastSeenAt";
 
 export default function Header() {
   const router = useRouter();
@@ -61,7 +66,9 @@ export default function Header() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState("");
-  const [lastSeenAt, setLastSeenAt] = useState(0);
+  const [notificationFilter, setNotificationFilter] = useState("all");
+  const [dismissedNotificationIds, setDismissedNotificationIds] = useState([]);
+  const [selectedNotificationIds, setSelectedNotificationIds] = useState([]);
   const categoriesRef = useRef(null);
   const searchRef = useRef(null);
   const mobileSearchRef = useRef(null);
@@ -76,6 +83,8 @@ export default function Header() {
     supportTickets,
     fetchSupportTickets,
     refreshUser,
+    notificationLastSeenAt,
+    markNotificationsSeen,
   } = useAppContext();
   const cartCount = cartItems?.reduce((s, i) => s + (i.qty || 0), 0) ?? 0;
   const wishlistCount = wishlistItems?.length ?? 0;
@@ -84,7 +93,35 @@ export default function Header() {
     if (!dateLike) return "Recent order";
     const d = new Date(dateLike);
     if (Number.isNaN(d.getTime())) return "Recent order";
-    return d.toISOString().slice(0, 10);
+    return d.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  const getOrderThumb = (order) => {
+    const firstItem = Array.isArray(order?.cartItems)
+      ? order.cartItems[0]
+      : null;
+    const candidates = [
+      firstItem?.image,
+      firstItem?.productId?.image,
+      firstItem?.productId?.images?.[0],
+      firstItem?.product?.image,
+      firstItem?.product?.images?.[0],
+    ];
+
+    for (const candidate of candidates) {
+      const value = String(candidate || "").trim();
+      if (!value) continue;
+      return value;
+    }
+
+    return "";
   };
 
   const loadOrderHistory = useCallback(
@@ -159,14 +196,6 @@ export default function Header() {
     if (!isOrderHistoryOpen) return;
     loadOrderHistory();
   }, [isOrderHistoryOpen, loadOrderHistory]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const stored = Number(
-      window.localStorage.getItem(NOTIFICATION_SEEN_KEY) || 0,
-    );
-    setLastSeenAt(Number.isFinite(stored) ? stored : 0);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -290,14 +319,24 @@ export default function Header() {
       .map((order) => {
         const createdAt = new Date(order?.createdAt || 0).getTime();
         const status = normalizeOrderStatus(order?.status);
+        const itemCount = Array.isArray(order?.cartItems)
+          ? order.cartItems.reduce(
+              (sum, entry) => sum + Number(entry?.quantity || 0),
+              0,
+            )
+          : 0;
         return {
           id: `order:${order?._id}`,
           type: "order",
           title: `Order #${formatOrderNumber(order?._id)}`,
           message: getOrderProgressLabel(status),
+          detail: `${itemCount || 0} item${itemCount === 1 ? "" : "s"} · ₹${Number(order?.totalAmt || 0).toFixed(0)}`,
           createdAt,
           href: "/ordered-products",
           badgeClass: getOrderStatusClasses(status),
+          badgeText: "Order",
+          icon: "order",
+          thumb: getOrderThumb(order),
         };
       });
 
@@ -320,10 +359,14 @@ export default function Header() {
           type: "support",
           title: `Ticket #${ticket?.ticketNo || "Support"}`,
           message: ticket?.subject || "Support ticket update",
+          detail: "Customer support update",
           createdAt: updatedAt,
           href: "/support",
           badgeClass: supportBadgeClass,
           status,
+          badgeText: status,
+          icon: "support",
+          thumb: "",
         };
       });
 
@@ -367,6 +410,9 @@ export default function Header() {
             ? "border-emerald-200 bg-emerald-50 text-emerald-700"
             : "border-rose-200 bg-rose-50 text-rose-700",
         status: kycStatus,
+        badgeText: kycStatus,
+        icon: "kyc",
+        thumb: "",
       };
     })();
 
@@ -380,18 +426,82 @@ export default function Header() {
       .slice(0, 8);
   }, [orderHistory, supportTickets, user]);
 
+  const visibleNotifications = useMemo(() => {
+    const dismissedSet = new Set(dismissedNotificationIds);
+    const base = notifications.filter((item) => !dismissedSet.has(item.id));
+
+    if (notificationFilter === "all") return base;
+    if (notificationFilter === "unread") {
+      return base.filter((item) => item.createdAt > notificationLastSeenAt);
+    }
+
+    return base.filter((item) => item.type === notificationFilter);
+  }, [
+    notifications,
+    dismissedNotificationIds,
+    notificationFilter,
+    notificationLastSeenAt,
+  ]);
+
   const unreadCount = useMemo(() => {
     if (!token) return 0;
-    return notifications.filter((item) => item.createdAt > lastSeenAt).length;
-  }, [notifications, lastSeenAt, token]);
+    const dismissedSet = new Set(dismissedNotificationIds);
+    return notifications.filter(
+      (item) =>
+        !dismissedSet.has(item.id) && item.createdAt > notificationLastSeenAt,
+    ).length;
+  }, [notifications, dismissedNotificationIds, notificationLastSeenAt, token]);
 
   const markNotificationsRead = useCallback(() => {
-    const now = Date.now();
-    setLastSeenAt(now);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(NOTIFICATION_SEEN_KEY, String(now));
-    }
+    markNotificationsSeen(Date.now());
+  }, [markNotificationsSeen]);
+
+  const markSingleNotificationRead = useCallback(
+    (createdAt) => {
+      markNotificationsSeen(Number(createdAt || 0));
+    },
+    [markNotificationsSeen],
+  );
+
+  const deleteNotification = useCallback((id) => {
+    setDismissedNotificationIds((prev) =>
+      prev.includes(id) ? prev : [...prev, id],
+    );
+    setSelectedNotificationIds((prev) => prev.filter((entry) => entry !== id));
   }, []);
+
+  const deleteSelectedNotifications = useCallback(() => {
+    if (selectedNotificationIds.length === 0) return;
+    setDismissedNotificationIds((prev) => {
+      const set = new Set(prev);
+      selectedNotificationIds.forEach((id) => set.add(id));
+      return Array.from(set);
+    });
+    setSelectedNotificationIds([]);
+  }, [selectedNotificationIds]);
+
+  const toggleSelectNotification = useCallback((id) => {
+    setSelectedNotificationIds((prev) =>
+      prev.includes(id) ? prev.filter((entry) => entry !== id) : [...prev, id],
+    );
+  }, []);
+
+  const toggleSelectAllVisible = useCallback(() => {
+    const visibleIds = visibleNotifications.map((item) => item.id);
+    if (visibleIds.length === 0) return;
+    const allSelected = visibleIds.every((id) =>
+      selectedNotificationIds.includes(id),
+    );
+    if (allSelected) {
+      setSelectedNotificationIds((prev) =>
+        prev.filter((id) => !visibleIds.includes(id)),
+      );
+      return;
+    }
+    setSelectedNotificationIds((prev) =>
+      Array.from(new Set([...prev, ...visibleIds])),
+    );
+  }, [visibleNotifications, selectedNotificationIds]);
 
   const openNotifications = useCallback(async () => {
     const nextOpen = !isNotificationsOpen;
@@ -406,7 +516,6 @@ export default function Header() {
         fetchSupportTickets(),
         typeof refreshUser === "function" ? refreshUser() : Promise.resolve(),
       ]);
-      markNotificationsRead();
     } catch {
       setNotificationsError("Unable to load notifications");
     } finally {
@@ -418,8 +527,23 @@ export default function Header() {
     loadOrderHistory,
     fetchSupportTickets,
     refreshUser,
-    markNotificationsRead,
   ]);
+
+  const notificationFilters = useMemo(
+    () => [
+      { key: "all", label: "All" },
+      { key: "unread", label: "Unread" },
+      { key: "order", label: "Orders" },
+      { key: "support", label: "Support" },
+      { key: "kyc", label: "KYC" },
+    ],
+    [],
+  );
+
+  const compactNotifications = useMemo(
+    () => visibleNotifications.slice(0, 3),
+    [visibleNotifications],
+  );
 
   const onSearchSubmit = (event) => {
     event.preventDefault();
@@ -616,11 +740,11 @@ export default function Header() {
                 </button>
 
                 {isNotificationsOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-3 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-2xl">
+                  <div className="absolute right-0 top-full z-50 mt-3 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
                     <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
                       <div>
                         <p className="text-sm font-semibold text-gray-900">
-                          Notifications
+                          All notifications
                         </p>
                         <p className="text-xs text-gray-500">
                           Orders and support updates
@@ -635,7 +759,7 @@ export default function Header() {
                       </button>
                     </div>
 
-                    <div className="max-h-96 space-y-2 overflow-y-auto p-3">
+                    <div className="max-h-80 space-y-2 overflow-y-auto p-3">
                       {!token ? (
                         <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 text-center">
                           <p className="text-sm font-medium text-gray-700">
@@ -670,44 +794,89 @@ export default function Header() {
                           No notifications yet.
                         </div>
                       ) : (
-                        notifications.map((item) => {
-                          const isUnread = item.createdAt > lastSeenAt;
+                        notifications.slice(0, 4).map((item) => {
+                          const isUnread =
+                            item.createdAt > notificationLastSeenAt;
+                          const iconClass = isUnread
+                            ? "text-sky-600"
+                            : "text-slate-400";
+                          const Icon =
+                            item.icon === "support"
+                              ? MessageCircle
+                              : item.icon === "kyc"
+                                ? ShieldCheck
+                                : Package;
+
                           return (
                             <Link
                               key={item.id}
                               href={item.href}
                               onClick={() => {
-                                markNotificationsRead();
+                                markSingleNotificationRead(item.createdAt);
                                 setIsNotificationsOpen(false);
                               }}
-                              className={`block rounded-2xl border p-3 shadow-sm transition-colors ${isUnread ? "border-sky-200 bg-sky-50/40 hover:bg-sky-50" : "border-gray-100 bg-white hover:bg-gray-50"}`}
+                              className={`block rounded-xl border p-3 shadow-sm transition-colors ${
+                                isUnread
+                                  ? "border-sky-200 bg-sky-50/40 hover:bg-sky-50"
+                                  : "border-gray-100 bg-white hover:bg-gray-50"
+                              }`}
                             >
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-gray-900">
-                                    {item.title}
-                                  </p>
-                                  <p className="mt-1 truncate text-xs text-gray-600">
+                              <div className="flex items-start gap-2.5">
+                                <div
+                                  className={`mt-0.5 rounded-lg bg-slate-100 p-2 ${iconClass}`}
+                                >
+                                  <Icon className="h-4 w-4" />
+                                </div>
+
+                                {item.thumb ? (
+                                  <Image
+                                    src={item.thumb}
+                                    alt="Notification"
+                                    width={48}
+                                    height={48}
+                                    unoptimized
+                                    className="h-12 w-12 rounded-lg border border-gray-100 object-cover"
+                                  />
+                                ) : null}
+
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p className="truncate text-sm font-semibold text-gray-900">
+                                      {item.title}
+                                    </p>
+                                    <span
+                                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.badgeClass}`}
+                                    >
+                                      {item.badgeText || "Order"}
+                                    </span>
+                                  </div>
+                                  <p className="mt-1 truncate text-xs text-gray-700">
                                     {item.message}
                                   </p>
+                                  {item.detail ? (
+                                    <p className="mt-1 text-[11px] text-gray-500">
+                                      {item.detail}
+                                    </p>
+                                  ) : null}
+                                  <p className="mt-1.5 text-[11px] text-gray-500">
+                                    {formatDateStable(item.createdAt)}
+                                  </p>
                                 </div>
-                                <span
-                                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.badgeClass}`}
-                                >
-                                  {item.type === "support"
-                                    ? item.status
-                                    : item.type === "kyc"
-                                      ? item.status
-                                      : "Order"}
-                                </span>
                               </div>
-                              <p className="mt-2 text-xs text-gray-500">
-                                {formatDateStable(item.createdAt)}
-                              </p>
                             </Link>
                           );
                         })
                       )}
+                    </div>
+
+                    <div className="border-t border-gray-100 p-3">
+                      <Link
+                        href="/notifications"
+                        onClick={() => setIsNotificationsOpen(false)}
+                        className="block rounded-xl bg-sky-50 px-3 py-2 text-center text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-100"
+                      >
+                        Explore more notifications
+                      </Link>
                     </div>
                   </div>
                 )}

@@ -13,53 +13,6 @@ import { getImageUrl } from "@/utils/product";
 
 export const AppContext = createContext();
 
-const PUBLIC_CACHE_PREFIX = "website:public-cache:";
-
-function getStoredPublicCache(cacheKey) {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(
-      `${PUBLIC_CACHE_PREFIX}${cacheKey}`,
-    );
-    if (!raw) return null;
-
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return null;
-
-    const expiresAt = Number(parsed.expiresAt || 0);
-    if (!expiresAt || expiresAt <= Date.now()) {
-      window.localStorage.removeItem(`${PUBLIC_CACHE_PREFIX}${cacheKey}`);
-      return null;
-    }
-
-    return parsed.value ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function setStoredPublicCache(cacheKey, value, ttlMs) {
-  if (typeof window === "undefined") return;
-  try {
-    const expiresAt = Date.now() + Math.max(1000, Number(ttlMs) || 0);
-    window.localStorage.setItem(
-      `${PUBLIC_CACHE_PREFIX}${cacheKey}`,
-      JSON.stringify({ value, expiresAt }),
-    );
-  } catch {
-    // Ignore storage quota / serialization issues.
-  }
-}
-
-function removeStoredPublicCache(cacheKey) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(`${PUBLIC_CACHE_PREFIX}${cacheKey}`);
-  } catch {
-    // Ignore storage access failures.
-  }
-}
-
 export const useAppContext = () => {
   const context = useContext(AppContext);
   if (!context)
@@ -96,6 +49,7 @@ export const AppProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
   const [cartLoading, setCartLoading] = useState(false);
   const [wishlistItems, setWishlistItems] = useState([]);
+  const [notificationLastSeenAt, setNotificationLastSeenAt] = useState(0);
   const publicCacheRef = useRef(new Map());
 
   // SUPPORT STATES (Moved inside the component)
@@ -105,16 +59,11 @@ export const AppProvider = ({ children }) => {
   const [supportLoading, setSupportLoading] = useState(false);
   const pollingRef = useRef(null);
 
-  // Load user/token from localStorage on mount
+  // Load auth token on mount. User profile is always fetched fresh from API.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const t = localStorage.getItem("token");
-    const u = localStorage.getItem("user");
     if (t) setToken(t);
-    if (u)
-      try {
-        setUser(JSON.parse(u));
-      } catch (e) {}
   }, []);
 
   const login = useCallback((authToken, userData) => {
@@ -122,7 +71,6 @@ export const AppProvider = ({ children }) => {
     setUser(userData);
     if (typeof window !== "undefined") {
       localStorage.setItem("token", authToken);
-      localStorage.setItem("user", JSON.stringify(userData));
     }
   }, []);
 
@@ -130,13 +78,21 @@ export const AppProvider = ({ children }) => {
     setToken(null);
     setUser(null);
     setCartItems([]);
+    setWishlistItems([]);
+    setNotificationLastSeenAt(0);
+    publicCacheRef.current.clear();
     setSupportTickets([]); // Reset support on logout
     setActiveTicket(null);
     setMessages([]);
     if (typeof window !== "undefined") {
       localStorage.removeItem("token");
-      localStorage.removeItem("user");
     }
+  }, []);
+
+  const markNotificationsSeen = useCallback((timestamp = Date.now()) => {
+    const next = Number(timestamp);
+    const safeTimestamp = Number.isFinite(next) ? next : Date.now();
+    setNotificationLastSeenAt((prev) => Math.max(prev, safeTimestamp));
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -144,13 +100,18 @@ export const AppProvider = ({ children }) => {
     try {
       const freshUser = await api.getMe();
       setUser(freshUser);
-      if (typeof window !== "undefined") {
-        localStorage.setItem("user", JSON.stringify(freshUser));
-      }
     } catch (err) {
       console.warn("Failed to refresh user:", err);
     }
   }, [token]);
+
+  useEffect(() => {
+    if (!token) {
+      setUser(null);
+      return;
+    }
+    refreshUser();
+  }, [token, refreshUser]);
 
   const refreshCart = useCallback(async () => {
     if (!token) {
@@ -175,15 +136,6 @@ export const AppProvider = ({ children }) => {
         return cached.value;
       }
 
-      const storedValue = getStoredPublicCache(cacheKey);
-      if (storedValue !== null && storedValue !== undefined) {
-        publicCacheRef.current.set(cacheKey, {
-          value: storedValue,
-          expiresAt: now + Math.max(1000, Number(ttlMs) || 0),
-        });
-        return storedValue;
-      }
-
       if (cached?.promise) {
         return cached.promise;
       }
@@ -195,12 +147,10 @@ export const AppProvider = ({ children }) => {
             value,
             expiresAt: Date.now() + Math.max(1000, Number(ttlMs) || 0),
           });
-          setStoredPublicCache(cacheKey, value, ttlMs);
           return value;
         })
         .catch((error) => {
           publicCacheRef.current.delete(cacheKey);
-          removeStoredPublicCache(cacheKey);
           throw error;
         });
 
@@ -471,6 +421,8 @@ export const AppProvider = ({ children }) => {
         wishlistItems,
         toggleWishlist,
         isInWishlist,
+        notificationLastSeenAt,
+        markNotificationsSeen,
       }}
     >
       {children}

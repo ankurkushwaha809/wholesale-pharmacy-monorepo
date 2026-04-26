@@ -1,12 +1,11 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { ShieldAlert, X } from 'lucide-react';
-import { useAppContext } from '@/context/context';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ShieldAlert, X } from "lucide-react";
+import { useAppContext } from "@/context/context";
 
-const DISMISS_KEY = 'kyc-prompt-dismissed-at';
 const REMIND_AFTER_MS = 60 * 1000;
 
 export default function GlobalKycPendingBanner() {
@@ -14,7 +13,7 @@ export default function GlobalKycPendingBanner() {
   const pathname = usePathname();
   const [dismissedAt, setDismissedAt] = useState(null);
   const [isOpen, setIsOpen] = useState(false);
-  const isOnKycPage = pathname === '/kyc';
+  const isOnKycPage = pathname === "/kyc";
 
   useEffect(() => {
     if (!token) return;
@@ -22,13 +21,7 @@ export default function GlobalKycPendingBanner() {
   }, [token, refreshUser]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const stored = window.localStorage.getItem(DISMISS_KEY);
-    setDismissedAt(stored ? Number(stored) : null);
-  }, []);
-
-  useEffect(() => {
-    if (!token || user?.kyc !== 'BLANK' || isOnKycPage) {
+    if (!token || user?.kyc !== "BLANK" || isOnKycPage) {
       setIsOpen(false);
       return;
     }
@@ -52,7 +45,7 @@ export default function GlobalKycPendingBanner() {
   }, [token, user?.kyc, dismissedAt, isOnKycPage]);
 
   useEffect(() => {
-    if (!token || user?.kyc !== 'BLANK') return;
+    if (!token || user?.kyc !== "BLANK") return;
 
     const interval = setInterval(() => {
       refreshUser();
@@ -65,21 +58,20 @@ export default function GlobalKycPendingBanner() {
     const now = Date.now();
     setDismissedAt(now);
     setIsOpen(false);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(DISMISS_KEY, String(now));
-    }
   };
 
-  const isBlank = user?.kyc === 'BLANK';
-  const isPending = user?.kyc === 'PENDING';
-  const isRejected = user?.kyc === 'REJECTED';
+  const isBlank = user?.kyc === "BLANK";
+  const isPending = user?.kyc === "PENDING";
+  const isRejected = user?.kyc === "REJECTED";
   const isBlocked = !!user?.isBlocked;
-  const rejectionReason = String(user?.kycRejectionReason || '').trim();
-  const blockReason = String(user?.blockReason || '').trim();
-  const promptTitle = 'Please complete KYC first';
-  const promptMessage = 'Your account needs KYC completion before you can continue smoothly.';
+  const rejectionReason = String(user?.kycRejectionReason || "").trim();
+  const blockReason = String(user?.blockReason || "").trim();
+  const promptTitle = "Please complete KYC first";
+  const promptMessage =
+    "Your account needs KYC completion before you can continue smoothly.";
 
-  if (!token || (!isBlank && !isPending && !isRejected && !isBlocked)) return null;
+  if (!token || (!isBlank && !isPending && !isRejected && !isBlocked))
+    return null;
 
   return (
     <>
@@ -90,21 +82,27 @@ export default function GlobalKycPendingBanner() {
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <p className="text-sm font-medium">
                 {isBlocked
-                  ? (blockReason
+                  ? blockReason
                     ? `Account blocked: ${blockReason}`
-                    : 'Your account is blocked. Please contact support.')
-                  : (rejectionReason
+                    : "Your account is blocked. Please contact support."
+                  : rejectionReason
                     ? `KYC rejected: ${rejectionReason}`
-                    : 'Your KYC was rejected by admin.')}
+                    : "Your KYC was rejected by admin."}
               </p>
             </div>
             <div className="flex items-center gap-3">
               {isRejected && (
-                <Link href="/kyc" className="text-xs font-semibold text-red-900 underline underline-offset-2 whitespace-nowrap">
+                <Link
+                  href="/kyc"
+                  className="text-xs font-semibold text-red-900 underline underline-offset-2 whitespace-nowrap"
+                >
                   Re-submit KYC
                 </Link>
               )}
-              <Link href="/support" className="text-xs font-semibold text-red-900 underline underline-offset-2 whitespace-nowrap">
+              <Link
+                href="/support"
+                className="text-xs font-semibold text-red-900 underline underline-offset-2 whitespace-nowrap"
+              >
                 Customer Support
               </Link>
             </div>
@@ -118,7 +116,8 @@ export default function GlobalKycPendingBanner() {
             <div className="flex items-center gap-2 text-amber-800 min-w-0">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <p className="text-sm font-medium truncate">
-                Please wait for admin approval. Your KYC documents are under review.
+                Please wait for admin approval. Your KYC documents are under
+                review.
               </p>
             </div>
             <Link
@@ -140,8 +139,12 @@ export default function GlobalKycPendingBanner() {
                   <ShieldAlert className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.24em] text-amber-700">KYC Required</p>
-                  <h2 className="mt-1 text-2xl font-black text-slate-950">{promptTitle}</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.24em] text-amber-700">
+                    KYC Required
+                  </p>
+                  <h2 className="mt-1 text-2xl font-black text-slate-950">
+                    {promptTitle}
+                  </h2>
                 </div>
               </div>
               <button
@@ -159,7 +162,8 @@ export default function GlobalKycPendingBanner() {
             </p>
 
             <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              Please complete KYC before continuing. This reminder will appear again after 1 minute if you close it.
+              Please complete KYC before continuing. This reminder will appear
+              again after 1 minute if you close it.
             </div>
 
             <div className="mt-6 flex gap-3">

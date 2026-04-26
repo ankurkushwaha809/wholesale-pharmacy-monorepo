@@ -343,7 +343,7 @@ const HomePage = () => {
               const targetUrl = slide?.redirectUrl || "/products";
               return (
                 <div
-                  key={`${slide.image}-${i}`}
+                  key={`banner-slide-${i}`}
                   className={`absolute inset-0 transition-opacity duration-1000 ${isActiveSlide ? "opacity-100 z-10" : "opacity-0 z-0"}`}
                 >
                   <Image
@@ -373,7 +373,10 @@ const HomePage = () => {
                             }}
                           >
                             {getHeadingLines(slide.title).map((line, idx) => (
-                              <span key={`${line}-${idx}`} className="block">
+                              <span
+                                key={`banner-line-${i}-${idx}`}
+                                className="block"
+                              >
                                 {line}
                               </span>
                             ))}
@@ -416,7 +419,7 @@ const HomePage = () => {
             <div className="absolute bottom-2.5 left-0 right-0 z-40 flex justify-center gap-1.5">
               {bannerSlides.map((_, i) => (
                 <button
-                  key={i}
+                  key={`banner-dot-${i}`}
                   onClick={() => setBannerIndex(i)}
                   aria-label={`Go to banner ${i + 1}`}
                   className={`rounded-full border border-white/50 transition-all ${bannerIndex === i ? "h-1.5 w-7 bg-white" : "h-1.5 w-1.5 bg-white/70 hover:bg-white"}`}
@@ -481,9 +484,9 @@ const HomePage = () => {
                 </div>
                 {searchMatches.length > 0 ? (
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {searchMatches.map((product) => (
+                    {searchMatches.map((product, idx) => (
                       <button
-                        key={product._id}
+                        key={`search-match-${idx}`}
                         type="button"
                         onClick={() =>
                           router.push(`/products/${getProductSlug(product)}`)
@@ -537,7 +540,7 @@ const HomePage = () => {
               >
                 {brandLoop.map((brand, index) => (
                   <Link
-                    key={`${brand._id}-${index}`}
+                    key={`brand-card-${index}`}
                     href={`/brands/${getBrandSlug(brand)}`}
                     className="group flex min-w-44 shrink-0 items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md md:min-w-52"
                   >
@@ -577,9 +580,9 @@ const HomePage = () => {
             </Link>
           </div>
           <div className="grid grid-cols-4 md:grid-cols-8 gap-4">
-            {categories.map((cat) => (
+            {categories.map((cat, idx) => (
               <Link
-                key={cat._id}
+                key={`category-card-${idx}`}
                 href={`/categories/${getCategorySlug(cat)}`}
                 className="group text-center"
               >
@@ -679,7 +682,7 @@ const HomePage = () => {
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                {products.slice(0, 10).map((product) => {
+                {products.slice(0, 10).map((product, idx) => {
                   const wished = isInWishlist?.(product._id);
                   const cartItem = cartItems.find(
                     (item) => item._id === product._id,
@@ -709,7 +712,7 @@ const HomePage = () => {
 
                   return (
                     <ProductCard
-                      key={product._id}
+                      key={`all-products-${idx}`}
                       product={product}
                       cartItem={cartItem}
                       wished={wished}
@@ -806,7 +809,7 @@ const ProductCarousel = ({
         ref={scrollRef}
         className="flex gap-4 overflow-x-auto pb-4 no-scrollbar scroll-smooth"
       >
-        {products.map((product) => {
+        {products.map((product, idx) => {
           const wished = isInWishlist?.(product._id);
           const cartItem = cartItems.find((item) => item._id === product._id);
           const img = product?.productImages?.[0] || product?.image;
@@ -814,7 +817,7 @@ const ProductCarousel = ({
 
           return (
             <div
-              key={product._id}
+              key={`carousel-product-${idx}`}
               className="min-w-45 md:min-w-60 shrink-0 border border-gray-100 rounded-2xl p-4 relative hover:shadow-xl hover:border-sky-100 transition-all bg-white"
             >
               {/* Wishlist */}
