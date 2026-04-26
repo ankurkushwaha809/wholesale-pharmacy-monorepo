@@ -30,15 +30,16 @@ const isLikelyUploadRequest = (error, context = {}) => {
 const buildUploadNetworkMessage = (context = {}) => {
   const files = Array.isArray(context?.files) ? context.files : [];
   const maxImageBytes = Number(context?.maxImageBytes || 0);
+  const maxImageMB = maxImageBytes > 0 ? formatBytes(maxImageBytes).replace(/ B$/, "") : "10";
   const hasAnyOversized =
     maxImageBytes > 0 && files.some((file) => Number(file?.size || 0) > maxImageBytes);
   const fileCount = files.length;
   const detailsText = fileCount > 0 ? ` (${fileCount} image${fileCount > 1 ? "s" : ""})` : "";
 
   if (hasAnyOversized) {
-    return `Upload blocked${detailsText}. Please upload images up to 5 MB each.`;
+    return `Upload blocked${detailsText}. Please upload images up to ${maxImageMB} each.`;
   }
-  return `Upload failed${detailsText}. Please upload images up to 5 MB each and try again.`;
+  return `Upload failed${detailsText}. Please upload images up to ${maxImageMB} each and try again.`;
 };
 
 export const getErrorMessage = (error, context = {}) => {
@@ -46,7 +47,9 @@ export const getErrorMessage = (error, context = {}) => {
 
   // Handle upload-specific transport errors before reading any injected response message.
   if (isLikelyUploadRequest(error, context) && error.code === "ECONNABORTED") {
-    return "Upload timed out. Please upload images up to 5 MB each and try again.";
+    const maxImageBytes = Number(context?.maxImageBytes || 0);
+    const maxImageMB = maxImageBytes > 0 ? formatBytes(maxImageBytes).replace(/ B$/, "") : "10";
+    return `Upload timed out. Please upload images up to ${maxImageMB} each and try again.`;
   }
 
   if ((error.code === "ERR_NETWORK" || !error.response) && isLikelyUploadRequest(error, context)) {
