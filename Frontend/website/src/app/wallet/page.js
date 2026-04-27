@@ -125,16 +125,10 @@ export default function WalletPage() {
   };
 
   if (!token) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="text-center">
-          <p className="text-gray-500 mb-4">Please login to view Wallet</p>
-          <Link href="/login" className="inline-block bg-teal-700 text-white px-6 py-3 rounded-xl font-semibold hover:bg-teal-800">
-            Login
-          </Link>
-        </div>
-      </div>
-    );
+    if (typeof window !== 'undefined') {
+       window.location.href = "/login";
+    }
+    return null;
   }
 
   return (

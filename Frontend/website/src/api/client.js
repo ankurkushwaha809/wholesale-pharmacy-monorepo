@@ -26,7 +26,24 @@ function forceLogoutIfBlocked(status, data) {
   }
 
   localStorage.removeItem("token");
-  if (window.location.pathname !== "/login") {
+  localStorage.removeItem("user");
+
+  const protectedPaths = [
+    "/profile",
+    "/ordered-products",
+    "/wallet",
+    "/kyc",
+    "/checkout",
+    "/notifications",
+    "/wishlist",
+    "/addresses",
+  ];
+
+  const isCurrentPathProtected = protectedPaths.some((p) =>
+    window.location.pathname.startsWith(p),
+  );
+
+  if (isCurrentPathProtected && window.location.pathname !== "/login") {
     window.location.href = isBlocked ? "/login?blocked=1" : "/login";
   }
 }

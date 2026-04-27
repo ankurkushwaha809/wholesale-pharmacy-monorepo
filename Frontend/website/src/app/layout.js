@@ -56,7 +56,6 @@ export default function RootLayout({ children }) {
         <Providers>
           <Toaster position="top-center" toastOptions={{ duration: 4000 }} />
           <Header />
-          <GlobalKycPendingBanner />
           <main className="min-h-screen">{children}</main>
           <Footer />
         </Providers>

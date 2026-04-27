@@ -81,8 +81,8 @@ export default function NotificationsPage() {
   const [dismissedIds, setDismissedIds] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
 
-  const dismissedStorageKey = token
-    ? `${DISMISSED_IDS_STORAGE_PREFIX}${token}`
+  const dismissedStorageKey = user?._id
+    ? `${DISMISSED_IDS_STORAGE_PREFIX}${user._id}`
     : null;
 
   useEffect(() => {

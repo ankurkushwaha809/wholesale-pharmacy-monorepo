@@ -53,7 +53,10 @@ export const AppProvider = ({ children }) => {
   const [notificationStateReady, setNotificationStateReady] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const publicCacheRef = useRef(new Map());
-  const notificationStorageKey = "lucent.website.notificationLastSeenAt";
+  
+  const getNotificationStorageKey = useCallback(() => {
+    return user?._id ? `lucent.website.notificationLastSeenAt:${user._id}` : null;
+  }, [user?._id]);
 
   // SUPPORT STATES (Moved inside the component)
   const [supportTickets, setSupportTickets] = useState([]);
@@ -65,33 +68,49 @@ export const AppProvider = ({ children }) => {
   // Authentication Initialization
   useEffect(() => {
     const initAuth = async () => {
-      if (typeof window === "undefined") return;
-
-      const storedToken = localStorage.getItem("token");
-      const storedUser = localStorage.getItem("user");
-
-      if (!storedToken) {
+      if (typeof window === "undefined") {
         setAuthLoading(false);
         return;
       }
 
-      setToken(storedToken);
+      const storedToken = localStorage.getItem("token");
+      const storedUser = localStorage.getItem("user");
 
-      // Pre-fill user from cache if available to prevent flashing
-      if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-        } catch (e) {
-          console.warn("Failed to parse cached user:", e);
+      if (storedToken) {
+        setToken(storedToken);
+        if (storedUser && storedUser !== "undefined" && storedUser !== "null") {
+          try {
+            const parsedUser = JSON.parse(storedUser);
+            if (parsedUser && typeof parsedUser === "object") {
+              setUser(parsedUser);
+            }
+          } catch (e) {
+            console.warn("Failed to parse cached user:", e);
+          }
         }
+        setAuthLoading(false);
+      } else {
+        setAuthLoading(false);
       }
 
+      if (!storedToken) return;
+
+      console.log("[Auth] Starting background validation...");
+      
       try {
         const freshUser = await api.getMe();
-        setUser(freshUser);
-        localStorage.setItem("user", JSON.stringify(freshUser));
+        if (freshUser) {
+          setUser(freshUser);
+          localStorage.setItem("user", JSON.stringify(freshUser));
+        }
       } catch (err) {
-        console.warn("Auth initialization failed:", err);
+        console.warn("Auth validation failed:", err);
+        if (err.status === 401 || err.status === 403) {
+          setToken(null);
+          setUser(null);
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+        }
       } finally {
         setAuthLoading(false);
       }
@@ -101,31 +120,32 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !notificationStateReady) return;
+    const key = getNotificationStorageKey();
+    if (!key) return;
 
-    const rawValue = localStorage.getItem(notificationStorageKey);
+    if (notificationLastSeenAt > 0) {
+      localStorage.setItem(key, String(notificationLastSeenAt));
+    }
+  }, [notificationLastSeenAt, notificationStateReady, getNotificationStorageKey]);
+
+  // Load notification state when user changes
+  useEffect(() => {
+    if (typeof window === "undefined" || !user?._id) return;
+    const key = getNotificationStorageKey();
+    const rawValue = localStorage.getItem(key);
     if (rawValue != null) {
       const parsedValue = Number(rawValue);
       if (Number.isFinite(parsedValue) && parsedValue > 0) {
         setNotificationLastSeenAt(parsedValue);
+      } else {
+        setNotificationLastSeenAt(0);
       }
-    }
-
-    setNotificationStateReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!notificationStateReady || typeof window === "undefined") return;
-
-    if (notificationLastSeenAt > 0) {
-      localStorage.setItem(
-        notificationStorageKey,
-        String(notificationLastSeenAt),
-      );
     } else {
-      localStorage.removeItem(notificationStorageKey);
+      setNotificationLastSeenAt(0);
     }
-  }, [notificationLastSeenAt, notificationStateReady]);
+    setNotificationStateReady(true);
+  }, [user?._id, getNotificationStorageKey]);
 
   const login = useCallback((authToken, userData) => {
     setToken(authToken);
@@ -142,10 +162,8 @@ export const AppProvider = ({ children }) => {
     setCartItems([]);
     setWishlistItems([]);
     setNotificationLastSeenAt(0);
+    setNotificationStateReady(false);
     publicCacheRef.current.clear();
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(notificationStorageKey);
-    }
     setSupportTickets([]); // Reset support on logout
     setActiveTicket(null);
     setMessages([]);
@@ -172,12 +190,7 @@ export const AppProvider = ({ children }) => {
     }
   }, [token]);
 
-  // Sync user state when token is cleared (logout)
-  useEffect(() => {
-    if (!token) {
-      setUser(null);
-    }
-  }, [token]);
+  // Sync user state when token is cleared (logout) is now handled inside initAuth and logout function.
 
   const refreshCart = useCallback(async () => {
     if (!token) {

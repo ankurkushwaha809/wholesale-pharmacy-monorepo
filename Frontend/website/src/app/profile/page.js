@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   BadgeHelp,
   Contact,
@@ -34,6 +35,7 @@ const getPendingCount = (orders = []) =>
   }).length;
 
 export default function ProfilePage() {
+  const router = useRouter();
   const { user, token, logout, refreshUser, authLoading } = useAppContext();
   const [stats, setStats] = React.useState({
     orderCount: 0,
@@ -75,17 +77,18 @@ export default function ProfilePage() {
     loadStats();
   }, [loadProfile, loadStats]);
 
-  if (authLoading) {
+  useEffect(() => {
+    if (!authLoading && !token) {
+      router.replace('/login');
+    }
+  }, [authLoading, token, router]);
+
+  if (authLoading || !token) {
     return (
       <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,#c7f9f1_0%,#ffffff_40%,#f1fbff_100%)] px-4 py-8">
         <div className="mx-auto grid max-w-6xl gap-6">
-          {/* Hero Skeleton */}
           <div className="h-44 w-full animate-pulse rounded-3xl border-2 border-teal-100 bg-white/60 shadow-sm md:h-52" />
-
-          {/* Banner Skeleton */}
           <div className="h-20 w-full animate-pulse rounded-2xl border border-teal-50 bg-white/60 shadow-xs" />
-
-          {/* Stats Section Skeleton */}
           <section className="rounded-2xl border-2 border-teal-200 bg-white/60 p-6 shadow-sm backdrop-blur-sm">
             <div className="mb-6 space-y-3">
               <div className="h-3 w-20 animate-pulse rounded bg-teal-200/50" />
@@ -95,46 +98,6 @@ export default function ProfilePage() {
               {[1, 2, 3].map((i) => (
                 <div key={i} className="h-32 animate-pulse rounded-2xl bg-slate-100/50" />
               ))}
-            </div>
-          </section>
-
-          {/* Menu Sections Skeleton */}
-          <div className="grid gap-4 lg:grid-cols-2">
-            {[1, 2].map((i) => (
-              <div key={i} className="h-80 animate-pulse rounded-2xl border border-teal-100 bg-white/60" />
-            ))}
-          </div>
-
-          {/* Logout Button Skeleton */}
-          <div className="h-14 w-full animate-pulse rounded-2xl bg-rose-50/50" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!token || !user) {
-    return (
-      <div className="min-h-screen bg-linear-to-b from-teal-50 via-white to-cyan-50 px-4 py-8">
-        <div className="mx-auto max-w-5xl">
-          <section className="relative overflow-hidden rounded-3xl border border-teal-100 bg-white p-8 text-center shadow-sm sm:p-12">
-            <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-teal-100/70 blur-3xl" />
-            <div className="absolute -bottom-16 -left-12 h-48 w-48 rounded-full bg-cyan-100/70 blur-3xl" />
-
-            <div className="relative z-10">
-              <span className="mx-auto inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-teal-700 text-white">
-                <ShoppingBag className="h-9 w-9" />
-              </span>
-              <h1 className="mt-5 text-3xl font-black text-gray-900">Your Dashboard Awaits</h1>
-              <p className="mx-auto mt-3 max-w-xl text-sm text-gray-600">
-                Login to access orders, wallet, KYC progress, support, and account actions in one place.
-              </p>
-
-              <Link
-                href="/login"
-                className="mt-6 inline-flex items-center justify-center rounded-xl bg-teal-700 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-teal-800"
-              >
-                Login with OTP
-              </Link>
             </div>
           </section>
         </div>

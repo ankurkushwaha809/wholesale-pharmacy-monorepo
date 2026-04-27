@@ -24,7 +24,7 @@ function LoginField({ icon: Icon, error, className = '', ...props }) {
 
 export default function LoginPage() {
     const router = useRouter();
-    const { token, login, loginWithPassword } = useAppContext();
+    const { token, login, loginWithPassword, authLoading } = useAppContext();
 
     const [form, setForm] = useState({ email: '', password: '' });
     const [errors, setErrors] = useState({});
@@ -34,19 +34,19 @@ export default function LoginPage() {
     const [isBlocked, setIsBlocked] = useState(false);
 
     useEffect(() => {
-        if (token) router.replace('/');
+        if (token) {
+            router.replace('/');
+        }
     }, [router, token]);
 
-    useEffect(() => {
+    const handleBlockedCheck = () => {
         if (typeof window === 'undefined') return;
-
         const params = new URLSearchParams(window.location.search);
         if (params.get('blocked') !== '1') {
             setBlockedMessage('');
             setIsBlocked(false);
             return;
         }
-
         setIsBlocked(true);
         let msg = 'Your account is blocked. Please contact support.';
         const stored = sessionStorage.getItem('blocked_message');
@@ -55,7 +55,22 @@ export default function LoginPage() {
             sessionStorage.removeItem('blocked_message');
         }
         setBlockedMessage(msg);
+    };
+
+    useEffect(() => {
+        handleBlockedCheck();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // Prevent showing the login form if we are already logged in or still checking
+    // Must be after all hooks to follow Rules of Hooks
+    if (authLoading || token) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-slate-50">
+                <Loader2 className="h-10 w-10 animate-spin text-cyan-600" />
+            </div>
+        );
+    }
 
     const normalizeEmail = (value) => String(value || '').trim().toLowerCase();
 

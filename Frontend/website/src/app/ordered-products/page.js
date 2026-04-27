@@ -142,11 +142,16 @@ export default function OrderedProductsPage() {
         loadOrders(page);
     }, [page, loadOrders]);
 
-    if (authLoading) {
+    useEffect(() => {
+        if (!authLoading && !token) {
+            window.location.href = "/login";
+        }
+    }, [authLoading, token]);
+
+    if (authLoading || !token) {
         return (
             <div className="min-h-screen bg-linear-to-b from-teal-50 via-white to-gray-50 px-4 py-8">
                 <div className="container mx-auto max-w-6xl space-y-8">
-                    {/* Header Skeleton */}
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                         <div className="space-y-3">
                             <div className="h-10 w-24 animate-pulse rounded-2xl bg-white shadow-sm" />
@@ -155,19 +160,6 @@ export default function OrderedProductsPage() {
                             <div className="h-4 w-96 animate-pulse rounded bg-slate-100" />
                         </div>
                         <div className="h-12 w-32 animate-pulse rounded-2xl bg-white shadow-sm" />
-                    </div>
-
-                    {/* Stats Skeleton */}
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="h-28 animate-pulse rounded-3xl border border-gray-200 bg-white shadow-sm" />
-                        <div className="h-28 animate-pulse rounded-3xl border border-gray-200 bg-white shadow-sm" />
-                    </div>
-
-                    {/* Items Skeleton */}
-                    <div className="space-y-4">
-                        {[1, 2, 3].map((i) => (
-                            <div key={i} className="h-48 animate-pulse rounded-[28px] border border-emerald-100 bg-white shadow-sm" />
-                        ))}
                     </div>
                 </div>
             </div>
@@ -232,21 +224,7 @@ export default function OrderedProductsPage() {
                     </div>
                 </div>
 
-                {!token ? (
-                    <div className="bg-white rounded-3xl border border-gray-200 shadow-sm p-8 text-center max-w-xl mx-auto">
-                        <div className="w-16 h-16 mx-auto rounded-full bg-teal-100 flex items-center justify-center mb-4">
-                            <ShoppingBag className="w-8 h-8 text-teal-700" />
-                        </div>
-                        <h2 className="text-xl font-bold text-gray-900 mb-2">Login required</h2>
-                        <p className="text-gray-600 mb-6">Sign in to see your ordered product list and delivery status.</p>
-                        <Link
-                            href="/login"
-                            className="inline-flex items-center gap-2 rounded-2xl bg-teal-700 px-5 py-3 text-white font-semibold hover:bg-teal-800 transition-colors"
-                        >
-                            Login
-                        </Link>
-                    </div>
-                ) : (loading && orderedProducts.length === 0) ? (
+                {(loading && orderedProducts.length === 0) ? (
                     <div className="space-y-4">
                         {[1, 2, 3].map((i) => (
                             <div key={i} className="h-48 animate-pulse rounded-[28px] border border-emerald-100 bg-white/60" />
@@ -403,7 +381,7 @@ export default function OrderedProductsPage() {
                                                 <button
                                                     type="button"
                                                     disabled
-                                                    className="inline-flex min-h-10 cursor-not-allowed items-center gap-2 rounded-2xl bg-slate-300 px-4 py-2.5 text-sm font-semibold text-white"
+                                                    className="inline-flex min-h-10 cursor-not-allowed items-center gap-2 rounded-2xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-white"
                                                 >
                                                     <RotateCcw className="w-4 h-4" />
                                                     Return Order

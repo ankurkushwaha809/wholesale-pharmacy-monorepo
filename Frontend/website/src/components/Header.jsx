@@ -576,7 +576,9 @@ export default function Header() {
     router.push(`/products/${getProductSlug(product)}`);
   };
 
-  const accountName = user ? (user.name || user.firstName || "Account") : "Login";
+  const accountName = user 
+    ? (user.name || user.firstName || user.username || user.email || "Account") 
+    : "Login";
   const accountInitial = accountName.charAt(0).toUpperCase();
 
   return (
@@ -975,23 +977,19 @@ export default function Header() {
                 )}
               </Link>
 
-              {authLoading ? (
-                <div className="h-7 w-20 animate-pulse rounded-full bg-white/10 md:w-28" />
-              ) : (
-                <Link
-                  href={token ? "/profile" : "/login"}
-                  className="relative inline-flex items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[12px] font-semibold text-slate-100 transition-colors hover:text-white"
-                >
-                  <span className="hidden md:inline">{accountName}</span>
-                  <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#f0f5fb] text-[11px] font-bold text-[#234e82] md:inline-flex">
-                    {accountInitial || "A"}
-                  </span>
-                  <ChevronDown className="hidden h-3 w-3 md:inline" />
-                  {!token && (
-                    <span className="absolute -right-2 -top-1 h-2.5 w-2.5 rounded-full bg-rose-500" />
-                  )}
-                </Link>
-              )}
+              <Link
+                href={token ? "/profile" : "/login"}
+                className="relative inline-flex items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[12px] font-semibold text-slate-100 transition-colors hover:text-white"
+              >
+                <span className="hidden md:inline">{accountName}</span>
+                <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#f0f5fb] text-[11px] font-bold text-[#234e82] md:inline-flex">
+                  {accountInitial || "A"}
+                </span>
+                <ChevronDown className="hidden h-3 w-3 md:inline" />
+                {!token && (
+                  <span className="absolute -right-2 -top-1 h-2.5 w-2.5 rounded-full bg-rose-500" />
+                )}
+              </Link>
 
               <Link
                 href="/cart"
