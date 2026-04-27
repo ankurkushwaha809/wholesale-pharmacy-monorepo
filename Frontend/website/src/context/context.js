@@ -50,7 +50,9 @@ export const AppProvider = ({ children }) => {
   const [cartLoading, setCartLoading] = useState(false);
   const [wishlistItems, setWishlistItems] = useState([]);
   const [notificationLastSeenAt, setNotificationLastSeenAt] = useState(0);
+  const [notificationStateReady, setNotificationStateReady] = useState(false);
   const publicCacheRef = useRef(new Map());
+  const notificationStorageKey = "lucent.website.notificationLastSeenAt";
 
   // SUPPORT STATES (Moved inside the component)
   const [supportTickets, setSupportTickets] = useState([]);
@@ -65,6 +67,33 @@ export const AppProvider = ({ children }) => {
     const t = localStorage.getItem("token");
     if (t) setToken(t);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const rawValue = localStorage.getItem(notificationStorageKey);
+    if (rawValue != null) {
+      const parsedValue = Number(rawValue);
+      if (Number.isFinite(parsedValue) && parsedValue > 0) {
+        setNotificationLastSeenAt(parsedValue);
+      }
+    }
+
+    setNotificationStateReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!notificationStateReady || typeof window === "undefined") return;
+
+    if (notificationLastSeenAt > 0) {
+      localStorage.setItem(
+        notificationStorageKey,
+        String(notificationLastSeenAt),
+      );
+    } else {
+      localStorage.removeItem(notificationStorageKey);
+    }
+  }, [notificationLastSeenAt, notificationStateReady]);
 
   const login = useCallback((authToken, userData) => {
     setToken(authToken);
@@ -81,6 +110,9 @@ export const AppProvider = ({ children }) => {
     setWishlistItems([]);
     setNotificationLastSeenAt(0);
     publicCacheRef.current.clear();
+    if (typeof window !== "undefined") {
+      localStorage.removeItem(notificationStorageKey);
+    }
     setSupportTickets([]); // Reset support on logout
     setActiveTicket(null);
     setMessages([]);
