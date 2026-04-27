@@ -20,6 +20,7 @@ import {
   Search,
   Bell,
   PackageCheck,
+  ListFilter,
   Package,
   MessageCircle,
   ShieldCheck,
@@ -647,8 +648,8 @@ export default function Header() {
                             <span className="truncate text-sm font-medium text-slate-700">
                               {product.name}
                             </span>
-                            <span className="ml-3 shrink-0 text-xs text-slate-400">
-                              {product.unit || "Product"}
+                            <span className="ml-3 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                              <ListFilter className="h-3.5 w-3.5" />
                             </span>
                           </button>
                         ))
@@ -662,13 +663,8 @@ export default function Header() {
                     <div className="border-t border-slate-100 p-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          const q = searchText.trim();
-                          if (!q) return;
-                          setIsSearchOpen(false);
-                          router.push(`/search?q=${encodeURIComponent(q)}`);
-                        }}
-                        className="block w-full rounded-xl bg-sky-50 px-3 py-2 text-center text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-100"
+                        disabled
+                        className="block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-sm font-semibold text-slate-600"
                       >
                         Search for "{searchText.trim()}"
                       </button>
@@ -1059,8 +1055,8 @@ export default function Header() {
                           <span className="truncate text-sm font-medium text-slate-700">
                             {product.name}
                           </span>
-                          <span className="ml-3 shrink-0 text-xs text-slate-400">
-                            {product.unit || "Product"}
+                          <span className="ml-3 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                            <ListFilter className="h-3.5 w-3.5" />
                           </span>
                         </button>
                       ))
