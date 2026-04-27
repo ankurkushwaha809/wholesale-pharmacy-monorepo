@@ -403,30 +403,30 @@ export default function NotificationsPage() {
 
           <div className="space-y-2.5 p-4 sm:p-5">
             {loading ? (
-              <div className="space-y-3">
-                {[0, 1, 2, 3].map((entry) => (
-                  <div
-                    key={entry}
-                    className="animate-pulse rounded-2xl border border-gray-100 bg-gray-50 p-3.5"
-                  >
-                    <div className="h-3.5 w-40 rounded bg-gray-200" />
-                    <div className="mt-2 h-2.5 w-56 rounded bg-gray-200" />
-                  </div>
-                ))}
+              <div className="flex flex-col items-center justify-center gap-6 py-12">
+                <div className="flex gap-3">
+                  {["💊", "💉", "🏥", "⚕️"].map((emoji, i) => (
+                    <div
+                      key={i}
+                      className="text-4xl animate-bounce"
+                      style={{
+                        animationDelay: `${i * 0.1}s`,
+                        animationDuration: "1.2s",
+                      }}
+                    >
+                      {emoji}
+                    </div>
+                  ))}
+                </div>
+                <p className="text-sm text-gray-500">
+                  Loading notifications...
+                </p>
               </div>
             ) : error ? (
               <div className="rounded-2xl border border-rose-100 bg-rose-50 p-3.5 text-xs text-rose-700">
                 {error}
               </div>
-            ) : dateFilteredNotifications.length === 0 ? (
-              <div className="rounded-2xl border border-gray-100 bg-gray-50 p-3.5 text-center text-xs text-gray-500">
-                {notifications.length === 0
-                  ? "No notifications yet."
-                  : dateFrom || dateTo
-                    ? `No notifications found from ${dateFrom || "start"} to ${dateTo || "end"}.`
-                    : "No notifications match this filter."}
-              </div>
-            ) : (
+            ) : dateFilteredNotifications.length === 0 ? null : (
               dateFilteredNotifications.map((item) => {
                 const isUnread = item.createdAt > notificationLastSeenAt;
                 const isSelected = selectedIds.includes(item.id);
