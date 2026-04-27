@@ -34,7 +34,7 @@ const getPendingCount = (orders = []) =>
   }).length;
 
 export default function ProfilePage() {
-  const { user, token, logout, refreshUser } = useAppContext();
+  const { user, token, logout, refreshUser, authLoading } = useAppContext();
   const [stats, setStats] = React.useState({
     orderCount: 0,
     pendingCount: 0,
@@ -74,6 +74,43 @@ export default function ProfilePage() {
     loadProfile();
     loadStats();
   }, [loadProfile, loadStats]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,#c7f9f1_0%,#ffffff_40%,#f1fbff_100%)] px-4 py-8">
+        <div className="mx-auto grid max-w-6xl gap-6">
+          {/* Hero Skeleton */}
+          <div className="h-44 w-full animate-pulse rounded-3xl border-2 border-teal-100 bg-white/60 shadow-sm md:h-52" />
+
+          {/* Banner Skeleton */}
+          <div className="h-20 w-full animate-pulse rounded-2xl border border-teal-50 bg-white/60 shadow-xs" />
+
+          {/* Stats Section Skeleton */}
+          <section className="rounded-2xl border-2 border-teal-200 bg-white/60 p-6 shadow-sm backdrop-blur-sm">
+            <div className="mb-6 space-y-3">
+              <div className="h-3 w-20 animate-pulse rounded bg-teal-200/50" />
+              <div className="h-7 w-48 animate-pulse rounded bg-slate-200/60" />
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-32 animate-pulse rounded-2xl bg-slate-100/50" />
+              ))}
+            </div>
+          </section>
+
+          {/* Menu Sections Skeleton */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {[1, 2].map((i) => (
+              <div key={i} className="h-80 animate-pulse rounded-2xl border border-teal-100 bg-white/60" />
+            ))}
+          </div>
+
+          {/* Logout Button Skeleton */}
+          <div className="h-14 w-full animate-pulse rounded-2xl bg-rose-50/50" />
+        </div>
+      </div>
+    );
+  }
 
   if (!token || !user) {
     return (

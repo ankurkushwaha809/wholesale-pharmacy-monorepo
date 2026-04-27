@@ -87,6 +87,7 @@ export default function Header() {
     refreshUser,
     notificationLastSeenAt,
     markNotificationsSeen,
+    authLoading,
   } = useAppContext();
   const cartCount = cartItems?.reduce((s, i) => s + (i.qty || 0), 0) ?? 0;
   const wishlistCount = wishlistItems?.length ?? 0;
@@ -283,7 +284,7 @@ export default function Header() {
       } finally {
         setSearchLoading(false);
       }
-    }, 260);
+    }, 80);
 
     return () => clearTimeout(timerId);
   }, [searchText, getProducts]);
@@ -294,14 +295,10 @@ export default function Header() {
         setIsOrderHistoryOpen(false);
       }
 
-      if (searchRef.current && !searchRef.current.contains(event.target)) {
-        setIsSearchOpen(false);
-      }
+      const clickedOutsideDesktop = searchRef.current && !searchRef.current.contains(event.target);
+      const clickedOutsideMobile = mobileSearchRef.current && !mobileSearchRef.current.contains(event.target);
 
-      if (
-        mobileSearchRef.current &&
-        !mobileSearchRef.current.contains(event.target)
-      ) {
+      if (clickedOutsideDesktop && clickedOutsideMobile) {
         setIsSearchOpen(false);
       }
 
@@ -568,10 +565,9 @@ export default function Header() {
 
   const onSearchSubmit = (event) => {
     event.preventDefault();
-    const q = searchText.trim();
-    if (!q) return;
-    setIsSearchOpen(false);
-    router.push(`/search?q=${encodeURIComponent(q)}`);
+    if (searchSuggestions.length > 0) {
+      handleSuggestionClick(searchSuggestions[0]);
+    }
   };
 
   const handleSuggestionClick = (product) => {
@@ -580,8 +576,8 @@ export default function Header() {
     router.push(`/products/${getProductSlug(product)}`);
   };
 
-  const accountName = "Login";
-  const accountInitial = "L";
+  const accountName = user ? (user.name || user.firstName || "Account") : "Login";
+  const accountInitial = accountName.charAt(0).toUpperCase();
 
   return (
     <header className="sticky top-0 z-50 shadow-[0_8px_22px_rgba(4,29,67,0.28)]">
@@ -641,7 +637,37 @@ export default function Header() {
                   </button>
                 </form>
 
-                {/* Suggestions removed: only search bar remains. */}
+                {isSearchOpen && searchText.trim() && (
+                  <div className="absolute left-0 top-full mt-2 w-full z-50 rounded-lg border border-slate-200 bg-white shadow-[0_10px_40px_rgba(0,0,0,0.1)] overflow-hidden">
+                    {searchLoading ? (
+                      <div className="p-4 text-center text-sm font-medium text-slate-500">
+                        <div className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600 mr-2 align-middle"></div>
+                        Searching...
+                      </div>
+                    ) : searchSuggestions.length > 0 ? (
+                      <ul className="max-h-[60vh] overflow-y-auto py-1">
+                        {searchSuggestions.slice(0, 5).map((product, idx) => (
+                          <li key={`suggestion-${product._id || idx}`}>
+                            <button
+                              type="button"
+                              onClick={() => handleSuggestionClick(product)}
+                              className="w-full text-left px-4 py-2.5 text-sm hover:bg-blue-50 border-b border-slate-50 last:border-0 flex items-center gap-3 transition-colors group"
+                            >
+                              <Search className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                              <span className="truncate text-slate-700 font-semibold group-hover:text-blue-700">
+                                {product.name || product.productName}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="p-4 text-center text-sm font-medium text-slate-500">
+                        No products found for "{searchText}"
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -949,19 +975,23 @@ export default function Header() {
                 )}
               </Link>
 
-              <Link
-                href="/login"
-                className="relative inline-flex items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[12px] font-semibold text-slate-100 transition-colors hover:text-white"
-              >
-                <span className="hidden md:inline">{accountName}</span>
-                <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#f0f5fb] text-[11px] font-bold text-[#234e82] md:inline-flex">
-                  {accountInitial || "A"}
-                </span>
-                <ChevronDown className="hidden h-3 w-3 md:inline" />
-                {!token && (
-                  <span className="absolute -right-2 -top-1 h-2.5 w-2.5 rounded-full bg-rose-500" />
-                )}
-              </Link>
+              {authLoading ? (
+                <div className="h-7 w-20 animate-pulse rounded-full bg-white/10 md:w-28" />
+              ) : (
+                <Link
+                  href={token ? "/profile" : "/login"}
+                  className="relative inline-flex items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[12px] font-semibold text-slate-100 transition-colors hover:text-white"
+                >
+                  <span className="hidden md:inline">{accountName}</span>
+                  <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#f0f5fb] text-[11px] font-bold text-[#234e82] md:inline-flex">
+                    {accountInitial || "A"}
+                  </span>
+                  <ChevronDown className="hidden h-3 w-3 md:inline" />
+                  {!token && (
+                    <span className="absolute -right-2 -top-1 h-2.5 w-2.5 rounded-full bg-rose-500" />
+                  )}
+                </Link>
+              )}
 
               <Link
                 href="/cart"
@@ -1007,7 +1037,37 @@ export default function Header() {
                   <Search className="h-3.5 w-3.5" />
                 </button>
               </form>
-              {/* Suggestions dropdown removed. Only search bar remains. */}
+              {isSearchOpen && searchText.trim() && (
+                <div className="absolute left-0 top-full mt-2 w-full z-50 rounded-lg border border-slate-200 bg-white shadow-[0_10px_40px_rgba(0,0,0,0.1)] overflow-hidden">
+                  {searchLoading ? (
+                    <div className="p-4 text-center text-sm font-medium text-slate-500">
+                      <div className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600 mr-2 align-middle"></div>
+                      Searching...
+                    </div>
+                  ) : searchSuggestions.length > 0 ? (
+                    <ul className="max-h-[60vh] overflow-y-auto py-1">
+                      {searchSuggestions.slice(0, 5).map((product, idx) => (
+                        <li key={`mobile-suggestion-${product._id || idx}`}>
+                          <button
+                            type="button"
+                            onClick={() => handleSuggestionClick(product)}
+                            className="w-full text-left px-4 py-2.5 text-sm hover:bg-blue-50 border-b border-slate-50 last:border-0 flex items-center gap-3 transition-colors group"
+                          >
+                            <Search className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                            <span className="truncate text-slate-700 font-semibold group-hover:text-blue-700">
+                              {product.name || product.productName}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="p-4 text-center text-sm font-medium text-slate-500">
+                      No products found for "{searchText}"
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

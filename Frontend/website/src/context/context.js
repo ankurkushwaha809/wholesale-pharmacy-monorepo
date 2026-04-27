@@ -51,6 +51,7 @@ export const AppProvider = ({ children }) => {
   const [wishlistItems, setWishlistItems] = useState([]);
   const [notificationLastSeenAt, setNotificationLastSeenAt] = useState(0);
   const [notificationStateReady, setNotificationStateReady] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
   const publicCacheRef = useRef(new Map());
   const notificationStorageKey = "lucent.website.notificationLastSeenAt";
 
@@ -61,11 +62,42 @@ export const AppProvider = ({ children }) => {
   const [supportLoading, setSupportLoading] = useState(false);
   const pollingRef = useRef(null);
 
-  // Load auth token on mount. User profile is always fetched fresh from API.
+  // Authentication Initialization
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const t = localStorage.getItem("token");
-    if (t) setToken(t);
+    const initAuth = async () => {
+      if (typeof window === "undefined") return;
+
+      const storedToken = localStorage.getItem("token");
+      const storedUser = localStorage.getItem("user");
+
+      if (!storedToken) {
+        setAuthLoading(false);
+        return;
+      }
+
+      setToken(storedToken);
+
+      // Pre-fill user from cache if available to prevent flashing
+      if (storedUser) {
+        try {
+          setUser(JSON.parse(storedUser));
+        } catch (e) {
+          console.warn("Failed to parse cached user:", e);
+        }
+      }
+
+      try {
+        const freshUser = await api.getMe();
+        setUser(freshUser);
+        localStorage.setItem("user", JSON.stringify(freshUser));
+      } catch (err) {
+        console.warn("Auth initialization failed:", err);
+      } finally {
+        setAuthLoading(false);
+      }
+    };
+
+    initAuth();
   }, []);
 
   useEffect(() => {
@@ -100,6 +132,7 @@ export const AppProvider = ({ children }) => {
     setUser(userData);
     if (typeof window !== "undefined") {
       localStorage.setItem("token", authToken);
+      localStorage.setItem("user", JSON.stringify(userData));
     }
   }, []);
 
@@ -118,6 +151,7 @@ export const AppProvider = ({ children }) => {
     setMessages([]);
     if (typeof window !== "undefined") {
       localStorage.removeItem("token");
+      localStorage.removeItem("user");
     }
   }, []);
 
@@ -132,18 +166,18 @@ export const AppProvider = ({ children }) => {
     try {
       const freshUser = await api.getMe();
       setUser(freshUser);
+      localStorage.setItem("user", JSON.stringify(freshUser));
     } catch (err) {
       console.warn("Failed to refresh user:", err);
     }
   }, [token]);
 
+  // Sync user state when token is cleared (logout)
   useEffect(() => {
     if (!token) {
       setUser(null);
-      return;
     }
-    refreshUser();
-  }, [token, refreshUser]);
+  }, [token]);
 
   const refreshCart = useCallback(async () => {
     if (!token) {
@@ -155,7 +189,7 @@ export const AppProvider = ({ children }) => {
       const raw = res?.items ?? [];
       const mapped = raw.map((i) => mapCartItem(i)).filter(Boolean);
       setCartItems(mapped);
-    } catch {
+    } catch (error) {
       setCartItems([]);
     }
   }, [token]);
@@ -414,6 +448,7 @@ export const AppProvider = ({ children }) => {
         login,
         logout,
         refreshUser,
+        authLoading,
         sendOtp: api.sendOtp,
         verifyOtp: api.verifyOtp,
         loginWithPassword: api.loginWithPassword,

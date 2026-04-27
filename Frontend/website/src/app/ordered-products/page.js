@@ -31,7 +31,7 @@ const formatIndianDate = (value) => {
 
 
 export default function OrderedProductsPage() {
-    const { token, user } = useAppContext();
+    const { token, user, authLoading } = useAppContext();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -142,6 +142,38 @@ export default function OrderedProductsPage() {
         loadOrders(page);
     }, [page, loadOrders]);
 
+    if (authLoading) {
+        return (
+            <div className="min-h-screen bg-linear-to-b from-teal-50 via-white to-gray-50 px-4 py-8">
+                <div className="container mx-auto max-w-6xl space-y-8">
+                    {/* Header Skeleton */}
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                        <div className="space-y-3">
+                            <div className="h-10 w-24 animate-pulse rounded-2xl bg-white shadow-sm" />
+                            <div className="h-4 w-32 animate-pulse rounded bg-teal-100" />
+                            <div className="h-10 w-72 animate-pulse rounded bg-slate-200/60" />
+                            <div className="h-4 w-96 animate-pulse rounded bg-slate-100" />
+                        </div>
+                        <div className="h-12 w-32 animate-pulse rounded-2xl bg-white shadow-sm" />
+                    </div>
+
+                    {/* Stats Skeleton */}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="h-28 animate-pulse rounded-3xl border border-gray-200 bg-white shadow-sm" />
+                        <div className="h-28 animate-pulse rounded-3xl border border-gray-200 bg-white shadow-sm" />
+                    </div>
+
+                    {/* Items Skeleton */}
+                    <div className="space-y-4">
+                        {[1, 2, 3].map((i) => (
+                            <div key={i} className="h-48 animate-pulse rounded-[28px] border border-emerald-100 bg-white shadow-sm" />
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-screen bg-linear-to-b from-teal-50 via-white to-gray-50">
             <div className="container mx-auto px-4 py-8 max-w-6xl">
@@ -214,10 +246,11 @@ export default function OrderedProductsPage() {
                             Login
                         </Link>
                     </div>
-                ) : loading ? (
-                    <div className="bg-white rounded-3xl border border-gray-200 shadow-sm p-10 text-center">
-                        <div className="w-11 h-11 mx-auto border-2 border-teal-700 border-t-transparent rounded-full animate-spin" />
-                        <p className="text-gray-500 mt-4">Loading ordered products...</p>
+                ) : (loading && orderedProducts.length === 0) ? (
+                    <div className="space-y-4">
+                        {[1, 2, 3].map((i) => (
+                            <div key={i} className="h-48 animate-pulse rounded-[28px] border border-emerald-100 bg-white/60" />
+                        ))}
                     </div>
                 ) : error ? (
                     <div className="bg-white rounded-3xl border border-rose-100 shadow-sm p-6 text-rose-700">

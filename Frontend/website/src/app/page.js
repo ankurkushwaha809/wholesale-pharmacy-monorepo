@@ -2,18 +2,9 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
-  Heart,
   ChevronRight,
   ChevronLeft,
-  Plus,
-  Minus,
   Search,
-  FlaskConical,
-  Stethoscope,
-  Pill,
-  ShieldPlus,
-  BookOpenText,
-  BadgePercent,
 } from "lucide-react";
 import { useAppContext } from "@/context/context";
 import { KycBanner } from "@/components/KycBanner";
@@ -151,6 +142,13 @@ const HomePage = () => {
       })
       .slice(0, 6);
   }, [products, searchText]);
+
+  const handleQuickSearch = (e) => {
+    e.preventDefault();
+    if (searchMatches.length > 0) {
+      router.push(`/products/${getProductSlug(searchMatches[0])}`);
+    }
+  };
 
   const brandLoop = useMemo(() => {
     if (!Array.isArray(brands) || brands.length === 0) return [];
@@ -299,13 +297,6 @@ const HomePage = () => {
     );
   }
 
-  const handleQuickSearch = (e) => {
-    e.preventDefault();
-    const q = searchText.trim();
-    if (!q) return;
-    router.push(`/search?q=${encodeURIComponent(q)}`);
-  };
-
   const getHeadingLines = (rawTitle) => {
     const title = String(rawTitle || "").trim();
     if (!title) return [];
@@ -333,7 +324,7 @@ const HomePage = () => {
   };
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[linear-gradient(180deg,#dff5fb_0%,#eaf7ff_18%,#f3f9ff_46%,#f7fbff_100%)]">
+    <div className="min-h-screen overflow-x-clip bg-slate-50">
       {/* 2. HERO BANNER */}
       {bannerSlides.length > 0 ? (
         <section className="relative w-screen overflow-hidden border-x border-b border-cyan-100/70 shadow-[0_14px_36px_rgba(7,59,118,0.18)] left-1/2 right-1/2 -ml-[50vw] -mr-[50vw]">
@@ -430,41 +421,28 @@ const HomePage = () => {
         </section>
       ) : null}
 
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 pt-0 pb-8 space-y-8 md:space-y-10">
-        <section className="overflow-hidden rounded-4xl border border-cyan-100/90 bg-[linear-gradient(180deg,#eff9ff_0%,#e6f3ff_100%)] shadow-[0_16px_40px_rgba(13,101,160,0.12)]">
-          <div className="border-b border-cyan-50 px-4 py-4 md:px-6 md:py-5">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.34em] text-sky-600">
-              Bulk buy stock
-            </p>
-            <div className="mt-1 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-              <h2 className="text-2xl font-black tracking-tight text-slate-950 md:text-[2.6rem]">
-                What are you looking for?
-              </h2>
-              <p className="max-w-xl text-sm leading-6 text-slate-500 md:text-base">
-                Search medicine names, brands, or stock items and jump straight
-                to the right product.
-              </p>
-            </div>
-          </div>
-
-          <div className="px-4 py-4 md:px-6 md:py-5">
+      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 space-y-6 md:space-y-8">
+        {/* --- 1. SEARCH HERO (Overlapping) --- */}
+        <div className="relative z-30 -mt-6 md:-mt-10 flex justify-center w-full">
+          <div className="w-full max-w-4xl relative">
             <form
               onSubmit={handleQuickSearch}
-              className="flex items-center gap-2 rounded-full border border-cyan-100 bg-white/95 p-1.5 shadow-[0_10px_30px_rgba(26,128,177,0.12)]"
+              className="flex items-center gap-2 md:gap-3 rounded-full bg-white p-1 md:p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.06)] border border-slate-200 focus-within:shadow-[0_12px_32px_rgba(37,99,235,0.12)] focus-within:border-blue-300 transition-all duration-300 group"
             >
-              <div className="flex min-w-0 flex-1 items-center gap-3 px-4">
-                <Search className="h-5 w-5 shrink-0 text-sky-500" />
+              <div className="flex min-w-0 flex-1 items-center gap-3 px-4 md:px-5">
+                <Search className="h-5 w-5 shrink-0 text-slate-400 group-focus-within:text-blue-600 transition-colors duration-300" />
                 <input
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   type="text"
-                  placeholder="Search medicines, stock, brands..."
-                  className="h-11 w-full border-none bg-transparent text-base text-slate-800 outline-none placeholder:text-slate-400"
+                  placeholder="Search for medicines, health products, brands..."
+                  className="h-10 w-full border-none bg-transparent text-sm md:text-base text-slate-800 outline-none placeholder:text-slate-400 font-medium"
                 />
               </div>
+              
               <button
                 type="submit"
-                className="rounded-full bg-linear-to-r from-cyan-500 to-sky-500 px-7 py-3 text-base font-bold text-white transition-all hover:from-cyan-600 hover:to-sky-600 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex items-center justify-center rounded-full bg-blue-600 px-6 py-2 md:px-8 md:py-2.5 text-sm md:text-base font-bold text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow-md active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none"
                 disabled={!searchText.trim()}
               >
                 Search
@@ -472,26 +450,23 @@ const HomePage = () => {
             </form>
 
             {searchText.trim() ? (
-              <div className="mt-4 rounded-3xl border border-cyan-100 bg-white/90 p-4 shadow-[0_12px_28px_rgba(15,89,137,0.08)]">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-sky-600">
+              <div className="absolute top-full left-0 right-0 mt-3 rounded-2xl border border-slate-100 bg-white/95 backdrop-blur-xl p-4 md:p-6 shadow-[0_20px_40px_rgba(0,0,0,0.1)] z-30 text-left">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-blue-600">
                     Related products
                   </p>
                   <span className="text-xs font-medium text-slate-400">
-                    {searchMatches.length} result
-                    {searchMatches.length === 1 ? "" : "s"}
+                    {searchMatches.length} result{searchMatches.length === 1 ? "" : "s"}
                   </span>
                 </div>
                 {searchMatches.length > 0 ? (
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     {searchMatches.map((product, idx) => (
                       <button
                         key={`search-match-${idx}`}
                         type="button"
-                        onClick={() =>
-                          router.push(`/products/${getProductSlug(product)}`)
-                        }
-                        className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-left transition-all hover:border-sky-200 hover:bg-sky-50"
+                        onClick={() => router.push(`/products/${getProductSlug(product)}`)}
+                        className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50"
                       >
                         <span className="min-w-0 truncate text-sm font-semibold text-slate-800">
                           {product.productName || product.name}
@@ -501,103 +476,91 @@ const HomePage = () => {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">
-                    No related products found.
-                  </p>
+                  <p className="text-sm text-slate-500">No related products found.</p>
                 )}
               </div>
             ) : null}
           </div>
-
-          <div className="border-t border-cyan-50 px-4 pb-5 md:px-6 md:pb-6">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-sky-600">
-                  Trusted brands
-                </p>
-                <h3 className="mt-1 text-lg font-black tracking-tight text-slate-950 md:text-2xl">
-                  Top Brands
-                </h3>
-              </div>
-              <Link
-                href="/brands"
-                className="inline-flex items-center gap-1 rounded-full border border-sky-100 bg-white px-4 py-2 text-sm font-semibold text-sky-700 shadow-sm transition-all hover:border-sky-200 hover:bg-sky-50"
-              >
-                View All <ChevronRight className="h-4 w-4" />
-              </Link>
-            </div>
-
-            <div
-              className="overflow-x-auto rounded-[1.75rem] border border-cyan-100 bg-white/82 p-3 shadow-[0_12px_30px_rgba(22,116,163,0.1)] no-scrollbar"
-              onMouseEnter={() => setIsBrandsHovered(true)}
-              onMouseLeave={() => setIsBrandsHovered(false)}
-            >
-              <div
-                className={`flex w-max gap-4 py-1 ${shouldAnimateBrands ? "marquee-track" : ""}`}
-                style={{
-                  animationPlayState: isBrandsHovered ? "paused" : "running",
-                }}
-              >
-                {brandLoop.map((brand, index) => (
-                  <Link
-                    key={`brand-card-${index}`}
-                    href={`/brands/${getBrandSlug(brand)}`}
-                    className="group flex min-w-44 shrink-0 items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md md:min-w-52"
-                  >
-                    <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-tr from-sky-50 to-emerald-50 ring-1 ring-sky-100">
-                      <img
-                        src={getBrandImageUrl(brand?.logo)}
-                        alt={brand?.name}
-                        className="h-8 w-8 object-contain"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-1 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                        Trusted
-                      </div>
-                      <span className="block truncate text-sm font-semibold text-slate-800">
-                        {brand.name}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        </div>
 
         <KycBanner kyc={user?.kyc} />
 
-        {/* 3. CATEGORIES */}
-        <section className="rounded-3xl border border-cyan-100/80 bg-white/72 p-4 shadow-[0_10px_28px_rgba(20,120,168,0.08)] md:p-6">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold text-slate-800">Categories</h2>
+        {/* --- 2. CATEGORIES (Moved up for better UX) --- */}
+        <section className="pt-2">
+          <div className="flex justify-between items-center mb-6 px-1">
+            <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Shop by Category</h2>
             <Link
               href="/categories"
-              className="text-sky-700 bg-sky-50 px-4 py-1.5 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-sky-100 transition-all"
+              className="text-blue-700 hover:text-blue-800 text-sm font-semibold flex items-center gap-1 transition-all"
             >
               View All <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
-          <div className="grid grid-cols-4 md:grid-cols-8 gap-4">
+          <div className="grid grid-cols-4 md:grid-cols-8 gap-y-6 gap-x-4">
             {categories.map((cat, idx) => (
               <Link
                 key={`category-card-${idx}`}
                 href={`/categories/${getCategorySlug(cat)}`}
-                className="group text-center"
+                className="group flex flex-col items-center text-center"
               >
-                <div className="w-16 h-16 md:w-20 md:h-20 mx-auto rounded-full bg-white flex items-center justify-center overflow-hidden mb-2 border border-slate-100 group-hover:shadow-md group-hover:border-sky-100 transition-all">
+                <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white flex items-center justify-center overflow-hidden mb-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100 group-hover:shadow-[0_8px_16px_rgba(37,99,235,0.12)] group-hover:border-blue-200 group-hover:-translate-y-1 transition-all duration-300">
                   <img
                     src={getImageUrl(cat?.image)}
                     alt={cat?.name}
-                    className="w-full h-full object-cover"
+                    className="h-10 w-10 md:h-12 md:w-12 object-contain"
                   />
                 </div>
-                <span className="text-[10px] md:text-xs font-medium text-gray-600 truncate block px-1">
-                  {cat?.name}
-                </span>
+                <h3 className="text-[11px] md:text-xs font-bold text-slate-700 transition-colors group-hover:text-blue-700 line-clamp-2 px-1">
+                  {cat.name}
+                </h3>
               </Link>
             ))}
+          </div>
+        </section>
+
+        {/* --- 3. TOP BRANDS --- */}
+        <section className="pt-4">
+          <div className="flex justify-between items-center mb-6 px-1">
+            <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Featured Brands</h2>
+            <Link
+              href="/brands"
+              className="text-blue-700 hover:text-blue-800 text-sm font-semibold flex items-center gap-1 transition-all"
+            >
+              View All <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div
+            className="overflow-x-auto no-scrollbar pb-2"
+            onMouseEnter={() => setIsBrandsHovered(true)}
+            onMouseLeave={() => setIsBrandsHovered(false)}
+          >
+            <div
+              className={`flex w-max gap-4 py-1 ${shouldAnimateBrands ? "marquee-track" : ""}`}
+              style={{ animationPlayState: isBrandsHovered ? "paused" : "running" }}
+            >
+              {brandLoop.map((brand, index) => (
+                <Link
+                  key={`brand-card-${index}`}
+                  href={`/brands/${getBrandSlug(brand)}`}
+                  className="group flex min-w-44 shrink-0 items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_8px_16px_rgba(37,99,235,0.06)] md:min-w-52"
+                >
+                  <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-100 group-hover:bg-blue-50 group-hover:ring-blue-100 transition-colors">
+                    <img
+                      src={getBrandImageUrl(brand?.logo)}
+                      alt={brand?.name}
+                      className="h-7 w-7 object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-slate-800 group-hover:text-blue-700 transition-colors">
+                      {brand.name}
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-medium">Trusted Partner</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -649,39 +612,27 @@ const HomePage = () => {
               token={token}
               user={user}
             />
-            <ProductCarousel
-              title="Health essentials"
-              products={healthEssentials}
-              getProductImageUrl={getProductImageUrl}
-              addToCart={addToCart}
-              updateCartQty={updateCartQty}
-              cartItems={cartItems}
-              toggleWishlist={toggleWishlist}
-              isInWishlist={isInWishlist}
-              token={token}
-              user={user}
-            />
 
             {/* All Products Section */}
-            <section className="pt-6 border-t border-cyan-100/80">
+            <section className="pt-8 border-t border-slate-100">
               <div className="flex justify-between items-center mb-8">
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-800">
+                  <h2 className="text-2xl font-bold text-slate-900">
                     All Products
                   </h2>
-                  <p className="text-sm text-gray-500 mt-1">
+                  <p className="text-sm text-slate-500 mt-1">
                     Explore our complete pharmacy catalog
                   </p>
                 </div>
                 <Link
                   href="/products"
-                  className="text-emerald-700 bg-emerald-50 px-6 py-2.5 rounded-full text-sm font-semibold flex items-center gap-2 hover:bg-emerald-100 transition-all border border-emerald-200"
+                  className="text-blue-700 bg-blue-50 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-blue-100 transition-all"
                 >
                   View All <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
                 {products.slice(0, 10).map((product, idx) => {
                   const wished = isInWishlist?.(product._id);
                   const cartItem = cartItems.find(
@@ -784,22 +735,22 @@ const ProductCarousel = ({
   };
 
   return (
-    <section className="relative group rounded-3xl border border-cyan-100/80 bg-white/72 p-4 pb-8 shadow-[0_10px_28px_rgba(20,120,168,0.08)] md:p-6 md:pb-8">
+    <section className="relative group rounded-3xl bg-white border border-black/[0.03] p-4 pb-8 shadow-sm md:p-6 md:pb-8">
       <div className="flex justify-between items-center mb-6 px-1">
-        <h2 className="text-xl font-bold text-gray-800">{title}</h2>
+        <h2 className="text-xl font-bold text-slate-900">{title}</h2>
       </div>
 
-      {/* Navigation Arrows (Pharma Style: Clean, Blurry White) */}
+      {/* Navigation Arrows (Clean Blue) */}
       <div className="absolute top-[46%] -translate-y-1/2 left-0 right-0 flex justify-between px-2 z-30 pointer-events-none">
         <button
           onClick={() => scroll("left")}
-          className="p-2.5 rounded-full bg-white/90 backdrop-blur-md shadow-lg border border-gray-200 text-sky-700 pointer-events-auto opacity-0 group-hover:opacity-100 transition-all hover:bg-sky-600 hover:text-white"
+          className="p-2.5 rounded-full bg-white/90 backdrop-blur-md shadow-lg border border-slate-200 text-blue-600 pointer-events-auto opacity-0 group-hover:opacity-100 transition-all hover:bg-blue-600 hover:text-white hover:scale-110"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
         <button
           onClick={() => scroll("right")}
-          className="p-2.5 rounded-full bg-white/90 backdrop-blur-md shadow-lg border border-gray-200 text-sky-700 pointer-events-auto opacity-0 group-hover:opacity-100 transition-all hover:bg-sky-600 hover:text-white"
+          className="p-2.5 rounded-full bg-white/90 backdrop-blur-md shadow-lg border border-slate-200 text-blue-600 pointer-events-auto opacity-0 group-hover:opacity-100 transition-all hover:bg-blue-600 hover:text-white hover:scale-110"
         >
           <ChevronRight className="w-5 h-5" />
         </button>
@@ -818,11 +769,15 @@ const ProductCarousel = ({
           return (
             <div
               key={`carousel-product-${idx}`}
-              className="min-w-45 md:min-w-60 shrink-0 border border-gray-100 rounded-2xl p-4 relative hover:shadow-xl hover:border-sky-100 transition-all bg-white"
+              className="min-w-52 md:min-w-72 shrink-0"
             >
-              {/* Wishlist */}
-              <button
-                onClick={() =>
+              <ProductCard
+                product={product}
+                cartItem={cartItem}
+                wished={wished}
+                onAdd={() => handleAdd(product)}
+                onUpdateQty={updateCartQty}
+                onToggleWishlist={() =>
                   toggleWishlist?.({
                     _id: product._id,
                     name: product.productName,
@@ -831,86 +786,14 @@ const ProductCarousel = ({
                     unit: product.packSize || "1 unit",
                   })
                 }
-                className={`absolute top-3 right-3 p-1.5 rounded-full z-10 transition-colors ${
-                  wished
-                    ? "bg-red-50 text-red-500"
-                    : "bg-gray-50 text-gray-400 hover:text-red-500"
-                }`}
-              >
-                <Heart className={`w-4 h-4 ${wished ? "fill-current" : ""}`} />
-              </button>
-
-              {/* Product Image */}
-              <Link href={`/products/${getProductSlug(product)}`}>
-                <div className="h-32 md:h-40 w-full flex items-center justify-center mb-4">
-                  <img
-                    src={
-                      getProductImageUrl(img) ||
-                      "https://placehold.co/200x150?text=No+Image"
-                    }
-                    alt={product.productName}
-                    className="max-h-full max-w-full object-contain"
-                  />
-                </div>
-              </Link>
-
-              {/* Info */}
-              <div className="space-y-1">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-sky-700 font-bold text-lg">
-                    ₹{product.sellingPrice}
-                  </span>
-                  <span className="text-[10px] text-gray-400 font-medium">
-                    {product.packSize}
-                  </span>
-                </div>
-                <h3 className="text-sm font-semibold text-gray-700 capitalize line-clamp-2 min-h-10">
-                  {product.productName}
-                </h3>
-              </div>
-
-              {/* Action Area */}
-              <div className="mt-4">
-                {cartItem ? (
-                  <div className="flex items-center justify-between bg-teal-50 rounded-xl border border-teal-200 p-1">
-                    <button
-                      onClick={() =>
-                        updateCartQty(
-                          product._id,
-                          cartItem.qty - (product.minOrderQty || 1),
-                        )
-                      }
-                      className="p-1.5 text-sky-700 hover:bg-white rounded-lg transition-colors"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="font-bold text-teal-800 text-sm">
-                      {cartItem.qty}
-                    </span>
-                    <button
-                      onClick={() =>
-                        updateCartQty(product._id, cartItem.qty + 1)
-                      }
-                      disabled={cartItem.qty >= product.stockQuantity}
-                      className="p-1.5 text-sky-700 hover:bg-white rounded-lg transition-colors disabled:opacity-30"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => handleAdd(product)}
-                    disabled={outOfStock}
-                    className={`w-full py-2.5 rounded-xl font-bold text-xs tracking-widest uppercase transition-all ${
-                      outOfStock
-                        ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                        : "bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-700 hover:text-white"
-                    }`}
-                  >
-                    {outOfStock ? "Out of Stock" : "Add to Cart"}
-                  </button>
-                )}
-              </div>
+                imageUrl={getProductImageUrl(img)}
+                showBadge={(product.discountPercent ?? 0) > 0}
+                badgeText={
+                  (product.discountPercent ?? 0) > 0
+                    ? `${product.discountPercent}% OFF`
+                    : ""
+                }
+              />
             </div>
           );
         })}

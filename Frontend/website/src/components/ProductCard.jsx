@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Heart, Plus, Minus } from "lucide-react";
+import { Bookmark, BookmarkCheck, Plus, Minus, Globe } from "lucide-react";
 import Link from "next/link";
 import { getProductSlug } from "@/utils/product";
 
@@ -11,17 +11,13 @@ const formatMoney = (value) =>
     maximumFractionDigits: 2,
   })}`;
 
-const htmlToPlainText = (value) =>
-  String(value || "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+/** Safely extract a plain string name from a brand/category that may be an object */
+const toNameString = (val) => {
+  if (!val) return null;
+  if (typeof val === "string") return val.trim() || null;
+  if (typeof val === "object" && val.name) return String(val.name).trim() || null;
+  return null;
+};
 
 export const ProductCard = ({
   product,
@@ -35,139 +31,152 @@ export const ProductCard = ({
   badgeText = "",
 }) => {
   const outOfStock = (product.stockQuantity ?? 1) <= 0;
-  const lowStock =
-    Number(product.stockQuantity ?? 0) > 0 &&
-    Number(product.stockQuantity ?? 0) <= 20;
+  const productName = product.productName || product.name || "Product";
+  const brandOrCategory =
+    toNameString(product.brandName) ||
+    toNameString(product.brand) ||
+    toNameString(product.category) ||
+    toNameString(product.categoryName) ||
+    null;
+  // sellingPrice = the original/MRP price (shown as strikethrough)
+  // discountedPrice = the final price customer pays (shown prominently)
+  const sellingPrice = product.sellingPrice || product.price || 0;
+  const discountedPrice =
+    product.discountPercent > 0
+      ? sellingPrice * (1 - product.discountPercent / 100)
+      : null;
 
   return (
-    <div className="relative border border-gray-100 rounded-2xl p-4 bg-white hover:shadow-lg transition-shadow h-full flex flex-col">
-      {/* Wishlist Button */}
-      <button
-        onClick={() => onToggleWishlist?.(product)}
-        className={`absolute top-4 right-4 p-1.5 rounded-full z-10 transition-colors ${
-          wished
-            ? "bg-red-50 text-red-500"
-            : "bg-gray-50 text-gray-400 hover:text-red-500 hover:bg-red-50"
-        }`}
-      >
-        <Heart className={`w-4 h-4 ${wished ? "fill-current" : ""}`} />
-      </button>
-
-      {/* Discount Badge */}
-      {showBadge && badgeText && (
-        <div className="absolute top-4 left-4 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold z-10">
-          {badgeText}
-        </div>
-      )}
-
-      {/* Product Image */}
+    <div className="product-card-wrap">
+      {/* Image Section */}
       <Link
         href={`/products/${getProductSlug(product)}`}
-        className="block mb-4 mt-2 aspect-square relative rounded-xl overflow-hidden flex-shrink-0"
+        className="product-card-img-link"
+        aria-label={`View ${productName}`}
       >
+        {/* Discount Badge */}
+        {showBadge && badgeText && (
+          <span className="product-card-badge">{badgeText}</span>
+        )}
+
         {imageUrl ? (
           <img
             src={imageUrl}
-            alt={product.productName || product.name || "Product Image"}
-            className="object-contain w-full h-full mix-blend-multiply"
+            alt={productName}
+            className="product-card-img"
           />
         ) : (
-          <div className="w-full h-full bg-slate-50 flex items-center justify-center text-slate-300">
-            <svg className="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          <div className="product-card-img-placeholder">
+            <svg
+              className="w-14 h-14 text-slate-300"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1}
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
             </svg>
           </div>
         )}
       </Link>
 
-      {/* Product Info */}
-      <div className="space-y-2 grow">
-        <div className="flex items-baseline justify-between">
-          <span className="text-teal-700 font-bold text-lg">
-            {formatMoney(product.sellingPrice || product.price)}
+      {/* Info Section */}
+      <div className="product-card-body">
+        {/* Product Name */}
+        <Link href={`/products/${getProductSlug(product)}`}>
+          <h3 className="product-card-name">{productName}</h3>
+        </Link>
+
+        {/* Price Row */}
+        <div className="product-card-price-row">
+          {/* Show discounted price prominently; fall back to sellingPrice if no discount */}
+          <span className="product-card-price">
+            {formatMoney(discountedPrice ?? sellingPrice)}
           </span>
+          {/* Original selling price with strikethrough */}
+          {discountedPrice && (
+            <span className="product-card-mrp">{formatMoney(sellingPrice)}</span>
+          )}
           {product.packSize && (
-            <span className="text-[10px] text-gray-400 font-medium">
-              {product.packSize}
-            </span>
+            <span className="product-card-unit">/{product.packSize}</span>
           )}
         </div>
 
-        <h3 className="text-sm font-semibold text-gray-700 line-clamp-2 min-h-10">
-          {product.productName || product.name}
-        </h3>
-
-        {lowStock && (
-          <p className="text-[11px] font-semibold text-amber-700">
-            Only {product.stockQuantity} left
-          </p>
-        )}
-
-        {product.description && (
-          <p className="text-xs text-gray-500 line-clamp-1">
-            {htmlToPlainText(product.description)}
-          </p>
-        )}
-
-        {product.discountPercent > 0 && (
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-gray-400 line-through">
-              {formatMoney(
-                (product.sellingPrice || product.price) /
-                  (1 - product.discountPercent / 100),
-              )}
-            </span>
-            <span className="text-green-600 font-bold">
-              {product.discountPercent}% off
-            </span>
+        {/* Brand / Category */}
+        {brandOrCategory && (
+          <div className="product-card-meta">
+            <Globe className="w-3.5 h-3.5 shrink-0" />
+            <span>{brandOrCategory}</span>
           </div>
         )}
-      </div>
 
-      {/* Action Buttons */}
-      <div className="mt-4">
-        {cartItem ? (
-          <div className="flex items-center justify-between bg-teal-50 rounded-xl border border-teal-200 p-1">
+        {/* Low Stock Warning */}
+        {Number(product.stockQuantity ?? 0) > 0 &&
+          Number(product.stockQuantity ?? 0) <= 20 && (
+            <p className="product-card-lowstock">
+              Only {product.stockQuantity} left
+            </p>
+          )}
+
+        {/* Action Buttons */}
+        <div className="product-card-actions">
+          {cartItem ? (
+            <div className="product-card-qty">
+              <button
+                onClick={() =>
+                  onUpdateQty?.(
+                    product._id,
+                    cartItem.qty - (product.minOrderQty || 1)
+                  )
+                }
+                className="product-card-qty-btn"
+                aria-label="Decrease quantity"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+              <span className="product-card-qty-num">{cartItem.qty}</span>
+              <button
+                onClick={() =>
+                  onUpdateQty?.(
+                    product._id,
+                    cartItem.qty + (product.minOrderQty || 1)
+                  )
+                }
+                disabled={cartItem.qty >= product.stockQuantity}
+                className="product-card-qty-btn"
+                aria-label="Increase quantity"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
             <button
-              onClick={() =>
-                onUpdateQty?.(
-                  product._id,
-                  cartItem.qty - (product.minOrderQty || 1),
-                )
-              }
-              className="p-1.5 text-teal-700 hover:bg-white rounded-lg transition-colors"
+              onClick={() => onAdd?.(product)}
+              disabled={outOfStock}
+              className={`product-card-add-btn ${outOfStock ? "product-card-add-btn--disabled" : ""}`}
+              aria-label={outOfStock ? "Out of stock" : "Add to cart"}
             >
-              <Minus className="w-4 h-4" />
+              {outOfStock ? "Out of Stock" : "Add to cart"}
             </button>
-            <span className="font-bold text-teal-800 text-sm">
-              {cartItem.qty}
-            </span>
-            <button
-              onClick={() =>
-                onUpdateQty?.(
-                  product._id,
-                  cartItem.qty + (product.minOrderQty || 1),
-                )
-              }
-              disabled={cartItem.qty >= product.stockQuantity}
-              className="p-1.5 text-teal-700 hover:bg-white rounded-lg transition-colors disabled:opacity-30"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
+          )}
+
+          {/* Wishlist / Bookmark Button */}
           <button
-            onClick={() => onAdd?.(product)}
-            disabled={outOfStock}
-            className={`w-full py-2.5 rounded-xl font-bold text-xs tracking-widest uppercase transition-all ${
-              outOfStock
-                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                : "bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-700 hover:text-white"
-            }`}
+            onClick={() => onToggleWishlist?.(product)}
+            className={`product-card-wish-btn ${wished ? "product-card-wish-btn--active" : ""}`}
+            aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
           >
-            {outOfStock ? "Out of Stock" : "Add to Cart"}
+            {wished ? (
+              <BookmarkCheck className="w-4 h-4" />
+            ) : (
+              <Bookmark className="w-4 h-4" />
+            )}
           </button>
-        )}
+        </div>
       </div>
     </div>
   );
