@@ -1,14 +1,19 @@
 /**
  * Website API - mirrors app API structure. Same endpoints as React Native app.
  */
- import { API_BASE_CANDIDATES } from "../config";
- import { apiGet, apiPost, apiPut, apiDelete } from "./client";
+import { API_BASE_CANDIDATES } from "../config";
+import { apiGet, apiPost, apiPut, apiDelete } from "./client";
 
 const parseFetchResponse = async (res, fallbackLabel = "Request") => {
   const raw = await res.text();
-  const contentType = String(res.headers.get("content-type") || "").toLowerCase();
+  const contentType = String(
+    res.headers.get("content-type") || "",
+  ).toLowerCase();
 
-  if (contentType.includes("text/html") || /^\s*<!doctype html|^\s*<html/i.test(String(raw || ""))) {
+  if (
+    contentType.includes("text/html") ||
+    /^\s*<!doctype html|^\s*<html/i.test(String(raw || ""))
+  ) {
     const error = new Error("Received HTML instead of JSON from API endpoint.");
     error.status = res.status;
     error.data = null;
@@ -24,7 +29,9 @@ const parseFetchResponse = async (res, fallbackLabel = "Request") => {
     }
   }
   if (!res.ok) {
-    const error = new Error(data?.message || `${fallbackLabel} failed with status ${res.status}`);
+    const error = new Error(
+      data?.message || `${fallbackLabel} failed with status ${res.status}`,
+    );
     error.status = res.status;
     error.data = data;
     throw error;
@@ -64,7 +71,7 @@ const fetchWithFallback = async (path, init = {}) => {
 
   if (lastError) {
     const error = new Error(
-      `Network request failed after trying ${bases.length} API host(s). Check backend availability and NEXT_PUBLIC_API_URL.`
+      `Network request failed after trying ${bases.length} API host(s). Check backend availability and NEXT_PUBLIC_API_URL.`,
     );
     error.cause = lastError;
     throw error;
@@ -75,7 +82,7 @@ const fetchWithFallback = async (path, init = {}) => {
 
 export const getProducts = (params = {}) => {
   const clean = Object.fromEntries(
-    Object.entries(params).filter(([, v]) => v != null && v !== "")
+    Object.entries(params).filter(([, v]) => v != null && v !== ""),
   );
   const q = new URLSearchParams(clean).toString();
   return apiGet(`/products${q ? `?${q}` : ""}`);
@@ -93,7 +100,8 @@ export const sendOtp = (phone, options = {}) =>
     ...(options?.purpose ? { purpose: options.purpose } : {}),
   });
 
-export const verifyOtp = (phone, otp) => apiPost("/auth/verify-otp", { phone, otp });
+export const verifyOtp = (phone, otp) =>
+  apiPost("/auth/verify-otp", { phone, otp });
 
 export const loginWithPassword = (email, password) =>
   apiPost("/auth/login", { email, password });
@@ -142,7 +150,8 @@ export const clearCart = () => apiDelete("/cart/clear");
 export const updateProfile = (data) => apiPut("/auth/me", data);
 
 export const submitKyc = async (formData) => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const token =
+    typeof window !== "undefined" ? localStorage.getItem("token") : null;
   if (!token) throw new Error("Not authenticated");
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 180000);
@@ -156,7 +165,9 @@ export const submitKyc = async (formData) => {
     });
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error("Upload timed out. Please use smaller files and try again.");
+      throw new Error(
+        "Upload timed out. Please use smaller files and try again.",
+      );
     }
     throw error;
   } finally {
@@ -169,13 +180,14 @@ export const getWallet = () => apiGet("/wallet");
 
 export const getMyOrders = (params = {}) => {
   const clean = Object.fromEntries(
-    Object.entries(params).filter(([, v]) => v != null && v !== "")
+    Object.entries(params).filter(([, v]) => v != null && v !== ""),
   );
   const q = new URLSearchParams(clean).toString();
   return apiGet(`/orders/my${q ? `?${q}` : ""}`);
 };
 
-export const getOrderTracking = (orderId) => apiGet(`/orders/${orderId}/tracking`);
+export const getOrderTracking = (orderId) =>
+  apiGet(`/orders/${orderId}/tracking`);
 
 export const getMarketingBanners = () => apiGet("/marketing/banners");
 
@@ -195,11 +207,12 @@ export const getMinimumCheckoutAmount = () =>
 export const createPaymentOrder = (data) =>
   apiPost("/payment/create-order", data || {});
 
-export const verifyPayment = (data) =>
-  apiPost("/payment/verify-payment", data);
+export const verifyPayment = (data) => apiPost("/payment/verify-payment", data);
 
 export const getPaymentStatus = (razorpayOrderId) =>
-  apiGet(`/payment/status/${encodeURIComponent(String(razorpayOrderId || "").trim())}`);
+  apiGet(
+    `/payment/status/${encodeURIComponent(String(razorpayOrderId || "").trim())}`,
+  );
 
 // --- Support API ---
 
@@ -220,4 +233,7 @@ export const createSupportTicket = (data) =>
   }).then((res) => res.data);
 
 export const sendSupportMessage = (ticketId, body, attachment) =>
-  apiPost(`/support/tickets/${ticketId}/messages`, { body, ...(attachment && { attachment }) });
+  apiPost(`/support/tickets/${ticketId}/messages`, {
+    body,
+    ...(attachment && { attachment }),
+  });

@@ -10,6 +10,7 @@ import User from "../model/User.js";
 import Session from "../model/Session.js";
 import Agent from "../model/Agent.js";
 import Otp from "../model/Otp.js";
+import SignupOtpQuota from "../model/SignupOtpQuota.js";
 import AdminOtp from "../model/AdminOtp.js";
 import DeletedUserHistory from "../model/DeletedUserHistory.js";
 import { protect } from "../middleware/protect.js";
@@ -54,21 +55,30 @@ const upload = multer({
     if (KYC_ALLOWED_MIME_TYPES.has(String(file.mimetype || "").toLowerCase())) {
       return cb(null, true);
     }
-    return cb(new Error("Only PDF, JPG, and PNG files are allowed for KYC uploads"));
+    return cb(
+      new Error("Only PDF, JPG, and PNG files are allowed for KYC uploads"),
+    );
   },
 });
 
 const generateToken = (payload, expiresIn = "7d") =>
   jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
 
-const normalizeEmail = (value) => String(value || "").trim().toLowerCase();
+const normalizeEmail = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase();
 const normalizePhone = (value) => String(value || "").trim();
 const isSmsConfigError = (errorMessage) =>
   /credentials not configured|not configured/i.test(String(errorMessage || ""));
 const isNonProduction = () => process.env.NODE_ENV !== "production";
-const PRIMARY_ADMIN_EMAIL = normalizeEmail(process.env.PRIMARY_ADMIN_EMAIL || "");
+const PRIMARY_ADMIN_EMAIL = normalizeEmail(
+  process.env.PRIMARY_ADMIN_EMAIL || "",
+);
 if (process.env.NODE_ENV === "production" && !PRIMARY_ADMIN_EMAIL) {
-  console.warn("[AUTH] PRIMARY_ADMIN_EMAIL is not set; using oldest admin fallback for primary admin detection.");
+  console.warn(
+    "[AUTH] PRIMARY_ADMIN_EMAIL is not set; using oldest admin fallback for primary admin detection.",
+  );
 }
 const ADMIN_SECURITY_QUESTION_OPTIONS = [
   "What was the name of your first school?",
@@ -88,6 +98,9 @@ const ACCOUNT_NUMBER_REGEX = /^[0-9]{9,18}$/;
 const SIGNUP_OTP_VALIDITY_MS = 10 * 60 * 1000;
 const SIGNUP_OTP_RESEND_LIMIT = 2;
 const SIGNUP_OTP_COOLDOWN_MS = 30 * 1000;
+const SIGNUP_OTP_MAX_SENDS_PER_DAY = SIGNUP_OTP_RESEND_LIMIT + 1;
+const INDIA_TIME_ZONE = "Asia/Kolkata";
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const KYC_DOCUMENT_FIELDS = [
   "aadharDoc",
   "drugLicenseDoc",
@@ -103,7 +116,13 @@ const buildKycDocumentsSnapshot = (entity) =>
     return acc;
   }, {});
 
-const recordKycHistory = async ({ user, status, event, rejectionReason = "", changedBy = null }) => {
+const recordKycHistory = async ({
+  user,
+  status,
+  event,
+  rejectionReason = "",
+  changedBy = null,
+}) => {
   if (!user) return;
   user.kycHistory = Array.isArray(user.kycHistory) ? user.kycHistory : [];
   user.kycHistory.push({
@@ -122,13 +141,51 @@ const stripPassword = (user) => {
   return userObj;
 };
 
+const getIstDateKey = (date = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: INDIA_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+
+const getNextIstMidnight = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: INDIA_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  const map = Object.fromEntries(parts.map((entry) => [entry.type, entry.value]));
+  const year = Number(map.year);
+  const month = Number(map.month);
+  const day = Number(map.day);
+  const midnightUtcMs = Date.UTC(year, month - 1, day + 1, 0, 0, 0) - IST_OFFSET_MS;
+  return new Date(midnightUtcMs);
+};
+
+const formatIstDateTime = (date) =>
+  `${new Intl.DateTimeFormat("en-IN", {
+    timeZone: INDIA_TIME_ZONE,
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date)} IST`;
+
 const isPrimaryAdminEmail = (email) =>
   Boolean(PRIMARY_ADMIN_EMAIL) && normalizeEmail(email) === PRIMARY_ADMIN_EMAIL;
 const isPrimaryAdminUser = (user) =>
   String(user?.role || "").toLowerCase() === "admin" &&
   (Boolean(user?.isPrimaryAdmin) || isPrimaryAdminEmail(user?.email));
 const ensurePrimaryAdminUser = async () => {
-  let primaryAdmin = await User.findOne({ role: "admin", isPrimaryAdmin: true });
+  let primaryAdmin = await User.findOne({
+    role: "admin",
+    isPrimaryAdmin: true,
+  });
   if (primaryAdmin) return primaryAdmin;
 
   primaryAdmin = PRIMARY_ADMIN_EMAIL
@@ -158,7 +215,10 @@ const getPrimaryAdminEmail = async () => {
   return normalizeEmail(primaryAdmin?.email || PRIMARY_ADMIN_EMAIL || "");
 };
 const hashValue = (value) =>
-  crypto.createHash("sha256").update(String(value || "")).digest("hex");
+  crypto
+    .createHash("sha256")
+    .update(String(value || ""))
+    .digest("hex");
 
 const sendAdminEmailOtp = async ({ to, otp, subject, messagePrefix }) => {
   const text = `${messagePrefix} ${otp}. It expires in 10 minutes.`;
@@ -180,7 +240,7 @@ const createAdminOtp = async ({ email, destination, purpose, meta = {} }) => {
       meta,
       verifiedAt: null,
     },
-    { upsert: true, new: true }
+    { upsert: true, new: true },
   );
   return otp;
 };
@@ -210,8 +270,15 @@ router.post("/send-otp", async (req, res) => {
       return res.status(400).json({ message: "Phone number is required" });
 
     const normalizedPhone = normalizePhone(phone);
-    const normalizedPurpose = String(purpose || "").trim().toLowerCase();
+    const normalizedPurpose = String(purpose || "")
+      .trim()
+      .toLowerCase();
     const isSignupPurpose = normalizedPurpose === "signup";
+    const now = new Date();
+    const todayIstDateKey = getIstDateKey(now);
+    let sendCountToday = 0;
+    let resendCount = 0;
+    let resendRemaining = SIGNUP_OTP_RESEND_LIMIT;
 
     if (isSignupPurpose) {
       const digitsOnly = String(normalizedPhone).replace(/\D/g, "");
@@ -230,32 +297,38 @@ router.post("/send-otp", async (req, res) => {
         return res.status(400).json({ message: "Phone already exists" });
       }
 
-      const existingOtpDoc = await Otp.findOne({ phone: normalizedPhone })
-        .select("sendCount lastSentAt")
+      const quotaDoc = await SignupOtpQuota.findOne({ phone: normalizedPhone })
+        .select("quotaDate sendCount lastSentAt")
         .lean();
-      const sendCount = Number(existingOtpDoc?.sendCount || 0);
-      const resendCount = Math.max(0, sendCount - 1);
-      const resendRemaining = Math.max(
-        0,
-        SIGNUP_OTP_RESEND_LIMIT - resendCount,
-      );
+      const isSameIstDay = quotaDoc?.quotaDate === todayIstDateKey;
+      sendCountToday = isSameIstDay ? Number(quotaDoc?.sendCount || 0) : 0;
+      resendCount = Math.max(0, sendCountToday - 1);
+      resendRemaining = Math.max(0, SIGNUP_OTP_RESEND_LIMIT - resendCount);
 
-      if (resendRemaining <= 0) {
+      if (sendCountToday >= SIGNUP_OTP_MAX_SENDS_PER_DAY) {
+        const nextResetAt = getNextIstMidnight(now);
+        const retryAfterSeconds = Math.max(
+          1,
+          Math.ceil((nextResetAt.getTime() - now.getTime()) / 1000),
+        );
+        const nextResetAtIst = formatIstDateTime(nextResetAt);
         return res.status(429).json({
-          message:
-            "Resend limit reached. You can request OTP only 2 times after the first send.",
+          message: `Resend limit reached for today. Try again after ${nextResetAtIst}.`,
           resendCount,
           resendRemaining: 0,
           maxResends: SIGNUP_OTP_RESEND_LIMIT,
+          nextResetAtUtc: nextResetAt.toISOString(),
+          nextResetAtIst,
+          retryAfterSeconds,
           otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
           resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
         });
       }
 
-      if (sendCount > 0 && existingOtpDoc?.lastSentAt) {
+      if (sendCountToday > 0 && quotaDoc?.lastSentAt) {
         const cooldownLeftMs =
           SIGNUP_OTP_COOLDOWN_MS -
-          (Date.now() - new Date(existingOtpDoc.lastSentAt).getTime());
+          (Date.now() - new Date(quotaDoc.lastSentAt).getTime());
         if (cooldownLeftMs > 0) {
           const retryAfterSeconds = Math.ceil(cooldownLeftMs / 1000);
           return res.status(429).json({
@@ -273,35 +346,34 @@ router.post("/send-otp", async (req, res) => {
 
     const otp = crypto.randomInt(100000, 999999).toString();
     const expiresAt = new Date(
-      Date.now() +
-        (isSignupPurpose ? SIGNUP_OTP_VALIDITY_MS : 5 * 60 * 1000),
+      Date.now() + (isSignupPurpose ? SIGNUP_OTP_VALIDITY_MS : 5 * 60 * 1000),
     );
-    const now = new Date();
-
-    const existingOtpDocForCount = isSignupPurpose
-      ? await Otp.findOne({ phone: normalizedPhone }).select("sendCount").lean()
-      : null;
-    const nextSendCount = isSignupPurpose
-      ? Number(existingOtpDocForCount?.sendCount || 0) + 1
+    const nextSendCount = isSignupPurpose ? sendCountToday + 1 : 0;
+    const nextResendCount = isSignupPurpose
+      ? Math.max(0, nextSendCount - 1)
       : 0;
-    const nextResendCount = isSignupPurpose ? Math.max(0, nextSendCount - 1) : 0;
     const nextResendRemaining = isSignupPurpose
       ? Math.max(0, SIGNUP_OTP_RESEND_LIMIT - nextResendCount)
       : 0;
 
+    const persistSignupQuotaState = async () => {
+      if (!isSignupPurpose) return;
+      await SignupOtpQuota.findOneAndUpdate(
+        { phone: normalizedPhone },
+        {
+          phone: normalizedPhone,
+          quotaDate: todayIstDateKey,
+          sendCount: nextSendCount,
+          lastSentAt: now,
+        },
+        { upsert: true, new: true },
+      );
+    };
+
     await Otp.findOneAndUpdate(
       { phone: normalizedPhone },
-      {
-        otp,
-        expiresAt,
-        ...(isSignupPurpose
-          ? {
-              sendCount: nextSendCount,
-              lastSentAt: now,
-            }
-          : {}),
-      },
-      { upsert: true, new: true }
+      { otp, expiresAt },
+      { upsert: true, new: true },
     );
 
     // Send SMS via Twilio
@@ -313,8 +385,18 @@ router.post("/send-otp", async (req, res) => {
         error: smsError,
       });
       if (isNonProduction()) {
+        await persistSignupQuotaState();
         return res.json({
           message: "OTP generated for development. SMS delivery failed.",
+          ...(isSignupPurpose
+            ? {
+                resendCount: nextResendCount,
+                resendRemaining: nextResendRemaining,
+                maxResends: SIGNUP_OTP_RESEND_LIMIT,
+                otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
+                resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
+              }
+            : {}),
           devOtp: otp,
           warning: smsError || "SMS delivery failed",
         });
@@ -325,8 +407,12 @@ router.post("/send-otp", async (req, res) => {
           message: "OTP service is not configured. Please contact support.",
         });
       }
-      return res.status(503).json({ message: "Failed to send OTP. Please try again." });
+      return res
+        .status(503)
+        .json({ message: "Failed to send OTP. Please try again." });
     }
+
+    await persistSignupQuotaState();
 
     res.json({
       message:
@@ -389,7 +475,8 @@ router.post("/verify-otp", async (req, res) => {
       const isMrApp = String(req.headers["x-app"] || "").toLowerCase() === "mr";
       if (isMrApp && user.role !== "agent") {
         return res.status(403).json({
-          message: "This app is for agents only. Your number is registered as a customer.",
+          message:
+            "This app is for agents only. Your number is registered as a customer.",
           code: "NOT_AGENT",
         });
       }
@@ -417,7 +504,7 @@ router.post("/verify-otp", async (req, res) => {
     // First-time user: return tempToken for complete-registration
     const tempToken = generateToken(
       { phone: normalizedPhone, verified: true },
-      "10m"
+      "10m",
     );
     res.json({
       message: verifiedMessage,
@@ -443,10 +530,7 @@ router.post("/complete-registration", async (req, res) => {
 
     let decoded;
     try {
-      decoded = jwt.verify(
-        authHeader.split(" ")[1],
-        process.env.JWT_SECRET
-      );
+      decoded = jwt.verify(authHeader.split(" ")[1], process.env.JWT_SECRET);
     } catch {
       return res.status(401).json({ message: "Invalid or expired token" });
     }
@@ -479,7 +563,9 @@ router.post("/complete-registration", async (req, res) => {
         if (referrerAgent && referrerAgent.user) {
           referredBy = referrerAgent.user;
           // Sync Agent's code to User so future lookups work
-          await User.findByIdAndUpdate(referrerAgent.user, { referralCode: codeUpper });
+          await User.findByIdAndUpdate(referrerAgent.user, {
+            referralCode: codeUpper,
+          });
         }
       }
     }
@@ -487,9 +573,12 @@ router.post("/complete-registration", async (req, res) => {
     const isMrApp = String(req.headers["x-app"] || "").toLowerCase() === "mr";
     const trimmedPassword = password != null ? String(password).trim() : "";
     if (trimmedPassword && trimmedPassword.length < 6) {
-      return res.status(400).json({ message: "Password must be at least 6 characters" });
+      return res
+        .status(400)
+        .json({ message: "Password must be at least 6 characters" });
     }
-    const passwordToStore = trimmedPassword || crypto.randomBytes(32).toString("hex");
+    const passwordToStore =
+      trimmedPassword || crypto.randomBytes(32).toString("hex");
     const hashedPassword = await bcrypt.hash(passwordToStore, 10);
 
     if (isMrApp) {
@@ -552,10 +641,14 @@ router.post("/complete-registration", async (req, res) => {
 router.post("/password-reset/send-otp", async (req, res) => {
   try {
     const phone = normalizePhone(req.body?.phone);
-    if (!phone) return res.status(400).json({ message: "Phone number is required" });
+    if (!phone)
+      return res.status(400).json({ message: "Phone number is required" });
 
     const user = await User.findOne({ phone });
-    if (!user) return res.status(404).json({ message: "No account found for this phone number" });
+    if (!user)
+      return res
+        .status(404)
+        .json({ message: "No account found for this phone number" });
 
     const otp = crypto.randomInt(100000, 999999).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
@@ -563,7 +656,7 @@ router.post("/password-reset/send-otp", async (req, res) => {
     await Otp.findOneAndUpdate(
       { phone },
       { otp, expiresAt },
-      { upsert: true, new: true }
+      { upsert: true, new: true },
     );
 
     const smsResult = await sendOtpSms(phone, otp);
@@ -586,7 +679,9 @@ router.post("/password-reset/send-otp", async (req, res) => {
           message: "OTP service is not configured. Please contact support.",
         });
       }
-      return res.status(503).json({ message: "Failed to send OTP. Please try again." });
+      return res
+        .status(503)
+        .json({ message: "Failed to send OTP. Please try again." });
     }
 
     res.json({
@@ -603,19 +698,29 @@ router.post("/password-reset/verify-otp", async (req, res) => {
     const phone = normalizePhone(req.body?.phone);
     const otp = String(req.body?.otp || "").trim();
     if (!phone || !otp) {
-      return res.status(400).json({ message: "Phone number and OTP are required" });
+      return res
+        .status(400)
+        .json({ message: "Phone number and OTP are required" });
     }
 
     const otpDoc = await Otp.findOne({ phone, otp });
-    if (!otpDoc) return res.status(401).json({ message: "Invalid or expired OTP" });
-    if (new Date() > otpDoc.expiresAt) return res.status(401).json({ message: "OTP has expired" });
+    if (!otpDoc)
+      return res.status(401).json({ message: "Invalid or expired OTP" });
+    if (new Date() > otpDoc.expiresAt)
+      return res.status(401).json({ message: "OTP has expired" });
 
     const user = await User.findOne({ phone });
-    if (!user) return res.status(404).json({ message: "No account found for this phone number" });
+    if (!user)
+      return res
+        .status(404)
+        .json({ message: "No account found for this phone number" });
 
     await Otp.deleteOne({ _id: otpDoc._id });
 
-    const tempToken = generateToken({ phone, userId: user._id, passwordReset: true }, "10m");
+    const tempToken = generateToken(
+      { phone, userId: user._id, passwordReset: true },
+      "10m",
+    );
     res.json({
       message: "OTP verified",
       tempToken,
@@ -651,12 +756,13 @@ router.post("/password-reset/complete", async (req, res) => {
     const { password, email } = req.body;
     const trimmedPassword = String(password || "").trim();
     if (trimmedPassword.length < 6) {
-      return res.status(400).json({ message: "Password must be at least 6 characters" });
+      return res
+        .status(400)
+        .json({ message: "Password must be at least 6 characters" });
     }
 
-    const normalizedEmail = email != null && String(email).trim() !== ""
-      ? normalizeEmail(email)
-      : "";
+    const normalizedEmail =
+      email != null && String(email).trim() !== "" ? normalizeEmail(email) : "";
 
     const user = await User.findById(decoded.userId);
     if (!user || normalizePhone(user.phone) !== normalizePhone(decoded.phone)) {
@@ -664,7 +770,10 @@ router.post("/password-reset/complete", async (req, res) => {
     }
 
     if (normalizedEmail) {
-      const existingEmail = await User.findOne({ email: normalizedEmail, _id: { $ne: user._id } });
+      const existingEmail = await User.findOne({
+        email: normalizedEmail,
+        _id: { $ne: user._id },
+      });
       if (existingEmail) {
         return res.status(400).json({ message: "Email already registered" });
       }
@@ -783,9 +892,12 @@ router.post("/login", async (req, res) => {
 router.post("/admin/forgot-password/questions", async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
-    if (!email) return res.status(400).json({ message: "Admin email is required" });
+    if (!email)
+      return res.status(400).json({ message: "Admin email is required" });
 
-    const user = await User.findOne({ email, role: "admin" }).select("adminSecurityQuestions");
+    const user = await User.findOne({ email, role: "admin" }).select(
+      "adminSecurityQuestions",
+    );
     if (!user) {
       return res.status(404).json({ message: "Admin account not found" });
     }
@@ -797,7 +909,11 @@ router.post("/admin/forgot-password/questions", async (req, res) => {
       : [];
 
     if (questions.length !== 3) {
-      return res.status(400).json({ message: "Security questions are not configured for this admin" });
+      return res
+        .status(400)
+        .json({
+          message: "Security questions are not configured for this admin",
+        });
     }
 
     res.json({ questions });
@@ -806,88 +922,131 @@ router.post("/admin/forgot-password/questions", async (req, res) => {
   }
 });
 
-router.post("/admin/forgot-password/verify-security-answers", async (req, res) => {
-  try {
-    const email = normalizeEmail(req.body?.email);
-    const securityQuestions = Array.isArray(req.body?.securityQuestions)
-      ? req.body.securityQuestions
-      : [];
+router.post(
+  "/admin/forgot-password/verify-security-answers",
+  async (req, res) => {
+    try {
+      const email = normalizeEmail(req.body?.email);
+      const securityQuestions = Array.isArray(req.body?.securityQuestions)
+        ? req.body.securityQuestions
+        : [];
 
-    if (!email) return res.status(400).json({ message: "Admin email is required" });
-    if (securityQuestions.length !== 3) {
-      return res.status(400).json({ message: "Please answer all 3 security questions" });
+      if (!email)
+        return res.status(400).json({ message: "Admin email is required" });
+      if (securityQuestions.length !== 3) {
+        return res
+          .status(400)
+          .json({ message: "Please answer all 3 security questions" });
+      }
+
+      const user = await User.findOne({ email, role: "admin" }).select(
+        "adminSecurityQuestions.question adminSecurityQuestions.updatedAt +adminSecurityQuestions.answerHash",
+      );
+      if (!user) {
+        return res.status(404).json({ message: "Admin account not found" });
+      }
+
+      const savedQuestions = Array.isArray(user.adminSecurityQuestions)
+        ? user.adminSecurityQuestions
+        : [];
+      if (savedQuestions.length !== 3) {
+        return res
+          .status(400)
+          .json({
+            message: "Security questions are not configured for this admin",
+          });
+      }
+
+      const hasInvalidConfiguredQuestion = savedQuestions.some((item) => {
+        const question = String(item?.question || "").trim();
+        const answerHash = String(item?.answerHash || "").trim();
+        return !question || !answerHash;
+      });
+      if (hasInvalidConfiguredQuestion) {
+        return res
+          .status(400)
+          .json({
+            message:
+              "Security questions are not configured correctly. Please update them from Admin Security.",
+          });
+      }
+
+      const savedQuestionMap = new Map(
+        savedQuestions.map((item) => [
+          String(item?.question || "")
+            .trim()
+            .toLowerCase(),
+          item,
+        ]),
+      );
+
+      const seenQuestions = new Set();
+      for (const item of securityQuestions) {
+        const question = String(item?.question || "").trim();
+        const answer = String(item?.answer || "").trim();
+
+        if (!question || !answer) {
+          return res
+            .status(400)
+            .json({ message: "Each security question must have an answer" });
+        }
+
+        const key = question.toLowerCase();
+        if (seenQuestions.has(key)) {
+          return res
+            .status(400)
+            .json({ message: "Security questions must be unique" });
+        }
+        seenQuestions.add(key);
+
+        const matchedQuestion = savedQuestionMap.get(key);
+        if (!matchedQuestion) {
+          return res
+            .status(401)
+            .json({ message: "Security question verification failed" });
+        }
+
+        const storedHash = String(matchedQuestion?.answerHash || "").trim();
+        if (!storedHash) {
+          return res
+            .status(400)
+            .json({
+              message:
+                "Security questions are not configured correctly. Please update them from Admin Security.",
+            });
+        }
+
+        let isAnswerValid = false;
+        try {
+          isAnswerValid = await bcrypt.compare(answer, storedHash);
+        } catch {
+          return res
+            .status(400)
+            .json({
+              message:
+                "Security questions are not configured correctly. Please update them from Admin Security.",
+            });
+        }
+        if (!isAnswerValid) {
+          return res
+            .status(401)
+            .json({ message: "Security question verification failed" });
+        }
+      }
+
+      const resetToken = generateToken(
+        { id: user._id, purpose: "admin-forgot-password-reset" },
+        "10m",
+      );
+      res.json({
+        message: "Security questions verified",
+        resetToken,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
     }
-
-    const user = await User.findOne({ email, role: "admin" }).select(
-      "adminSecurityQuestions.question adminSecurityQuestions.updatedAt +adminSecurityQuestions.answerHash"
-    );
-    if (!user) {
-      return res.status(404).json({ message: "Admin account not found" });
-    }
-
-    const savedQuestions = Array.isArray(user.adminSecurityQuestions) ? user.adminSecurityQuestions : [];
-    if (savedQuestions.length !== 3) {
-      return res.status(400).json({ message: "Security questions are not configured for this admin" });
-    }
-
-    const hasInvalidConfiguredQuestion = savedQuestions.some((item) => {
-      const question = String(item?.question || "").trim();
-      const answerHash = String(item?.answerHash || "").trim();
-      return !question || !answerHash;
-    });
-    if (hasInvalidConfiguredQuestion) {
-      return res.status(400).json({ message: "Security questions are not configured correctly. Please update them from Admin Security." });
-    }
-
-    const savedQuestionMap = new Map(
-      savedQuestions.map((item) => [String(item?.question || "").trim().toLowerCase(), item])
-    );
-
-    const seenQuestions = new Set();
-    for (const item of securityQuestions) {
-      const question = String(item?.question || "").trim();
-      const answer = String(item?.answer || "").trim();
-
-      if (!question || !answer) {
-        return res.status(400).json({ message: "Each security question must have an answer" });
-      }
-
-      const key = question.toLowerCase();
-      if (seenQuestions.has(key)) {
-        return res.status(400).json({ message: "Security questions must be unique" });
-      }
-      seenQuestions.add(key);
-
-      const matchedQuestion = savedQuestionMap.get(key);
-      if (!matchedQuestion) {
-        return res.status(401).json({ message: "Security question verification failed" });
-      }
-
-      const storedHash = String(matchedQuestion?.answerHash || "").trim();
-      if (!storedHash) {
-        return res.status(400).json({ message: "Security questions are not configured correctly. Please update them from Admin Security." });
-      }
-
-      let isAnswerValid = false;
-      try {
-        isAnswerValid = await bcrypt.compare(answer, storedHash);
-      } catch {
-        return res.status(400).json({ message: "Security questions are not configured correctly. Please update them from Admin Security." });
-      }
-      if (!isAnswerValid) {
-        return res.status(401).json({ message: "Security question verification failed" });
-      }
-    }
-
-    const resetToken = generateToken({ id: user._id, purpose: "admin-forgot-password-reset" }, "10m");
-    res.json({
-      message: "Security questions verified",
-      resetToken,
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
+  },
+);
 
 router.post("/admin/forgot-password/reset", async (req, res) => {
   try {
@@ -895,22 +1054,33 @@ router.post("/admin/forgot-password/reset", async (req, res) => {
     const newPassword = String(req.body?.newPassword || "").trim();
     const confirmPassword = String(req.body?.confirmPassword || "").trim();
 
-    if (!resetToken) return res.status(400).json({ message: "Reset token is required" });
+    if (!resetToken)
+      return res.status(400).json({ message: "Reset token is required" });
     if (!newPassword || !confirmPassword) {
-      return res.status(400).json({ message: "New password and confirm password are required" });
+      return res
+        .status(400)
+        .json({ message: "New password and confirm password are required" });
     }
     if (newPassword.length < 6) {
-      return res.status(400).json({ message: "New password must be at least 6 characters" });
+      return res
+        .status(400)
+        .json({ message: "New password must be at least 6 characters" });
     }
     if (newPassword !== confirmPassword) {
-      return res.status(400).json({ message: "New password and confirm password do not match" });
+      return res
+        .status(400)
+        .json({ message: "New password and confirm password do not match" });
     }
 
     let decoded;
     try {
       decoded = jwt.verify(resetToken, process.env.JWT_SECRET);
     } catch {
-      return res.status(401).json({ message: "Reset session expired. Verify security questions again." });
+      return res
+        .status(401)
+        .json({
+          message: "Reset session expired. Verify security questions again.",
+        });
     }
 
     if (!decoded?.id || decoded?.purpose !== "admin-forgot-password-reset") {
@@ -935,10 +1105,13 @@ router.post("/admin/forgot-password/reset", async (req, res) => {
           revokedBy: user._id,
           revokeReason: "admin_password_reset",
         },
-      }
+      },
     );
 
-    res.json({ message: "Password reset successful. Please login with your new password." });
+    res.json({
+      message:
+        "Password reset successful. Please login with your new password.",
+    });
   } catch (error) {
     res.status(500).json({ message: "Server error" });
   }
@@ -947,417 +1120,561 @@ router.post("/admin/forgot-password/reset", async (req, res) => {
 // ----------------------
 // Admin: change own password
 // ----------------------
-router.put("/admin/password", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const currentPassword = String(req.body?.currentPassword || "").trim();
-    const newPassword = String(req.body?.newPassword || "").trim();
-    const confirmPassword = String(req.body?.confirmPassword || "").trim();
+router.put(
+  "/admin/password",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const currentPassword = String(req.body?.currentPassword || "").trim();
+      const newPassword = String(req.body?.newPassword || "").trim();
+      const confirmPassword = String(req.body?.confirmPassword || "").trim();
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      return res.status(400).json({ message: "Current password, new password, and confirm password are required" });
-    }
-    if (newPassword.length < 6) {
-      return res.status(400).json({ message: "New password must be at least 6 characters" });
-    }
-    if (newPassword !== confirmPassword) {
-      return res.status(400).json({ message: "New password and confirm password do not match" });
-    }
-
-    const user = await User.findById(req.user._id);
-    if (!user) return res.status(404).json({ message: "User not found" });
-    if (!user.password) {
-      return res.status(400).json({ message: "This account uses OTP login and has no password set" });
-    }
-
-    const isMatch = await bcrypt.compare(currentPassword, user.password);
-    if (!isMatch) {
-      return res.status(401).json({ message: "Current password is incorrect" });
-    }
-
-    user.password = await bcrypt.hash(newPassword, 10);
-    user.passwordChangedAt = new Date();
-    await user.save();
-
-    await Session.updateMany(
-      { user: user._id, isRevoked: false },
-      {
-        $set: {
-          isRevoked: true,
-          revokedAt: new Date(),
-          revokedBy: user._id,
-          revokeReason: "admin_password_change",
-        },
+      if (!currentPassword || !newPassword || !confirmPassword) {
+        return res
+          .status(400)
+          .json({
+            message:
+              "Current password, new password, and confirm password are required",
+          });
       }
-    );
+      if (newPassword.length < 6) {
+        return res
+          .status(400)
+          .json({ message: "New password must be at least 6 characters" });
+      }
+      if (newPassword !== confirmPassword) {
+        return res
+          .status(400)
+          .json({ message: "New password and confirm password do not match" });
+      }
 
-    res.json({ message: "Password updated successfully" });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
+      const user = await User.findById(req.user._id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (!user.password) {
+        return res
+          .status(400)
+          .json({
+            message: "This account uses OTP login and has no password set",
+          });
+      }
 
-router.post("/admin/security/verify-password", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const password = String(req.body?.password || "").trim();
-    if (!password) return res.status(400).json({ message: "Password is required" });
+      const isMatch = await bcrypt.compare(currentPassword, user.password);
+      if (!isMatch) {
+        return res
+          .status(401)
+          .json({ message: "Current password is incorrect" });
+      }
 
-    const user = await User.findById(req.user._id);
-    if (!user) return res.status(404).json({ message: "User not found" });
-    if (!user.password) {
-      return res.status(400).json({ message: "This account does not have a password set" });
+      user.password = await bcrypt.hash(newPassword, 10);
+      user.passwordChangedAt = new Date();
+      await user.save();
+
+      await Session.updateMany(
+        { user: user._id, isRevoked: false },
+        {
+          $set: {
+            isRevoked: true,
+            revokedAt: new Date(),
+            revokedBy: user._id,
+            revokeReason: "admin_password_change",
+          },
+        },
+      );
+
+      res.json({ message: "Password updated successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
     }
+  },
+);
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(401).json({ message: "Invalid password" });
+router.post(
+  "/admin/security/verify-password",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const password = String(req.body?.password || "").trim();
+      if (!password)
+        return res.status(400).json({ message: "Password is required" });
 
-    const canAccessPrimaryAdmin = await hasPrimaryAdminAccess(user);
-    if (canAccessPrimaryAdmin && !user.isPrimaryAdmin) {
+      const user = await User.findById(req.user._id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (!user.password) {
+        return res
+          .status(400)
+          .json({ message: "This account does not have a password set" });
+      }
+
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch)
+        return res.status(401).json({ message: "Invalid password" });
+
+      const canAccessPrimaryAdmin = await hasPrimaryAdminAccess(user);
+      if (canAccessPrimaryAdmin && !user.isPrimaryAdmin) {
+        user.isPrimaryAdmin = true;
+        await user.save();
+      }
+
+      res.json({
+        message: "Access verified",
+        isPrimaryAdmin: canAccessPrimaryAdmin,
+        primaryAdminEmail: await getPrimaryAdminEmail(),
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
+    }
+  },
+);
+
+router.get(
+  "/admin/security-questions",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const user = await User.findById(req.user._id).select(
+        "adminSecurityQuestions",
+      );
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const questions = Array.isArray(user.adminSecurityQuestions)
+        ? user.adminSecurityQuestions
+            .map((item) => String(item?.question || "").trim())
+            .filter(Boolean)
+        : [];
+
+      res.json({
+        questions,
+        total: questions.length,
+        configured: questions.length === 3,
+        options: ADMIN_SECURITY_QUESTION_OPTIONS,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
+    }
+  },
+);
+
+router.put(
+  "/admin/security-questions",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const securityQuestions = Array.isArray(req.body?.securityQuestions)
+        ? req.body.securityQuestions
+        : [];
+
+      if (securityQuestions.length !== 3) {
+        return res
+          .status(400)
+          .json({ message: "Exactly 3 security questions are required" });
+      }
+
+      const seenQuestions = new Set();
+      const normalizedItems = [];
+
+      for (const item of securityQuestions) {
+        const question = String(item?.question || "").trim();
+        const answer = String(item?.answer || "").trim();
+
+        if (!question || !answer) {
+          return res
+            .status(400)
+            .json({
+              message: "Each security question must have a question and answer",
+            });
+        }
+        if (!ADMIN_SECURITY_QUESTION_OPTIONS.includes(question)) {
+          return res
+            .status(400)
+            .json({ message: "Invalid security question selected" });
+        }
+        const questionKey = question.toLowerCase();
+        if (seenQuestions.has(questionKey)) {
+          return res
+            .status(400)
+            .json({ message: "Security questions must be unique" });
+        }
+        if (answer.length < 2 || answer.length > 200) {
+          return res
+            .status(400)
+            .json({
+              message: "Each answer must be between 2 and 200 characters",
+            });
+        }
+
+        seenQuestions.add(questionKey);
+        normalizedItems.push({
+          question,
+          answerHash: await bcrypt.hash(answer, 10),
+          updatedAt: new Date(),
+        });
+      }
+
+      const user = await User.findById(req.user._id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      user.adminSecurityQuestions = normalizedItems;
+      await user.save();
+
+      res.json({
+        message: "Security questions updated successfully",
+        questions: normalizedItems.map((item) => item.question),
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
+    }
+  },
+);
+
+router.post(
+  "/admin/email-change/request-old",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      if (!(await hasPrimaryAdminAccess(req.user))) {
+        return res
+          .status(403)
+          .json({ message: "Only primary admin can change the primary email" });
+      }
+
+      const currentEmail = normalizeEmail(
+        req.body?.currentEmail || req.user?.email,
+      );
+      const newEmail = normalizeEmail(req.body?.newEmail);
+      if (!currentEmail || !newEmail) {
+        return res
+          .status(400)
+          .json({ message: "Current email and new email are required" });
+      }
+
+      const user = await User.findById(req.user._id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (normalizeEmail(user.email) !== currentEmail) {
+        return res
+          .status(400)
+          .json({ message: "Current email does not match your account" });
+      }
+
+      const existing = await User.findOne({
+        email: newEmail,
+        _id: { $ne: user._id },
+      });
+      if (existing)
+        return res.status(400).json({ message: "New email already exists" });
+
+      const otp = await createAdminOtp({
+        email: currentEmail,
+        destination: currentEmail,
+        purpose: "admin-email-change-old",
+        meta: { newEmail },
+      });
+
+      const sendResult = await sendAdminEmailOtp({
+        to: currentEmail,
+        otp,
+        subject: "Verify your admin email change",
+        messagePrefix: "Your verification code for admin email change is",
+      });
+
+      if (sendResult?.success === false) {
+        return res.json({
+          message: `OTP generated locally because email delivery failed: ${sendResult.error || "Mail provider rejected the request"}`,
+          mailStatusCode: sendResult.statusCode || null,
+        });
+      }
+
+      res.json({ message: "OTP sent to current email" });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
+    }
+  },
+);
+
+router.post(
+  "/admin/email-change/verify-old",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      if (!(await hasPrimaryAdminAccess(req.user))) {
+        return res
+          .status(403)
+          .json({ message: "Only primary admin can change the primary email" });
+      }
+
+      const currentEmail = normalizeEmail(
+        req.body?.currentEmail || req.user?.email,
+      );
+      const newEmail = normalizeEmail(req.body?.newEmail);
+      const otp = String(req.body?.otp || "").trim();
+      if (!currentEmail || !newEmail || !otp) {
+        return res
+          .status(400)
+          .json({ message: "Current email, new email, and OTP are required" });
+      }
+
+      const verification = await verifyAdminOtp({
+        email: currentEmail,
+        destination: currentEmail,
+        purpose: "admin-email-change-old",
+        otp,
+      });
+      if (!verification.ok)
+        return res.status(401).json({ message: verification.message });
+
+      const pendingNewEmail = normalizeEmail(
+        verification.otpDoc.meta?.newEmail,
+      );
+      if (pendingNewEmail !== newEmail) {
+        return res
+          .status(400)
+          .json({ message: "New email does not match the pending request" });
+      }
+
+      const newOtp = await createAdminOtp({
+        email: currentEmail,
+        destination: newEmail,
+        purpose: "admin-email-change-new",
+        meta: { currentEmail },
+      });
+
+      const sendResult = await sendAdminEmailOtp({
+        to: newEmail,
+        otp: newOtp,
+        subject: "Verify your new admin email",
+        messagePrefix: "Your verification code for the new admin email is",
+      });
+
+      if (sendResult?.success === false) {
+        return res.json({
+          message: `Old email verified. New email OTP generated locally because email delivery failed: ${sendResult.error || "Mail provider rejected the request"}`,
+          mailStatusCode: sendResult.statusCode || null,
+        });
+      }
+
+      res.json({ message: "Old email verified. OTP sent to new email." });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
+    }
+  },
+);
+
+router.post(
+  "/admin/email-change/verify-new",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      if (!(await hasPrimaryAdminAccess(req.user))) {
+        return res
+          .status(403)
+          .json({ message: "Only primary admin can change the primary email" });
+      }
+
+      const currentEmail = normalizeEmail(
+        req.body?.currentEmail || req.user?.email,
+      );
+      const newEmail = normalizeEmail(req.body?.newEmail);
+      const otp = String(req.body?.otp || "").trim();
+      if (!currentEmail || !newEmail || !otp) {
+        return res
+          .status(400)
+          .json({ message: "Current email, new email, and OTP are required" });
+      }
+
+      const verification = await verifyAdminOtp({
+        email: currentEmail,
+        destination: newEmail,
+        purpose: "admin-email-change-new",
+        otp,
+      });
+      if (!verification.ok)
+        return res.status(401).json({ message: verification.message });
+
+      if (
+        normalizeEmail(verification.otpDoc.meta?.currentEmail) !== currentEmail
+      ) {
+        return res
+          .status(400)
+          .json({ message: "Email change request expired or mismatched" });
+      }
+
+      const user = await User.findById(req.user._id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const existing = await User.findOne({
+        email: newEmail,
+        _id: { $ne: user._id },
+      });
+      if (existing)
+        return res.status(400).json({ message: "New email already exists" });
+
+      user.email = newEmail;
       user.isPrimaryAdmin = true;
       await user.save();
-    }
 
-    res.json({
-      message: "Access verified",
-      isPrimaryAdmin: canAccessPrimaryAdmin,
-      primaryAdminEmail: await getPrimaryAdminEmail(),
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-router.get("/admin/security-questions", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id).select("adminSecurityQuestions");
-    if (!user) return res.status(404).json({ message: "User not found" });
-
-    const questions = Array.isArray(user.adminSecurityQuestions)
-      ? user.adminSecurityQuestions
-          .map((item) => String(item?.question || "").trim())
-          .filter(Boolean)
-      : [];
-
-    res.json({
-      questions,
-      total: questions.length,
-      configured: questions.length === 3,
-      options: ADMIN_SECURITY_QUESTION_OPTIONS,
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-router.put("/admin/security-questions", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const securityQuestions = Array.isArray(req.body?.securityQuestions)
-      ? req.body.securityQuestions
-      : [];
-
-    if (securityQuestions.length !== 3) {
-      return res.status(400).json({ message: "Exactly 3 security questions are required" });
-    }
-
-    const seenQuestions = new Set();
-    const normalizedItems = [];
-
-    for (const item of securityQuestions) {
-      const question = String(item?.question || "").trim();
-      const answer = String(item?.answer || "").trim();
-
-      if (!question || !answer) {
-        return res.status(400).json({ message: "Each security question must have a question and answer" });
-      }
-      if (!ADMIN_SECURITY_QUESTION_OPTIONS.includes(question)) {
-        return res.status(400).json({ message: "Invalid security question selected" });
-      }
-      const questionKey = question.toLowerCase();
-      if (seenQuestions.has(questionKey)) {
-        return res.status(400).json({ message: "Security questions must be unique" });
-      }
-      if (answer.length < 2 || answer.length > 200) {
-        return res.status(400).json({ message: "Each answer must be between 2 and 200 characters" });
-      }
-
-      seenQuestions.add(questionKey);
-      normalizedItems.push({
-        question,
-        answerHash: await bcrypt.hash(answer, 10),
-        updatedAt: new Date(),
+      await AdminOtp.deleteMany({
+        $or: [
+          { email: currentEmail, purpose: "admin-email-change-old" },
+          { email: currentEmail, purpose: "admin-email-change-new" },
+        ],
       });
+
+      res.json({ message: "Email changed successfully", email: user.email });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
     }
-
-    const user = await User.findById(req.user._id);
-    if (!user) return res.status(404).json({ message: "User not found" });
-
-    user.adminSecurityQuestions = normalizedItems;
-    await user.save();
-
-    res.json({
-      message: "Security questions updated successfully",
-      questions: normalizedItems.map((item) => item.question),
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-router.post("/admin/email-change/request-old", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    if (!(await hasPrimaryAdminAccess(req.user))) {
-      return res.status(403).json({ message: "Only primary admin can change the primary email" });
-    }
-
-    const currentEmail = normalizeEmail(req.body?.currentEmail || req.user?.email);
-    const newEmail = normalizeEmail(req.body?.newEmail);
-    if (!currentEmail || !newEmail) {
-      return res.status(400).json({ message: "Current email and new email are required" });
-    }
-
-    const user = await User.findById(req.user._id);
-    if (!user) return res.status(404).json({ message: "User not found" });
-    if (normalizeEmail(user.email) !== currentEmail) {
-      return res.status(400).json({ message: "Current email does not match your account" });
-    }
-
-    const existing = await User.findOne({ email: newEmail, _id: { $ne: user._id } });
-    if (existing) return res.status(400).json({ message: "New email already exists" });
-
-    const otp = await createAdminOtp({
-      email: currentEmail,
-      destination: currentEmail,
-      purpose: "admin-email-change-old",
-      meta: { newEmail },
-    });
-
-    const sendResult = await sendAdminEmailOtp({
-      to: currentEmail,
-      otp,
-      subject: "Verify your admin email change",
-      messagePrefix: "Your verification code for admin email change is",
-    });
-
-    if (sendResult?.success === false) {
-      return res.json({
-        message: `OTP generated locally because email delivery failed: ${sendResult.error || "Mail provider rejected the request"}`,
-        mailStatusCode: sendResult.statusCode || null,
-      });
-    }
-
-    res.json({ message: "OTP sent to current email" });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-router.post("/admin/email-change/verify-old", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    if (!(await hasPrimaryAdminAccess(req.user))) {
-      return res.status(403).json({ message: "Only primary admin can change the primary email" });
-    }
-
-    const currentEmail = normalizeEmail(req.body?.currentEmail || req.user?.email);
-    const newEmail = normalizeEmail(req.body?.newEmail);
-    const otp = String(req.body?.otp || "").trim();
-    if (!currentEmail || !newEmail || !otp) {
-      return res.status(400).json({ message: "Current email, new email, and OTP are required" });
-    }
-
-    const verification = await verifyAdminOtp({
-      email: currentEmail,
-      destination: currentEmail,
-      purpose: "admin-email-change-old",
-      otp,
-    });
-    if (!verification.ok) return res.status(401).json({ message: verification.message });
-
-    const pendingNewEmail = normalizeEmail(verification.otpDoc.meta?.newEmail);
-    if (pendingNewEmail !== newEmail) {
-      return res.status(400).json({ message: "New email does not match the pending request" });
-    }
-
-    const newOtp = await createAdminOtp({
-      email: currentEmail,
-      destination: newEmail,
-      purpose: "admin-email-change-new",
-      meta: { currentEmail },
-    });
-
-    const sendResult = await sendAdminEmailOtp({
-      to: newEmail,
-      otp: newOtp,
-      subject: "Verify your new admin email",
-      messagePrefix: "Your verification code for the new admin email is",
-    });
-
-    if (sendResult?.success === false) {
-      return res.json({
-        message: `Old email verified. New email OTP generated locally because email delivery failed: ${sendResult.error || "Mail provider rejected the request"}`,
-        mailStatusCode: sendResult.statusCode || null,
-      });
-    }
-
-    res.json({ message: "Old email verified. OTP sent to new email." });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-router.post("/admin/email-change/verify-new", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    if (!(await hasPrimaryAdminAccess(req.user))) {
-      return res.status(403).json({ message: "Only primary admin can change the primary email" });
-    }
-
-    const currentEmail = normalizeEmail(req.body?.currentEmail || req.user?.email);
-    const newEmail = normalizeEmail(req.body?.newEmail);
-    const otp = String(req.body?.otp || "").trim();
-    if (!currentEmail || !newEmail || !otp) {
-      return res.status(400).json({ message: "Current email, new email, and OTP are required" });
-    }
-
-    const verification = await verifyAdminOtp({
-      email: currentEmail,
-      destination: newEmail,
-      purpose: "admin-email-change-new",
-      otp,
-    });
-    if (!verification.ok) return res.status(401).json({ message: verification.message });
-
-    if (normalizeEmail(verification.otpDoc.meta?.currentEmail) !== currentEmail) {
-      return res.status(400).json({ message: "Email change request expired or mismatched" });
-    }
-
-    const user = await User.findById(req.user._id);
-    if (!user) return res.status(404).json({ message: "User not found" });
-
-    const existing = await User.findOne({ email: newEmail, _id: { $ne: user._id } });
-    if (existing) return res.status(400).json({ message: "New email already exists" });
-
-    user.email = newEmail;
-    user.isPrimaryAdmin = true;
-    await user.save();
-
-    await AdminOtp.deleteMany({
-      $or: [
-        { email: currentEmail, purpose: "admin-email-change-old" },
-        { email: currentEmail, purpose: "admin-email-change-new" },
-      ],
-    });
-
-    res.json({ message: "Email changed successfully", email: user.email });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
+  },
+);
 
 // ----------------------
 // Admin: add/list/remove admins
 // ----------------------
-router.get("/admin/users", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const primaryAdmin = await ensurePrimaryAdminUser();
-    const admins = await User.find({
-      $or: [
-        { role: "admin" },
-        { isPrimaryAdmin: true },
-        { email: PRIMARY_ADMIN_EMAIL },
-      ],
-    })
-      .select("-password")
-      .sort({ createdAt: -1 });
-    const primaryAdminId = String(primaryAdmin?._id || "");
-    const seenKeys = new Set();
-    const normalizedAdmins = admins.filter((admin) => {
-      const key = String(admin?._id || admin?.email || "").trim().toLowerCase();
-      if (!key || seenKeys.has(key)) return false;
-      seenKeys.add(key);
-      return true;
-    });
+router.get(
+  "/admin/users",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const primaryAdmin = await ensurePrimaryAdminUser();
+      const admins = await User.find({
+        $or: [
+          { role: "admin" },
+          { isPrimaryAdmin: true },
+          { email: PRIMARY_ADMIN_EMAIL },
+        ],
+      })
+        .select("-password")
+        .sort({ createdAt: -1 });
+      const primaryAdminId = String(primaryAdmin?._id || "");
+      const seenKeys = new Set();
+      const normalizedAdmins = admins.filter((admin) => {
+        const key = String(admin?._id || admin?.email || "")
+          .trim()
+          .toLowerCase();
+        if (!key || seenKeys.has(key)) return false;
+        seenKeys.add(key);
+        return true;
+      });
 
-    res.json({
-      total: normalizedAdmins.length,
-      admins: normalizedAdmins.map((admin) => ({
-        ...admin.toObject(),
-        isPrimaryAdmin:
-          Boolean(admin?.isPrimaryAdmin) || String(admin?._id || "") === primaryAdminId,
-      })),
-      primaryAdminEmail: normalizeEmail(primaryAdmin?.email || PRIMARY_ADMIN_EMAIL),
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-router.post("/admin/users", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    if (!(await hasPrimaryAdminAccess(req.user))) {
-      return res.status(403).json({ message: "Only primary admin can add new admin users" });
+      res.json({
+        total: normalizedAdmins.length,
+        admins: normalizedAdmins.map((admin) => ({
+          ...admin.toObject(),
+          isPrimaryAdmin:
+            Boolean(admin?.isPrimaryAdmin) ||
+            String(admin?._id || "") === primaryAdminId,
+        })),
+        primaryAdminEmail: normalizeEmail(
+          primaryAdmin?.email || PRIMARY_ADMIN_EMAIL,
+        ),
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
     }
+  },
+);
 
-    const name = String(req.body?.name || "").trim();
-    const email = normalizeEmail(req.body?.email);
-    const phone = normalizePhone(req.body?.phone);
-    const password = String(req.body?.password || "").trim();
+router.post(
+  "/admin/users",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      if (!(await hasPrimaryAdminAccess(req.user))) {
+        return res
+          .status(403)
+          .json({ message: "Only primary admin can add new admin users" });
+      }
 
-    if (!name || !email || !phone || !password) {
-      return res.status(400).json({ message: "Name, email, phone, and password are required" });
+      const name = String(req.body?.name || "").trim();
+      const email = normalizeEmail(req.body?.email);
+      const phone = normalizePhone(req.body?.phone);
+      const password = String(req.body?.password || "").trim();
+
+      if (!name || !email || !phone || !password) {
+        return res
+          .status(400)
+          .json({ message: "Name, email, phone, and password are required" });
+      }
+      if (password.length < 6) {
+        return res
+          .status(400)
+          .json({ message: "Password must be at least 6 characters" });
+      }
+
+      const existingEmail = await User.findOne({ email });
+      if (existingEmail)
+        return res.status(400).json({ message: "Email already exists" });
+
+      const existingPhone = await User.findOne({ phone });
+      if (existingPhone)
+        return res.status(400).json({ message: "Phone already exists" });
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const admin = await User.create({
+        name,
+        email,
+        phone,
+        password: hashedPassword,
+        role: "admin",
+        isVerified: true,
+      });
+
+      res.status(201).json({
+        message: "Admin created successfully",
+        admin: stripPassword(admin),
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
     }
-    if (password.length < 6) {
-      return res.status(400).json({ message: "Password must be at least 6 characters" });
+  },
+);
+
+router.delete(
+  "/admin/users/:userId",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      if (!(await hasPrimaryAdminAccess(req.user))) {
+        return res
+          .status(403)
+          .json({ message: "Only primary admin can remove admin users" });
+      }
+
+      const { userId } = req.params;
+      if (String(req.user?._id) === String(userId)) {
+        return res
+          .status(400)
+          .json({ message: "You cannot remove your own admin account" });
+      }
+
+      const admin = await User.findById(userId);
+      if (!admin) return res.status(404).json({ message: "Admin not found" });
+      if (admin.role !== "admin") {
+        return res
+          .status(400)
+          .json({ message: "Selected user is not an admin" });
+      }
+      if (isPrimaryAdminUser(admin)) {
+        return res
+          .status(400)
+          .json({ message: "Primary admin account cannot be removed" });
+      }
+
+      await User.deleteOne({ _id: admin._id });
+      res.json({ message: "Admin removed successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
     }
-
-    const existingEmail = await User.findOne({ email });
-    if (existingEmail) return res.status(400).json({ message: "Email already exists" });
-
-    const existingPhone = await User.findOne({ phone });
-    if (existingPhone) return res.status(400).json({ message: "Phone already exists" });
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const admin = await User.create({
-      name,
-      email,
-      phone,
-      password: hashedPassword,
-      role: "admin",
-      isVerified: true,
-    });
-
-    res.status(201).json({
-      message: "Admin created successfully",
-      admin: stripPassword(admin),
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-router.delete("/admin/users/:userId", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    if (!(await hasPrimaryAdminAccess(req.user))) {
-      return res.status(403).json({ message: "Only primary admin can remove admin users" });
-    }
-
-    const { userId } = req.params;
-    if (String(req.user?._id) === String(userId)) {
-      return res.status(400).json({ message: "You cannot remove your own admin account" });
-    }
-
-    const admin = await User.findById(userId);
-    if (!admin) return res.status(404).json({ message: "Admin not found" });
-    if (admin.role !== "admin") {
-      return res.status(400).json({ message: "Selected user is not an admin" });
-    }
-    if (isPrimaryAdminUser(admin)) {
-      return res.status(400).json({ message: "Primary admin account cannot be removed" });
-    }
-
-    await User.deleteOne({ _id: admin._id });
-    res.json({ message: "Admin removed successfully" });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
+  },
+);
 
 // ----------------------
 // KYC Submission (protected, upload docs)
@@ -1390,58 +1707,102 @@ router.put(
         ifscCode,
       } = req.body;
 
-      const normalizedDrugLicenseNumber = String(drugLicenseNumber || "").trim();
-      const normalizedGstNumber = String(gstNumber || "").trim().toUpperCase();
+      const normalizedDrugLicenseNumber = String(
+        drugLicenseNumber || "",
+      ).trim();
+      const normalizedGstNumber = String(gstNumber || "")
+        .trim()
+        .toUpperCase();
       const normalizedBankName = String(bankName || "").trim();
-      const normalizedAccountHolderName = String(accountHolderName || "").trim();
+      const normalizedAccountHolderName = String(
+        accountHolderName || "",
+      ).trim();
       const normalizedAccountNumber = String(accountNumber || "").trim();
-      const normalizedIfscCode = String(ifscCode || "").trim().toUpperCase();
+      const normalizedIfscCode = String(ifscCode || "")
+        .trim()
+        .toUpperCase();
       const files = req.files;
 
-      const effectiveDrugLicenseDoc = files?.drugLicenseDoc?.[0] || user.drugLicenseDoc;
-      const effectiveCancelChequeDoc = files?.cancelChequeDoc?.[0] || user.cancelChequeDoc;
+      const effectiveDrugLicenseDoc =
+        files?.drugLicenseDoc?.[0] || user.drugLicenseDoc;
+      const effectiveCancelChequeDoc =
+        files?.cancelChequeDoc?.[0] || user.cancelChequeDoc;
       const effectiveGstDoc = files?.gstDoc?.[0] || user.gstDoc;
       const effectiveShopImage = files?.shopImage?.[0] || user.shopImage;
-      const effectiveGstNumber = normalizedGstNumber || String(user.gstNumber || "").trim().toUpperCase();
+      const effectiveGstNumber =
+        normalizedGstNumber ||
+        String(user.gstNumber || "")
+          .trim()
+          .toUpperCase();
 
       if (!isAgentUser) {
-        if (!normalizedDrugLicenseNumber && !String(user.drugLicenseNumber || "").trim()) {
-          return res.status(400).json({ message: "Drug license number is required" });
+        if (
+          !normalizedDrugLicenseNumber &&
+          !String(user.drugLicenseNumber || "").trim()
+        ) {
+          return res
+            .status(400)
+            .json({ message: "Drug license number is required" });
         }
         if (!effectiveDrugLicenseDoc) {
-          return res.status(400).json({ message: "Upload drug license document" });
+          return res
+            .status(400)
+            .json({ message: "Upload drug license document" });
         }
       }
       if (!normalizedBankName && !String(user.bankName || "").trim()) {
         return res.status(400).json({ message: "Bank name is required" });
       }
-      if (!normalizedAccountHolderName && !String(user.accountHolderName || "").trim()) {
-        return res.status(400).json({ message: "Account holder name is required" });
+      if (
+        !normalizedAccountHolderName &&
+        !String(user.accountHolderName || "").trim()
+      ) {
+        return res
+          .status(400)
+          .json({ message: "Account holder name is required" });
       }
-      if (!normalizedAccountNumber && !String(user.accountNumber || "").trim()) {
+      if (
+        !normalizedAccountNumber &&
+        !String(user.accountNumber || "").trim()
+      ) {
         return res.status(400).json({ message: "Account number is required" });
       }
-      if (normalizedAccountNumber && !ACCOUNT_NUMBER_REGEX.test(normalizedAccountNumber)) {
-        return res.status(400).json({ message: "Account number must be 9-18 digits" });
+      if (
+        normalizedAccountNumber &&
+        !ACCOUNT_NUMBER_REGEX.test(normalizedAccountNumber)
+      ) {
+        return res
+          .status(400)
+          .json({ message: "Account number must be 9-18 digits" });
       }
       if (!normalizedIfscCode && !String(user.ifscCode || "").trim()) {
         return res.status(400).json({ message: "IFSC code is required" });
       }
       if (normalizedIfscCode && !IFSC_REGEX.test(normalizedIfscCode)) {
-        return res.status(400).json({ message: "Invalid IFSC code. Example: SBIN0001234" });
+        return res
+          .status(400)
+          .json({ message: "Invalid IFSC code. Example: SBIN0001234" });
       }
       if (!effectiveCancelChequeDoc) {
-        return res.status(400).json({ message: "Upload cancel cheque or passbook document" });
+        return res
+          .status(400)
+          .json({ message: "Upload cancel cheque or passbook document" });
       }
       if (!isAgentUser) {
         if (!effectiveGstNumber) {
           return res.status(400).json({ message: "GST number is required" });
         }
         if (effectiveGstNumber && !GST_REGEX.test(effectiveGstNumber)) {
-          return res.status(400).json({ message: "Invalid GST number. Enter a valid 15-character GSTIN" });
+          return res
+            .status(400)
+            .json({
+              message: "Invalid GST number. Enter a valid 15-character GSTIN",
+            });
         }
         if (!effectiveGstDoc) {
-          return res.status(400).json({ message: "Upload GST certificate document" });
+          return res
+            .status(400)
+            .json({ message: "Upload GST certificate document" });
         }
         if (!effectiveShopImage) {
           return res.status(400).json({ message: "Upload shop photo" });
@@ -1449,11 +1810,14 @@ router.put(
       }
 
       if (aadharNumber) user.aadharNumber = aadharNumber;
-      if (!isAgentUser && normalizedDrugLicenseNumber) user.drugLicenseNumber = normalizedDrugLicenseNumber;
-      if (!isAgentUser && normalizedGstNumber) user.gstNumber = normalizedGstNumber;
+      if (!isAgentUser && normalizedDrugLicenseNumber)
+        user.drugLicenseNumber = normalizedDrugLicenseNumber;
+      if (!isAgentUser && normalizedGstNumber)
+        user.gstNumber = normalizedGstNumber;
       if (panNumber) user.panNumber = panNumber;
       if (normalizedBankName) user.bankName = normalizedBankName;
-      if (normalizedAccountHolderName) user.accountHolderName = normalizedAccountHolderName;
+      if (normalizedAccountHolderName)
+        user.accountHolderName = normalizedAccountHolderName;
       if (normalizedAccountNumber) user.accountNumber = normalizedAccountNumber;
       if (normalizedIfscCode) user.ifscCode = normalizedIfscCode;
 
@@ -1481,7 +1845,8 @@ router.put(
       ]);
 
       if (aadharDocUrl) user.aadharDoc = aadharDocUrl;
-      if (!isAgentUser && drugLicenseDocUrl) user.drugLicenseDoc = drugLicenseDocUrl;
+      if (!isAgentUser && drugLicenseDocUrl)
+        user.drugLicenseDoc = drugLicenseDocUrl;
       if (!isAgentUser && gstDocUrl) user.gstDoc = gstDocUrl;
       if (panDocUrl) user.panDoc = panDocUrl;
       if (!isAgentUser && shopImageUrl) user.shopImage = shopImageUrl;
@@ -1520,7 +1885,7 @@ router.put(
     } catch (error) {
       res.status(500).json({ message: "Server error" });
     }
-  }
+  },
 );
 
 // ----------------------
@@ -1609,14 +1974,22 @@ router.put("/me", protect, async (req, res) => {
     if (trimmedName) user.name = trimmedName;
 
     if (normalizedEmail) {
-      const existing = await User.findOne({ email: normalizedEmail, _id: { $ne: user._id } });
-      if (existing) return res.status(400).json({ message: "Email already in use" });
+      const existing = await User.findOne({
+        email: normalizedEmail,
+        _id: { $ne: user._id },
+      });
+      if (existing)
+        return res.status(400).json({ message: "Email already in use" });
       user.email = normalizedEmail;
     }
 
     if (normalizedPhone) {
-      const existingPhone = await User.findOne({ phone: normalizedPhone, _id: { $ne: user._id } });
-      if (existingPhone) return res.status(400).json({ message: "Phone already in use" });
+      const existingPhone = await User.findOne({
+        phone: normalizedPhone,
+        _id: { $ne: user._id },
+      });
+      if (existingPhone)
+        return res.status(400).json({ message: "Phone already in use" });
       user.phone = normalizedPhone;
     }
 
@@ -1655,273 +2028,331 @@ router.get("/users", protect, authorizeRoles("admin"), async (req, res) => {
 // ----------------------
 // Get deleted users history (admin only)
 // ----------------------
-router.get("/users/deleted-history", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const limit = Math.min(Number(req.query.limit) || 50, 200);
-    const history = await DeletedUserHistory.find()
-      .sort({ deletedAt: -1 })
-      .limit(limit)
-      .lean();
-    res.json({ total: history.length, history });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
+router.get(
+  "/users/deleted-history",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const limit = Math.min(Number(req.query.limit) || 50, 200);
+      const history = await DeletedUserHistory.find()
+        .sort({ deletedAt: -1 })
+        .limit(limit)
+        .lean();
+      res.json({ total: history.length, history });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
+    }
+  },
+);
 
 // ----------------------
 // Delete user (admin only)
 // ----------------------
-router.delete("/users/:userId", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const { userId } = req.params;
-    if (String(req.user?._id) === String(userId)) {
-      return res.status(400).json({ message: "You cannot delete your own admin account" });
+router.delete(
+  "/users/:userId",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const { userId } = req.params;
+      if (String(req.user?._id) === String(userId)) {
+        return res
+          .status(400)
+          .json({ message: "You cannot delete your own admin account" });
+      }
+
+      const user = await User.findById(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      if (user.role === "agent") {
+        const Agent = (await import("../model/Agent.js")).default;
+        await Agent.deleteOne({ user: user._id });
+      }
+
+      await DeletedUserHistory.create({
+        deletedUserId: String(user._id),
+        name: user.name || "",
+        email: user.email || "",
+        phone: user.phone || "",
+        role: user.role || "",
+        kyc: user.kyc || "",
+        isBlocked: !!user.isBlocked,
+        deletedBy: req.user?._id || null,
+        deletedByEmail: req.user?.email || "",
+        deletedAt: new Date(),
+      });
+
+      await User.deleteOne({ _id: user._id });
+      res.json({ message: "User deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
     }
-
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    if (user.role === "agent") {
-      const Agent = (await import("../model/Agent.js")).default;
-      await Agent.deleteOne({ user: user._id });
-    }
-
-    await DeletedUserHistory.create({
-      deletedUserId: String(user._id),
-      name: user.name || "",
-      email: user.email || "",
-      phone: user.phone || "",
-      role: user.role || "",
-      kyc: user.kyc || "",
-      isBlocked: !!user.isBlocked,
-      deletedBy: req.user?._id || null,
-      deletedByEmail: req.user?.email || "",
-      deletedAt: new Date(),
-    });
-
-    await User.deleteOne({ _id: user._id });
-    res.json({ message: "User deleted successfully" });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
+  },
+);
 
 // ----------------------
 // Block or unblock user (admin only)
 // ----------------------
-router.patch("/users/:userId/block", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const { isBlocked, reason } = req.body;
+router.patch(
+  "/users/:userId/block",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { isBlocked, reason } = req.body;
 
-    if (typeof isBlocked !== "boolean") {
-      return res.status(400).json({ message: "isBlocked must be boolean" });
-    }
-    if (isBlocked && !String(reason || "").trim()) {
-      return res.status(400).json({ message: "Block reason is required" });
-    }
-    if (String(req.user?._id) === String(userId) && isBlocked) {
-      return res.status(400).json({ message: "You cannot block your own account" });
-    }
+      if (typeof isBlocked !== "boolean") {
+        return res.status(400).json({ message: "isBlocked must be boolean" });
+      }
+      if (isBlocked && !String(reason || "").trim()) {
+        return res.status(400).json({ message: "Block reason is required" });
+      }
+      if (String(req.user?._id) === String(userId) && isBlocked) {
+        return res
+          .status(400)
+          .json({ message: "You cannot block your own account" });
+      }
 
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
+      const user = await User.findById(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      user.isBlocked = isBlocked;
+      user.blockReason = isBlocked ? String(reason || "").trim() : "";
+      await user.save();
+
+      res.json({
+        message: isBlocked
+          ? "User blocked successfully"
+          : "User unblocked successfully",
+        user: stripPassword(user),
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
     }
-
-    user.isBlocked = isBlocked;
-    user.blockReason = isBlocked ? String(reason || "").trim() : "";
-    await user.save();
-
-    res.json({
-      message: isBlocked ? "User blocked successfully" : "User unblocked successfully",
-      user: stripPassword(user),
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
+  },
+);
 
 // ----------------------
 // Update KYC status (admin only)
 // ----------------------
-router.put("/kyc-status/:userId", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    let status = req.body?.status ?? req.body?.kycStatus;
-    const rejectionReason = String(req.body?.rejectionReason || "").trim();
-    if (status === undefined && typeof req.body?.isVerified === "boolean")
-      status = req.body.isVerified ? "APPROVED" : "REJECTED";
-    const valid = ["APPROVED", "REJECTED", "PENDING", "BLANK"];
-    if (!status || !valid.includes(status))
-      return res
-        .status(400)
-        .json({ message: `Status must be one of: ${valid.join(", ")}` });
-    if (status === "REJECTED" && !rejectionReason) {
-      return res.status(400).json({ message: "Rejection reason is required for REJECTED status" });
-    }
-
-    const user = await User.findById(req.params.userId);
-    if (!user)
-      return res.status(404).json({ message: "User not found" });
-
-    const wasApproved = user.kyc === "APPROVED";
-    user.kyc = status;
-    user.isVerified = status === "APPROVED";
-    user.kycRejectionReason = status === "REJECTED" ? rejectionReason : "";
-    await recordKycHistory({
-      user,
-      status,
-      event: "STATUS_CHANGE",
-      rejectionReason,
-      changedBy: req.user?._id,
-    });
-    await user.save();
-
-    // Referral rewards when KYC approved first time (referee = user whose KYC was just approved)
-    // R→R: both get ₹50; MR→R: MR ₹500, retailer ₹50; MR→MR: both MRs get ₹700
-    if (status === "APPROVED" && !wasApproved && user.referredBy && !user.referralBonusCredited) {
-      const Wallet = (await import("../model/Wallet.js")).default;
-      const Config = (await import("../model/Config.js")).default;
-      const Commission = (await import("../model/Commission.js")).default;
-      const Agent = (await import("../model/Agent.js")).default;
-      const configDoc = await Config.findOne({ key: "referralRewards" });
-      const rewards = configDoc?.value && typeof configDoc.value === "object"
-        ? {
-            retailerReferrer: 50,
-            retailerReferee: 50,
-            mrToRetailerMr: 500,
-            mrToRetailerRetailer: 50,
-            mrToMr: 700,
-            mrToMrReferrer: 700,
-            mrToMrReferee: 500,
-            ...configDoc.value,
-          }
-        : {
-            retailerReferrer: 50,
-            retailerReferee: 50,
-            mrToRetailerMr: 500,
-            mrToRetailerRetailer: 50,
-            mrToMr: 700,
-            mrToMrReferrer: 700,
-            mrToMrReferee: 500,
-          };
-      const referrerId = user.referredBy?._id ?? user.referredBy;
-      const refereeId = user._id;
-      const refereeName = user.name || user.phone || "User";
-
-      const creditWallet = async (userId, amount, desc) => {
-        if (!amount || amount <= 0) return;
-        let w = await Wallet.findOne({ user: userId });
-        if (!w) w = await Wallet.create({ user: userId, balance: 0 });
-        const newBal = (w.balance ?? 0) + amount;
-        w.balance = newBal;
-        w.transactions.push({
-          amount,
-          type: "CREDIT",
-          description: desc,
-          reference: `REF-${refereeId}`,
-          balanceAfter: newBal,
-        });
-        await w.save();
-      };
-
-      const referrer = await User.findById(referrerId);
-      const referrerAgent = referrer ? await Agent.findOne({ user: referrerId }) : null;
-      const refereeAgent = await Agent.findOne({ user: refereeId });
-
-      if (referrerAgent && refereeAgent) {
-        // MR → MR: separate amounts for referrer and new MR
-        const refAmt = Number(
-          rewards.mrToMrReferrer ?? rewards.mrToMr
-        ) || 0;
-        const newAmt = Number(
-          rewards.mrToMrReferee ?? rewards.mrToMr
-        ) || 0;
-
-        if (refAmt > 0) {
-          const referrerName = (referrer && (referrer.name || referrer.phone)) || "MR";
-
-          // Referrer MR
-          referrerAgent.totalEarned = (referrerAgent.totalEarned || 0) + refAmt;
-          await referrerAgent.save();
-          await Commission.create({
-            agent: referrerAgent._id,
-            amount: refAmt,
-            type: "REFERRAL",
-            description: `Referred MR: ${refereeName}`,
-            status: "CREDITED",
-            reference: String(refereeId),
+router.put(
+  "/kyc-status/:userId",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      let status = req.body?.status ?? req.body?.kycStatus;
+      const rejectionReason = String(req.body?.rejectionReason || "").trim();
+      if (status === undefined && typeof req.body?.isVerified === "boolean")
+        status = req.body.isVerified ? "APPROVED" : "REJECTED";
+      const valid = ["APPROVED", "REJECTED", "PENDING", "BLANK"];
+      if (!status || !valid.includes(status))
+        return res
+          .status(400)
+          .json({ message: `Status must be one of: ${valid.join(", ")}` });
+      if (status === "REJECTED" && !rejectionReason) {
+        return res
+          .status(400)
+          .json({
+            message: "Rejection reason is required for REJECTED status",
           });
-          await creditWallet(referrerId, refAmt, "Referral bonus (MR referred)");
-        }
-
-        if (newAmt > 0) {
-          const referrerName = (referrer && (referrer.name || referrer.phone)) || "MR";
-
-          // New MR (referee)
-          refereeAgent.totalEarned = (refereeAgent.totalEarned || 0) + newAmt;
-          await refereeAgent.save();
-          await Commission.create({
-            agent: refereeAgent._id,
-            amount: newAmt,
-            type: "BONUS",
-            description: `Signup bonus via MR referral: ${referrerName}`,
-            status: "CREDITED",
-            reference: String(referrerId),
-          });
-          await creditWallet(
-            refereeId,
-            newAmt,
-            "Referral bonus (Joined with MR referral)"
-          );
-        }
-      } else if (referrerAgent && !refereeAgent) {
-        // MR → Retailer: MR gets ₹500, retailer gets ₹50 (Commission + Wallet for both)
-        const mrAmt = Number(rewards.mrToRetailerMr) || 0;
-        const retailAmt = Number(rewards.mrToRetailerRetailer) || 0;
-        if (mrAmt > 0) {
-          referrerAgent.retailersOnboarded = (referrerAgent.retailersOnboarded || 0) + 1;
-          referrerAgent.totalEarned = (referrerAgent.totalEarned || 0) + mrAmt;
-          await referrerAgent.save();
-          await Commission.create({
-            agent: referrerAgent._id,
-            amount: mrAmt,
-            type: "REFERRAL",
-            description: `Retailer KYC approved: ${refereeName}`,
-            status: "CREDITED",
-            reference: String(refereeId),
-          });
-          await creditWallet(referrerId, mrAmt, "Referral bonus (Retailer KYC approved)");
-        }
-        if (retailAmt > 0) {
-          await creditWallet(refereeId, retailAmt, "Referral bonus (KYC completed)");
-        }
-      } else {
-        // Retailer → Retailer: both get ₹50
-        const referrerAmt = Number(rewards.retailerReferrer) || 0;
-        const refereeAmt = Number(rewards.retailerReferee) || 0;
-        if (referrerAmt > 0) {
-          await creditWallet(referrerId, referrerAmt, "Referral bonus (KYC completed)");
-        }
-        if (refereeAmt > 0) {
-          await creditWallet(refereeId, refereeAmt, "Referral bonus (KYC completed)");
-        }
       }
 
-      user.referralBonusCredited = true;
+      const user = await User.findById(req.params.userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const wasApproved = user.kyc === "APPROVED";
+      user.kyc = status;
+      user.isVerified = status === "APPROVED";
+      user.kycRejectionReason = status === "REJECTED" ? rejectionReason : "";
+      await recordKycHistory({
+        user,
+        status,
+        event: "STATUS_CHANGE",
+        rejectionReason,
+        changedBy: req.user?._id,
+      });
       await user.save();
+
+      // Referral rewards when KYC approved first time (referee = user whose KYC was just approved)
+      // R→R: both get ₹50; MR→R: MR ₹500, retailer ₹50; MR→MR: both MRs get ₹700
+      if (
+        status === "APPROVED" &&
+        !wasApproved &&
+        user.referredBy &&
+        !user.referralBonusCredited
+      ) {
+        const Wallet = (await import("../model/Wallet.js")).default;
+        const Config = (await import("../model/Config.js")).default;
+        const Commission = (await import("../model/Commission.js")).default;
+        const Agent = (await import("../model/Agent.js")).default;
+        const configDoc = await Config.findOne({ key: "referralRewards" });
+        const rewards =
+          configDoc?.value && typeof configDoc.value === "object"
+            ? {
+                retailerReferrer: 50,
+                retailerReferee: 50,
+                mrToRetailerMr: 500,
+                mrToRetailerRetailer: 50,
+                mrToMr: 700,
+                mrToMrReferrer: 700,
+                mrToMrReferee: 500,
+                ...configDoc.value,
+              }
+            : {
+                retailerReferrer: 50,
+                retailerReferee: 50,
+                mrToRetailerMr: 500,
+                mrToRetailerRetailer: 50,
+                mrToMr: 700,
+                mrToMrReferrer: 700,
+                mrToMrReferee: 500,
+              };
+        const referrerId = user.referredBy?._id ?? user.referredBy;
+        const refereeId = user._id;
+        const refereeName = user.name || user.phone || "User";
+
+        const creditWallet = async (userId, amount, desc) => {
+          if (!amount || amount <= 0) return;
+          let w = await Wallet.findOne({ user: userId });
+          if (!w) w = await Wallet.create({ user: userId, balance: 0 });
+          const newBal = (w.balance ?? 0) + amount;
+          w.balance = newBal;
+          w.transactions.push({
+            amount,
+            type: "CREDIT",
+            description: desc,
+            reference: `REF-${refereeId}`,
+            balanceAfter: newBal,
+          });
+          await w.save();
+        };
+
+        const referrer = await User.findById(referrerId);
+        const referrerAgent = referrer
+          ? await Agent.findOne({ user: referrerId })
+          : null;
+        const refereeAgent = await Agent.findOne({ user: refereeId });
+
+        if (referrerAgent && refereeAgent) {
+          // MR → MR: separate amounts for referrer and new MR
+          const refAmt = Number(rewards.mrToMrReferrer ?? rewards.mrToMr) || 0;
+          const newAmt = Number(rewards.mrToMrReferee ?? rewards.mrToMr) || 0;
+
+          if (refAmt > 0) {
+            const referrerName =
+              (referrer && (referrer.name || referrer.phone)) || "MR";
+
+            // Referrer MR
+            referrerAgent.totalEarned =
+              (referrerAgent.totalEarned || 0) + refAmt;
+            await referrerAgent.save();
+            await Commission.create({
+              agent: referrerAgent._id,
+              amount: refAmt,
+              type: "REFERRAL",
+              description: `Referred MR: ${refereeName}`,
+              status: "CREDITED",
+              reference: String(refereeId),
+            });
+            await creditWallet(
+              referrerId,
+              refAmt,
+              "Referral bonus (MR referred)",
+            );
+          }
+
+          if (newAmt > 0) {
+            const referrerName =
+              (referrer && (referrer.name || referrer.phone)) || "MR";
+
+            // New MR (referee)
+            refereeAgent.totalEarned = (refereeAgent.totalEarned || 0) + newAmt;
+            await refereeAgent.save();
+            await Commission.create({
+              agent: refereeAgent._id,
+              amount: newAmt,
+              type: "BONUS",
+              description: `Signup bonus via MR referral: ${referrerName}`,
+              status: "CREDITED",
+              reference: String(referrerId),
+            });
+            await creditWallet(
+              refereeId,
+              newAmt,
+              "Referral bonus (Joined with MR referral)",
+            );
+          }
+        } else if (referrerAgent && !refereeAgent) {
+          // MR → Retailer: MR gets ₹500, retailer gets ₹50 (Commission + Wallet for both)
+          const mrAmt = Number(rewards.mrToRetailerMr) || 0;
+          const retailAmt = Number(rewards.mrToRetailerRetailer) || 0;
+          if (mrAmt > 0) {
+            referrerAgent.retailersOnboarded =
+              (referrerAgent.retailersOnboarded || 0) + 1;
+            referrerAgent.totalEarned =
+              (referrerAgent.totalEarned || 0) + mrAmt;
+            await referrerAgent.save();
+            await Commission.create({
+              agent: referrerAgent._id,
+              amount: mrAmt,
+              type: "REFERRAL",
+              description: `Retailer KYC approved: ${refereeName}`,
+              status: "CREDITED",
+              reference: String(refereeId),
+            });
+            await creditWallet(
+              referrerId,
+              mrAmt,
+              "Referral bonus (Retailer KYC approved)",
+            );
+          }
+          if (retailAmt > 0) {
+            await creditWallet(
+              refereeId,
+              retailAmt,
+              "Referral bonus (KYC completed)",
+            );
+          }
+        } else {
+          // Retailer → Retailer: both get ₹50
+          const referrerAmt = Number(rewards.retailerReferrer) || 0;
+          const refereeAmt = Number(rewards.retailerReferee) || 0;
+          if (referrerAmt > 0) {
+            await creditWallet(
+              referrerId,
+              referrerAmt,
+              "Referral bonus (KYC completed)",
+            );
+          }
+          if (refereeAmt > 0) {
+            await creditWallet(
+              refereeId,
+              refereeAmt,
+              "Referral bonus (KYC completed)",
+            );
+          }
+        }
+
+        user.referralBonusCredited = true;
+        await user.save();
+      }
+
+      const obj = user.toObject();
+      delete obj.password;
+
+      res.json({ message: "KYC status updated", user: obj });
+    } catch (error) {
+      res.status(500).json({ message: "Server error" });
     }
-
-    const obj = user.toObject();
-    delete obj.password;
-
-    res.json({ message: "KYC status updated", user: obj });
-  } catch (error) {
-    res.status(500).json({ message: "Server error" });
-  }
-});
+  },
+);
 
 // ----------------------
 // Admin: reprocess referral reward for a user (e.g. KYC was approved but reward was not credited)
@@ -1938,18 +2369,36 @@ router.post(
       if (user.kyc !== "APPROVED")
         return res.status(400).json({ message: "User KYC is not APPROVED" });
       if (!user.referredBy)
-        return res.status(400).json({ message: "User was not referred by anyone" });
+        return res
+          .status(400)
+          .json({ message: "User was not referred by anyone" });
       if (user.referralBonusCredited)
-        return res.status(400).json({ message: "Referral bonus already credited for this user" });
+        return res
+          .status(400)
+          .json({ message: "Referral bonus already credited for this user" });
 
       const Wallet = (await import("../model/Wallet.js")).default;
       const Config = (await import("../model/Config.js")).default;
       const Commission = (await import("../model/Commission.js")).default;
       const Agent = (await import("../model/Agent.js")).default;
       const configDoc = await Config.findOne({ key: "referralRewards" });
-      const rewards = configDoc?.value && typeof configDoc.value === "object"
-        ? { retailerReferrer: 50, retailerReferee: 50, mrToRetailerMr: 500, mrToRetailerRetailer: 50, mrToMr: 700, ...configDoc.value }
-        : { retailerReferrer: 50, retailerReferee: 50, mrToRetailerMr: 500, mrToRetailerRetailer: 50, mrToMr: 700 };
+      const rewards =
+        configDoc?.value && typeof configDoc.value === "object"
+          ? {
+              retailerReferrer: 50,
+              retailerReferee: 50,
+              mrToRetailerMr: 500,
+              mrToRetailerRetailer: 50,
+              mrToMr: 700,
+              ...configDoc.value,
+            }
+          : {
+              retailerReferrer: 50,
+              retailerReferee: 50,
+              mrToRetailerMr: 500,
+              mrToRetailerRetailer: 50,
+              mrToMr: 700,
+            };
       const referrerId = user.referredBy?._id ?? user.referredBy;
       const refereeId = user._id;
       const refereeName = user.name || user.phone || "User";
@@ -1971,13 +2420,16 @@ router.post(
       };
 
       const referrer = await User.findById(referrerId);
-      const referrerAgent = referrer ? await Agent.findOne({ user: referrerId }) : null;
+      const referrerAgent = referrer
+        ? await Agent.findOne({ user: referrerId })
+        : null;
       const refereeAgent = await Agent.findOne({ user: refereeId });
 
       if (referrerAgent && refereeAgent) {
         const amt = Number(rewards.mrToMr) || 0;
         if (amt > 0) {
-          const referrerName = (referrer && (referrer.name || referrer.phone)) || "MR";
+          const referrerName =
+            (referrer && (referrer.name || referrer.phone)) || "MR";
 
           // Referrer MR
           referrerAgent.totalEarned = (referrerAgent.totalEarned || 0) + amt;
@@ -2003,13 +2455,18 @@ router.post(
             status: "CREDITED",
             reference: String(referrerId),
           });
-          await creditWallet(refereeId, amt, "Referral bonus (Joined with MR referral)");
+          await creditWallet(
+            refereeId,
+            amt,
+            "Referral bonus (Joined with MR referral)",
+          );
         }
       } else if (referrerAgent && !refereeAgent) {
         const mrAmt = Number(rewards.mrToRetailerMr) || 0;
         const retailAmt = Number(rewards.mrToRetailerRetailer) || 0;
         if (mrAmt > 0) {
-          referrerAgent.retailersOnboarded = (referrerAgent.retailersOnboarded || 0) + 1;
+          referrerAgent.retailersOnboarded =
+            (referrerAgent.retailersOnboarded || 0) + 1;
           referrerAgent.totalEarned = (referrerAgent.totalEarned || 0) + mrAmt;
           await referrerAgent.save();
           await Commission.create({
@@ -2020,19 +2477,35 @@ router.post(
             status: "CREDITED",
             reference: String(refereeId),
           });
-          await creditWallet(referrerId, mrAmt, "Referral bonus (Retailer KYC approved)");
+          await creditWallet(
+            referrerId,
+            mrAmt,
+            "Referral bonus (Retailer KYC approved)",
+          );
         }
         if (retailAmt > 0) {
-          await creditWallet(refereeId, retailAmt, "Referral bonus (KYC completed)");
+          await creditWallet(
+            refereeId,
+            retailAmt,
+            "Referral bonus (KYC completed)",
+          );
         }
       } else {
         const referrerAmt = Number(rewards.retailerReferrer) || 0;
         const refereeAmt = Number(rewards.retailerReferee) || 0;
         if (referrerAmt > 0) {
-          await creditWallet(referrerId, referrerAmt, "Referral bonus (KYC completed)");
+          await creditWallet(
+            referrerId,
+            referrerAmt,
+            "Referral bonus (KYC completed)",
+          );
         }
         if (refereeAmt > 0) {
-          await creditWallet(refereeId, refereeAmt, "Referral bonus (KYC completed)");
+          await creditWallet(
+            refereeId,
+            refereeAmt,
+            "Referral bonus (KYC completed)",
+          );
         }
       }
 
@@ -2042,98 +2515,119 @@ router.post(
       res.json({
         message: "Referral reward credited successfully",
         credited: true,
-        user: { _id: user._id, referralBonusCredited: user.referralBonusCredited },
+        user: {
+          _id: user._id,
+          referralBonusCredited: user.referralBonusCredited,
+        },
       });
     } catch (error) {
       res.status(500).json({ message: "Server error" });
     }
-  }
+  },
 );
 
 // ----------------------
 // KYC history with document links (admin only)
 // ----------------------
-router.get("/kyc-history", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const users = await User.find({ role: { $in: ["user", "agent"] } })
-      .select(
-        "name email phone role kyc kycRejectionReason updatedAt createdAt aadharDoc drugLicenseDoc gstDoc panDoc shopImage cancelChequeDoc kycHistory"
-      )
-      .populate("kycHistory.changedBy", "name email phone role")
-      .sort({ updatedAt: -1 });
+router.get(
+  "/kyc-history",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const users = await User.find({ role: { $in: ["user", "agent"] } })
+        .select(
+          "name email phone role kyc kycRejectionReason updatedAt createdAt aadharDoc drugLicenseDoc gstDoc panDoc shopImage cancelChequeDoc kycHistory",
+        )
+        .populate("kycHistory.changedBy", "name email phone role")
+        .sort({ updatedAt: -1 });
 
-    const payload = users.map((user) => {
-      const docs = buildKycDocumentsSnapshot(user);
-      const hasAnyDocument = Object.values(docs).some(Boolean);
-      const history = Array.isArray(user.kycHistory)
-        ? [...user.kycHistory].sort(
-            (a, b) => new Date(b?.changedAt || 0).getTime() - new Date(a?.changedAt || 0).getTime()
-          )
-        : [];
+      const payload = users.map((user) => {
+        const docs = buildKycDocumentsSnapshot(user);
+        const hasAnyDocument = Object.values(docs).some(Boolean);
+        const history = Array.isArray(user.kycHistory)
+          ? [...user.kycHistory].sort(
+              (a, b) =>
+                new Date(b?.changedAt || 0).getTime() -
+                new Date(a?.changedAt || 0).getTime(),
+            )
+          : [];
 
-      return {
-        _id: user._id,
-        name: user.name || "",
-        email: user.email || "",
-        phone: user.phone || "",
-        role: user.role || "user",
-        currentStatus: user.kyc || "BLANK",
-        currentRejectionReason: user.kycRejectionReason || "",
-        hasAnyDocument,
-        documents: docs,
-        history,
-        updatedAt: user.updatedAt,
-        createdAt: user.createdAt,
-      };
-    });
+        return {
+          _id: user._id,
+          name: user.name || "",
+          email: user.email || "",
+          phone: user.phone || "",
+          role: user.role || "user",
+          currentStatus: user.kyc || "BLANK",
+          currentRejectionReason: user.kycRejectionReason || "",
+          hasAnyDocument,
+          documents: docs,
+          history,
+          updatedAt: user.updatedAt,
+          createdAt: user.createdAt,
+        };
+      });
 
-    res.json({ success: true, users: payload });
-  } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to fetch KYC history" });
-  }
-});
+      res.json({ success: true, users: payload });
+    } catch (error) {
+      res
+        .status(500)
+        .json({ success: false, message: "Failed to fetch KYC history" });
+    }
+  },
+);
 
 // ----------------------
 // Delete all KYC documents for a user (admin only)
 // ----------------------
-router.delete("/kyc-documents/:userId", protect, authorizeRoles("admin"), async (req, res) => {
-  try {
-    const user = await User.findById(req.params.userId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
+router.delete(
+  "/kyc-documents/:userId",
+  protect,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const user = await User.findById(req.params.userId);
+      if (!user) {
+        return res
+          .status(404)
+          .json({ success: false, message: "User not found" });
+      }
+
+      const previousDocuments = buildKycDocumentsSnapshot(user);
+      const deletions = await Promise.all(
+        KYC_DOCUMENT_FIELDS.map(async (field) => {
+          const value = String(user?.[field] || "").trim();
+          if (!value) return { field, deleted: false, reason: "empty" };
+          const result = await deleteCloudinaryAssetByUrl(value);
+          user[field] = "";
+          return { field, ...result };
+        }),
+      );
+
+      await recordKycHistory({
+        user,
+        status: user.kyc || "BLANK",
+        event: "DOCS_DELETED",
+        rejectionReason: "KYC documents deleted by admin",
+        changedBy: req.user?._id,
+      });
+
+      await user.save();
+
+      res.json({
+        success: true,
+        message: "KYC documents deleted",
+        previousDocuments,
+        deletions,
+        user: stripPassword(user),
+      });
+    } catch (error) {
+      res
+        .status(500)
+        .json({ success: false, message: "Failed to delete KYC documents" });
     }
-
-    const previousDocuments = buildKycDocumentsSnapshot(user);
-    const deletions = await Promise.all(
-      KYC_DOCUMENT_FIELDS.map(async (field) => {
-        const value = String(user?.[field] || "").trim();
-        if (!value) return { field, deleted: false, reason: "empty" };
-        const result = await deleteCloudinaryAssetByUrl(value);
-        user[field] = "";
-        return { field, ...result };
-      })
-    );
-
-    await recordKycHistory({
-      user,
-      status: user.kyc || "BLANK",
-      event: "DOCS_DELETED",
-      rejectionReason: "KYC documents deleted by admin",
-      changedBy: req.user?._id,
-    });
-
-    await user.save();
-
-    res.json({
-      success: true,
-      message: "KYC documents deleted",
-      previousDocuments,
-      deletions,
-      user: stripPassword(user),
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to delete KYC documents" });
-  }
-});
+  },
+);
 
 export default router;
