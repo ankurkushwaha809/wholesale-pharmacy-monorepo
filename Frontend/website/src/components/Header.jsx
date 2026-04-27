@@ -649,31 +649,43 @@ export default function Header() {
                           Finding suggestions...
                         </p>
                       ) : searchNameSuggestions.length > 0 ? (
-                        searchNameSuggestions.map((s, i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            onClick={() => {
-                              setSearchText(s);
-                              setIsSearchOpen(false);
-                              router.push(`/search?q=${encodeURIComponent(s)}`);
-                            }}
-                            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
-                          >
-                            <span className="truncate text-sm font-medium text-slate-700">
-                              {s}
-                            </span>
-                            <span className="ml-3 shrink-0 text-xs text-slate-400">
-                              Suggestion
-                            </span>
-                          </button>
-                        ))
+                        searchNameSuggestions.map((s, i) => {
+                          // Find the product for this suggestion
+                          const product = searchSuggestions.find(p => getSuggestionFromName(p.name) === s) || null;
+                          return (
+                            <button
+                              key={i}
+                              type="button"
+                              onClick={() => {
+                                setIsSearchOpen(false);
+                                setSearchText("");
+                                if (product && product._id) {
+                                  router.push(`/products/${getProductSlug(product)}`);
+                                } else {
+                                  router.push(`/search?q=${encodeURIComponent(s)}`);
+                                }
+                              }}
+                              className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
+                            >
+                              <span className="truncate text-sm font-medium text-slate-700">
+                                {s}
+                              </span>
+                              <span className="ml-3 shrink-0 text-xs text-slate-400">
+                                Suggestion
+                              </span>
+                            </button>
+                          );
+                        })
                       ) : searchSuggestions.length > 0 ? (
                         searchSuggestions.map((product) => (
                           <button
                             key={product._id}
                             type="button"
-                            onClick={() => handleSuggestionClick(product)}
+                            onClick={() => {
+                              setIsSearchOpen(false);
+                              setSearchText("");
+                              router.push(`/products/${getProductSlug(product)}`);
+                            }}
                             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
                           >
                             <span className="truncate text-sm font-medium text-slate-700">
