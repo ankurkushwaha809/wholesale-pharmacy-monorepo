@@ -37,6 +37,14 @@ import {
 } from "@/utils/orders";
 import { getProductSlug, normalizeProducts } from "@/utils/product";
 
+// Suggestion logic from mobile app
+function getSuggestionFromName(name) {
+  if (!name || typeof name !== "string") return "";
+  const parts = name.trim().split(/\s+/);
+  if (parts.length <= 2) return name.trim();
+  return parts.slice(0, 2).join(" ");
+}
+
 const ORDER_HISTORY_CACHE_TTL_MS = 60 * 1000;
 const DISMISSED_NOTIFICATION_IDS_STORAGE_PREFIX =
   "lucent.website.headerDismissedNotificationIds:";
@@ -56,6 +64,7 @@ export default function Header() {
   const [orderHistoryError, setOrderHistoryError] = useState("");
   const [searchText, setSearchText] = useState("");
   const [searchSuggestions, setSearchSuggestions] = useState([]);
+  const [searchNameSuggestions, setSearchNameSuggestions] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -244,7 +253,7 @@ export default function Header() {
     const timerId = setTimeout(async () => {
       setSearchLoading(true);
       try {
-        const result = await getProducts({ search: query, limit: 6 });
+        const result = await getProducts({ search: query, limit: 10 });
         const rawList = Array.isArray(result)
           ? result
           : Array.isArray(result?.products)
@@ -252,11 +261,25 @@ export default function Header() {
             : Array.isArray(result?.data)
               ? result.data
               : [];
-        const normalized = normalizeProducts(rawList).slice(0, 6);
-        setSearchSuggestions(normalized);
+        const normalized = normalizeProducts(rawList);
+        setSearchSuggestions(normalized.slice(0, 6));
+
+        // Partial name suggestions (like mobile)
+        const seen = new Set();
+        const arr = [];
+        for (const p of normalized) {
+          const s = getSuggestionFromName(p.name);
+          if (s && !seen.has(s.toLowerCase())) {
+            seen.add(s.toLowerCase());
+            arr.push(s);
+            if (arr.length >= 5) break;
+          }
+        }
+        setSearchNameSuggestions(arr);
         setIsSearchOpen(true);
       } catch {
         setSearchSuggestions([]);
+        setSearchNameSuggestions([]);
       } finally {
         setSearchLoading(false);
       }
@@ -625,6 +648,26 @@ export default function Header() {
                         <p className="px-2 py-3 text-sm text-slate-500">
                           Finding suggestions...
                         </p>
+                      ) : searchNameSuggestions.length > 0 ? (
+                        searchNameSuggestions.map((s, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => {
+                              setSearchText(s);
+                              setIsSearchOpen(false);
+                              router.push(`/search?q=${encodeURIComponent(s)}`);
+                            }}
+                            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
+                          >
+                            <span className="truncate text-sm font-medium text-slate-700">
+                              {s}
+                            </span>
+                            <span className="ml-3 shrink-0 text-xs text-slate-400">
+                              Suggestion
+                            </span>
+                          </button>
+                        ))
                       ) : searchSuggestions.length > 0 ? (
                         searchSuggestions.map((product) => (
                           <button
