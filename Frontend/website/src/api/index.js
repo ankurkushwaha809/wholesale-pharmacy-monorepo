@@ -87,7 +87,11 @@ export const getCategories = () => apiGet("/categories");
 
 export const getBrands = () => apiGet("/brands");
 
-export const sendOtp = (phone) => apiPost("/auth/send-otp", { phone });
+export const sendOtp = (phone, options = {}) =>
+  apiPost("/auth/send-otp", {
+    phone,
+    ...(options?.purpose ? { purpose: options.purpose } : {}),
+  });
 
 export const verifyOtp = (phone, otp) => apiPost("/auth/verify-otp", { phone, otp });
 

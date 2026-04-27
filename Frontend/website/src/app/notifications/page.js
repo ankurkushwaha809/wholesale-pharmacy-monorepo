@@ -28,8 +28,7 @@ import {
 } from "@/utils/orders";
 
 const NOTIFICATIONS_CACHE_TTL_MS = 30 * 1000;
-const DISMISSED_IDS_STORAGE_PREFIX =
-  "lucent.website.notificationDismissedIds:";
+const DISMISSED_IDS_STORAGE_PREFIX = "lucent.website.notificationDismissedIds:";
 
 const formatDate = (dateLike) => {
   if (!dateLike) return "Recent";

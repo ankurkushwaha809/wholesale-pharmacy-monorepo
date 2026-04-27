@@ -81,6 +81,12 @@ export default function SignupPage() {
 
     const normalizePhone = (value) => String(value || '').replace(/\D/g, '').slice(0, 10);
     const normalizeEmail = (value) => String(value || '').trim().toLowerCase();
+    const getApiErrorMessage = (error, fallback) => {
+        const message = String(
+            error?.data?.message || error?.response?.data?.message || error?.message || fallback,
+        ).trim();
+        return message || fallback;
+    };
 
     const onSendOtp = async () => {
         const phone = normalizePhone(form.phone);
@@ -92,13 +98,14 @@ export default function SignupPage() {
         try {
             setLoading(true);
             setErrors({});
-            const data = await sendOtp(phone);
+            const data = await sendOtp(phone, { purpose: 'signup' });
             setForm((prev) => ({ ...prev, phone }));
             setStep(2);
             showToast(data?.message || 'OTP sent to your phone', 'success');
         } catch (error) {
-            setErrors({ phone: error.message || 'Failed to send OTP' });
-            showToast(error.message || 'Failed to send OTP', 'error');
+            const message = getApiErrorMessage(error, 'Failed to send OTP');
+            setErrors({ phone: message });
+            showToast(message, 'error');
         } finally {
             setLoading(false);
         }
@@ -128,8 +135,9 @@ export default function SignupPage() {
             }
             throw new Error(data?.message || 'OTP verification failed');
         } catch (error) {
-            setErrors({ otp: error.message || 'OTP verification failed' });
-            showToast(error.message || 'OTP verification failed', 'error');
+            const message = getApiErrorMessage(error, 'OTP verification failed');
+            setErrors({ otp: message });
+            showToast(message, 'error');
         } finally {
             setLoading(false);
         }
@@ -172,8 +180,9 @@ export default function SignupPage() {
             }
             throw new Error(data?.message || 'Signup failed');
         } catch (error) {
-            setErrors({ password: error.message || 'Signup failed' });
-            showToast(error.message || 'Signup failed', 'error');
+            const message = getApiErrorMessage(error, 'Signup failed');
+            setErrors({ password: message });
+            showToast(message, 'error');
         } finally {
             setLoading(false);
         }
