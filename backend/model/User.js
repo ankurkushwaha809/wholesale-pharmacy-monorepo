@@ -13,7 +13,6 @@ const generateReferralCode = () => {
 
 const userSchema = new mongoose.Schema(
   {
-    notificationLastSeenAt: { type: Number, default: 0 },
     name: { type: String, trim: true },
     email: {
       type: String,
