@@ -47,7 +47,11 @@ import {
   formatNotificationDate,
   getNotificationIconType,
 } from "@/utils/notifications";
-import { getProductSlug, normalizeProduct, normalizeProducts } from "@/utils/product";
+import {
+  getProductSlug,
+  normalizeProduct,
+  normalizeProducts,
+} from "@/utils/product";
 
 // Suggestion logic from mobile app
 function getSuggestionFromName(name) {
@@ -234,8 +238,11 @@ export default function Header() {
         setIsOrderHistoryOpen(false);
       }
 
-      const clickedOutsideDesktop = searchRef.current && !searchRef.current.contains(event.target);
-      const clickedOutsideMobile = mobileSearchRef.current && !mobileSearchRef.current.contains(event.target);
+      const clickedOutsideDesktop =
+        searchRef.current && !searchRef.current.contains(event.target);
+      const clickedOutsideMobile =
+        mobileSearchRef.current &&
+        !mobileSearchRef.current.contains(event.target);
 
       if (clickedOutsideDesktop && clickedOutsideMobile) {
         setIsSearchOpen(false);
@@ -331,10 +338,15 @@ export default function Header() {
     [markNotificationsSeen],
   );
 
-  const deleteNotification = useCallback((id) => {
-    dismissNotification(id);
-    setSelectedNotificationIds((prev) => prev.filter((entry) => entry !== id));
-  }, [dismissNotification]);
+  const deleteNotification = useCallback(
+    (id) => {
+      dismissNotification(id);
+      setSelectedNotificationIds((prev) =>
+        prev.filter((entry) => entry !== id),
+      );
+    },
+    [dismissNotification],
+  );
 
   const deleteSelectedNotifications = useCallback(() => {
     if (selectedNotificationIds.length === 0) return;
@@ -373,7 +385,9 @@ export default function Header() {
     setNotificationsLoading(true);
     setNotificationsError("");
     try {
-      const wishlistLoaders = (Array.isArray(wishlistItems) ? wishlistItems : [])
+      const wishlistLoaders = (
+        Array.isArray(wishlistItems) ? wishlistItems : []
+      )
         .slice(0, 8)
         .map((item) =>
           getProductById(item._id)
@@ -430,8 +444,8 @@ export default function Header() {
     router.push(`/products/${getProductSlug(product)}`);
   };
 
-  const accountName = user 
-    ? (user.name || user.firstName || user.username || user.email || "Account") 
+  const accountName = user
+    ? user.name || user.firstName || user.username || user.email || "Account"
     : "Login";
   const accountInitial = accountName.charAt(0).toUpperCase();
 
@@ -545,14 +559,14 @@ export default function Header() {
                 </button>
 
                 {isNotificationsOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-3 w-[min(30rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
-                    <div className="border-b border-slate-100 px-4 py-3">
+                  <div className="absolute right-0 top-full z-50 mt-3 w-[min(24rem,calc(100vw-1.25rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                    <div className="border-b border-slate-100 px-3.5 py-2.5">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="text-sm font-semibold text-slate-950">
+                          <p className="text-[13px] font-semibold text-slate-950">
                             Notifications
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-[11px] leading-4 text-slate-500">
                             Orders, payments, shipping, offers, and support
                           </p>
                         </div>
@@ -560,15 +574,15 @@ export default function Header() {
                           type="button"
                           onClick={markNotificationsRead}
                           disabled={!token || unreadCount === 0}
-                          className="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
+                          className="rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
                         >
                           Mark all read
                         </button>
                       </div>
 
                       {token ? (
-                        <div className="mt-3 flex items-center justify-between gap-2">
-                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <div className="mt-2.5 flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-1">
                             {NOTIFICATION_FILTERS.map((entry) => (
                               <button
                                 key={entry.key}
@@ -577,7 +591,7 @@ export default function Header() {
                                   setNotificationFilter(entry.key);
                                   setSelectedNotificationIds([]);
                                 }}
-                                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                                   notificationFilter === entry.key
                                     ? "bg-sky-100 text-sky-700"
                                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -592,42 +606,42 @@ export default function Header() {
                               type="button"
                               onClick={toggleSelectAllVisible}
                               disabled={visibleNotifications.length === 0}
-                              className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:text-slate-300"
+                              className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:text-slate-300"
                               title="Select visible notifications"
                             >
                               {visibleNotifications.length > 0 &&
                               visibleNotifications.every((item) =>
                                 selectedNotificationIds.includes(item.id),
                               ) ? (
-                                <CheckSquare className="h-4 w-4" />
+                                <CheckSquare className="h-3.5 w-3.5" />
                               ) : (
-                                <Square className="h-4 w-4" />
+                                <Square className="h-3.5 w-3.5" />
                               )}
                             </button>
                             <button
                               type="button"
                               onClick={deleteSelectedNotifications}
                               disabled={selectedNotificationIds.length === 0}
-                              className="rounded-md p-1.5 text-rose-600 hover:bg-rose-50 disabled:cursor-not-allowed disabled:text-slate-300"
+                              className="rounded-md p-1 text-rose-600 hover:bg-rose-50 disabled:cursor-not-allowed disabled:text-slate-300"
                               title="Delete selected notifications"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         </div>
                       ) : null}
                     </div>
 
-                    <div className="max-h-96 space-y-2 overflow-y-auto p-3">
+                    <div className="max-h-68 space-y-1.5 overflow-y-auto p-2">
                       {!token ? (
-                        <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 text-center">
-                          <p className="text-sm font-medium text-gray-700">
+                        <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-3.5 text-center">
+                          <p className="text-xs font-medium text-gray-700">
                             Login to view notifications.
                           </p>
                           <Link
                             href="/login"
                             onClick={() => setIsNotificationsOpen(false)}
-                            className="mt-3 inline-flex items-center justify-center rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
+                            className="mt-2.5 inline-flex items-center justify-center rounded-xl bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-800"
                           >
                             Login
                           </Link>
@@ -637,19 +651,19 @@ export default function Header() {
                           {[0, 1, 2].map((item) => (
                             <div
                               key={item}
-                              className="animate-pulse rounded-2xl border border-gray-100 bg-gray-50 p-4"
+                              className="animate-pulse rounded-2xl border border-gray-100 bg-gray-50 p-3.5"
                             >
-                              <div className="h-4 w-48 rounded bg-gray-200" />
-                              <div className="mt-2 h-3 w-64 rounded bg-gray-200" />
+                              <div className="h-3.5 w-40 rounded bg-gray-200" />
+                              <div className="mt-2 h-2.5 w-56 rounded bg-gray-200" />
                             </div>
                           ))}
                         </div>
                       ) : notificationsError ? (
-                        <div className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">
+                        <div className="rounded-2xl border border-rose-100 bg-rose-50 p-3.5 text-xs text-rose-700">
                           {notificationsError}
                         </div>
                       ) : visibleNotifications.length === 0 ? (
-                        <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4 text-center text-sm text-gray-500">
+                        <div className="rounded-2xl border border-gray-100 bg-gray-50 p-3.5 text-center text-xs text-gray-500">
                           {notifications.length === 0
                             ? "No notifications yet."
                             : "No notifications match this filter."}
@@ -689,39 +703,42 @@ export default function Header() {
                           return (
                             <div
                               key={item.id}
-                              className={`rounded-xl border p-3 shadow-sm transition-colors ${
+                              className={`rounded-xl border p-2 shadow-sm transition-colors ${
                                 isUnread
                                   ? "border-sky-200 bg-sky-50/40 hover:bg-sky-50"
                                   : "border-gray-100 bg-white hover:bg-gray-50"
                               } ${isSelected ? "ring-2 ring-sky-300" : ""}`}
                             >
-                              <div className="flex items-start gap-2.5">
+                              <div className="flex items-start gap-1.5">
                                 <button
                                   type="button"
-                                  onClick={() => toggleSelectNotification(item.id)}
-                                  className="mt-1 rounded-md p-0.5 text-slate-500 hover:bg-white hover:text-sky-700"
+                                  onClick={() =>
+                                    toggleSelectNotification(item.id)
+                                  }
+                                  className="mt-0.5 rounded-md p-0.5 text-slate-500 hover:bg-white hover:text-sky-700"
                                   title="Select notification"
                                 >
                                   {isSelected ? (
-                                    <CheckSquare className="h-4 w-4" />
+                                    <CheckSquare className="h-3.5 w-3.5" />
                                   ) : (
-                                    <Square className="h-4 w-4" />
+                                    <Square className="h-3.5 w-3.5" />
                                   )}
                                 </button>
                                 <div
-                                  className={`mt-0.5 rounded-lg bg-slate-100 p-2 ${iconClass}`}
+                                  className={`mt-0.5 rounded-lg bg-slate-100 p-1 ${iconClass}`}
                                 >
-                                  <Icon className="h-4 w-4" />
+                                  <Icon className="h-3 w-3" />
                                 </div>
 
-                                {typeof item.thumb === "string" && item.thumb.trim() !== "" ? (
+                                {typeof item.thumb === "string" &&
+                                item.thumb.trim() !== "" ? (
                                   <Image
                                     src={item.thumb}
                                     alt="Notification"
-                                    width={48}
-                                    height={48}
+                                    width={36}
+                                    height={36}
                                     unoptimized
-                                    className="h-12 w-12 rounded-lg border border-gray-100 object-cover"
+                                    className="h-9 w-9 rounded-lg border border-gray-100 object-cover"
                                   />
                                 ) : null}
 
@@ -734,24 +751,24 @@ export default function Header() {
                                   className="min-w-0 flex-1"
                                 >
                                   <div className="flex items-start justify-between gap-2">
-                                    <p className="truncate text-sm font-semibold text-gray-900">
+                                    <p className="truncate text-[12px] font-semibold text-gray-900">
                                       {item.title}
                                     </p>
                                     <span
-                                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.badgeClass}`}
+                                      className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-semibold ${item.badgeClass}`}
                                     >
                                       {item.badgeText || "Order"}
                                     </span>
                                   </div>
-                                  <p className="mt-1 truncate text-xs text-gray-700">
+                                  <p className="mt-0.5 truncate text-[10px] text-gray-700">
                                     {item.message}
                                   </p>
                                   {item.detail ? (
-                                    <p className="mt-1 text-[11px] text-gray-500">
+                                    <p className="mt-0.5 text-[9px] text-gray-500">
                                       {item.detail}
                                     </p>
                                   ) : null}
-                                  <p className="mt-1.5 text-[11px] text-gray-500">
+                                  <p className="mt-0.5 text-[9px] text-gray-500">
                                     {formatNotificationDate(item.createdAt)}
                                   </p>
                                 </Link>
@@ -759,10 +776,10 @@ export default function Header() {
                                 <button
                                   type="button"
                                   onClick={() => deleteNotification(item.id)}
-                                  className="mt-0.5 rounded-md p-1 text-rose-600 hover:bg-rose-50"
+                                  className="mt-0.5 rounded-md p-0.5 text-rose-600 hover:bg-rose-50"
                                   title="Delete notification"
                                 >
-                                  <Trash2 className="h-4 w-4" />
+                                  <Trash2 className="h-3.5 w-3.5" />
                                 </button>
                               </div>
                             </div>
@@ -771,11 +788,11 @@ export default function Header() {
                       )}
                     </div>
 
-                    <div className="border-t border-gray-100 p-3">
+                    <div className="border-t border-gray-100 p-2.5">
                       <Link
                         href="/notifications"
                         onClick={() => setIsNotificationsOpen(false)}
-                        className="block rounded-xl bg-sky-50 px-3 py-2 text-center text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-100"
+                        className="block rounded-xl bg-sky-50 px-3 py-1.5 text-center text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-100"
                       >
                         Explore more notifications
                       </Link>
