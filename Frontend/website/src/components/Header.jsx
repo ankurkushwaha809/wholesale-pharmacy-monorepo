@@ -273,10 +273,11 @@ export default function Header() {
       }
 
       if (searchRef.current && !searchRef.current.contains(event.target)) {
-        setIsSearchOpen(false);
-      }
-
-      if (
+        const isInsideMobileSearch =
+          mobileSearchRef.current &&
+          mobileSearchRef.current.contains(event.target);
+        if (!isInsideMobileSearch) setIsSearchOpen(false);
+      } else if (
         mobileSearchRef.current &&
         !mobileSearchRef.current.contains(event.target)
       ) {
