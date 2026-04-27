@@ -20,7 +20,6 @@ import {
   Search,
   Bell,
   PackageCheck,
-  ListFilter,
   Package,
   MessageCircle,
   ShieldCheck,
@@ -273,11 +272,10 @@ export default function Header() {
       }
 
       if (searchRef.current && !searchRef.current.contains(event.target)) {
-        const isInsideMobileSearch =
-          mobileSearchRef.current &&
-          mobileSearchRef.current.contains(event.target);
-        if (!isInsideMobileSearch) setIsSearchOpen(false);
-      } else if (
+        setIsSearchOpen(false);
+      }
+
+      if (
         mobileSearchRef.current &&
         !mobileSearchRef.current.contains(event.target)
       ) {
@@ -554,20 +552,9 @@ export default function Header() {
   };
 
   const handleSuggestionClick = (product) => {
-    const path = getProductDetailPath(product);
     setIsSearchOpen(false);
     setSearchText("");
-    if (typeof window !== "undefined") {
-      window.location.assign(path);
-      return;
-    }
-    router.push(path);
-  };
-
-  const getProductDetailPath = (product) => {
-    const productId = String(product?._id || product?.id || "").trim();
-    if (productId) return `/products/${productId}`;
-    return `/products/${getProductSlug(product)}`;
+    router.push(`/products/${getProductSlug(product)}`);
   };
 
   const accountName = "Login";
@@ -641,7 +628,7 @@ export default function Header() {
                       ) : searchSuggestions.length > 0 ? (
                         searchSuggestions.map((product) => (
                           <button
-                            key={product._id || product.id || product.name}
+                            key={product._id}
                             type="button"
                             onClick={() => handleSuggestionClick(product)}
                             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
@@ -649,8 +636,8 @@ export default function Header() {
                             <span className="truncate text-sm font-medium text-slate-700">
                               {product.name}
                             </span>
-                            <span className="ml-3 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-                              <ListFilter className="h-3.5 w-3.5" />
+                            <span className="ml-3 shrink-0 text-xs text-slate-400">
+                              {product.unit || "Product"}
                             </span>
                           </button>
                         ))
@@ -664,8 +651,13 @@ export default function Header() {
                     <div className="border-t border-slate-100 p-2">
                       <button
                         type="button"
-                        disabled
-                        className="block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-sm font-semibold text-slate-600"
+                        onClick={() => {
+                          const q = searchText.trim();
+                          if (!q) return;
+                          setIsSearchOpen(false);
+                          router.push(`/search?q=${encodeURIComponent(q)}`);
+                        }}
+                        className="block w-full rounded-xl bg-sky-50 px-3 py-2 text-center text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-100"
                       >
                         Search for "{searchText.trim()}"
                       </button>
@@ -1048,7 +1040,7 @@ export default function Header() {
                     ) : searchSuggestions.length > 0 ? (
                       searchSuggestions.map((product) => (
                         <button
-                          key={product._id || product.id || product.name}
+                          key={product._id}
                           type="button"
                           onClick={() => handleSuggestionClick(product)}
                           className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
@@ -1056,8 +1048,8 @@ export default function Header() {
                           <span className="truncate text-sm font-medium text-slate-700">
                             {product.name}
                           </span>
-                          <span className="ml-3 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-                            <ListFilter className="h-3.5 w-3.5" />
+                          <span className="ml-3 shrink-0 text-xs text-slate-400">
+                            {product.unit || "Product"}
                           </span>
                         </button>
                       ))
