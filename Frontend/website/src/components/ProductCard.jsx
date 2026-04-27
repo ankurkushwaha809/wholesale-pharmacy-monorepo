@@ -58,20 +58,7 @@ export const ProductCard = ({
         </div>
       )}
 
-      {/* Product Image */}
-      <Link href={`/products/${getProductSlug(product)}`}>
-        <div className="h-32 md:h-40 w-full flex items-center justify-center mb-4 rounded-xl overflow-hidden bg-gray-50">
-          <img
-            src={imageUrl || "https://placehold.co/200x150?text=No+Image"}
-            alt={product.productName || product.name}
-            className="max-h-full max-w-full object-contain"
-            onError={(event) => {
-              event.currentTarget.onerror = null;
-              event.currentTarget.src = "https://placehold.co/200x150?text=No+Image";
-            }}
-          />
-        </div>
-      </Link>
+      {/* Product Image removed as requested */}
 
       {/* Product Info */}
       <div className="space-y-2 grow">

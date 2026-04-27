@@ -641,84 +641,7 @@ export default function Header() {
                   </button>
                 </form>
 
-                {isSearchOpen && searchText.trim() ? (
-                  <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_22px_42px_rgba(15,23,42,0.16)]">
-                    <div className="max-h-84 overflow-y-auto p-2">
-                      {searchLoading ? (
-                        <p className="px-2 py-3 text-sm text-slate-500">
-                          Finding suggestions...
-                        </p>
-                      ) : searchNameSuggestions.length > 0 ? (
-                        searchNameSuggestions.map((s, i) => {
-                          // Find the product for this suggestion
-                          const product = searchSuggestions.find(p => getSuggestionFromName(p.name) === s) || null;
-                          return (
-                            <button
-                              key={i}
-                              type="button"
-                              onClick={() => {
-                                setIsSearchOpen(false);
-                                setSearchText("");
-                                if (product && product._id) {
-                                  router.push(`/products/${getProductSlug(product)}`);
-                                } else {
-                                  router.push(`/search?q=${encodeURIComponent(s)}`);
-                                }
-                              }}
-                              className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
-                            >
-                              <span className="truncate text-sm font-medium text-slate-700">
-                                {s}
-                              </span>
-                              <span className="ml-3 shrink-0 text-xs text-slate-400">
-                                Suggestion
-                              </span>
-                            </button>
-                          );
-                        })
-                      ) : searchSuggestions.length > 0 ? (
-                        searchSuggestions.map((product) => (
-                          <button
-                            key={product._id}
-                            type="button"
-                            onClick={() => {
-                              setIsSearchOpen(false);
-                              setSearchText("");
-                              router.push(`/products/${getProductSlug(product)}`);
-                            }}
-                            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
-                          >
-                            <span className="truncate text-sm font-medium text-slate-700">
-                              {product.name}
-                            </span>
-                            <span className="ml-3 shrink-0 text-xs text-slate-400">
-                              {product.unit || "Product"}
-                            </span>
-                          </button>
-                        ))
-                      ) : (
-                        <p className="px-2 py-3 text-sm text-slate-500">
-                          No suggestions found.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="border-t border-slate-100 p-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const q = searchText.trim();
-                          if (!q) return;
-                          setIsSearchOpen(false);
-                          router.push(`/search?q=${encodeURIComponent(q)}`);
-                        }}
-                        className="block w-full rounded-xl bg-sky-50 px-3 py-2 text-center text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-100"
-                      >
-                        Search for "{searchText.trim()}"
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
+                {/* Suggestions removed: only search bar remains. */}
               </div>
             </div>
 
@@ -1084,38 +1007,7 @@ export default function Header() {
                   <Search className="h-3.5 w-3.5" />
                 </button>
               </form>
-
-              {isSearchOpen && searchText.trim() ? (
-                <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_22px_42px_rgba(15,23,42,0.16)]">
-                  <div className="max-h-72 overflow-y-auto p-2">
-                    {searchLoading ? (
-                      <p className="px-2 py-3 text-sm text-slate-500">
-                        Finding suggestions...
-                      </p>
-                    ) : searchSuggestions.length > 0 ? (
-                      searchSuggestions.map((product) => (
-                        <button
-                          key={product._id}
-                          type="button"
-                          onClick={() => handleSuggestionClick(product)}
-                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
-                        >
-                          <span className="truncate text-sm font-medium text-slate-700">
-                            {product.name}
-                          </span>
-                          <span className="ml-3 shrink-0 text-xs text-slate-400">
-                            {product.unit || "Product"}
-                          </span>
-                        </button>
-                      ))
-                    ) : (
-                      <p className="px-2 py-3 text-sm text-slate-500">
-                        No suggestions found.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ) : null}
+              {/* Suggestions dropdown removed. Only search bar remains. */}
             </div>
           </div>
         </div>
