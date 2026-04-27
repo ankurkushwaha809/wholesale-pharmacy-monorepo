@@ -96,6 +96,12 @@ function getRefundTimestamp(order) {
   ).getTime();
 }
 
+function normalizeNotificationIdPart(value) {
+  const text = String(value ?? "").trim();
+  if (!text || text === "[object Object]") return "unknown";
+  return text;
+}
+
 function getPaymentNotification(order, base) {
   const method = String(order?.paymentMethod || order?.paymentMode || "").toUpperCase();
   const status = String(order?.paymentStatus || "").toLowerCase();
@@ -421,8 +427,10 @@ function buildWishlistNotifications(wishlistItems, wishlistProducts, limit) {
 }
 
 function buildOfferNotifications(banners, limit) {
-  return (Array.isArray(banners) ? banners : []).slice(0, limit).map((banner) => ({
-    id: `offer:${banner?._id || banner?.name}`,
+  return (Array.isArray(banners) ? banners : []).slice(0, limit).map((banner, index) => ({
+    id: `offer:${normalizeNotificationIdPart(
+      banner?._id || banner?.id || banner?.slug || banner?.name || banner?.title,
+    )}:${index}`,
     type: "offer",
     title: banner?.title || banner?.name || "Offer available",
     message: banner?.subtitle || "Explore the latest deal.",

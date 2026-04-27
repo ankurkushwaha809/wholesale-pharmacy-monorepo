@@ -65,6 +65,8 @@ export default function NotificationsPage() {
   const [banners, setBanners] = useState([]);
   const [wishlistProductDetails, setWishlistProductDetails] = useState([]);
   const [filter, setFilter] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [selectedIds, setSelectedIds] = useState([]);
 
   const loadNotifications = useCallback(async () => {
@@ -184,6 +186,28 @@ export default function NotificationsPage() {
     [notifications, dismissedNotificationIds, filter, notificationLastSeenAt],
   );
 
+  const dateFilteredNotifications = useMemo(() => {
+    if (!dateFrom && !dateTo) return visibleNotifications;
+
+    const startOfRange = dateFrom
+      ? new Date(`${dateFrom}T00:00:00`).getTime()
+      : Number.NEGATIVE_INFINITY;
+    const endOfRange = dateTo
+      ? new Date(`${dateTo}T23:59:59.999`).getTime()
+      : Number.POSITIVE_INFINITY;
+
+    if (
+      (dateFrom && !Number.isFinite(startOfRange)) ||
+      (dateTo && !Number.isFinite(endOfRange))
+    ) {
+      return visibleNotifications;
+    }
+
+    return visibleNotifications.filter(
+      (item) => item.createdAt >= startOfRange && item.createdAt <= endOfRange,
+    );
+  }, [visibleNotifications, dateFrom, dateTo]);
+
   const unreadCount = useMemo(() => {
     return countUnreadNotifications({
       notifications,
@@ -191,6 +215,12 @@ export default function NotificationsPage() {
       lastSeenAt: notificationLastSeenAt,
     });
   }, [notifications, dismissedNotificationIds, notificationLastSeenAt]);
+
+  const totalCount = useMemo(() => {
+    return Array.isArray(dateFilteredNotifications)
+      ? dateFilteredNotifications.length
+      : 0;
+  }, [dateFilteredNotifications]);
 
   const markAllRead = useCallback(() => {
     markNotificationsSeen(Date.now());
@@ -218,7 +248,7 @@ export default function NotificationsPage() {
   }, []);
 
   const toggleSelectAll = useCallback(() => {
-    const visibleIds = visibleNotifications.map((item) => item.id);
+    const visibleIds = dateFilteredNotifications.map((item) => item.id);
     if (visibleIds.length === 0) return;
     const allSelected = visibleIds.every((id) => selectedIds.includes(id));
     if (allSelected) {
@@ -226,7 +256,7 @@ export default function NotificationsPage() {
       return;
     }
     setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
-  }, [visibleNotifications, selectedIds]);
+  }, [dateFilteredNotifications, selectedIds]);
 
   const deleteSelected = useCallback(() => {
     if (selectedIds.length === 0) return;
@@ -262,6 +292,9 @@ export default function NotificationsPage() {
               </p>
             </div>
             <div className="flex items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                Total Notifications : {totalCount}
+              </span>
               <span className="inline-flex items-center rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
                 <Bell className="mr-1 h-3 w-3" />
                 {unreadCount} unread
@@ -285,6 +318,8 @@ export default function NotificationsPage() {
                   type="button"
                   onClick={() => {
                     setFilter(entry.key);
+                    setDateFrom("");
+                    setDateTo("");
                     setSelectedIds([]);
                   }}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
@@ -296,17 +331,57 @@ export default function NotificationsPage() {
                   {entry.label}
                 </button>
               ))}
+              <div className="flex flex-wrap items-center gap-2 rounded-full border border-gray-200 bg-white px-2 py-1">
+                <span className="text-[11px] font-semibold text-slate-500">
+                  From - To
+                </span>
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => {
+                    setDateFrom(e.target.value);
+                    setSelectedIds([]);
+                  }}
+                  max={dateTo || undefined}
+                  className="h-6 rounded-md border border-gray-200 bg-slate-50 px-2 text-[11px] text-slate-700 outline-none focus:border-sky-300"
+                />
+                <span className="text-[11px] font-semibold text-slate-400">
+                  to
+                </span>
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => {
+                    setDateTo(e.target.value);
+                    setSelectedIds([]);
+                  }}
+                  min={dateFrom || undefined}
+                  className="h-6 rounded-md border border-gray-200 bg-slate-50 px-2 text-[11px] text-slate-700 outline-none focus:border-sky-300"
+                />
+                {dateFrom || dateTo ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDateFrom("");
+                      setDateTo("");
+                    }}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-700"
+                  >
+                    Clear
+                  </button>
+                ) : null}
+              </div>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={toggleSelectAll}
-                disabled={visibleNotifications.length === 0}
+                disabled={dateFilteredNotifications.length === 0}
                 className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:text-slate-300"
                 title="Select visible notifications"
               >
-                {visibleNotifications.length > 0 &&
-                visibleNotifications.every((item) =>
+                {dateFilteredNotifications.length > 0 &&
+                dateFilteredNotifications.every((item) =>
                   selectedIds.includes(item.id),
                 ) ? (
                   <CheckSquare className="h-3.5 w-3.5" />
@@ -355,14 +430,16 @@ export default function NotificationsPage() {
               <div className="rounded-2xl border border-rose-100 bg-rose-50 p-3.5 text-xs text-rose-700">
                 {error}
               </div>
-            ) : visibleNotifications.length === 0 ? (
+            ) : dateFilteredNotifications.length === 0 ? (
               <div className="rounded-2xl border border-gray-100 bg-gray-50 p-3.5 text-center text-xs text-gray-500">
                 {notifications.length === 0
                   ? "No notifications yet."
-                  : "No notifications match this filter."}
+                  : dateFrom || dateTo
+                    ? `No notifications found from ${dateFrom || "start"} to ${dateTo || "end"}.`
+                    : "No notifications match this filter."}
               </div>
             ) : (
-              visibleNotifications.map((item) => {
+              dateFilteredNotifications.map((item) => {
                 const isUnread = item.createdAt > notificationLastSeenAt;
                 const isSelected = selectedIds.includes(item.id);
                 const iconType = getNotificationIconType(item);
