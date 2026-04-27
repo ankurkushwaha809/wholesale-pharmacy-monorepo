@@ -220,6 +220,17 @@ export const getMySupportTickets = () => apiGet("/support/tickets");
 
 export const getSupportTicketById = (id) => apiGet(`/support/tickets/${id}`);
 
+export const getNotificationState = () => apiGet("/notifications/state");
+
+export const markNotificationsRead = (timestamp = Date.now()) =>
+  apiPut("/notifications/read", { timestamp });
+
+export const deleteNotification = (id) =>
+  apiDelete(`/notifications/${encodeURIComponent(String(id || ""))}`);
+
+export const deleteNotifications = (ids = []) =>
+  apiPost("/notifications/delete", { ids });
+
 export const createSupportTicket = (data) =>
   apiPost("/support/tickets", {
     message: data.message,

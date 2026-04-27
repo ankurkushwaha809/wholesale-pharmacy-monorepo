@@ -21,46 +21,15 @@ import {
 import { useAppContext } from "@/context/context";
 import * as api from "@/api";
 import {
-  formatOrderNumber,
-  getOrderProgressLabel,
-  getOrderStatusClasses,
-  normalizeOrderStatus,
-} from "@/utils/orders";
+  NOTIFICATION_FILTERS,
+  buildNotifications,
+  countUnreadNotifications,
+  filterNotifications,
+  formatNotificationDate,
+  getNotificationIconType,
+} from "@/utils/notifications";
 
 const NOTIFICATIONS_CACHE_TTL_MS = 30 * 1000;
-const DISMISSED_IDS_STORAGE_PREFIX = "lucent.website.notificationDismissedIds:";
-
-const formatDate = (dateLike) => {
-  if (!dateLike) return "Recent";
-  const d = new Date(dateLike);
-  if (Number.isNaN(d.getTime())) return "Recent";
-  return d.toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-};
-
-const getOrderThumb = (order) => {
-  const firstItem = Array.isArray(order?.cartItems) ? order.cartItems[0] : null;
-  const candidates = [
-    firstItem?.image,
-    firstItem?.productId?.image,
-    firstItem?.productId?.images?.[0],
-    firstItem?.product?.image,
-    firstItem?.product?.images?.[0],
-  ];
-
-  for (const candidate of candidates) {
-    const value = String(candidate || "").trim();
-    if (value) return value;
-  }
-
-  return "";
-};
 
 export default function NotificationsPage() {
   const {
@@ -70,7 +39,10 @@ export default function NotificationsPage() {
     fetchSupportTickets,
     refreshUser,
     notificationLastSeenAt,
+    dismissedNotificationIds,
     markNotificationsSeen,
+    dismissNotification,
+    dismissNotifications,
   } = useAppContext();
   const cacheRef = useRef({ token: null, fetchedAt: 0, orders: [] });
 
@@ -78,46 +50,7 @@ export default function NotificationsPage() {
   const [error, setError] = useState("");
   const [orders, setOrders] = useState([]);
   const [filter, setFilter] = useState("all");
-  const [dismissedIds, setDismissedIds] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
-
-  const dismissedStorageKey = user?._id
-    ? `${DISMISSED_IDS_STORAGE_PREFIX}${user._id}`
-    : null;
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    if (!dismissedStorageKey) {
-      setDismissedIds([]);
-      return;
-    }
-
-    const rawValue = localStorage.getItem(dismissedStorageKey);
-    if (!rawValue) {
-      setDismissedIds([]);
-      return;
-    }
-
-    try {
-      const parsed = JSON.parse(rawValue);
-      setDismissedIds(Array.isArray(parsed) ? parsed.filter(Boolean) : []);
-    } catch {
-      setDismissedIds([]);
-    }
-  }, [dismissedStorageKey]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!dismissedStorageKey) return;
-
-    if (dismissedIds.length > 0) {
-      localStorage.setItem(dismissedStorageKey, JSON.stringify(dismissedIds));
-      return;
-    }
-
-    localStorage.removeItem(dismissedStorageKey);
-  }, [dismissedIds, dismissedStorageKey]);
 
   const loadNotifications = useCallback(async () => {
     if (!token) return;
@@ -163,116 +96,42 @@ export default function NotificationsPage() {
   useEffect(() => {
     if (token) return;
     cacheRef.current = { token: null, fetchedAt: 0, orders: [] };
-    setDismissedIds([]);
+    setSelectedIds([]);
   }, [token]);
 
   useEffect(() => {
     loadNotifications();
   }, [loadNotifications]);
 
-  const notifications = useMemo(() => {
-    const orderItems = (Array.isArray(orders) ? orders : [])
-      .slice(0, 20)
-      .map((order) => {
-        const createdAt = new Date(order?.createdAt || 0).getTime();
-        const status = normalizeOrderStatus(order?.status);
-        const itemCount = Array.isArray(order?.cartItems)
-          ? order.cartItems.reduce(
-              (sum, entry) => sum + Number(entry?.quantity || 0),
-              0,
-            )
-          : 0;
+  const notifications = useMemo(
+    () =>
+      buildNotifications({
+        orders,
+        supportTickets,
+        user,
+        limit: 40,
+      }),
+    [orders, supportTickets, user],
+  );
 
-        return {
-          id: `order:${order?._id}`,
-          type: "order",
-          title: `Order #${formatOrderNumber(order?._id)}`,
-          message: getOrderProgressLabel(status),
-          detail: `${itemCount || 0} item${itemCount === 1 ? "" : "s"} · ₹${Number(order?.totalAmt || 0).toFixed(0)}`,
-          createdAt,
-          href: "/ordered-products",
-          badgeClass: getOrderStatusClasses(status),
-          badgeText: "Order",
-          icon: "order",
-          thumb: getOrderThumb(order),
-        };
-      });
-
-    const supportItems = (Array.isArray(supportTickets) ? supportTickets : [])
-      .slice(0, 20)
-      .map((ticket) => {
-        const updatedAt = new Date(
-          ticket?.lastMessageAt || ticket?.updatedAt || ticket?.createdAt || 0,
-        ).getTime();
-        const status = String(ticket?.status || "OPEN").toUpperCase();
-        return {
-          id: `support:${ticket?._id}`,
-          type: "support",
-          title: `Ticket #${ticket?.ticketNo || "Support"}`,
-          message: ticket?.subject || "Support ticket update",
-          detail: "Customer support update",
-          createdAt: updatedAt,
-          href: "/support",
-          badgeClass:
-            status === "RESOLVED" || status === "CLOSED"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-amber-200 bg-amber-50 text-amber-700",
-          badgeText: status,
-          icon: "support",
-          thumb: "",
-        };
-      });
-
-    const kycStatus = String(user?.kyc || "").toUpperCase();
-    const kycItems =
-      kycStatus === "APPROVED" || kycStatus === "REJECTED"
-        ? [
-            {
-              id: `kyc:${kycStatus}`,
-              type: "kyc",
-              title: kycStatus === "APPROVED" ? "KYC Approved" : "KYC Rejected",
-              message:
-                kycStatus === "APPROVED"
-                  ? "Your verification is complete. You can place orders now."
-                  : "Please update documents and resubmit KYC.",
-              detail: "KYC account update",
-              createdAt: new Date(
-                user?.updatedAt || user?.createdAt || 0,
-              ).getTime(),
-              href: "/kyc",
-              badgeClass:
-                kycStatus === "APPROVED"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-rose-200 bg-rose-50 text-rose-700",
-              badgeText: kycStatus,
-              icon: "kyc",
-              thumb: "",
-            },
-          ]
-        : [];
-
-    return [...orderItems, ...supportItems, ...kycItems]
-      .filter((item) => Number.isFinite(item.createdAt) && item.createdAt > 0)
-      .sort((a, b) => b.createdAt - a.createdAt);
-  }, [orders, supportTickets, user]);
-
-  const visibleNotifications = useMemo(() => {
-    const dismissedSet = new Set(dismissedIds);
-    const base = notifications.filter((item) => !dismissedSet.has(item.id));
-
-    if (filter === "all") return base;
-    if (filter === "unread")
-      return base.filter((item) => item.createdAt > notificationLastSeenAt);
-    return base.filter((item) => item.type === filter);
-  }, [notifications, dismissedIds, filter, notificationLastSeenAt]);
+  const visibleNotifications = useMemo(
+    () =>
+      filterNotifications({
+        notifications,
+        dismissedIds: dismissedNotificationIds,
+        filter,
+        lastSeenAt: notificationLastSeenAt,
+      }),
+    [notifications, dismissedNotificationIds, filter, notificationLastSeenAt],
+  );
 
   const unreadCount = useMemo(() => {
-    const dismissedSet = new Set(dismissedIds);
-    return notifications.filter(
-      (item) =>
-        !dismissedSet.has(item.id) && item.createdAt > notificationLastSeenAt,
-    ).length;
-  }, [notifications, dismissedIds, notificationLastSeenAt]);
+    return countUnreadNotifications({
+      notifications,
+      dismissedIds: dismissedNotificationIds,
+      lastSeenAt: notificationLastSeenAt,
+    });
+  }, [notifications, dismissedNotificationIds, notificationLastSeenAt]);
 
   const markAllRead = useCallback(() => {
     markNotificationsSeen(Date.now());
@@ -286,9 +145,9 @@ export default function NotificationsPage() {
   );
 
   const deleteOne = useCallback((id) => {
-    setDismissedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    dismissNotification(id);
     setSelectedIds((prev) => prev.filter((entry) => entry !== id));
-  }, []);
+  }, [dismissNotification]);
 
   const toggleSelect = useCallback((id) => {
     setSelectedIds((prev) =>
@@ -309,17 +168,9 @@ export default function NotificationsPage() {
 
   const deleteSelected = useCallback(() => {
     if (selectedIds.length === 0) return;
-    setDismissedIds((prev) => Array.from(new Set([...prev, ...selectedIds])));
+    dismissNotifications(selectedIds);
     setSelectedIds([]);
-  }, [selectedIds]);
-
-  const filters = [
-    { key: "all", label: "All" },
-    { key: "unread", label: "Unread" },
-    { key: "order", label: "Orders" },
-    { key: "support", label: "Support" },
-    { key: "kyc", label: "KYC" },
-  ];
+  }, [dismissNotifications, selectedIds]);
 
   const headerDate = useMemo(
     () =>
@@ -334,8 +185,8 @@ export default function NotificationsPage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <section className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-gray-100 bg-white shadow-sm">
+      <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="flex flex-col gap-3 border-b border-gray-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <h1 className="text-xl font-bold text-slate-900">
@@ -356,7 +207,8 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 onClick={markAllRead}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                disabled={!token || unreadCount === 0}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
               >
                 Mark all read
               </button>
@@ -365,11 +217,14 @@ export default function NotificationsPage() {
 
           <div className="flex flex-col gap-3 border-b border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="flex flex-wrap items-center gap-2">
-              {filters.map((entry) => (
+              {NOTIFICATION_FILTERS.map((entry) => (
                 <button
                   key={entry.key}
                   type="button"
-                  onClick={() => setFilter(entry.key)}
+                  onClick={() => {
+                    setFilter(entry.key);
+                    setSelectedIds([]);
+                  }}
                   className={`rounded-full px-3 py-1 text-xs font-semibold ${
                     filter === entry.key
                       ? "bg-sky-100 text-sky-700"
@@ -384,7 +239,8 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 onClick={toggleSelectAll}
-                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                disabled={visibleNotifications.length === 0}
+                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:text-slate-300"
                 title="Select visible notifications"
               >
                 {visibleNotifications.length > 0 &&
@@ -439,23 +295,26 @@ export default function NotificationsPage() {
               </div>
             ) : visibleNotifications.length === 0 ? (
               <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4 text-center text-sm text-gray-500">
-                No notifications yet.
+                {notifications.length === 0
+                  ? "No notifications yet."
+                  : "No notifications match this filter."}
               </div>
             ) : (
               visibleNotifications.map((item) => {
                 const isUnread = item.createdAt > notificationLastSeenAt;
                 const isSelected = selectedIds.includes(item.id);
+                const iconType = getNotificationIconType(item);
                 const Icon =
-                  item.icon === "support"
+                  iconType === "support"
                     ? MessageCircle
-                    : item.icon === "kyc"
+                    : iconType === "kyc"
                       ? ShieldCheck
                       : Package;
 
                 return (
                   <div
                     key={item.id}
-                    className={`rounded-2xl border p-4 shadow-sm transition ${
+                    className={`rounded-xl border p-4 shadow-sm transition ${
                       isUnread
                         ? "border-sky-200 bg-sky-50/40"
                         : "border-gray-100 bg-white"
@@ -498,7 +357,7 @@ export default function NotificationsPage() {
                         className="min-w-0 flex-1"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <p className="truncate text-xl font-semibold text-slate-900 sm:text-base">
+                          <p className="truncate text-base font-semibold text-slate-900">
                             {item.title}
                           </p>
                           <span
@@ -516,7 +375,7 @@ export default function NotificationsPage() {
                           </p>
                         ) : null}
                         <p className="mt-1.5 text-xs text-slate-500">
-                          {formatDate(item.createdAt)}
+                          {formatNotificationDate(item.createdAt)}
                         </p>
                       </Link>
 

@@ -20,6 +20,25 @@ export const useAppContext = () => {
   return context;
 };
 
+const DISMISSED_NOTIFICATION_IDS_STORAGE_PREFIX =
+  "lucent.website.notificationDismissedIds:";
+
+function normalizeNotificationTimestamp(value) {
+  const timestamp =
+    typeof value === "number" ? value : new Date(value || 0).getTime();
+  return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : 0;
+}
+
+function normalizeNotificationIds(ids) {
+  return Array.from(
+    new Set(
+      (Array.isArray(ids) ? ids : [])
+        .map((id) => String(id || "").trim())
+        .filter(Boolean),
+    ),
+  );
+}
+
 function mapCartItem(item) {
   const p = item?.product;
   if (!p?._id) return null;
@@ -50,12 +69,19 @@ export const AppProvider = ({ children }) => {
   const [cartLoading, setCartLoading] = useState(false);
   const [wishlistItems, setWishlistItems] = useState([]);
   const [notificationLastSeenAt, setNotificationLastSeenAt] = useState(0);
+  const [dismissedNotificationIds, setDismissedNotificationIds] = useState([]);
   const [notificationStateReady, setNotificationStateReady] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const publicCacheRef = useRef(new Map());
   
   const getNotificationStorageKey = useCallback(() => {
     return user?._id ? `lucent.website.notificationLastSeenAt:${user._id}` : null;
+  }, [user?._id]);
+
+  const getDismissedNotificationStorageKey = useCallback(() => {
+    return user?._id
+      ? `${DISMISSED_NOTIFICATION_IDS_STORAGE_PREFIX}${user._id}`
+      : null;
   }, [user?._id]);
 
   // SUPPORT STATES (Moved inside the component)
@@ -129,23 +155,96 @@ export const AppProvider = ({ children }) => {
     }
   }, [notificationLastSeenAt, notificationStateReady, getNotificationStorageKey]);
 
-  // Load notification state when user changes
   useEffect(() => {
-    if (typeof window === "undefined" || !user?._id) return;
-    const key = getNotificationStorageKey();
-    const rawValue = localStorage.getItem(key);
-    if (rawValue != null) {
-      const parsedValue = Number(rawValue);
-      if (Number.isFinite(parsedValue) && parsedValue > 0) {
-        setNotificationLastSeenAt(parsedValue);
-      } else {
-        setNotificationLastSeenAt(0);
-      }
-    } else {
-      setNotificationLastSeenAt(0);
+    if (typeof window === "undefined" || !notificationStateReady) return;
+    const key = getDismissedNotificationStorageKey();
+    if (!key) return;
+
+    if (dismissedNotificationIds.length > 0) {
+      localStorage.setItem(key, JSON.stringify(dismissedNotificationIds));
+      return;
     }
+
+    localStorage.removeItem(key);
+  }, [
+    dismissedNotificationIds,
+    notificationStateReady,
+    getDismissedNotificationStorageKey,
+  ]);
+
+  // Load notification state when user changes. API state wins, localStorage is fallback.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    if (!user?._id || !token) {
+      setNotificationLastSeenAt(0);
+      setDismissedNotificationIds([]);
+      setNotificationStateReady(false);
+      return;
+    }
+
+    const lastSeenKey = getNotificationStorageKey();
+    const dismissedKey = getDismissedNotificationStorageKey();
+    const localLastSeen = normalizeNotificationTimestamp(
+      lastSeenKey ? localStorage.getItem(lastSeenKey) : 0,
+    );
+    let localDismissedIds = [];
+
+    if (dismissedKey) {
+      try {
+        localDismissedIds = normalizeNotificationIds(
+          JSON.parse(localStorage.getItem(dismissedKey) || "[]"),
+        );
+      } catch {
+        localDismissedIds = [];
+      }
+    }
+
+    setNotificationLastSeenAt(localLastSeen);
+    setDismissedNotificationIds(localDismissedIds);
     setNotificationStateReady(true);
-  }, [user?._id, getNotificationStorageKey]);
+
+    let cancelled = false;
+
+    api
+      .getNotificationState()
+      .then((response) => {
+        if (cancelled) return;
+        const state = response?.data || response || {};
+        const remoteLastSeen = normalizeNotificationTimestamp(
+          state.lastSeenAt,
+        );
+        const remoteDismissedIds = normalizeNotificationIds(
+          state.dismissedIds,
+        );
+        setNotificationLastSeenAt((prev) => Math.max(prev, remoteLastSeen));
+        setDismissedNotificationIds((prev) =>
+          normalizeNotificationIds([...prev, ...remoteDismissedIds]),
+        );
+
+        if (localLastSeen > remoteLastSeen) {
+          api.markNotificationsRead(localLastSeen).catch(() => {});
+        }
+
+        const remoteDismissedSet = new Set(remoteDismissedIds);
+        const idsToSync = localDismissedIds.filter(
+          (id) => !remoteDismissedSet.has(id),
+        );
+        if (idsToSync.length > 0) {
+          api.deleteNotifications(idsToSync).catch(() => {});
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    user?._id,
+    token,
+    getNotificationStorageKey,
+    getDismissedNotificationStorageKey,
+  ]);
 
   const login = useCallback((authToken, userData) => {
     setToken(authToken);
@@ -162,6 +261,7 @@ export const AppProvider = ({ children }) => {
     setCartItems([]);
     setWishlistItems([]);
     setNotificationLastSeenAt(0);
+    setDismissedNotificationIds([]);
     setNotificationStateReady(false);
     publicCacheRef.current.clear();
     setSupportTickets([]); // Reset support on logout
@@ -177,7 +277,36 @@ export const AppProvider = ({ children }) => {
     const next = Number(timestamp);
     const safeTimestamp = Number.isFinite(next) ? next : Date.now();
     setNotificationLastSeenAt((prev) => Math.max(prev, safeTimestamp));
-  }, []);
+    if (token) {
+      api.markNotificationsRead(safeTimestamp).catch(() => {});
+    }
+  }, [token]);
+
+  const dismissNotification = useCallback((id) => {
+    const safeId = String(id || "").trim();
+    if (!safeId) return;
+
+    setDismissedNotificationIds((prev) =>
+      prev.includes(safeId) ? prev : [...prev, safeId],
+    );
+
+    if (token) {
+      api.deleteNotification(safeId).catch(() => {});
+    }
+  }, [token]);
+
+  const dismissNotifications = useCallback((ids = []) => {
+    const safeIds = normalizeNotificationIds(ids);
+    if (safeIds.length === 0) return;
+
+    setDismissedNotificationIds((prev) =>
+      normalizeNotificationIds([...prev, ...safeIds]),
+    );
+
+    if (token) {
+      api.deleteNotifications(safeIds).catch(() => {});
+    }
+  }, [token]);
 
   const refreshUser = useCallback(async () => {
     if (!token) return;
@@ -502,7 +631,10 @@ export const AppProvider = ({ children }) => {
         toggleWishlist,
         isInWishlist,
         notificationLastSeenAt,
+        dismissedNotificationIds,
         markNotificationsSeen,
+        dismissNotification,
+        dismissNotifications,
       }}
     >
       {children}
