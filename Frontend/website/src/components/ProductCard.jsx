@@ -59,7 +59,7 @@ export const ProductCard = ({
           <span className="product-card-badge">{badgeText}</span>
         )}
 
-        {imageUrl ? (
+        {typeof imageUrl === "string" && imageUrl.trim() !== "" ? (
           <img
             src={imageUrl}
             alt={productName}

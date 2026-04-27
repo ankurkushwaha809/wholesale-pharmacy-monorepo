@@ -126,27 +126,65 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {!loading && totalPages > 1 ? (
-        <div className="mt-8 flex items-center justify-center gap-3">
+      {!loading && totalPages > 1 && (
+        <div className="mt-12 flex items-center justify-center gap-4">
           <button
             type="button"
-            onClick={() => setPage((current) => Math.max(1, current - 1))}
             disabled={page === 1}
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 disabled:opacity-50"
+            onClick={() => {
+              setPage((prev) => Math.max(1, prev - 1));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition-all hover:bg-slate-50 hover:border-slate-300 disabled:opacity-40"
           >
             Previous
           </button>
-          <span className="text-sm font-semibold text-gray-600">Page {page} of {totalPages}</span>
+          
+          <div className="hidden md:flex items-center gap-2">
+            {[...Array(totalPages)].map((_, i) => {
+              const p = i + 1;
+              if (p === 1 || p === totalPages || (p >= page - 2 && p <= page + 2)) {
+                return (
+                  <button
+                    key={p}
+                    onClick={() => {
+                      setPage(p);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`w-10 h-10 rounded-xl text-sm font-bold transition-all ${
+                      page === p 
+                        ? "bg-teal-600 text-white shadow-lg shadow-teal-200" 
+                        : "bg-white text-slate-600 border border-slate-200 hover:border-teal-300"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                );
+              }
+              if (p === page - 3 || p === page + 3) {
+                return <span key={p} className="text-slate-400 px-1">...</span>;
+              }
+              return null;
+            })}
+          </div>
+
+          <div className="md:hidden flex items-center bg-white border border-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-700">
+            Page {page} of {totalPages}
+          </div>
+
           <button
             type="button"
-            onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-            disabled={page === totalPages}
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 disabled:opacity-50"
+            disabled={page >= totalPages}
+            onClick={() => {
+              setPage((prev) => Math.min(totalPages, prev + 1));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition-all hover:bg-slate-50 hover:border-slate-300 disabled:opacity-40"
           >
             Next
           </button>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Search,
+  Plus,
 } from "lucide-react";
 import { useAppContext } from "@/context/context";
 import { KycBanner } from "@/components/KycBanner";
@@ -93,7 +94,17 @@ const HomePage = () => {
   const [products, setProducts] = useState([]);
   const [bannerSlides, setBannerSlides] = useState([]);
   const [bannerIndex, setBannerIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
+  
+  // Incremental loading states
+  const [bannersLoading, setBannersLoading] = useState(true);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [brandsLoading, setBrandsLoading] = useState(true);
+  const [productsLoading, setProductsLoading] = useState(true);
+  
+  // Pagination for All Products
+  const [productPage, setProductPage] = useState(1);
+  const [hasMoreProducts, setHasMoreProducts] = useState(true);
+  
   const [searchText, setSearchText] = useState("");
   const [isBrandsHovered, setIsBrandsHovered] = useState(false);
 
@@ -172,130 +183,78 @@ const HomePage = () => {
     setBannerIndex((prev) => (prev >= bannerSlides.length ? 0 : prev));
   }, [bannerSlides.length]);
 
-  // Fetch Data
+  // Fetch Data Incrementally
   useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      try {
-        const [catRes, brandRes, prodRes, bannerRes] = await Promise.all([
-          getCategories(),
-          getBrands(),
-          getProducts({ limit: 48 }),
-          getMarketingBanners(),
-        ]);
-        const categoriesList = Array.isArray(catRes?.data)
-          ? catRes.data
-          : Array.isArray(catRes)
-            ? catRes
-            : [];
-        const brandsList = Array.isArray(brandRes?.data)
-          ? brandRes.data
-          : Array.isArray(brandRes)
-            ? brandRes
-            : [];
-        const productsList = Array.isArray(prodRes?.products)
-          ? prodRes.products
-          : Array.isArray(prodRes?.data)
-            ? prodRes.data
-            : Array.isArray(prodRes)
-              ? prodRes
-              : [];
+    // 1. Banners
+    getMarketingBanners().then((bannerRes) => {
+      const activeBanners = Array.isArray(bannerRes?.data)
+        ? bannerRes.data
+            .map((b) => {
+              const image = getImageUrl(b?.image);
+              if (!image) return null;
+              return {
+                image,
+                redirectUrl: String(b?.redirectUrl || "").trim(),
+                ctaText: String(b?.ctaText || "Shop now").trim() || "Shop now",
+                title: String(b?.title || "").trim(),
+                subtitle: String(b?.subtitle || "").trim(),
+                textColor: String(b?.textColor || "#ffffff").trim() || "#ffffff",
+                subtitleColor: String(b?.subtitleColor || "#dbeafe").trim() || "#dbeafe",
+                buttonColor: String(b?.buttonColor || "#ff7d5d").trim() || "#ff7d5d",
+              };
+            })
+            .filter(Boolean)
+        : [];
+      setBannerSlides(activeBanners);
+      setBannersLoading(false);
+    }).catch(() => setBannersLoading(false));
 
-        setCategories(categoriesList);
-        setBrands(dedupeBrands(brandsList));
-        setProducts(productsList);
+    // 2. Categories
+    getCategories().then((catRes) => {
+      const list = Array.isArray(catRes?.data) ? catRes.data : (Array.isArray(catRes) ? catRes : []);
+      setCategories(list);
+      setCategoriesLoading(false);
+    }).catch(() => setCategoriesLoading(false));
 
-        const activeBanners = Array.isArray(bannerRes?.data)
-          ? bannerRes.data
-              .map((b) => {
-                const image = getImageUrl(b?.image);
-                if (!image) return null;
-                return {
-                  image,
-                  redirectUrl: String(b?.redirectUrl || "").trim(),
-                  ctaText:
-                    String(b?.ctaText || "Shop now").trim() || "Shop now",
-                  title: String(b?.title || "").trim(),
-                  subtitle: String(b?.subtitle || "").trim(),
-                  textColor:
-                    String(b?.textColor || "#ffffff").trim() || "#ffffff",
-                  subtitleColor:
-                    String(b?.subtitleColor || "#dbeafe").trim() || "#dbeafe",
-                  buttonColor:
-                    String(b?.buttonColor || "#ff7d5d").trim() || "#ff7d5d",
-                };
-              })
-              .filter(Boolean)
-          : [];
+    // 3. Brands
+    getBrands().then((brandRes) => {
+      const list = Array.isArray(brandRes?.data) ? brandRes.data : (Array.isArray(brandRes) ? brandRes : []);
+      setBrands(dedupeBrands(list));
+      setBrandsLoading(false);
+    }).catch(() => setBrandsLoading(false));
 
-        setBannerSlides(activeBanners);
-      } catch (err) {
-        console.error("Data load error", err);
-        setBannerSlides([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadData();
+    // 4. Initial Products
+    getProducts({ limit: 12 }).then((prodRes) => {
+      const list = Array.isArray(prodRes?.products) ? prodRes.products : (Array.isArray(prodRes?.data) ? prodRes.data : (Array.isArray(prodRes) ? prodRes : []));
+      setProducts(list);
+      setProductsLoading(false);
+      if (list.length < 12) setHasMoreProducts(false);
+    }).catch(() => setProductsLoading(false));
   }, [getCategories, getBrands, getProducts, getMarketingBanners, getImageUrl]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[linear-gradient(180deg,#dff5fb_0%,#eaf7ff_18%,#f3f9ff_46%,#f7fbff_100%)]">
-        <div className="w-full pt-0 pb-8 space-y-0">
-          <section className="bg-transparent px-0 py-2 md:py-3">
-            <div className="mx-auto mb-2 h-9 w-40 skeleton-shimmer rounded-full" />
-            <div className="mx-auto h-4 w-72 max-w-full skeleton-shimmer rounded-full" />
-          </section>
+  const loadMoreProducts = async () => {
+    if (productsLoading || !hasMoreProducts) return;
+    setProductsLoading(true);
+    const nextPage = productPage + 1;
+    try {
+      const res = await getProducts({ limit: 12, skip: (nextPage - 1) * 12 });
+      const list = Array.isArray(res?.products) ? res.products : (Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
+      if (list.length === 0) {
+        setHasMoreProducts(false);
+      } else {
+        setProducts((prev) => [...prev, ...list]);
+        setProductPage(nextPage);
+        if (list.length < 12) setHasMoreProducts(false);
+      }
+    } catch (err) {
+      console.error("Failed to load more products", err);
+    } finally {
+      setProductsLoading(false);
+    }
+  };
 
-          <section className="rounded-none border-y border-cyan-100/80 bg-white/70 shadow-[0_10px_28px_rgba(20,120,168,0.08)]">
-            <div className="grid gap-3 px-0 py-4 md:grid-cols-[1.2fr_0.8fr] md:items-center md:py-5">
-              <div>
-                <div className="mb-3 h-3 w-28 skeleton-shimmer rounded" />
-                <div className="h-10 w-full max-w-2xl skeleton-shimmer rounded-2xl" />
-              </div>
-              <div className="h-10 w-full max-w-sm justify-self-start skeleton-shimmer rounded-full md:justify-self-end" />
-            </div>
-          </section>
 
-          <section className="rounded-none border-y border-cyan-100/80 bg-white/70 shadow-[0_10px_28px_rgba(20,120,168,0.08)]">
-            <div className="px-0 py-4 md:py-6">
-              <SkeletonSectionTitle />
-            </div>
-            <SkeletonCategoryRow count={8} />
-          </section>
 
-          <section className="rounded-none border-y border-cyan-100/80 bg-white/70 shadow-[0_10px_28px_rgba(20,120,168,0.08)]">
-            <div className="px-0 py-4 md:py-6">
-              <SkeletonSectionTitle />
-            </div>
-            <SkeletonBrandRow count={4} />
-          </section>
-
-          <section className="rounded-none border-y border-cyan-100/80 bg-white/70 shadow-[0_10px_28px_rgba(20,120,168,0.08)]">
-            <div className="px-0 py-4 md:py-6">
-              <SkeletonSectionTitle />
-            </div>
-            <SkeletonProductRow count={5} />
-          </section>
-
-          <section className="rounded-none border-y border-cyan-100/80 bg-white/70 shadow-[0_10px_28px_rgba(20,120,168,0.08)]">
-            <div className="px-0 py-4 md:py-6">
-              <SkeletonSectionTitle />
-            </div>
-            <SkeletonProductRow count={5} />
-          </section>
-
-          <section className="rounded-none border-y border-cyan-100/80 bg-white/70 shadow-[0_10px_28px_rgba(20,120,168,0.08)]">
-            <div className="px-0 py-4 md:py-6">
-              <SkeletonSectionTitle />
-            </div>
-            <SkeletonProductRow count={5} />
-          </section>
-        </div>
-      </div>
-    );
-  }
 
   const getHeadingLines = (rawTitle) => {
     const title = String(rawTitle || "").trim();
@@ -326,7 +285,9 @@ const HomePage = () => {
   return (
     <div className="min-h-screen overflow-x-clip bg-slate-50">
       {/* 2. HERO BANNER */}
-      {bannerSlides.length > 0 ? (
+      {bannersLoading ? (
+        <section className="relative w-screen overflow-hidden left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] h-[40vh] md:h-[48vh] skeleton-shimmer" />
+      ) : bannerSlides.length > 0 ? (
         <section className="relative w-screen overflow-hidden border-x border-b border-cyan-100/70 shadow-[0_14px_36px_rgba(7,59,118,0.18)] left-1/2 right-1/2 -ml-[50vw] -mr-[50vw]">
           <div className="relative h-[40vh] min-h-64 md:h-[48vh] md:min-h-96">
             {bannerSlides.map((slide, i) => {
@@ -485,7 +446,7 @@ const HomePage = () => {
 
         <KycBanner kyc={user?.kyc} />
 
-        {/* --- 2. CATEGORIES (Moved up for better UX) --- */}
+        {/* --- 2. CATEGORIES --- */}
         <section className="pt-2">
           <div className="flex justify-between items-center mb-6 px-1">
             <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Shop by Category</h2>
@@ -496,26 +457,30 @@ const HomePage = () => {
               View All <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
-          <div className="grid grid-cols-4 md:grid-cols-8 gap-y-6 gap-x-4">
-            {categories.map((cat, idx) => (
-              <Link
-                key={`category-card-${idx}`}
-                href={`/categories/${getCategorySlug(cat)}`}
-                className="group flex flex-col items-center text-center"
-              >
-                <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white flex items-center justify-center overflow-hidden mb-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100 group-hover:shadow-[0_8px_16px_rgba(37,99,235,0.12)] group-hover:border-blue-200 group-hover:-translate-y-1 transition-all duration-300">
-                  <img
-                    src={getImageUrl(cat?.image)}
-                    alt={cat?.name}
-                    className="h-10 w-10 md:h-12 md:w-12 object-contain"
-                  />
-                </div>
-                <h3 className="text-[11px] md:text-xs font-bold text-slate-700 transition-colors group-hover:text-blue-700 line-clamp-2 px-1">
-                  {cat.name}
-                </h3>
-              </Link>
-            ))}
-          </div>
+          {categoriesLoading ? (
+            <SkeletonCategoryRow count={8} />
+          ) : (
+            <div className="grid grid-cols-4 md:grid-cols-8 gap-y-6 gap-x-4">
+              {categories.map((cat, idx) => (
+                <Link
+                  key={`category-card-${idx}`}
+                  href={`/categories/${getCategorySlug(cat)}`}
+                  className="group flex flex-col items-center text-center"
+                >
+                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white flex items-center justify-center overflow-hidden mb-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100 group-hover:shadow-[0_8px_16px_rgba(37,99,235,0.12)] group-hover:border-blue-200 group-hover:-translate-y-1 transition-all duration-300">
+                    <img
+                      src={getImageUrl(cat?.image)}
+                      alt={cat?.name}
+                      className="h-10 w-10 md:h-12 md:w-12 object-contain"
+                    />
+                  </div>
+                  <h3 className="text-[11px] md:text-xs font-bold text-slate-700 transition-colors group-hover:text-blue-700 line-clamp-2 px-1">
+                    {cat.name}
+                  </h3>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* --- 3. TOP BRANDS --- */}
@@ -530,67 +495,68 @@ const HomePage = () => {
             </Link>
           </div>
 
-          <div
-            className="overflow-x-auto no-scrollbar pb-2"
-            onMouseEnter={() => setIsBrandsHovered(true)}
-            onMouseLeave={() => setIsBrandsHovered(false)}
-          >
+          {brandsLoading ? (
+            <SkeletonBrandRow count={4} />
+          ) : (
             <div
-              className={`flex w-max gap-4 py-1 ${shouldAnimateBrands ? "marquee-track" : ""}`}
-              style={{ animationPlayState: isBrandsHovered ? "paused" : "running" }}
+              className="overflow-x-auto no-scrollbar pb-2"
+              onMouseEnter={() => setIsBrandsHovered(true)}
+              onMouseLeave={() => setIsBrandsHovered(false)}
             >
-              {brandLoop.map((brand, index) => (
-                <Link
-                  key={`brand-card-${index}`}
-                  href={`/brands/${getBrandSlug(brand)}`}
-                  className="group flex min-w-44 shrink-0 items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_8px_16px_rgba(37,99,235,0.06)] md:min-w-52"
-                >
-                  <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-100 group-hover:bg-blue-50 group-hover:ring-blue-100 transition-colors">
-                    <img
-                      src={getBrandImageUrl(brand?.logo)}
-                      alt={brand?.name}
-                      className="h-7 w-7 object-contain"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-slate-800 group-hover:text-blue-700 transition-colors">
-                      {brand.name}
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-medium">Trusted Partner</span>
-                  </div>
-                </Link>
-              ))}
+              <div
+                className={`flex w-max gap-4 py-1 ${shouldAnimateBrands ? "marquee-track" : ""}`}
+                style={{ animationPlayState: isBrandsHovered ? "paused" : "running" }}
+              >
+                {brandLoop.map((brand, index) => (
+                  <Link
+                    key={`brand-card-${index}`}
+                    href={`/brands/${getBrandSlug(brand)}`}
+                    className="group flex min-w-44 shrink-0 items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_8px_16px_rgba(37,99,235,0.06)] md:min-w-52"
+                  >
+                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-100 group-hover:bg-blue-50 group-hover:ring-blue-100 transition-colors">
+                      <img
+                        src={getBrandImageUrl(brand?.logo)}
+                        alt={brand?.name}
+                        className="h-7 w-7 object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-slate-800 group-hover:text-blue-700 transition-colors">
+                        {brand.name}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-medium">Trusted Partner</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
-        {/* 5. PRODUCT CAROUSELS */}
-        {!products?.length ? (
+        {/* 5. PRODUCT SECTIONS */}
+        {productsLoading && products.length === 0 ? (
+          <div className="space-y-8">
+            {[1, 2].map(i => (
+              <div key={i} className="space-y-4">
+                <div className="h-8 w-48 skeleton-shimmer rounded ml-1" />
+                <SkeletonProductRow count={5} />
+              </div>
+            ))}
+          </div>
+        ) : products.length === 0 ? (
           <section className="py-10 flex flex-col items-center rounded-3xl border border-cyan-100/80 bg-white/72">
             <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center text-gray-400">
-              <svg
-                className="w-12 h-12"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"
-                />
+              <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
               </svg>
             </div>
-            <p className="mt-4 text-base font-semibold text-gray-500">
-              No products found
-            </p>
+            <p className="mt-4 text-base font-semibold text-gray-500">No products found</p>
           </section>
         ) : (
           <>
             <ProductCarousel
               title="Best selling medicine"
-              products={bestSelling}
+              products={bestSelling.slice(0, 10)}
               getProductImageUrl={getProductImageUrl}
               addToCart={addToCart}
               updateCartQty={updateCartQty}
@@ -602,7 +568,7 @@ const HomePage = () => {
             />
             <ProductCarousel
               title="New added medicine"
-              products={newArrivals}
+              products={newArrivals.slice(0, 10)}
               getProductImageUrl={getProductImageUrl}
               addToCart={addToCart}
               updateCartQty={updateCartQty}
@@ -617,47 +583,34 @@ const HomePage = () => {
             <section className="pt-8 border-t border-slate-100">
               <div className="flex justify-between items-center mb-8">
                 <div>
-                  <h2 className="text-2xl font-bold text-slate-900">
-                    All Products
-                  </h2>
-                  <p className="text-sm text-slate-500 mt-1">
-                    Explore our complete pharmacy catalog
-                  </p>
+                  <h2 className="text-2xl font-bold text-slate-900">All Products</h2>
+                  <p className="text-sm text-slate-500 mt-1">Explore our complete pharmacy catalog</p>
                 </div>
                 <Link
                   href="/products"
                   className="text-blue-700 bg-blue-50 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-blue-100 transition-all"
                 >
-                  View All <ChevronRight className="w-4 h-4" />
+                  View Page <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-                {products.slice(0, 10).map((product, idx) => {
+                {products.map((product, idx) => {
                   const wished = isInWishlist?.(product._id);
-                  const cartItem = cartItems.find(
-                    (item) => item._id === product._id,
-                  );
+                  const cartItem = cartItems.find((item) => item._id === product._id);
                   const img = product?.productImages?.[0] || product?.image;
                   const discountPercent = product.discountPercent || 0;
 
                   const handleAdd = async () => {
                     if (!token) return (window.location.href = "/login");
                     if (user?.kyc !== "APPROVED") {
-                      return showToast(
-                        "Complete KYC to add to cart.",
-                        "info",
-                        "KYC Required",
-                      );
+                      return showToast("Complete KYC to add to cart.", "info", "KYC Required");
                     }
                     try {
                       await addToCart(product._id, product.minOrderQty || 1);
                       showToast("Added to cart");
                     } catch (err) {
-                      showToast(
-                        err?.message || "Could not add to cart.",
-                        "error",
-                      );
+                      showToast(err?.message || "Could not add to cart.", "error");
                     }
                   };
 
@@ -680,13 +633,28 @@ const HomePage = () => {
                       }
                       imageUrl={getProductImageUrl(img)}
                       showBadge={discountPercent > 0}
-                      badgeText={
-                        discountPercent > 0 ? `${discountPercent}% OFF` : ""
-                      }
+                      badgeText={discountPercent > 0 ? `${discountPercent}% OFF` : ""}
                     />
                   );
                 })}
               </div>
+
+              {hasMoreProducts && (
+                <div className="mt-12 flex justify-center">
+                  <button
+                    onClick={loadMoreProducts}
+                    disabled={productsLoading}
+                    className="group relative flex items-center gap-3 rounded-full bg-white px-8 py-3.5 text-base font-bold text-blue-700 shadow-md ring-1 ring-slate-200 transition-all hover:bg-blue-50 hover:ring-blue-300 disabled:opacity-50"
+                  >
+                    {productsLoading ? (
+                      <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+                    ) : (
+                      <Plus className="h-5 w-5 transition-transform group-hover:rotate-90" />
+                    )}
+                    {productsLoading ? "Loading..." : "Load More Products"}
+                  </button>
+                </div>
+              )}
             </section>
           </>
         )}

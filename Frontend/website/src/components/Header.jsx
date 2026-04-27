@@ -166,7 +166,7 @@ export default function Header() {
       return value;
     }
 
-    return "";
+    return null;
   };
 
   const loadOrderHistory = useCallback(
@@ -779,7 +779,7 @@ export default function Header() {
                                   <Icon className="h-4 w-4" />
                                 </div>
 
-                                {item.thumb ? (
+                                {typeof item.thumb === "string" && item.thumb.trim() !== "" ? (
                                   <Image
                                     src={item.thumb}
                                     alt="Notification"

@@ -104,7 +104,13 @@ export default function ProductDetailPage() {
     );
   }
 
-  const imageList = product.images?.length ? product.images : [product?.image].filter(Boolean);
+  const imageList = (Array.isArray(product.images) && product.images.length > 0)
+    ? product.images.filter((img) => typeof img === "string" && img.trim() !== "")
+    : [product?.image].filter((img) => typeof img === "string" && img.trim() !== "");
+
+  if (imageList.length === 0) {
+    imageList.push("https://placehold.co/700?text=No+Image");
+  }
   const minQty = product.minOrderQty ?? 1;
   const maxQty = Math.min(product.stockQuantity ?? 9999, 9999);
   const basePrice = Number(product.sellingPrice ?? product.price ?? 0);
@@ -492,7 +498,11 @@ export default function ProductDetailPage() {
                   className="w-56 shrink-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
                 >
                   <div className="mb-4 flex h-40 w-full items-center justify-center rounded-2xl bg-slate-50">
-                    <img src={item.image} alt={item.name} className="max-h-full max-w-full object-contain" />
+                    <img
+                      src={item.image || "https://placehold.co/300?text=No+Image"}
+                      alt={item.name}
+                      className="max-h-full max-w-full object-contain"
+                    />
                   </div>
                   <p className="mb-2 text-lg font-bold text-emerald-700">₹{item.price}</p>
                   <h3 className="mb-3 min-h-10 text-sm font-semibold text-slate-800 line-clamp-2">{item.name}</h3>
