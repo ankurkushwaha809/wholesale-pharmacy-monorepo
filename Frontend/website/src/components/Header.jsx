@@ -35,10 +35,7 @@ import {
   getOrderStatusClasses,
   normalizeOrderStatus,
 } from "@/utils/orders";
-import {
-  getProductSlug,
-  normalizeProducts,
-} from "@/utils/product";
+import { getProductSlug, normalizeProducts } from "@/utils/product";
 
 const ORDER_HISTORY_CACHE_TTL_MS = 60 * 1000;
 const DISMISSED_NOTIFICATION_IDS_STORAGE_PREFIX =
@@ -555,9 +552,16 @@ export default function Header() {
   };
 
   const handleSuggestionClick = (product) => {
+    const productId = String(product?._id || product?.id || "").trim();
+    const slug = getProductSlug(product);
+
     setIsSearchOpen(false);
     setSearchText("");
-    router.push(`/products/${getProductSlug(product)}`);
+    if (productId) {
+      router.push(`/products/${productId}`);
+      return;
+    }
+    router.push(`/products/${slug}`);
   };
 
   const accountName = "Login";
@@ -578,15 +582,16 @@ export default function Header() {
             <div className="flex min-w-0 flex-1 items-center gap-2.5 md:gap-3">
               <Link
                 href="/"
-                className="relative shrink-0 overflow-hidden rounded-xl border border-white/75 bg-white px-3 py-1.5 shadow-[0_8px_18px_rgba(4,24,58,0.25)] ring-1 ring-cyan-100/80 transition-transform duration-300 hover:-translate-y-0.5"
+                className="relative shrink-0 overflow-hidden rounded-2xl border border-[#8dd3f3]/70 bg-[linear-gradient(135deg,#f7fdff_0%,#e5f6ff_45%,#d7f0ff_100%)] px-3 py-1.5 shadow-[0_10px_22px_rgba(2,34,73,0.28)] ring-1 ring-[#9bdcf9]/70 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(2,34,73,0.34)]"
               >
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,0.22),transparent_55%)]" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(255,255,255,0.92),transparent_42%)]" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_88%_90%,rgba(14,165,233,0.24),transparent_48%)]" />
                 <Image
                   src="/Kure.png"
                   width={170}
                   height={18}
                   alt="Kuremedi"
-                  className="relative h-auto w-30 md:w-38"
+                  className="relative h-auto w-30 drop-shadow-[0_1px_0_rgba(255,255,255,0.75)] md:w-38"
                 />
               </Link>
 
