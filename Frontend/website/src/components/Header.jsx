@@ -42,6 +42,8 @@ import {
 } from "@/utils/product";
 
 const ORDER_HISTORY_CACHE_TTL_MS = 60 * 1000;
+const DISMISSED_NOTIFICATION_IDS_STORAGE_PREFIX =
+  "lucent.website.headerDismissedNotificationIds:";
 
 export default function Header() {
   const router = useRouter();
@@ -88,6 +90,48 @@ export default function Header() {
   } = useAppContext();
   const cartCount = cartItems?.reduce((s, i) => s + (i.qty || 0), 0) ?? 0;
   const wishlistCount = wishlistItems?.length ?? 0;
+  const dismissedNotificationStorageKey = token
+    ? `${DISMISSED_NOTIFICATION_IDS_STORAGE_PREFIX}${token}`
+    : null;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    if (!dismissedNotificationStorageKey) {
+      setDismissedNotificationIds([]);
+      return;
+    }
+
+    const rawValue = localStorage.getItem(dismissedNotificationStorageKey);
+    if (!rawValue) {
+      setDismissedNotificationIds([]);
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(rawValue);
+      setDismissedNotificationIds(
+        Array.isArray(parsed) ? parsed.filter(Boolean) : [],
+      );
+    } catch {
+      setDismissedNotificationIds([]);
+    }
+  }, [dismissedNotificationStorageKey]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!dismissedNotificationStorageKey) return;
+
+    if (dismissedNotificationIds.length > 0) {
+      localStorage.setItem(
+        dismissedNotificationStorageKey,
+        JSON.stringify(dismissedNotificationIds),
+      );
+      return;
+    }
+
+    localStorage.removeItem(dismissedNotificationStorageKey);
+  }, [dismissedNotificationIds, dismissedNotificationStorageKey]);
 
   const formatDateStable = (dateLike) => {
     if (!dateLike) return "Recent order";

@@ -28,6 +28,8 @@ import {
 } from "@/utils/orders";
 
 const NOTIFICATIONS_CACHE_TTL_MS = 30 * 1000;
+const DISMISSED_IDS_STORAGE_PREFIX =
+  "lucent.website.notificationDismissedIds:";
 
 const formatDate = (dateLike) => {
   if (!dateLike) return "Recent";
@@ -80,6 +82,44 @@ export default function NotificationsPage() {
   const [dismissedIds, setDismissedIds] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
 
+  const dismissedStorageKey = token
+    ? `${DISMISSED_IDS_STORAGE_PREFIX}${token}`
+    : null;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    if (!dismissedStorageKey) {
+      setDismissedIds([]);
+      return;
+    }
+
+    const rawValue = localStorage.getItem(dismissedStorageKey);
+    if (!rawValue) {
+      setDismissedIds([]);
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(rawValue);
+      setDismissedIds(Array.isArray(parsed) ? parsed.filter(Boolean) : []);
+    } catch {
+      setDismissedIds([]);
+    }
+  }, [dismissedStorageKey]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!dismissedStorageKey) return;
+
+    if (dismissedIds.length > 0) {
+      localStorage.setItem(dismissedStorageKey, JSON.stringify(dismissedIds));
+      return;
+    }
+
+    localStorage.removeItem(dismissedStorageKey);
+  }, [dismissedIds, dismissedStorageKey]);
+
   const loadNotifications = useCallback(async () => {
     if (!token) return;
 
@@ -124,6 +164,7 @@ export default function NotificationsPage() {
   useEffect(() => {
     if (token) return;
     cacheRef.current = { token: null, fetchedAt: 0, orders: [] };
+    setDismissedIds([]);
   }, [token]);
 
   useEffect(() => {
