@@ -85,6 +85,9 @@ const ADMIN_SECURITY_QUESTION_OPTIONS = [
 const GST_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const ACCOUNT_NUMBER_REGEX = /^[0-9]{9,18}$/;
+const SIGNUP_OTP_VALIDITY_MS = 10 * 60 * 1000;
+const SIGNUP_OTP_RESEND_LIMIT = 2;
+const SIGNUP_OTP_COOLDOWN_MS = 30 * 1000;
 const KYC_DOCUMENT_FIELDS = [
   "aadharDoc",
   "drugLicenseDoc",
@@ -198,22 +201,106 @@ const verifyAdminOtp = async ({ email, destination, purpose, otp }) => {
 };
 
 // ----------------------
-// 1. SEND OTP (phone only - no user check)
+// 1. SEND OTP (phone only, optional signup duplicate check)
 // ----------------------
 router.post("/send-otp", async (req, res) => {
   try {
-    const { phone } = req.body;
+    const { phone, purpose } = req.body;
     if (!phone || !String(phone).trim())
       return res.status(400).json({ message: "Phone number is required" });
 
-    const normalizedPhone = String(phone).trim();
+    const normalizedPhone = normalizePhone(phone);
+    const normalizedPurpose = String(purpose || "").trim().toLowerCase();
+    const isSignupPurpose = normalizedPurpose === "signup";
+
+    if (isSignupPurpose) {
+      const digitsOnly = String(normalizedPhone).replace(/\D/g, "");
+      const phoneCandidates = new Set([normalizedPhone, digitsOnly]);
+      if (digitsOnly.length === 10) {
+        phoneCandidates.add(`91${digitsOnly}`);
+        phoneCandidates.add(`+91${digitsOnly}`);
+      }
+
+      const existingPhoneUser = await User.findOne({
+        phone: { $in: Array.from(phoneCandidates).filter(Boolean) },
+      })
+        .select("_id")
+        .lean();
+      if (existingPhoneUser) {
+        return res.status(400).json({ message: "Phone already exists" });
+      }
+
+      const existingOtpDoc = await Otp.findOne({ phone: normalizedPhone })
+        .select("sendCount lastSentAt")
+        .lean();
+      const sendCount = Number(existingOtpDoc?.sendCount || 0);
+      const resendCount = Math.max(0, sendCount - 1);
+      const resendRemaining = Math.max(
+        0,
+        SIGNUP_OTP_RESEND_LIMIT - resendCount,
+      );
+
+      if (resendRemaining <= 0) {
+        return res.status(429).json({
+          message:
+            "Resend limit reached. You can request OTP only 2 times after the first send.",
+          resendCount,
+          resendRemaining: 0,
+          maxResends: SIGNUP_OTP_RESEND_LIMIT,
+          otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
+          resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
+        });
+      }
+
+      if (sendCount > 0 && existingOtpDoc?.lastSentAt) {
+        const cooldownLeftMs =
+          SIGNUP_OTP_COOLDOWN_MS -
+          (Date.now() - new Date(existingOtpDoc.lastSentAt).getTime());
+        if (cooldownLeftMs > 0) {
+          const retryAfterSeconds = Math.ceil(cooldownLeftMs / 1000);
+          return res.status(429).json({
+            message: `Please wait ${retryAfterSeconds}s before resending OTP.`,
+            resendCount,
+            resendRemaining,
+            maxResends: SIGNUP_OTP_RESEND_LIMIT,
+            retryAfterSeconds,
+            otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
+            resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
+          });
+        }
+      }
+    }
 
     const otp = crypto.randomInt(100000, 999999).toString();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+    const expiresAt = new Date(
+      Date.now() +
+        (isSignupPurpose ? SIGNUP_OTP_VALIDITY_MS : 5 * 60 * 1000),
+    );
+    const now = new Date();
+
+    const existingOtpDocForCount = isSignupPurpose
+      ? await Otp.findOne({ phone: normalizedPhone }).select("sendCount").lean()
+      : null;
+    const nextSendCount = isSignupPurpose
+      ? Number(existingOtpDocForCount?.sendCount || 0) + 1
+      : 0;
+    const nextResendCount = isSignupPurpose ? Math.max(0, nextSendCount - 1) : 0;
+    const nextResendRemaining = isSignupPurpose
+      ? Math.max(0, SIGNUP_OTP_RESEND_LIMIT - nextResendCount)
+      : 0;
 
     await Otp.findOneAndUpdate(
       { phone: normalizedPhone },
-      { otp, expiresAt },
+      {
+        otp,
+        expiresAt,
+        ...(isSignupPurpose
+          ? {
+              sendCount: nextSendCount,
+              lastSentAt: now,
+            }
+          : {}),
+      },
       { upsert: true, new: true }
     );
 
@@ -242,7 +329,19 @@ router.post("/send-otp", async (req, res) => {
     }
 
     res.json({
-      message: "OTP sent successfully",
+      message:
+        isSignupPurpose && nextResendCount > 0
+          ? `OTP resent successfully. ${nextResendRemaining} resend${nextResendRemaining === 1 ? "" : "s"} left.`
+          : "OTP sent successfully",
+      ...(isSignupPurpose
+        ? {
+            resendCount: nextResendCount,
+            resendRemaining: nextResendRemaining,
+            maxResends: SIGNUP_OTP_RESEND_LIMIT,
+            otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
+            resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
+          }
+        : {}),
       ...(isNonProduction() && { devOtp: otp }),
     });
   } catch (error) {

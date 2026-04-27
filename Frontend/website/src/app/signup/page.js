@@ -65,6 +65,11 @@ export default function SignupPage() {
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [tempToken, setTempToken] = useState('');
+    const [resendCount, setResendCount] = useState(0);
+    const [resendRemaining, setResendRemaining] = useState(2);
+    const [resendCooldownSeconds, setResendCooldownSeconds] = useState(30);
+    const [cooldownLeft, setCooldownLeft] = useState(0);
+    const [otpValidityMinutes, setOtpValidityMinutes] = useState(10);
     const [errors, setErrors] = useState({});
     const [form, setForm] = useState({
         phone: '',
@@ -79,6 +84,14 @@ export default function SignupPage() {
         if (token) router.replace('/');
     }, [router, token]);
 
+    useEffect(() => {
+        if (cooldownLeft <= 0) return undefined;
+        const timer = setInterval(() => {
+            setCooldownLeft((prev) => (prev > 0 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [cooldownLeft]);
+
     const normalizePhone = (value) => String(value || '').replace(/\D/g, '').slice(0, 10);
     const normalizeEmail = (value) => String(value || '').trim().toLowerCase();
     const getApiErrorMessage = (error, fallback) => {
@@ -86,6 +99,25 @@ export default function SignupPage() {
             error?.data?.message || error?.response?.data?.message || error?.message || fallback,
         ).trim();
         return message || fallback;
+    };
+    const formatSeconds = (seconds) => {
+        const safe = Math.max(0, Number(seconds || 0));
+        const mins = String(Math.floor(safe / 60)).padStart(2, '0');
+        const secs = String(safe % 60).padStart(2, '0');
+        return `${mins}:${secs}`;
+    };
+
+    const applyOtpMeta = (data, { isResend = false } = {}) => {
+        const nextResendCount = Number(data?.resendCount ?? (isResend ? resendCount + 1 : 0));
+        const nextResendRemaining = Number(data?.resendRemaining ?? Math.max(0, 2 - nextResendCount));
+        const nextCooldown = Number(data?.resendCooldownSeconds ?? resendCooldownSeconds || 30);
+        const validitySeconds = Number(data?.otpValiditySeconds ?? 10 * 60);
+
+        setResendCount(Math.max(0, nextResendCount));
+        setResendRemaining(Math.max(0, nextResendRemaining));
+        setResendCooldownSeconds(Math.max(1, nextCooldown));
+        setOtpValidityMinutes(Math.max(1, Math.ceil(Math.max(60, validitySeconds) / 60)));
+        setCooldownLeft(isResend ? Math.max(0, nextCooldown) : 0);
     };
 
     const onSendOtp = async () => {
@@ -100,11 +132,57 @@ export default function SignupPage() {
             setErrors({});
             const data = await sendOtp(phone, { purpose: 'signup' });
             setForm((prev) => ({ ...prev, phone }));
+            setTempToken('');
+            setForm((prev) => ({ ...prev, otp: '' }));
+            applyOtpMeta(data, { isResend: false });
             setStep(2);
             showToast(data?.message || 'OTP sent to your phone', 'success');
         } catch (error) {
             const message = getApiErrorMessage(error, 'Failed to send OTP');
             setErrors({ phone: message });
+            showToast(message, 'error');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const onResendOtp = async () => {
+        if (loading) return;
+
+        if (resendRemaining <= 0) {
+            const limitMessage = 'Resend limit reached. You can resend OTP only 2 times.';
+            setErrors((prev) => ({ ...prev, otp: limitMessage }));
+            showToast(limitMessage, 'error');
+            return;
+        }
+
+        if (cooldownLeft > 0) {
+            const waitMessage = `Please wait ${cooldownLeft}s before resending OTP.`;
+            setErrors((prev) => ({ ...prev, otp: waitMessage }));
+            showToast(waitMessage, 'error');
+            return;
+        }
+
+        try {
+            setLoading(true);
+            setErrors((prev) => ({ ...prev, otp: '' }));
+            const data = await sendOtp(normalizePhone(form.phone), { purpose: 'signup' });
+            setForm((prev) => ({ ...prev, otp: '' }));
+            applyOtpMeta(data, { isResend: true });
+            showToast(data?.message || 'OTP resent successfully', 'success');
+        } catch (error) {
+            const message = getApiErrorMessage(error, 'Failed to resend OTP');
+            const retryAfter = Number(error?.data?.retryAfterSeconds || 0);
+
+            if (retryAfter > 0) setCooldownLeft(retryAfter);
+            if (Number(error?.data?.resendRemaining) >= 0) {
+                setResendRemaining(Math.max(0, Number(error.data.resendRemaining)));
+            }
+            if (Number(error?.data?.resendCount) >= 0) {
+                setResendCount(Math.max(0, Number(error.data.resendCount)));
+            }
+
+            setErrors((prev) => ({ ...prev, otp: message }));
             showToast(message, 'error');
         } finally {
             setLoading(false);
@@ -229,13 +307,36 @@ export default function SignupPage() {
                     {step === 2 ? (
                         <>
                             <div className="rounded-2xl border border-cyan-100 bg-cyan-50/70 px-4 py-3 text-sm text-cyan-900">
-                                OTP sent to +91 {form.phone}
+                                <p>OTP sent to +91 {form.phone}</p>
+                                <p className="mt-1 text-xs text-cyan-800">
+                                    OTP valid for {otpValidityMinutes} minutes. Resends used: {resendCount}/2.
+                                </p>
                             </div>
                             <OtpInputs value={form.otp} error={errors.otp} onChange={(otp) => setForm((prev) => ({ ...prev, otp }))} />
+                            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+                                <span>Resend left: {resendRemaining}</span>
+                                {cooldownLeft > 0 ? (
+                                    <span>Resend in {formatSeconds(cooldownLeft)}</span>
+                                ) : (
+                                    <span>You can resend now</span>
+                                )}
+                            </div>
                             <div className="flex gap-3">
                                 <button onClick={() => setStep(1)} className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Change number</button>
                                 <button onClick={onVerifyOtp} disabled={loading} className="w-full rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white hover:bg-slate-900 disabled:opacity-70">Verify OTP</button>
                             </div>
+                            <button
+                                type="button"
+                                onClick={onResendOtp}
+                                disabled={loading || cooldownLeft > 0 || resendRemaining <= 0}
+                                className="inline-flex w-full items-center justify-center rounded-2xl border border-cyan-200 bg-white px-5 py-3 text-sm font-semibold text-cyan-800 transition hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {resendRemaining <= 0
+                                    ? 'Resend limit reached'
+                                    : cooldownLeft > 0
+                                        ? `Resend OTP in ${formatSeconds(cooldownLeft)}`
+                                        : 'Resend OTP'}
+                            </button>
                         </>
                     ) : null}
 
