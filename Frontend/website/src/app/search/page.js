@@ -2,18 +2,9 @@
 
 import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import Link from "next/link";
 import { ArrowLeft, X, Search, ChevronRight } from "lucide-react";
 import { useAppContext } from "@/context/context";
 import { normalizeProducts, getProductSlug } from "@/utils/product";
-
-/** Derive short suggestion text from product name (e.g. "Dolo 650mg Strip..." -> "Dolo 650") */
-function getSuggestionFromName(name) {
-  if (!name || typeof name !== "string") return "";
-  const parts = name.trim().split(/\s+/);
-  if (parts.length <= 2) return name.trim();
-  return parts.slice(0, 2).join(" ");
-}
 
 /** Get pack/packing subtitle for product card */
 function getPackSubtitle(p) {
@@ -116,28 +107,22 @@ function SearchPageInner() {
     searchProducts(initialQ, page);
   }, [page, initialQ, searchProducts]);
 
-  const handleSuggestionClick = (s) => {
-    setQuery(s);
-    setPage(1);
-    router.replace(`/search?q=${encodeURIComponent(s)}`, { scroll: false });
-    searchProducts(s, 1);
+  const getProductDetailPath = (product) => {
+    const productId = String(product?._id || product?.id || "").trim();
+    if (productId) return `/products/${productId}`;
+    return `/products/${getProductSlug(product)}`;
+  };
+
+  const navigateToProduct = (product) => {
+    const path = getProductDetailPath(product);
+    if (typeof window !== "undefined") {
+      window.location.assign(path);
+      return;
+    }
+    router.push(path);
   };
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
-  const suggestions = React.useMemo(() => {
-    const seen = new Set();
-    const arr = [];
-    for (const p of products) {
-      const s = getSuggestionFromName(p.name);
-      if (s && !seen.has(s.toLowerCase())) {
-        seen.add(s.toLowerCase());
-        arr.push(s);
-        if (arr.length >= 5) break;
-      }
-    }
-    return arr;
-  }, [products]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -182,36 +167,14 @@ function SearchPageInner() {
           </p>
         ) : (
           <>
-            {/* Suggestions */}
-            {suggestions.length > 0 && (
-              <div>
-                <p className="text-gray-500 text-sm mb-3">
-                  Showing suggestions for{" "}
-                  <span className="font-medium text-gray-700">{query}</span>
-                </p>
-                <ul className="space-y-1">
-                  {suggestions.map((s, i) => (
-                    <li key={i}>
-                      <button
-                        onClick={() => handleSuggestionClick(s)}
-                        className="w-full flex items-center justify-between py-3 px-4 bg-white rounded-xl border border-gray-100 hover:border-teal-200 hover:bg-teal-50/50 transition-colors text-left"
-                      >
-                        <span className="font-medium text-gray-900">{s}</span>
-                        <Search className="w-4 h-4 text-gray-400" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
             {/* Product results */}
             <div className="space-y-2">
               {products.map((p) => (
-                <Link
+                <button
                   key={p._id}
-                  href={`/products/${getProductSlug(p)}`}
-                  className="flex items-center gap-4 p-4 bg-white rounded-2xl border border-gray-100 hover:border-teal-200 hover:shadow-md transition-all"
+                  type="button"
+                  onClick={() => navigateToProduct(p)}
+                  className="flex w-full items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 text-left hover:border-teal-200 hover:shadow-md transition-all"
                 >
                   <div className="w-14 h-14 rounded-xl bg-gray-100 shrink-0 flex items-center justify-center overflow-hidden">
                     <img
@@ -229,7 +192,7 @@ function SearchPageInner() {
                     </p>
                   </div>
                   <ChevronRight className="w-5 h-5 text-gray-400 shrink-0" />
-                </Link>
+                </button>
               ))}
             </div>
 
