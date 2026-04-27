@@ -110,7 +110,7 @@ export default function SignupPage() {
     const applyOtpMeta = (data, { isResend = false } = {}) => {
         const nextResendCount = Number(data?.resendCount ?? (isResend ? resendCount + 1 : 0));
         const nextResendRemaining = Number(data?.resendRemaining ?? Math.max(0, 2 - nextResendCount));
-        const nextCooldown = Number(data?.resendCooldownSeconds ?? resendCooldownSeconds || 30);
+        const nextCooldown = Number(data?.resendCooldownSeconds ?? resendCooldownSeconds ?? 30);
         const validitySeconds = Number(data?.otpValiditySeconds ?? 10 * 60);
 
         setResendCount(Math.max(0, nextResendCount));
