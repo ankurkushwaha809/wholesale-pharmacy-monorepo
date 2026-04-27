@@ -35,7 +35,9 @@ export const ProductCard = ({
   badgeText = "",
 }) => {
   const outOfStock = (product.stockQuantity ?? 1) <= 0;
-  const lowStock = Number(product.stockQuantity ?? 0) > 0 && Number(product.stockQuantity ?? 0) <= 20;
+  const lowStock =
+    Number(product.stockQuantity ?? 0) > 0 &&
+    Number(product.stockQuantity ?? 0) <= 20;
 
   return (
     <div className="relative border border-gray-100 rounded-2xl p-4 bg-white hover:shadow-lg transition-shadow h-full flex flex-col">
@@ -78,7 +80,9 @@ export const ProductCard = ({
         </h3>
 
         {lowStock && (
-          <p className="text-[11px] font-semibold text-amber-700">Only {product.stockQuantity} left</p>
+          <p className="text-[11px] font-semibold text-amber-700">
+            Only {product.stockQuantity} left
+          </p>
         )}
 
         {product.description && (
@@ -92,7 +96,7 @@ export const ProductCard = ({
             <span className="text-gray-400 line-through">
               {formatMoney(
                 (product.sellingPrice || product.price) /
-                  (1 - product.discountPercent / 100)
+                  (1 - product.discountPercent / 100),
               )}
             </span>
             <span className="text-green-600 font-bold">
@@ -110,20 +114,21 @@ export const ProductCard = ({
               onClick={() =>
                 onUpdateQty?.(
                   product._id,
-                  cartItem.qty - (product.minOrderQty || 1)
+                  cartItem.qty - (product.minOrderQty || 1),
                 )
               }
               className="p-1.5 text-teal-700 hover:bg-white rounded-lg transition-colors"
             >
               <Minus className="w-4 h-4" />
             </button>
-            <span className="font-bold text-teal-800 text-sm">{cartItem.qty}</span>
+            <span className="font-bold text-teal-800 text-sm">
+              {cartItem.qty}
+            </span>
             <button
               onClick={() =>
                 onUpdateQty?.(
                   product._id,
-                  cartItem.qty +
-                    (product.minOrderQty || 1)
+                  cartItem.qty + (product.minOrderQty || 1),
                 )
               }
               disabled={cartItem.qty >= product.stockQuantity}
