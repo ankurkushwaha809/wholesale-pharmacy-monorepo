@@ -158,6 +158,15 @@ const HomePage = () => {
     return `/products/${getProductSlug(product)}`;
   };
 
+  const navigateToProduct = (product) => {
+    const path = getProductDetailPath(product);
+    if (typeof window !== "undefined") {
+      window.location.assign(path);
+      return;
+    }
+    router.push(path);
+  };
+
   const brandLoop = useMemo(() => {
     if (!Array.isArray(brands) || brands.length === 0) return [];
     if (brands.length <= 3) return brands;
@@ -494,7 +503,7 @@ const HomePage = () => {
                       <button
                         key={`search-match-${idx}`}
                         type="button"
-                        onClick={() => router.push(getProductDetailPath(product))}
+                        onClick={() => navigateToProduct(product)}
                         className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-left transition-all hover:border-sky-200 hover:bg-sky-50"
                       >
                         <span className="min-w-0 truncate text-sm font-semibold text-slate-800">
