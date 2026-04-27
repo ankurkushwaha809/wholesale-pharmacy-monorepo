@@ -28,6 +28,8 @@ import supportRoutes from "./routes/support.routes.js";
 import marketingRoutes from "./routes/marketing.routes.js";
 import refundMonitoringRoutes from "./routes/refund-monitoring.routes.js";
 import sessionRoutes from "./routes/session.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
+app.use("/api/notifications", notificationRoutes);
 
 connectDB();
 
