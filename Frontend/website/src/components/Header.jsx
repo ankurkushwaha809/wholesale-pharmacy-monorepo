@@ -564,6 +564,12 @@ export default function Header() {
     router.push(`/products/${slug}`);
   };
 
+  const getProductDetailPath = (product) => {
+    const productId = String(product?._id || product?.id || "").trim();
+    if (productId) return `/products/${productId}`;
+    return `/products/${getProductSlug(product)}`;
+  };
+
   const accountName = "Login";
   const accountInitial = "L";
 
@@ -634,10 +640,13 @@ export default function Header() {
                         </p>
                       ) : searchSuggestions.length > 0 ? (
                         searchSuggestions.map((product) => (
-                          <button
-                            key={product._id}
-                            type="button"
-                            onClick={() => handleSuggestionClick(product)}
+                          <Link
+                            key={product._id || product.id || product.name}
+                            href={getProductDetailPath(product)}
+                            onClick={() => {
+                              setIsSearchOpen(false);
+                              setSearchText("");
+                            }}
                             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
                           >
                             <span className="truncate text-sm font-medium text-slate-700">
@@ -646,7 +655,7 @@ export default function Header() {
                             <span className="ml-3 shrink-0 text-xs text-slate-400">
                               {product.unit || "Product"}
                             </span>
-                          </button>
+                          </Link>
                         ))
                       ) : (
                         <p className="px-2 py-3 text-sm text-slate-500">
@@ -1046,10 +1055,13 @@ export default function Header() {
                       </p>
                     ) : searchSuggestions.length > 0 ? (
                       searchSuggestions.map((product) => (
-                        <button
-                          key={product._id}
-                          type="button"
-                          onClick={() => handleSuggestionClick(product)}
+                        <Link
+                          key={product._id || product.id || product.name}
+                          href={getProductDetailPath(product)}
+                          onClick={() => {
+                            setIsSearchOpen(false);
+                            setSearchText("");
+                          }}
                           className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-colors hover:bg-sky-50"
                         >
                           <span className="truncate text-sm font-medium text-slate-700">
@@ -1058,7 +1070,7 @@ export default function Header() {
                           <span className="ml-3 shrink-0 text-xs text-slate-400">
                             {product.unit || "Product"}
                           </span>
-                        </button>
+                        </Link>
                       ))
                     ) : (
                       <p className="px-2 py-3 text-sm text-slate-500">
