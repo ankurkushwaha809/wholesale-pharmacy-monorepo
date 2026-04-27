@@ -142,6 +142,13 @@ export default function SignupPage() {
     return `${mins}:${secs}`;
   };
 
+  const otpResendStatusMessage =
+    cooldownLeft > 0
+      ? `Please wait ${cooldownLeft}s before resending OTP.`
+      : resendRemaining <= 0
+        ? `Resend limit reached. Try again after ${resendResetAtIst || "12:00 AM IST"}.`
+        : "";
+
   const applyOtpMeta = (data, { isResend = false } = {}) => {
     const nextResendCount = Number(
       data?.resendCount ?? (isResend ? resendCount + 1 : 0),
@@ -198,14 +205,12 @@ export default function SignupPage() {
       const limitMessage = resendResetAtIst
         ? `Resend limit reached. Try again after ${resendResetAtIst}.`
         : "Resend limit reached. Try again after 12:00 AM IST.";
-      setErrors((prev) => ({ ...prev, otp: limitMessage }));
       showToast(limitMessage, "error");
       return;
     }
 
     if (cooldownLeft > 0) {
       const waitMessage = `Please wait ${cooldownLeft}s before resending OTP.`;
-      setErrors((prev) => ({ ...prev, otp: waitMessage }));
       showToast(waitMessage, "error");
       return;
     }
@@ -397,14 +402,17 @@ export default function SignupPage() {
                 error={errors.otp}
                 onChange={(otp) => setForm((prev) => ({ ...prev, otp }))}
               />
+              {otpResendStatusMessage ? (
+                <p className="text-sm font-medium text-rose-600">
+                  {otpResendStatusMessage}
+                </p>
+              ) : null}
               <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
                 <span>Resend left: {resendRemaining}</span>
                 {cooldownLeft > 0 ? (
                   <span>Resend in {formatSeconds(cooldownLeft)}</span>
                 ) : resendRemaining <= 0 ? (
-                  <span>
-                    Try after {resendResetAtIst || "12:00 AM IST"}
-                  </span>
+                  <span>Try after {resendResetAtIst || "12:00 AM IST"}</span>
                 ) : (
                   <span>You can resend now</span>
                 )}

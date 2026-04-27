@@ -157,11 +157,14 @@ const getNextIstMidnight = (date = new Date()) => {
     day: "2-digit",
   }).formatToParts(date);
 
-  const map = Object.fromEntries(parts.map((entry) => [entry.type, entry.value]));
+  const map = Object.fromEntries(
+    parts.map((entry) => [entry.type, entry.value]),
+  );
   const year = Number(map.year);
   const month = Number(map.month);
   const day = Number(map.day);
-  const midnightUtcMs = Date.UTC(year, month - 1, day + 1, 0, 0, 0) - IST_OFFSET_MS;
+  const midnightUtcMs =
+    Date.UTC(year, month - 1, day + 1, 0, 0, 0) - IST_OFFSET_MS;
   return new Date(midnightUtcMs);
 };
 
@@ -394,7 +397,9 @@ router.post("/send-otp", async (req, res) => {
                 resendRemaining: nextResendRemaining,
                 maxResends: SIGNUP_OTP_RESEND_LIMIT,
                 otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
-                resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
+                resendCooldownSeconds: Math.floor(
+                  SIGNUP_OTP_COOLDOWN_MS / 1000,
+                ),
               }
             : {}),
           devOtp: otp,
@@ -909,11 +914,9 @@ router.post("/admin/forgot-password/questions", async (req, res) => {
       : [];
 
     if (questions.length !== 3) {
-      return res
-        .status(400)
-        .json({
-          message: "Security questions are not configured for this admin",
-        });
+      return res.status(400).json({
+        message: "Security questions are not configured for this admin",
+      });
     }
 
     res.json({ questions });
@@ -950,11 +953,9 @@ router.post(
         ? user.adminSecurityQuestions
         : [];
       if (savedQuestions.length !== 3) {
-        return res
-          .status(400)
-          .json({
-            message: "Security questions are not configured for this admin",
-          });
+        return res.status(400).json({
+          message: "Security questions are not configured for this admin",
+        });
       }
 
       const hasInvalidConfiguredQuestion = savedQuestions.some((item) => {
@@ -963,12 +964,10 @@ router.post(
         return !question || !answerHash;
       });
       if (hasInvalidConfiguredQuestion) {
-        return res
-          .status(400)
-          .json({
-            message:
-              "Security questions are not configured correctly. Please update them from Admin Security.",
-          });
+        return res.status(400).json({
+          message:
+            "Security questions are not configured correctly. Please update them from Admin Security.",
+        });
       }
 
       const savedQuestionMap = new Map(
@@ -1008,24 +1007,20 @@ router.post(
 
         const storedHash = String(matchedQuestion?.answerHash || "").trim();
         if (!storedHash) {
-          return res
-            .status(400)
-            .json({
-              message:
-                "Security questions are not configured correctly. Please update them from Admin Security.",
-            });
+          return res.status(400).json({
+            message:
+              "Security questions are not configured correctly. Please update them from Admin Security.",
+          });
         }
 
         let isAnswerValid = false;
         try {
           isAnswerValid = await bcrypt.compare(answer, storedHash);
         } catch {
-          return res
-            .status(400)
-            .json({
-              message:
-                "Security questions are not configured correctly. Please update them from Admin Security.",
-            });
+          return res.status(400).json({
+            message:
+              "Security questions are not configured correctly. Please update them from Admin Security.",
+          });
         }
         if (!isAnswerValid) {
           return res
@@ -1076,11 +1071,9 @@ router.post("/admin/forgot-password/reset", async (req, res) => {
     try {
       decoded = jwt.verify(resetToken, process.env.JWT_SECRET);
     } catch {
-      return res
-        .status(401)
-        .json({
-          message: "Reset session expired. Verify security questions again.",
-        });
+      return res.status(401).json({
+        message: "Reset session expired. Verify security questions again.",
+      });
     }
 
     if (!decoded?.id || decoded?.purpose !== "admin-forgot-password-reset") {
@@ -1131,12 +1124,10 @@ router.put(
       const confirmPassword = String(req.body?.confirmPassword || "").trim();
 
       if (!currentPassword || !newPassword || !confirmPassword) {
-        return res
-          .status(400)
-          .json({
-            message:
-              "Current password, new password, and confirm password are required",
-          });
+        return res.status(400).json({
+          message:
+            "Current password, new password, and confirm password are required",
+        });
       }
       if (newPassword.length < 6) {
         return res
@@ -1152,11 +1143,9 @@ router.put(
       const user = await User.findById(req.user._id);
       if (!user) return res.status(404).json({ message: "User not found" });
       if (!user.password) {
-        return res
-          .status(400)
-          .json({
-            message: "This account uses OTP login and has no password set",
-          });
+        return res.status(400).json({
+          message: "This account uses OTP login and has no password set",
+        });
       }
 
       const isMatch = await bcrypt.compare(currentPassword, user.password);
@@ -1281,11 +1270,9 @@ router.put(
         const answer = String(item?.answer || "").trim();
 
         if (!question || !answer) {
-          return res
-            .status(400)
-            .json({
-              message: "Each security question must have a question and answer",
-            });
+          return res.status(400).json({
+            message: "Each security question must have a question and answer",
+          });
         }
         if (!ADMIN_SECURITY_QUESTION_OPTIONS.includes(question)) {
           return res
@@ -1299,11 +1286,9 @@ router.put(
             .json({ message: "Security questions must be unique" });
         }
         if (answer.length < 2 || answer.length > 200) {
-          return res
-            .status(400)
-            .json({
-              message: "Each answer must be between 2 and 200 characters",
-            });
+          return res.status(400).json({
+            message: "Each answer must be between 2 and 200 characters",
+          });
         }
 
         seenQuestions.add(questionKey);
@@ -1793,11 +1778,9 @@ router.put(
           return res.status(400).json({ message: "GST number is required" });
         }
         if (effectiveGstNumber && !GST_REGEX.test(effectiveGstNumber)) {
-          return res
-            .status(400)
-            .json({
-              message: "Invalid GST number. Enter a valid 15-character GSTIN",
-            });
+          return res.status(400).json({
+            message: "Invalid GST number. Enter a valid 15-character GSTIN",
+          });
         }
         if (!effectiveGstDoc) {
           return res
@@ -2157,11 +2140,9 @@ router.put(
           .status(400)
           .json({ message: `Status must be one of: ${valid.join(", ")}` });
       if (status === "REJECTED" && !rejectionReason) {
-        return res
-          .status(400)
-          .json({
-            message: "Rejection reason is required for REJECTED status",
-          });
+        return res.status(400).json({
+          message: "Rejection reason is required for REJECTED status",
+        });
       }
 
       const user = await User.findById(req.params.userId);
