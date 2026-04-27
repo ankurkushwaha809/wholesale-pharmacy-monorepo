@@ -66,6 +66,7 @@ export const AppProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [cartItems, setCartItems] = useState([]);
+  const [cartUpdatedAt, setCartUpdatedAt] = useState(0);
   const [cartLoading, setCartLoading] = useState(false);
   const [wishlistItems, setWishlistItems] = useState([]);
   const [notificationLastSeenAt, setNotificationLastSeenAt] = useState(0);
@@ -259,6 +260,7 @@ export const AppProvider = ({ children }) => {
     setToken(null);
     setUser(null);
     setCartItems([]);
+    setCartUpdatedAt(0);
     setWishlistItems([]);
     setNotificationLastSeenAt(0);
     setDismissedNotificationIds([]);
@@ -324,6 +326,7 @@ export const AppProvider = ({ children }) => {
   const refreshCart = useCallback(async () => {
     if (!token) {
       setCartItems([]);
+      setCartUpdatedAt(0);
       return;
     }
     try {
@@ -331,8 +334,12 @@ export const AppProvider = ({ children }) => {
       const raw = res?.items ?? [];
       const mapped = raw.map((i) => mapCartItem(i)).filter(Boolean);
       setCartItems(mapped);
+      setCartUpdatedAt(
+        mapped.length > 0 ? normalizeNotificationTimestamp(res?.updatedAt) : 0,
+      );
     } catch (error) {
       setCartItems([]);
+      setCartUpdatedAt(0);
     }
   }, [token]);
 
@@ -478,6 +485,9 @@ export const AppProvider = ({ children }) => {
           price: item.price,
           image: item.image,
           unit: item.unit || "1 unit",
+          stockQuantity:
+            item.stockQuantity != null ? Number(item.stockQuantity) : undefined,
+          updatedAt: item.updatedAt || Date.now(),
         },
       ];
     });
@@ -622,6 +632,7 @@ export const AppProvider = ({ children }) => {
 
         // Cart & Wishlist
         cartItems,
+        cartUpdatedAt,
         cartLoading,
         addToCart,
         updateCartQty,

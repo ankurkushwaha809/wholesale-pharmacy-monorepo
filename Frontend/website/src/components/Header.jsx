@@ -18,10 +18,15 @@ import {
   X,
   Search,
   Bell,
+  BadgePercent,
+  CreditCard,
   PackageCheck,
   Package,
+  RotateCcw,
   MessageCircle,
   ShieldCheck,
+  Star,
+  Truck,
   Trash2,
   CheckSquare,
   Square,
@@ -42,7 +47,7 @@ import {
   formatNotificationDate,
   getNotificationIconType,
 } from "@/utils/notifications";
-import { getProductSlug, normalizeProducts } from "@/utils/product";
+import { getProductSlug, normalizeProduct, normalizeProducts } from "@/utils/product";
 
 // Suggestion logic from mobile app
 function getSuggestionFromName(name) {
@@ -77,15 +82,20 @@ export default function Header() {
   const [notificationsError, setNotificationsError] = useState("");
   const [notificationFilter, setNotificationFilter] = useState("all");
   const [selectedNotificationIds, setSelectedNotificationIds] = useState([]);
+  const [notificationBanners, setNotificationBanners] = useState([]);
+  const [wishlistProductDetails, setWishlistProductDetails] = useState([]);
   const searchRef = useRef(null);
   const mobileSearchRef = useRef(null);
   const notificationRef = useRef(null);
   const {
     cartItems,
+    cartUpdatedAt,
     wishlistItems,
     user,
     token,
     getProducts,
+    getProductById,
+    getMarketingBanners,
     supportTickets,
     fetchSupportTickets,
     refreshUser,
@@ -266,9 +276,23 @@ export default function Header() {
         orders: orderHistory,
         supportTickets,
         user,
-        limit: 8,
+        cartItems,
+        cartUpdatedAt,
+        wishlistItems,
+        wishlistProducts: wishlistProductDetails,
+        banners: notificationBanners,
+        limit: 20,
       }),
-    [orderHistory, supportTickets, user],
+    [
+      orderHistory,
+      supportTickets,
+      user,
+      cartItems,
+      cartUpdatedAt,
+      wishlistItems,
+      wishlistProductDetails,
+      notificationBanners,
+    ],
   );
 
   const visibleNotifications = useMemo(
@@ -349,11 +373,29 @@ export default function Header() {
     setNotificationsLoading(true);
     setNotificationsError("");
     try {
-      await Promise.all([
+      const wishlistLoaders = (Array.isArray(wishlistItems) ? wishlistItems : [])
+        .slice(0, 8)
+        .map((item) =>
+          getProductById(item._id)
+            .then((product) => normalizeProduct(product?.data || product))
+            .catch(() => null),
+        );
+      const [, , , bannersResponse, wishlistProducts] = await Promise.all([
         loadOrderHistory(true),
         fetchSupportTickets(),
         typeof refreshUser === "function" ? refreshUser() : Promise.resolve(),
+        typeof getMarketingBanners === "function"
+          ? getMarketingBanners().catch(() => null)
+          : Promise.resolve(null),
+        Promise.all(wishlistLoaders),
       ]);
+      const banners = Array.isArray(bannersResponse?.data)
+        ? bannersResponse.data
+        : Array.isArray(bannersResponse)
+          ? bannersResponse
+          : [];
+      setNotificationBanners(banners);
+      setWishlistProductDetails(wishlistProducts.filter(Boolean));
     } catch {
       setNotificationsError("Unable to load notifications");
     } finally {
@@ -365,6 +407,9 @@ export default function Header() {
     loadOrderHistory,
     fetchSupportTickets,
     refreshUser,
+    getMarketingBanners,
+    getProductById,
+    wishlistItems,
   ]);
 
   const compactNotifications = useMemo(
@@ -508,7 +553,7 @@ export default function Header() {
                             Notifications
                           </p>
                           <p className="text-xs text-slate-500">
-                            Orders, support, and KYC updates
+                            Orders, payments, shipping, offers, and support
                           </p>
                         </div>
                         <button
@@ -625,7 +670,21 @@ export default function Header() {
                               ? MessageCircle
                               : iconType === "kyc"
                                 ? ShieldCheck
-                                : Package;
+                                : iconType === "payment"
+                                  ? CreditCard
+                                  : iconType === "shipping"
+                                    ? Truck
+                                    : iconType === "refund"
+                                      ? RotateCcw
+                                      : iconType === "review"
+                                        ? Star
+                                        : iconType === "cart"
+                                          ? ShoppingCart
+                                          : iconType === "wishlist"
+                                            ? Heart
+                                            : iconType === "offer"
+                                              ? BadgePercent
+                                              : Package;
 
                           return (
                             <div

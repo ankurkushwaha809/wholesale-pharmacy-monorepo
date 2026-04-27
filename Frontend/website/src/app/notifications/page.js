@@ -10,13 +10,20 @@ import React, {
 import Link from "next/link";
 import Image from "next/image";
 import {
+  BadgePercent,
   Bell,
   CheckSquare,
+  CreditCard,
+  Heart,
   MessageCircle,
   Package,
+  RotateCcw,
   ShieldCheck,
+  ShoppingCart,
   Square,
+  Star,
   Trash2,
+  Truck,
 } from "lucide-react";
 import { useAppContext } from "@/context/context";
 import * as api from "@/api";
@@ -28,6 +35,7 @@ import {
   formatNotificationDate,
   getNotificationIconType,
 } from "@/utils/notifications";
+import { normalizeProduct } from "@/utils/product";
 
 const NOTIFICATIONS_CACHE_TTL_MS = 30 * 1000;
 
@@ -35,9 +43,14 @@ export default function NotificationsPage() {
   const {
     user,
     token,
+    cartItems,
+    cartUpdatedAt,
+    wishlistItems,
     supportTickets,
     fetchSupportTickets,
     refreshUser,
+    getProductById,
+    getMarketingBanners,
     notificationLastSeenAt,
     dismissedNotificationIds,
     markNotificationsSeen,
@@ -49,6 +62,8 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [orders, setOrders] = useState([]);
+  const [banners, setBanners] = useState([]);
+  const [wishlistProductDetails, setWishlistProductDetails] = useState([]);
   const [filter, setFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState([]);
 
@@ -68,10 +83,21 @@ export default function NotificationsPage() {
     setLoading(true);
     setError("");
     try {
-      const [orderResponse] = await Promise.all([
+      const wishlistLoaders = (Array.isArray(wishlistItems) ? wishlistItems : [])
+        .slice(0, 12)
+        .map((item) =>
+          getProductById(item._id)
+            .then((product) => normalizeProduct(product?.data || product))
+            .catch(() => null),
+        );
+      const [orderResponse, , , bannersResponse, wishlistProducts] = await Promise.all([
         api.getMyOrders({ limit: 20, skip: 0 }),
         fetchSupportTickets(),
         typeof refreshUser === "function" ? refreshUser() : Promise.resolve(),
+        typeof getMarketingBanners === "function"
+          ? getMarketingBanners().catch(() => null)
+          : Promise.resolve(null),
+        Promise.all(wishlistLoaders),
       ]);
 
       const list = Array.isArray(orderResponse)
@@ -79,7 +105,14 @@ export default function NotificationsPage() {
         : Array.isArray(orderResponse?.orders)
           ? orderResponse.orders
           : [];
+      const bannerList = Array.isArray(bannersResponse?.data)
+        ? bannersResponse.data
+        : Array.isArray(bannersResponse)
+          ? bannersResponse
+          : [];
       setOrders(list);
+      setBanners(bannerList);
+      setWishlistProductDetails(wishlistProducts.filter(Boolean));
       cacheRef.current = {
         token,
         fetchedAt: Date.now(),
@@ -88,10 +121,19 @@ export default function NotificationsPage() {
     } catch {
       setError("Unable to load notifications right now.");
       setOrders([]);
+      setBanners([]);
+      setWishlistProductDetails([]);
     } finally {
       setLoading(false);
     }
-  }, [token, fetchSupportTickets, refreshUser]);
+  }, [
+    token,
+    fetchSupportTickets,
+    refreshUser,
+    getMarketingBanners,
+    getProductById,
+    wishlistItems,
+  ]);
 
   useEffect(() => {
     if (token) return;
@@ -109,9 +151,23 @@ export default function NotificationsPage() {
         orders,
         supportTickets,
         user,
+        cartItems,
+        cartUpdatedAt,
+        wishlistItems,
+        wishlistProducts: wishlistProductDetails,
+        banners,
         limit: 40,
       }),
-    [orders, supportTickets, user],
+    [
+      orders,
+      supportTickets,
+      user,
+      cartItems,
+      cartUpdatedAt,
+      wishlistItems,
+      wishlistProductDetails,
+      banners,
+    ],
   );
 
   const visibleNotifications = useMemo(
@@ -193,7 +249,7 @@ export default function NotificationsPage() {
                 Notifications
               </h1>
               <p className="text-sm text-slate-500">
-                Orders and support updates
+                Orders, payments, shipping, offers, and support updates
               </p>
               <p className="mt-1 text-xs font-medium text-slate-400">
                 {headerDate}
@@ -309,7 +365,21 @@ export default function NotificationsPage() {
                     ? MessageCircle
                     : iconType === "kyc"
                       ? ShieldCheck
-                      : Package;
+                      : iconType === "payment"
+                        ? CreditCard
+                        : iconType === "shipping"
+                          ? Truck
+                          : iconType === "refund"
+                            ? RotateCcw
+                            : iconType === "review"
+                              ? Star
+                              : iconType === "cart"
+                                ? ShoppingCart
+                                : iconType === "wishlist"
+                                  ? Heart
+                                  : iconType === "offer"
+                                    ? BadgePercent
+                                    : Package;
 
                 return (
                   <div
