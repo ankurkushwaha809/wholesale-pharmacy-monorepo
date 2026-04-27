@@ -36,7 +36,6 @@ import {
   normalizeOrderStatus,
 } from "@/utils/orders";
 import {
-  getCategorySlug,
   getProductSlug,
   normalizeProducts,
 } from "@/utils/product";
@@ -59,9 +58,6 @@ export default function Header() {
   const [orderHistoryLoading, setOrderHistoryLoading] = useState(false);
   const [orderHistoryError, setOrderHistoryError] = useState("");
   const [searchText, setSearchText] = useState("");
-  const [headerCategories, setHeaderCategories] = useState([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(false);
-  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [searchSuggestions, setSearchSuggestions] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -71,7 +67,6 @@ export default function Header() {
   const [notificationFilter, setNotificationFilter] = useState("all");
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState([]);
   const [selectedNotificationIds, setSelectedNotificationIds] = useState([]);
-  const categoriesRef = useRef(null);
   const searchRef = useRef(null);
   const mobileSearchRef = useRef(null);
   const notificationRef = useRef(null);
@@ -80,7 +75,6 @@ export default function Header() {
     wishlistItems,
     user,
     token,
-    getCategories,
     getProducts,
     supportTickets,
     fetchSupportTickets,
@@ -242,35 +236,6 @@ export default function Header() {
   }, [isOrderHistoryOpen, loadOrderHistory]);
 
   useEffect(() => {
-    let cancelled = false;
-
-    const loadCategories = async () => {
-      setCategoriesLoading(true);
-      try {
-        const categoryRes = await getCategories();
-        const categoryList = Array.isArray(categoryRes?.data)
-          ? categoryRes.data
-          : Array.isArray(categoryRes)
-            ? categoryRes
-            : [];
-
-        if (!cancelled) {
-          setHeaderCategories(categoryList.filter((category) => category?._id));
-        }
-      } catch {
-        if (!cancelled) setHeaderCategories([]);
-      } finally {
-        if (!cancelled) setCategoriesLoading(false);
-      }
-    };
-
-    loadCategories();
-    return () => {
-      cancelled = true;
-    };
-  }, [getCategories]);
-
-  useEffect(() => {
     const query = searchText.trim();
     if (!query) {
       setSearchSuggestions([]);
@@ -309,13 +274,6 @@ export default function Header() {
         setIsOrderHistoryOpen(false);
       }
 
-      if (
-        categoriesRef.current &&
-        !categoriesRef.current.contains(event.target)
-      ) {
-        setIsCategoriesOpen(false);
-      }
-
       if (searchRef.current && !searchRef.current.contains(event.target)) {
         setIsSearchOpen(false);
       }
@@ -338,7 +296,6 @@ export default function Header() {
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
         setIsOrderHistoryOpen(false);
-        setIsCategoriesOpen(false);
         setIsSearchOpen(false);
         setIsNotificationsOpen(false);
       }
@@ -603,8 +560,8 @@ export default function Header() {
     router.push(`/products/${getProductSlug(product)}`);
   };
 
-  const accountName = token ? user?.name || "My Account" : "Hello Alex";
-  const accountInitial = accountName.trim().charAt(0).toUpperCase();
+  const accountName = "Login";
+  const accountInitial = "L";
 
   return (
     <header className="sticky top-0 z-50 shadow-[0_8px_22px_rgba(4,29,67,0.28)]">
@@ -619,73 +576,19 @@ export default function Header() {
         <div className="mx-auto max-w-7xl px-4 py-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-2.5 md:gap-3">
-              <Link href="/" className="shrink-0">
+              <Link
+                href="/"
+                className="relative shrink-0 overflow-hidden rounded-xl border border-white/75 bg-white px-3 py-1.5 shadow-[0_8px_18px_rgba(4,24,58,0.25)] ring-1 ring-cyan-100/80 transition-transform duration-300 hover:-translate-y-0.5"
+              >
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,0.22),transparent_55%)]" />
                 <Image
                   src="/Kure.png"
                   width={170}
                   height={18}
-                  alt="Scaleten"
-                  className="h-auto w-30 md:w-38"
+                  alt="Kuremedi"
+                  className="relative h-auto w-30 md:w-38"
                 />
               </Link>
-
-              <div className="relative hidden md:block" ref={categoriesRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsCategoriesOpen((prev) => !prev)}
-                  aria-expanded={isCategoriesOpen}
-                  aria-label="Open categories"
-                  className="inline-flex items-center gap-1 rounded-md border border-[#c9d7e7] bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700"
-                >
-                  Categories
-                  <ChevronDown
-                    className={`h-3 w-3 transition-transform ${isCategoriesOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-
-                {isCategoriesOpen && (
-                  <div className="absolute left-0 top-[calc(100%+8px)] z-50 w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_22px_42px_rgba(15,23,42,0.16)]">
-                    <div className="border-b border-slate-100 px-4 py-3">
-                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-700">
-                        All Categories
-                      </p>
-                    </div>
-
-                    <div className="max-h-80 overflow-y-auto p-2">
-                      {categoriesLoading ? (
-                        <p className="px-2 py-3 text-sm text-slate-500">
-                          Loading categories...
-                        </p>
-                      ) : headerCategories.length > 0 ? (
-                        headerCategories.map((category) => (
-                          <Link
-                            key={category._id}
-                            href={`/categories/${getCategorySlug(category)}`}
-                            onClick={() => setIsCategoriesOpen(false)}
-                            className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-sky-50 hover:text-sky-700"
-                          >
-                            {category.name}
-                          </Link>
-                        ))
-                      ) : (
-                        <p className="px-2 py-3 text-sm text-slate-500">
-                          No categories found.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="border-t border-slate-100 p-2">
-                      <Link
-                        href="/categories"
-                        onClick={() => setIsCategoriesOpen(false)}
-                        className="block rounded-xl bg-sky-50 px-3 py-2 text-center text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-100"
-                      >
-                        View all categories
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
 
               <div
                 className="relative hidden min-w-0 flex-1 md:block"
@@ -1071,7 +974,7 @@ export default function Header() {
               </Link>
 
               <Link
-                href={token ? "/profile" : "/login"}
+                href="/login"
                 className="relative inline-flex items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[12px] font-semibold text-slate-100 transition-colors hover:text-white"
               >
                 <span className="hidden md:inline">{accountName}</span>
@@ -1102,13 +1005,6 @@ export default function Header() {
             className="mt-2 flex items-center gap-2 md:hidden"
             ref={mobileSearchRef}
           >
-            <Link
-              href="/categories"
-              className="inline-flex h-9 items-center rounded-md bg-white px-3 text-xs font-semibold text-slate-700"
-            >
-              Categories
-            </Link>
-
             <div className="relative min-w-0 flex-1">
               <form
                 onSubmit={onSearchSubmit}
