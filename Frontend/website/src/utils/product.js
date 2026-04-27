@@ -94,10 +94,24 @@ export function slugify(str) {
 }
 
 /** Build SEO URL: /products/{slug}-{id} - slugified name + id for unique dynamic routing */
+export function extractIdString(idObj) {
+  if (!idObj) return "";
+  if (typeof idObj === "string") return idObj;
+  if (idObj.$oid) return idObj.$oid;
+  if (idObj.buffer && typeof idObj.buffer === "object") {
+    const buf = idObj.buffer;
+    const keys = Object.keys(buf).map((k) => parseInt(k, 10)).sort((a, b) => a - b);
+    return keys.map((k) => ("0" + buf[k].toString(16)).slice(-2)).join("");
+  }
+  const str = String(idObj);
+  if (str === "[object Object]") return "";
+  return str;
+}
+
 export function getProductSlug(product) {
   const name = product?.productName || product?.name || "product";
   const s = slugify(name) || "product";
-  const id = product?._id;
+  const id = extractIdString(product?._id);
   return id ? `${s}-${id}` : s;
 }
 
