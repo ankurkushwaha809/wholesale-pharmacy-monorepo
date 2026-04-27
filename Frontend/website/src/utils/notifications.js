@@ -103,12 +103,21 @@ function normalizeNotificationIdPart(value) {
 }
 
 function getPaymentNotification(order, base) {
-  const method = String(order?.paymentMethod || order?.paymentMode || "").toUpperCase();
+  const method = String(
+    order?.paymentMethod || order?.paymentMode || "",
+  ).toUpperCase();
   const status = String(order?.paymentStatus || "").toLowerCase();
   const isOnline = method === "ONLINE" || method === "PREPAID";
-  const hasPaymentRef = Boolean(order?.razorpayPaymentId || order?.razorpayOrderId);
+  const hasPaymentRef = Boolean(
+    order?.razorpayPaymentId || order?.razorpayOrderId,
+  );
 
-  if (!isOnline && !hasPaymentRef && status !== "paid" && status !== "refunded") {
+  if (
+    !isOnline &&
+    !hasPaymentRef &&
+    status !== "paid" &&
+    status !== "refunded"
+  ) {
     return null;
   }
 
@@ -135,19 +144,30 @@ function getPaymentNotification(order, base) {
       : isRefunded || isRefundPending
         ? "border-rose-200 bg-rose-50 text-rose-700"
         : "border-amber-200 bg-amber-50 text-amber-700",
-    badgeText: isPaid ? "PAID" : isRefunded ? "REFUNDED" : isRefundPending ? "REFUND" : "PAYMENT",
+    badgeText: isPaid
+      ? "PAID"
+      : isRefunded
+        ? "REFUNDED"
+        : isRefundPending
+          ? "REFUND"
+          : "PAYMENT",
     icon: "payment",
   };
 }
 
 function getShippingNotification(order, base, status) {
   const rawShipmentStatus = String(
-    order?.shipmentStatus || order?.shiprocketStatus || order?.deliveryStatus || "",
+    order?.shipmentStatus ||
+      order?.shiprocketStatus ||
+      order?.deliveryStatus ||
+      "",
   ).toUpperCase();
   const isOutForDelivery =
     rawShipmentStatus.includes("OUT_FOR_DELIVERY") ||
     rawShipmentStatus.includes("OUT FOR DELIVERY");
-  const hasTracking = Boolean(order?.trackingUrl || order?.shiprocketAwb || order?.awbCode);
+  const hasTracking = Boolean(
+    order?.trackingUrl || order?.shiprocketAwb || order?.awbCode,
+  );
 
   if (
     !hasTracking &&
@@ -171,13 +191,19 @@ function getShippingNotification(order, base, status) {
     type: "shipping",
     title: `Shipping update #${formatOrderNumber(order?._id)}`,
     message,
-    detail: order?.shiprocketAwb ? `AWB ${order.shiprocketAwb}` : "Delivery status update",
+    detail: order?.shiprocketAwb
+      ? `AWB ${order.shiprocketAwb}`
+      : "Delivery status update",
     createdAt: getOrderUpdatedAt(order),
     badgeClass:
       status === "DELIVERED"
         ? "border-emerald-200 bg-emerald-50 text-emerald-700"
         : "border-indigo-200 bg-indigo-50 text-indigo-700",
-    badgeText: isOutForDelivery ? "OUT" : status === "DISPATCHED" ? "SHIPPED" : status,
+    badgeText: isOutForDelivery
+      ? "OUT"
+      : status === "DISPATCHED"
+        ? "SHIPPED"
+        : status,
     icon: "shipping",
   };
 }
@@ -193,7 +219,8 @@ function getRefundNotification(order, base) {
 
   if (!hasRefund) return null;
 
-  const isCompleted = refundStatus === "completed" || paymentStatus === "refunded";
+  const isCompleted =
+    refundStatus === "completed" || paymentStatus === "refunded";
   const isFailed = refundStatus === "failed";
   const amount = Number(order?.refundAmount || order?.refundGatewayAmount || 0);
   const expectedEnd = order?.refundExpectedCreditEndDate
@@ -244,69 +271,73 @@ function getReviewNotification(order, base, status) {
 }
 
 function buildOrderNotifications(orders, limit) {
-  return (Array.isArray(orders) ? orders : []).slice(0, limit).flatMap((order) => {
-    const createdAt = new Date(order?.createdAt || 0).getTime();
-    const status = normalizeOrderStatus(order?.status);
-    const itemCount = getOrderItemCount(order);
-    const total = Number(order?.totalAmt ?? order?.totalAmount ?? 0);
-    const base = {
-      href: "/ordered-products",
-      thumb: getOrderThumb(order),
-    };
+  return (Array.isArray(orders) ? orders : [])
+    .slice(0, limit)
+    .flatMap((order) => {
+      const createdAt = new Date(order?.createdAt || 0).getTime();
+      const status = normalizeOrderStatus(order?.status);
+      const itemCount = getOrderItemCount(order);
+      const total = Number(order?.totalAmt ?? order?.totalAmount ?? 0);
+      const base = {
+        href: "/ordered-products",
+        thumb: getOrderThumb(order),
+      };
 
-    const orderNotification = {
-      ...base,
-      id: `order:${order?._id}`,
-      type: "order",
-      title: `Order #${formatOrderNumber(order?._id)}`,
-      message:
-        status === "CONFIRMED"
-          ? "Order confirmed"
-          : status === "CANCELLED"
-            ? "Order cancelled"
-            : getOrderProgressLabel(status),
-      detail: `${itemCount || 0} item${itemCount === 1 ? "" : "s"} - Rs.${total.toFixed(0)}`,
-      createdAt,
-      badgeClass: getOrderStatusClasses(status),
-      badgeText: "Order",
-      icon: "order",
-    };
+      const orderNotification = {
+        ...base,
+        id: `order:${order?._id}`,
+        type: "order",
+        title: `Order #${formatOrderNumber(order?._id)}`,
+        message:
+          status === "CONFIRMED"
+            ? "Order confirmed"
+            : status === "CANCELLED"
+              ? "Order cancelled"
+              : getOrderProgressLabel(status),
+        detail: `${itemCount || 0} item${itemCount === 1 ? "" : "s"} - Rs.${total.toFixed(0)}`,
+        createdAt,
+        badgeClass: getOrderStatusClasses(status),
+        badgeText: "Order",
+        icon: "order",
+      };
 
-    return [
-      orderNotification,
-      getPaymentNotification(order, base),
-      getShippingNotification(order, base, status),
-      getRefundNotification(order, base),
-      getReviewNotification(order, base, status),
-    ].filter(Boolean);
-  });
+      return [
+        orderNotification,
+        getPaymentNotification(order, base),
+        getShippingNotification(order, base, status),
+        getRefundNotification(order, base),
+        getReviewNotification(order, base, status),
+      ].filter(Boolean);
+    });
 }
 
 function buildSupportNotifications(tickets, limit) {
-  return (Array.isArray(tickets) ? tickets : []).slice(0, limit).map((ticket) => {
-    const createdAt = new Date(
-      ticket?.lastMessageAt || ticket?.updatedAt || ticket?.createdAt || 0,
-    ).getTime();
-    const status = String(ticket?.status || "OPEN").toUpperCase();
+  return (Array.isArray(tickets) ? tickets : [])
+    .slice(0, limit)
+    .map((ticket) => {
+      const createdAt = new Date(
+        ticket?.lastMessageAt || ticket?.updatedAt || ticket?.createdAt || 0,
+      ).getTime();
+      const status = String(ticket?.status || "OPEN").toUpperCase();
 
-    return {
-      id: `support:${ticket?._id}`,
-      type: "support",
-      title: `Ticket #${ticket?.ticketNo || "Support"}`,
-      message: ticket?.subject || "Support ticket update",
-      detail: "Customer support update",
-      createdAt,
-      href: "/support",
-      badgeClass:
-        status === "RESOLVED" || status === "CLOSED"
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-          : "border-amber-200 bg-amber-50 text-amber-700",
-      status,
-      badgeText: status,
-      icon: "support",
-      thumb: "",
-    };
-  });
+      return {
+        id: `support:${ticket?._id}`,
+        type: "support",
+        title: `Ticket #${ticket?.ticketNo || "Support"}`,
+        message: ticket?.subject || "Support ticket update",
+        detail: "Customer support update",
+        createdAt,
+        href: "/support",
+        badgeClass:
+          status === "RESOLVED" || status === "CLOSED"
+            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+            : "border-amber-200 bg-amber-50 text-amber-700",
+        status,
+        badgeText: status,
+        icon: "support",
+        thumb: "",
+      };
+    });
 }
 
 function buildKycNotification(user) {
@@ -318,7 +349,9 @@ function buildKycNotification(user) {
   const kycHistory = Array.isArray(user?.kycHistory) ? user.kycHistory : [];
   const latestEntry =
     kycHistory
-      .filter((entry) => String(entry?.status || "").toUpperCase() === kycStatus)
+      .filter(
+        (entry) => String(entry?.status || "").toUpperCase() === kycStatus,
+      )
       .sort(
         (a, b) =>
           new Date(b?.changedAt || 0).getTime() -
@@ -348,9 +381,9 @@ function buildKycNotification(user) {
           ? "Your documents are being verified."
           : kycStatus === "BLANK"
             ? "Submit your documents to unlock checkout."
-        : rejectionReason
-          ? `Reason: ${rejectionReason}`
-          : "Please update documents and resubmit KYC.",
+            : rejectionReason
+              ? `Reason: ${rejectionReason}`
+              : "Please update documents and resubmit KYC.",
     detail: "KYC account update",
     createdAt,
     href: "/kyc",
@@ -406,7 +439,9 @@ function buildWishlistNotifications(wishlistItems, wishlistProducts, limit) {
     .slice(0, limit)
     .map((item) => {
       const product = productMap.get(String(item?._id)) || item;
-      const stockQuantity = Number(product?.stockQuantity ?? item?.stockQuantity ?? 0);
+      const stockQuantity = Number(
+        product?.stockQuantity ?? item?.stockQuantity ?? 0,
+      );
       if (!(stockQuantity > 0)) return null;
 
       return {
@@ -414,8 +449,11 @@ function buildWishlistNotifications(wishlistItems, wishlistProducts, limit) {
         type: "wishlist",
         title: `${product?.name || item?.name || "Wishlist item"} is back in stock`,
         message: "A saved item is available again.",
-        detail: stockQuantity <= 20 ? `Only ${stockQuantity} left` : "Ready to order",
-        createdAt: new Date(product?.updatedAt || item?.updatedAt || 1).getTime(),
+        detail:
+          stockQuantity <= 20 ? `Only ${stockQuantity} left` : "Ready to order",
+        createdAt: new Date(
+          product?.updatedAt || item?.updatedAt || 1,
+        ).getTime(),
         href: `/products/${getProductSlug(product || item)}`,
         badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
         badgeText: "STOCK",
@@ -427,21 +465,29 @@ function buildWishlistNotifications(wishlistItems, wishlistProducts, limit) {
 }
 
 function buildOfferNotifications(banners, limit) {
-  return (Array.isArray(banners) ? banners : []).slice(0, limit).map((banner, index) => ({
-    id: `offer:${normalizeNotificationIdPart(
-      banner?._id || banner?.id || banner?.slug || banner?.name || banner?.title,
-    )}:${index}`,
-    type: "offer",
-    title: banner?.title || banner?.name || "Offer available",
-    message: banner?.subtitle || "Explore the latest deal.",
-    detail: banner?.ctaText || "Shop now",
-    createdAt: new Date(banner?.updatedAt || banner?.createdAt || 0).getTime(),
-    href: banner?.redirectUrl || "/products",
-    badgeClass: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700",
-    badgeText: "OFFER",
-    icon: "offer",
-    thumb: banner?.image || "",
-  }));
+  return (Array.isArray(banners) ? banners : [])
+    .slice(0, limit)
+    .map((banner, index) => ({
+      id: `offer:${normalizeNotificationIdPart(
+        banner?._id ||
+          banner?.id ||
+          banner?.slug ||
+          banner?.name ||
+          banner?.title,
+      )}:${index}`,
+      type: "offer",
+      title: banner?.title || banner?.name || "Offer available",
+      message: banner?.subtitle || "Explore the latest deal.",
+      detail: banner?.ctaText || "Shop now",
+      createdAt: new Date(
+        banner?.updatedAt || banner?.createdAt || 0,
+      ).getTime(),
+      href: banner?.redirectUrl || "/products",
+      badgeClass: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700",
+      badgeText: "OFFER",
+      icon: "offer",
+      thumb: banner?.image || "",
+    }));
 }
 
 export function buildNotifications({

@@ -402,19 +402,7 @@ export default function NotificationsPage() {
           </div>
 
           <div className="space-y-2.5 p-4 sm:p-5">
-            {!token ? (
-              <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 text-center">
-                <p className="text-xs font-medium text-gray-700">
-                  Login to view your notifications.
-                </p>
-                <Link
-                  href="/login"
-                  className="mt-2.5 inline-flex items-center justify-center rounded-xl bg-teal-700 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-800"
-                >
-                  Login
-                </Link>
-              </div>
-            ) : loading ? (
+            {loading ? (
               <div className="space-y-3">
                 {[0, 1, 2, 3].map((entry) => (
                   <div
