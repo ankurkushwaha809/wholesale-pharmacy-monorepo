@@ -877,8 +877,7 @@ const RichTextField = ({ label, value, onChange, placeholder }) => {
                     onInput={handleInput}
                     onPaste={handlePaste}
                     data-placeholder={placeholder || "Write composition..."}
-                    className="min-h-22.5 max-h-56 overflow-y-auto px-3 py-2 focus:outline-none"
-                    style={{ whiteSpace: "pre-wrap" }}
+                    className="min-h-[90px] max-h-56 overflow-y-auto px-3 py-2 focus:outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
                 />
             </div>
 
