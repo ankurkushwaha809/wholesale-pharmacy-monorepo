@@ -147,6 +147,13 @@ export const removeFromCart = (productId) =>
 
 export const clearCart = () => apiDelete("/cart/clear");
 
+export const getWishlist = () => apiGet("/wishlist");
+
+export const toggleWishlistApi = (productId) =>
+  apiPost("/wishlist/toggle", { productId });
+
+export const clearWishlistApi = () => apiDelete("/wishlist/clear");
+
 export const updateProfile = (data) => apiPut("/auth/me", data);
 
 export const submitKyc = async (formData) => {

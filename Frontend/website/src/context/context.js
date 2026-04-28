@@ -343,6 +343,32 @@ export const AppProvider = ({ children }) => {
     }
   }, [token]);
 
+  const refreshWishlist = useCallback(async () => {
+    if (!token) {
+      setWishlistItems([]);
+      return;
+    }
+    try {
+      const res = await api.getWishlist();
+      const raw = res?.data || res || [];
+      const mapped = raw.map(p => {
+          const img = p?.productImages?.[0] || p?.image;
+          return {
+              _id: p._id,
+              name: p.productName || p.name,
+              price: Number(p.finalSellingPrice ?? p.sellingPrice ?? 0),
+              image: getImageUrl(img),
+              unit: p.packSize || "1 unit",
+              stockQuantity: p.stockQuantity != null ? Number(p.stockQuantity) : undefined,
+              updatedAt: p.updatedAt || Date.now(),
+          };
+      });
+      setWishlistItems(mapped);
+    } catch (err) {
+      console.warn("Failed to refresh wishlist:", err);
+    }
+  }, [token]);
+
   const fetchWithCache = useCallback(
     async (cacheKey, loader, ttlMs = 60000) => {
       const now = Date.now();
@@ -428,7 +454,8 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     refreshCart();
-  }, [refreshCart]);
+    refreshWishlist();
+  }, [refreshCart, refreshWishlist]);
 
   const addToCart = useCallback(
     async (productId, quantity = 1) => {
@@ -473,7 +500,10 @@ export const AppProvider = ({ children }) => {
     [token, refreshCart],
   );
 
-  const toggleWishlist = useCallback((item) => {
+  const toggleWishlist = useCallback(async (item) => {
+    if (!token) return;
+    
+    // Optimistic Update
     setWishlistItems((prev) => {
       const exists = prev.find((p) => p._id === item._id);
       if (exists) return prev.filter((p) => p._id !== item._id);
@@ -491,7 +521,14 @@ export const AppProvider = ({ children }) => {
         },
       ];
     });
-  }, []);
+
+    try {
+      await api.toggleWishlistApi(item._id);
+    } catch (err) {
+      console.error("Wishlist toggle error:", err);
+      refreshWishlist();
+    }
+  }, [token, refreshWishlist]);
 
   const isInWishlist = useCallback(
     (id) => wishlistItems.some((p) => p._id === id),

@@ -9,7 +9,15 @@ import {
   ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getMyOrders, getMySupportTickets, getCart, getMarketingBanners } from "@/src/api";
+import { 
+    getMyOrders, 
+    getMySupportTickets, 
+    getCart, 
+    getMarketingBanners,
+    getNotificationState,
+    markNotificationsRead,
+    deleteNotification as deleteNotificationApi
+} from "@/src/api";
 import { useAuth } from "@/src/context/AuthContext";
 import { SkeletonList } from "@/src/components/Skeleton";
 import { normalizeId } from "@/src/utils/product";
@@ -45,20 +53,27 @@ export default function NotificationsScreen() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
-
-  const unreadCount = useMemo(() => notifications.filter(n => !n.read).length, [notifications]);
-  const totalCount = notifications.length;
+  const [lastSeenAt, setLastSeenAt] = useState(0);
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
 
   const fetchAllData = useCallback(async () => {
     if (!isAuthenticated) return;
     setLoading(true);
     try {
-      const [orderRes, supportRes, cartRes, bannerRes] = await Promise.all([
+      const [orderRes, supportRes, cartRes, bannerRes, stateRes] = await Promise.all([
         getMyOrders(),
         getMySupportTickets(),
         getCart(),
         getMarketingBanners(),
+        getNotificationState().catch(() => ({ lastSeenAt: 0, dismissedIds: [] }))
       ]);
+
+      const state = stateRes?.data || stateRes || { lastSeenAt: 0, dismissedIds: [] };
+      const currentLastSeen = Number(state.lastSeenAt || 0);
+      const currentDismissed = Array.isArray(state.dismissedIds) ? state.dismissedIds : [];
+      
+      setLastSeenAt(currentLastSeen);
+      setDismissedIds(currentDismissed);
 
       const orders = Array.isArray(orderRes) ? orderRes : (orderRes as any)?.orders || [];
       const tickets = (supportRes as any)?.data || [];
@@ -204,9 +219,18 @@ export default function NotificationsScreen() {
         });
       }
 
+      // Filter out dismissed ones
+      const visible = list.filter(n => !currentDismissed.includes(n.id));
+
+      // Mark based on lastSeenAt
+      const withReadStatus = visible.map(n => ({
+          ...n,
+          read: n.read || new Date(n.createdAt).getTime() <= currentLastSeen
+      }));
+
       // Sort by date descending
-      list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      setNotifications(list);
+      withReadStatus.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setNotifications(withReadStatus);
     } catch (err) {
       console.error("Notifications fetch error:", err);
     } finally {
@@ -218,12 +242,25 @@ export default function NotificationsScreen() {
     fetchAllData();
   }, [fetchAllData]);
 
-  const markAllRead = () => {
+  const markAllRead = async () => {
+    const now = Date.now();
+    setLastSeenAt(now);
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    try {
+        await markNotificationsRead(now);
+    } catch (err) {
+        console.error("Mark all read error:", err);
+    }
   };
 
-  const deleteOne = (id: string) => {
+  const deleteOne = async (id: string) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
+    setDismissedIds(prev => [...prev, id]);
+    try {
+        await deleteNotificationApi(id);
+    } catch (err) {
+        console.error("Delete notification error:", err);
+    }
   };
 
   const filteredNotifications = useMemo(() => {
@@ -232,6 +269,9 @@ export default function NotificationsScreen() {
     if (filter !== "all") return result.filter(n => n.type === filter);
     return result;
   }, [notifications, filter]);
+
+  const unreadCount = useMemo(() => filteredNotifications.filter(n => !n.read).length, [filteredNotifications]);
+  const totalCount = filteredNotifications.length;
 
   const renderIcon = (type: string) => {
     const iconSize = 16;
@@ -281,7 +321,7 @@ export default function NotificationsScreen() {
           </Pressable>
           <View className="flex-row items-center gap-2">
             <View className="bg-slate-100 px-3 py-1.5 rounded-full">
-                <Text className="text-[10px] font-bold text-slate-600">Total Notifications : {totalCount}</Text>
+                <Text className="text-[10px] font-bold text-slate-600">Total : {totalCount}</Text>
             </View>
             <View className={`px-3 py-1.5 rounded-full flex-row items-center gap-1 ${unreadCount > 0 ? "bg-blue-50" : "bg-slate-100"}`}>
                 <Ionicons name="notifications" size={12} color={unreadCount > 0 ? "#2563eb" : "#64748b"} />
@@ -290,12 +330,14 @@ export default function NotificationsScreen() {
           </View>
         </View>
 
-        <View className="mt-2">
-            <Text className="text-2xl font-black text-slate-900">Notifications</Text>
-            <Text className="text-[11px] text-slate-500 mt-0.5">Orders, payments, shipping, offers, and support updates</Text>
-            <Text className="text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-tighter">
-                {new Date().toLocaleDateString("en-IN", { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
-            </Text>
+        <View className="mt-2 flex-row items-end justify-between">
+            <View className="flex-1">
+                <Text className="text-2xl font-black text-slate-900">Notifications</Text>
+                <Text className="text-[11px] text-slate-500 mt-0.5" numberOfLines={1}>Orders, payments, shipping, offers, and support</Text>
+            </View>
+            <Pressable onPress={markAllRead} className="bg-slate-100 px-4 py-2 rounded-xl">
+                <Text className="text-[10px] font-black text-slate-600 uppercase">Mark all read</Text>
+            </Pressable>
         </View>
 
         {/* Filters ScrollView */}
@@ -331,12 +373,13 @@ export default function NotificationsScreen() {
           renderItem={({ item }) => {
             const badge = getBadgeStyle(item.type);
             
-            const handlePress = () => {
-                // Mark as read locally
+            const handlePress = async () => {
+                const timestamp = new Date(item.createdAt).getTime();
+                // Mark as read locally and sync
                 setNotifications(prev => prev.map(n => n.id === item.id ? { ...n, read: true } : n));
-                
-                // Extract original ID if needed (e.g. order-XXXX -> XXXX)
-                const originalId = item.id.split('-')[1];
+                try {
+                    await markNotificationsRead(timestamp);
+                } catch (e) {}
 
                 switch (item.type) {
                     case "order":
@@ -360,7 +403,6 @@ export default function NotificationsScreen() {
                         router.push("/(tabs)");
                         break;
                     default:
-                        // Do nothing
                         break;
                 }
             };

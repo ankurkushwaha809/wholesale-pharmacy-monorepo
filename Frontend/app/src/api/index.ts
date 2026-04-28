@@ -148,6 +148,16 @@ export const removeFromCart = (productId: string) =>
 export const clearCart = () =>
   api.delete("/cart/clear").then((res) => res.data);
 
+// Wishlist
+export const getWishlist = () =>
+  api.get("/wishlist").then((res) => res.data as { success: boolean; data: any[] });
+
+export const toggleWishlistApi = (productId: string) =>
+  api.post("/wishlist/toggle", { productId }).then((res) => res.data);
+
+export const clearWishlistApi = () =>
+  api.delete("/wishlist/clear").then((res) => res.data);
+
 // Addresses
 export const getAddresses = () =>
   api
@@ -301,3 +311,16 @@ export const sendSupportMessage = (ticketId: string, body: string) =>
 
 export const registerSupportPushToken = (token: string) =>
   api.post("/support/push-token", { token }).then((res) => res.data);
+
+// Notifications Sync
+export const getNotificationState = () => 
+  api.get("/notifications/state").then((res) => res.data);
+
+export const markNotificationsRead = (timestamp: number) => 
+  api.put("/notifications/read", { timestamp }).then((res) => res.data);
+
+export const deleteNotification = (id: string) => 
+  api.delete(`/notifications/${encodeURIComponent(id)}`).then((res) => res.data);
+
+export const deleteNotifications = (ids: string[]) => 
+  api.post("/notifications/delete", { ids }).then((res) => res.data);
