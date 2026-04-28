@@ -154,6 +154,8 @@ export function flattenOrderedProducts(orders) {
         refundExpectedCreditEndDate: order?.refundExpectedCreditEndDate || null,
         refundEstimatedCompletionDate: order?.refundEstimatedCompletionDate || null,
         refundFailureReason: order?.refundFailureReason || null,
+        walletAmount: Number(order?.walletAmount || 0),
+        razorpayAmount: Number(order?.razorpayAmount || 0),
       };
     });
   });

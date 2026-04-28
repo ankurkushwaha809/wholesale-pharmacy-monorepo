@@ -318,6 +318,19 @@ export default function OrdersScreen() {
                         <Text className="text-sm font-bold text-slate-700">Total Amount</Text>
                         <Text className="text-sm font-black text-blue-600">₹{item.lineTotal}</Text>
                       </View>
+
+                      {item.walletAmount > 0 && (
+                        <View className="flex-row justify-between mb-2">
+                          <Text className="text-[10px] text-slate-500 font-bold uppercase">Paid via Wallet</Text>
+                          <Text className="text-[10px] font-bold text-emerald-600">-₹{item.walletAmount.toFixed(2)}</Text>
+                        </View>
+                      )}
+                      {item.razorpayAmount > 0 && (
+                        <View className="flex-row justify-between mb-2">
+                          <Text className="text-[10px] text-slate-500 font-bold uppercase">Paid Online</Text>
+                          <Text className="text-[10px] font-bold text-blue-600">₹{item.razorpayAmount.toFixed(2)}</Text>
+                        </View>
+                      )}
                       
                       {isDisabled ? (
                         <View className="mt-2 bg-amber-50/50 p-3 rounded-xl border border-amber-100">

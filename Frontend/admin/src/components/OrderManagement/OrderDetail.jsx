@@ -396,7 +396,20 @@ const OrderDetail = () => {
 
                 <Card title="Order Info">
                     <Info label="Order Date" value={formatDate(order.createdAt)} />
-                    <Info label="Payment Method" value={order.paymentMethod} />
+                    <Info 
+                        label="Payment Method" 
+                        value={
+                            Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) > 0 
+                                ? "Wallet + UPI (Split)" 
+                                : order.paymentMethod
+                        } 
+                    />
+                    {Number(order.walletAmount || 0) > 0 && (
+                        <Info label="Paid via Wallet" value={`₹${Number(order.walletAmount).toFixed(2)}`} />
+                    )}
+                    {Number(order.razorpayAmount || 0) > 0 && (
+                        <Info label="Paid Online" value={`₹${Number(order.razorpayAmount).toFixed(2)}`} />
+                    )}
                     <Info
                         label="Payment Status"
                         value={

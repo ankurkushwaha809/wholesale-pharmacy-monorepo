@@ -271,13 +271,23 @@ export default function OrderedProductsPage() {
                                                 <span>{item.orderDate ? formatIndianDate(item.orderDate) : 'Recently'}</span>
                                             </div>
 
-                                            {/* Summary Row */}
                                             <div className="flex items-center gap-4 mb-4 text-[12px]">
                                                 <span className="text-slate-500 font-bold">Qty <span className="text-slate-900 ml-1">{item.quantity}</span></span>
                                                 <span className="text-slate-200">|</span>
                                                 <span className="text-slate-500 font-bold">Stage <span className="text-indigo-600 ml-1 uppercase tracking-wider">{item.progressLabel || 'Placed'}</span></span>
                                                 <span className="text-slate-200">|</span>
-                                                <span className="text-base font-black text-slate-900">{formatMoney(item.lineTotal || 0)}</span>
+                                                <div className="flex flex-col">
+                                                    <span className="text-base font-black text-slate-900">{formatMoney(item.lineTotal || 0)}</span>
+                                                    {item.walletAmount > 0 && item.razorpayAmount > 0 ? (
+                                                        <span className="text-[10px] text-indigo-600 font-bold uppercase tracking-tight">
+                                                            Wallet ({formatMoney(item.walletAmount)}) + UPI ({formatMoney(item.razorpayAmount)})
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">
+                                                            {item.paymentMethod}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             {/* Action Buttons */}

@@ -53,6 +53,8 @@ export type FlattenedOrderProduct = {
   refundTime?: string | null;
   refundCreditedAt?: string | null;
   refundCreditStatus?: string | null;
+  walletAmount: number;
+  razorpayAmount: number;
 };
 
 const ORDER_STATUS_META: Record<string, { label: string; tone: string }> = {
@@ -142,6 +144,8 @@ export function flattenOrderedProducts(orders: any[]): FlattenedOrderProduct[] {
         refundTime: order?.refundTime || order?.refundAt || null,
         refundCreditedAt: order?.refundCreditedAt || null,
         refundCreditStatus: order?.refundCreditStatus || null,
+        walletAmount: Number(order?.walletAmount || 0),
+        razorpayAmount: Number(order?.razorpayAmount || 0),
       } as FlattenedOrderProduct;
     });
   });
