@@ -134,7 +134,6 @@ const OrderDetail = () => {
         processOrderRefund,
         retryShiprocketCancel,
         generateOrderAwb,
-        refreshWalletBalance,
     } = useContextApi();
 
     const [order, setOrder] = useState(DEFAULT_ORDER);
@@ -206,8 +205,9 @@ const OrderDetail = () => {
                 toast(result.awbMessage);
             } else if (result?.awbError) {
                 toast.error(result?.awbError?.message || "AWB generation failed");
+            } else {
+                toast.success("Order status updated");
             }
-            refreshWalletBalance();
             const res = await getOrderById(selectedOrderId);
             const orderData = res?.data;
             if (orderData) {
@@ -238,7 +238,6 @@ const OrderDetail = () => {
         try {
             const result = await processOrderRefund(selectedOrderId);
             toast.success(result?.message || "Refund processed successfully");
-            refreshWalletBalance();
             const refreshed = await getOrderById(selectedOrderId);
             const orderData = refreshed?.data;
             if (orderData) {
@@ -269,7 +268,6 @@ const OrderDetail = () => {
         try {
             const result = await retryShiprocketCancel(selectedOrderId);
             toast(result?.message || "Shiprocket cancel retried");
-            refreshWalletBalance();
             const refreshed = await getOrderById(selectedOrderId);
             const orderData = refreshed?.data;
             if (orderData) {
@@ -299,7 +297,6 @@ const OrderDetail = () => {
         setUpdating(true);
         try {
             const generated = await generateOrderAwb(selectedOrderId, Boolean(order.shiprocketAwb));
-            refreshWalletBalance();
             const res = await getOrderById(selectedOrderId);
             const orderData = res?.data;
             if (orderData) {
