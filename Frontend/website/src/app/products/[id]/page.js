@@ -93,13 +93,52 @@ export default function ProductDetailPage() {
       .finally(() => setLoadingSimilar(false));
   }, [product?.categoryName, product?._id, getProducts]);
 
-  if (loading || !product) {
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#f8fafc_0%,#eef6ff_38%,#ffffff_100%)]">
+        <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur">
+          <div className="mx-auto max-w-7xl px-4 py-3">
+            <div className="h-5 w-24 animate-pulse rounded bg-slate-200" />
+          </div>
+        </header>
+        <main className="mx-auto max-w-7xl px-4 py-8">
+          <div className="grid animate-pulse gap-8 xl:grid-cols-[1.05fr_1.15fr]">
+            <section className="space-y-4">
+              <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-[0_18px_55px_rgba(15,23,42,0.08)] md:p-6">
+                <div className="rounded-3xl border border-slate-200 bg-slate-100 p-4 md:p-8">
+                  <div className="aspect-square w-full rounded-2xl bg-slate-200" />
+                </div>
+              </div>
+              <div className="grid grid-cols-4 gap-3">
+                {[...Array(4)].map((_, idx) => (
+                  <div key={idx} className="aspect-square rounded-2xl bg-slate-200" />
+                ))}
+              </div>
+            </section>
+            <section className="space-y-4">
+              <div className="h-8 w-3/4 rounded bg-slate-200" />
+              <div className="h-5 w-1/3 rounded bg-slate-200" />
+              <div className="h-10 w-1/2 rounded bg-slate-200" />
+              <div className="space-y-2 pt-2">
+                <div className="h-4 w-full rounded bg-slate-200" />
+                <div className="h-4 w-11/12 rounded bg-slate-200" />
+                <div className="h-4 w-10/12 rounded bg-slate-200" />
+              </div>
+              <div className="pt-4">
+                <div className="h-12 w-full rounded-2xl bg-slate-200" />
+              </div>
+              <div className="h-12 w-full rounded-2xl bg-slate-200" />
+            </section>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (!product) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
-        <div className="flex flex-col items-center gap-4 animate-pulse">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-teal-100 border-t-teal-600" />
-          <p className="font-medium text-gray-500">{loading ? "Fetching Details..." : "Product not found"}</p>
-        </div>
+        <p className="font-medium text-gray-500">Product not found</p>
       </div>
     );
   }
@@ -491,9 +530,9 @@ export default function ProductDetailPage() {
           <section className="mt-16">
             <h2 className="mb-6 text-2xl font-bold text-slate-900">Similar Products</h2>
             <div ref={similarScrollRef} className="flex gap-6 overflow-x-auto pb-6 no-scrollbar scroll-smooth">
-              {similarProduct.map((item) => (
+              {similarProduct.map((item, index) => (
                 <Link
-                  key={item._id}
+                  key={`${String(item?._id ?? getProductSlug(item) ?? item?.name ?? "similar-product")}-${index}`}
                   href={`/products/${getProductSlug(item)}`}
                   className="w-56 shrink-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
                 >
