@@ -619,27 +619,45 @@ const OrderDetail = () => {
 
             {/* Items Table */}
             <div className="bg-white rounded-xl shadow overflow-hidden">
+                <div className="p-4 border-b bg-gray-50 flex justify-between items-center">
+                    <h3 className="font-semibold text-gray-900 text-lg">Order Items</h3>
+                    <div className="text-sm text-gray-500">
+                        Total weight: <span className="font-bold text-gray-900">{order.totalWeight != null ? `${Number(order.totalWeight).toFixed(2)} kg` : "—"}</span>
+                    </div>
+                </div>
                 <table className="w-full text-sm">
-                    <thead className="bg-gray-50 text-gray-600">
+                    <thead className="bg-gray-50 text-gray-600 border-b">
                         <tr>
-                            <th className="p-3 text-left">Product</th>
-                            <th className="p-3 text-left">Qty</th>
-                            <th className="p-3 text-left">Price</th>
-                            <th className="p-3 text-left">Total</th>
+                            <th className="p-4 text-left font-semibold">Product</th>
+                            <th className="p-4 text-center font-semibold">Qty</th>
+                            <th className="p-4 text-center font-semibold">Weight (Unit)</th>
+                            <th className="p-4 text-center font-semibold">Weight (Total)</th>
+                            <th className="p-4 text-right font-semibold">Price</th>
+                            <th className="p-4 text-right font-semibold">Subtotal</th>
                         </tr>
                     </thead>
 
                     <tbody>
-                        {order.cartItems?.map((item, i) => (
-                            <tr key={i} className="border-t">
-                                <td className="p-3">{item.name}</td>
-                                <td className="p-3">{item.quantity}</td>
-                                <td className="p-3">₹{item.price}</td>
-                                <td className="p-3 font-medium">
-                                    ₹{item.price * item.quantity}
-                                </td>
-                            </tr>
-                        ))}
+                        {(order.items && order.items.length > 0 ? order.items : order.cartItems)?.map((item, i) => {
+                            const unitWeight = item.weight != null ? Number(item.weight) : null;
+                            const qty = Number(item.quantity || 1);
+                            const totalWeight = unitWeight != null ? unitWeight * qty : null;
+                            const price = Number(item.price || 0);
+                            const subtotal = item.lineTotal || (price * qty);
+
+                            return (
+                                <tr key={i} className="border-t hover:bg-gray-50 transition-colors">
+                                    <td className="p-4 font-medium text-gray-900">{item.productName || item.name || "Unknown Product"}</td>
+                                    <td className="p-4 text-center">{qty}</td>
+                                    <td className="p-4 text-center text-gray-500">{unitWeight != null ? `${unitWeight.toFixed(3)} kg` : "—"}</td>
+                                    <td className="p-4 text-center font-medium text-gray-700">{totalWeight != null ? `${totalWeight.toFixed(3)} kg` : "—"}</td>
+                                    <td className="p-4 text-right text-gray-600">₹{price.toLocaleString('en-IN')}</td>
+                                    <td className="p-4 text-right font-bold text-gray-900">
+                                        ₹{subtotal.toLocaleString('en-IN')}
+                                    </td>
+                                </tr>
+                            );
+                        })}
                     </tbody>
                 </table>
 
