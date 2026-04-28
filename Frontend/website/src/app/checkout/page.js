@@ -694,7 +694,7 @@ export default function CheckoutPage() {
                     onClick={() => setPaymentMethod("wallet")}
                     className={`p-5 rounded-2xl border-2 cursor-pointer transition-all ${
                       paymentMethod === "wallet"
-                        ? "border-teal-700 bg-teal-50/30"
+                        ? "border-teal-700 bg-teal-50"
                         : "border-gray-100 bg-white hover:border-gray-200"
                     }`}
                   >
@@ -741,7 +741,7 @@ export default function CheckoutPage() {
                     onClick={() => setPaymentMethod("online")}
                     className={`p-5 rounded-2xl border-2 cursor-pointer transition-all ${
                       paymentMethod === "online"
-                        ? "border-teal-700 bg-teal-50/30"
+                        ? "border-teal-700 bg-teal-50"
                         : "border-gray-100 bg-white hover:border-gray-200"
                     }`}
                   >

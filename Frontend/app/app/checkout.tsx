@@ -413,7 +413,7 @@ export default function Checkout() {
             {/* Wallet Option */}
             <Pressable
               onPress={() => setPaymentMethod("wallet")}
-              className={`bg-white rounded-[24px] p-5 border-2 shadow-sm ${paymentMethod === "wallet" ? "border-blue-600 bg-blue-50/20" : "border-slate-100"}`}
+              className={`rounded-[24px] p-5 border-2 shadow-sm ${paymentMethod === "wallet" ? "border-blue-600 bg-blue-50" : "bg-white border-slate-100"}`}
             >
               <View className="flex-row items-center">
                 <View className={`w-12 h-12 rounded-2xl items-center justify-center mr-4 ${paymentMethod === "wallet" ? "bg-blue-600" : "bg-slate-50"}`}>
@@ -458,7 +458,7 @@ export default function Checkout() {
             {/* Online Option */}
             <Pressable
               onPress={() => setPaymentMethod("online")}
-              className={`bg-white rounded-[24px] p-5 border-2 shadow-sm ${paymentMethod === "online" ? "border-blue-600 bg-blue-50/20" : "border-slate-100"}`}
+              className={`rounded-[24px] p-5 border-2 shadow-sm ${paymentMethod === "online" ? "border-blue-600 bg-blue-50" : "bg-white border-slate-100"}`}
             >
               <View className="flex-row items-center">
                 <View className={`w-12 h-12 rounded-2xl items-center justify-center mr-4 ${paymentMethod === "online" ? "bg-blue-600" : "bg-slate-50"}`}>
