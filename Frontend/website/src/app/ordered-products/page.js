@@ -368,10 +368,10 @@ export default function OrderedProductsPage() {
                                                 </Link>
                                             ) : null}
 
-                                            {item.shiprocketAwb || item.status === 'DISPATCHED' ? (
+                                            {(item.shiprocketAwb || item.status === 'DISPATCHED') && !isCancelled ? (
                                                 <button
                                                     onClick={() => openTracking(item.orderId)}
-                                                    className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-teal-600 bg-white px-4 py-2.5 text-sm font-semibold text-teal-700 transition-colors hover:bg-teal-50"
+                                                    className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-teal-600 bg-white px-4 py-2.5 text-sm font-semibold text-teal-700 transition-colors hover:bg-teal-50 shadow-sm"
                                                 >
                                                     <Truck className="w-4 h-4" />
                                                     Track Order
@@ -610,7 +610,15 @@ export default function OrderedProductsPage() {
                                                         <div className="mt-3 flex items-center gap-1.5">
                                                             <MapPin size={12} className="text-gray-400" />
                                                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">
-                                                                {(activity.location && activity.location !== "NA") ? activity.location : "On The Way"}
+                                                                {(() => {
+                                                                    const status = (activity.status || "").toLowerCase();
+                                                                    const isCancelled = status.includes("cancel") || status.includes("returned") || status.includes("rto");
+                                                                    return (
+                                                                        <span className={isCancelled ? "text-rose-600 font-black" : "text-gray-400 font-black"}>
+                                                                            {isCancelled ? "CANCELLED" : (activity.location && activity.location !== "NA" ? activity.location : "ON THE WAY")}
+                                                                        </span>
+                                                                    );
+                                                                })()}
                                                             </span>
                                                         </div>
                                                     </div>

@@ -102,6 +102,15 @@ function normalizeNotificationIdPart(value) {
   return text;
 }
 
+function getOrderProductName(order) {
+  const cartItems = Array.isArray(order?.cartItems) ? order.cartItems : [];
+  const items = Array.isArray(order?.items) ? order.items : [];
+  const source = cartItems.length > 0 ? cartItems : items;
+  const firstItem = source[0];
+  const name = firstItem?.productName || firstItem?.product?.name || firstItem?.productId?.name || "";
+  return name.trim();
+}
+
 function getPaymentNotification(order, base) {
   const method = String(
     order?.paymentMethod || order?.paymentMode || "",
@@ -115,8 +124,7 @@ function getPaymentNotification(order, base) {
   if (
     !isOnline &&
     !hasPaymentRef &&
-    status !== "paid" &&
-    status !== "refunded"
+    !["paid", "refunded", "refund_pending"].includes(status)
   ) {
     return null;
   }
@@ -124,12 +132,14 @@ function getPaymentNotification(order, base) {
   const isPaid = status === "paid";
   const isRefunded = status === "refunded";
   const isRefundPending = status === "refund_pending";
+  const productName = getOrderProductName(order);
+  const titlePrefix = productName ? `${productName} - ` : "";
 
   return {
     ...base,
     id: `payment:${order?._id}:${status || "pending"}`,
     type: "payment",
-    title: `Payment for order #${formatOrderNumber(order?._id)}`,
+    title: `${titlePrefix}Payment for order #${formatOrderNumber(order?._id)}`,
     message: isRefunded
       ? "Payment refunded"
       : isRefundPending
@@ -185,11 +195,14 @@ function getShippingNotification(order, base, status) {
         ? "Order shipped"
         : "Preparing shipment";
 
+  const productName = getOrderProductName(order);
+  const titlePrefix = productName ? `${productName} - ` : "";
+
   return {
     ...base,
     id: `shipping:${order?._id}:${isOutForDelivery ? "OUT_FOR_DELIVERY" : status}`,
     type: "shipping",
-    title: `Shipping update #${formatOrderNumber(order?._id)}`,
+    title: `${titlePrefix}Shipping update #${formatOrderNumber(order?._id)}`,
     message,
     detail: order?.shiprocketAwb
       ? `AWB ${order.shiprocketAwb}`
@@ -227,11 +240,14 @@ function getRefundNotification(order, base) {
     ? `Expected by ${formatNotificationDate(order.refundExpectedCreditEndDate)}`
     : "";
 
+  const productName = getOrderProductName(order);
+  const titlePrefix = productName ? `${productName} - ` : "";
+
   return {
     ...base,
     id: `refund:${order?._id}:${refundStatus || paymentStatus}`,
     type: "refund",
-    title: `Refund update #${formatOrderNumber(order?._id)}`,
+    title: `${titlePrefix}Refund update #${formatOrderNumber(order?._id)}`,
     message: isCompleted
       ? "Refund completed"
       : isFailed
@@ -255,11 +271,14 @@ function getRefundNotification(order, base) {
 function getReviewNotification(order, base, status) {
   if (status !== "DELIVERED") return null;
 
+  const productName = getOrderProductName(order);
+  const titlePrefix = productName ? `${productName} - ` : "";
+
   return {
     ...base,
     id: `review:${order?._id}`,
     type: "review",
-    title: `Review order #${formatOrderNumber(order?._id)}`,
+    title: `${titlePrefix}Review order #${formatOrderNumber(order?._id)}`,
     message: "Tell us how your delivery went",
     detail: "Your feedback helps improve future orders.",
     createdAt: getOrderUpdatedAt(order),
@@ -278,6 +297,9 @@ function buildOrderNotifications(orders, limit) {
       const status = normalizeOrderStatus(order?.status);
       const itemCount = getOrderItemCount(order);
       const total = Number(order?.totalAmt ?? order?.totalAmount ?? 0);
+      const productName = getOrderProductName(order);
+      const titlePrefix = productName ? `${productName} - ` : "";
+
       const base = {
         href: "/ordered-products",
         thumb: getOrderThumb(order),
@@ -287,7 +309,7 @@ function buildOrderNotifications(orders, limit) {
         ...base,
         id: `order:${order?._id}`,
         type: "order",
-        title: `Order #${formatOrderNumber(order?._id)}`,
+        title: `${titlePrefix}Order #${formatOrderNumber(order?._id)}`,
         message:
           status === "CONFIRMED"
             ? "Order confirmed"

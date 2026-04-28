@@ -114,12 +114,24 @@ function TrackingTimeline({ activities }: { activities: any[] }) {
             </View>
             <Text className="text-xs text-slate-500 mb-3 leading-5 font-medium">{activity.activity}</Text>
             <View className="flex-row items-center justify-between">
-              <View className="flex-row items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100">
-                <Ionicons name="location" size={10} color="#64748b" />
-                <Text className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">
-                  {(activity.location && activity.location !== "NA") ? activity.location : "On The Way"}
-                </Text>
-              </View>
+                <View className={`flex-row items-center gap-1.5 px-2.5 py-1 rounded-full border ${(() => {
+                  const status = (activity.status || "").toLowerCase();
+                  return (status.includes("cancel") || status.includes("returned") || status.includes("rto")) ? "bg-rose-50 border-rose-100" : "bg-slate-50 border-slate-100";
+                })()}`}>
+                  <Ionicons name="location" size={10} color={(() => {
+                    const status = (activity.status || "").toLowerCase();
+                    return (status.includes("cancel") || status.includes("returned") || status.includes("rto")) ? "#e11d48" : "#64748b";
+                  })()} />
+                  {(() => {
+                    const status = (activity.status || "").toLowerCase();
+                    const isCancelled = status.includes("cancel") || status.includes("returned") || status.includes("rto");
+                    return (
+                      <Text className={`text-[10px] font-black uppercase tracking-wider ${isCancelled ? "text-rose-600" : "text-slate-500"}`}>
+                        {isCancelled ? "CANCELLED" : (activity.location && activity.location !== "NA" ? activity.location : "ON THE WAY")}
+                      </Text>
+                    );
+                  })()}
+                </View>
             </View>
           </View>
         </View>
