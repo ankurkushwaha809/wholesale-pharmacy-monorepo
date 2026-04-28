@@ -21,12 +21,21 @@ const formatMoney = (value) =>
 
 const formatIndianDate = (value) => {
     if (!value) return '';
+    // Shiprocket format is often "YYYY-MM-DD HH:mm:ss"
     const dt = new Date(value);
-    if (Number.isNaN(dt.getTime())) return '';
+    if (Number.isNaN(dt.getTime())) return value;
+    
     const day = String(dt.getDate()).padStart(2, '0');
     const month = String(dt.getMonth() + 1).padStart(2, '0');
-    const year = String(dt.getFullYear());
-    return `${day}/${month}/${year}`;
+    const year = dt.getFullYear();
+    
+    const time = dt.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+    }).toUpperCase();
+
+    return `${day}/${month}/${year} | ${time}`;
 };
 
 
@@ -593,15 +602,15 @@ export default function OrderedProductsPage() {
                                                             <h4 className={`font-black text-base ${idx === 0 ? "text-gray-900" : "text-gray-600"}`}>
                                                                 {activity.status}
                                                             </h4>
-                                                            <span className="text-[10px] font-bold text-gray-400 uppercase bg-gray-50 px-2 py-1 rounded-full border border-gray-100">
-                                                                {activity.date}
+                                                            <span className="text-[10px] font-bold text-gray-400 uppercase bg-gray-50 px-2.5 py-1 rounded-full border border-gray-100 shadow-xs">
+                                                                {formatIndianDate(activity.date)}
                                                             </span>
                                                         </div>
                                                         <p className="text-sm text-gray-500 font-medium leading-relaxed">{activity.activity}</p>
                                                         <div className="mt-3 flex items-center gap-1.5">
                                                             <MapPin size={12} className="text-gray-400" />
                                                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">
-                                                                {(activity.location && activity.location !== "NA") ? activity.location : "In Transit"}
+                                                                {(activity.location && activity.location !== "NA") ? activity.location : "On The Way"}
                                                             </span>
                                                         </div>
                                                     </div>
