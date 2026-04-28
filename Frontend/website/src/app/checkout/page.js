@@ -98,6 +98,23 @@ export default function CheckoutPage() {
     shopName: "",
   });
 
+  const totalPaise =
+    cartItems?.reduce((s, i) => s + toPaise(i.price) * (Number(i.qty) || 0), 0) ?? 0;
+  const totalGstPaise =
+    cartItems?.reduce((sum, item) => {
+      const lineGstPaise = toPaise(getLineGstAmount(item));
+      return sum + lineGstPaise;
+    }, 0) ?? 0;
+  const walletBalancePaise = toPaise(walletBalance);
+  const total = totalPaise / 100;
+  const totalGst = totalGstPaise / 100;
+  const totalInclGst = total + totalGst;
+  const maxWalletUsePaise = Math.min(walletBalancePaise, totalPaise);
+  const maxWalletUse = maxWalletUsePaise / 100;
+  const useWalletAmountPaise = Math.min(toPaise(useWalletAmount), maxWalletUsePaise);
+  const razorpayAmountPaise = Math.max(0, totalPaise - useWalletAmountPaise);
+  const razorpayAmount = razorpayAmountPaise / 100;
+
   useEffect(() => {
     if (!token) return;
     api
@@ -150,22 +167,6 @@ export default function CheckoutPage() {
     };
   }, []);
 
-  const totalPaise =
-    cartItems?.reduce((s, i) => s + toPaise(i.price) * (Number(i.qty) || 0), 0) ?? 0;
-  const totalGstPaise =
-    cartItems?.reduce((sum, item) => {
-      const lineGstPaise = toPaise(getLineGstAmount(item));
-      return sum + lineGstPaise;
-    }, 0) ?? 0;
-  const walletBalancePaise = toPaise(walletBalance);
-  const total = totalPaise / 100;
-  const totalGst = totalGstPaise / 100;
-  const totalInclGst = total + totalGst;
-  const maxWalletUsePaise = Math.min(walletBalancePaise, totalPaise);
-  const maxWalletUse = maxWalletUsePaise / 100;
-  const useWalletAmountPaise = Math.min(toPaise(useWalletAmount), maxWalletUsePaise);
-  const razorpayAmountPaise = Math.max(0, totalPaise - useWalletAmountPaise);
-  const razorpayAmount = razorpayAmountPaise / 100;
 
   const shippingAddress = selectedAddress
     ? {
