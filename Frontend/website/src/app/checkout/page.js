@@ -145,11 +145,17 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (paymentMethod === "wallet") {
-      setUseWalletAmount(maxWalletUse);
+      let amountToUse = maxWalletUse;
+      const remaining = total - amountToUse;
+
+      if (remaining > 0 && remaining < 1.00) {
+        amountToUse = Math.max(0, total - 1.00);
+      }
+      setUseWalletAmount(amountToUse);
     } else {
       setUseWalletAmount(0);
     }
-  }, [paymentMethod, maxWalletUse]);
+  }, [paymentMethod, maxWalletUse, total]);
 
   useEffect(() => {
     api

@@ -98,8 +98,17 @@ export default function Checkout() {
   }, [isAuthenticated]);
 
   useEffect(() => {
+    const orderTotal = items.reduce((s, i) => s + i.price * i.qty, 0);
     if (paymentMethod === "wallet") {
-      setUseWalletAmount(Math.min(walletBalance, items.reduce((s, i) => s + i.price * i.qty, 0)));
+      let amountToUse = Math.min(walletBalance, orderTotal);
+      const remaining = orderTotal - amountToUse;
+
+      // Razorpay minimum amount is ₹1.00 (100 paise)
+      // If we're not covering the whole total, remaining must be at least ₹1.00
+      if (remaining > 0 && remaining < 1.00) {
+        amountToUse = Math.max(0, orderTotal - 1.00);
+      }
+      setUseWalletAmount(amountToUse);
     } else {
       setUseWalletAmount(0);
     }
