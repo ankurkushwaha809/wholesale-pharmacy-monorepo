@@ -327,24 +327,38 @@ export default function RefundPage() {
                         <div className="space-y-4 px-6 py-6">
                             {/* Key Details Card */}
                             <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 space-y-4">
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    {/* Refund Amount */}
+                                <div className="grid gap-4 sm:grid-cols-2">                                    {/* Refund Amount */}
                                     <div className="flex items-start gap-3">
                                         <Banknote className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm text-gray-600">Refund Amount</p>
-                                            <p className="text-lg font-bold text-gray-900 mt-1">{formatMoney(refundAmount)}</p>
+                                            <div className="flex flex-col mt-1">
+                                                <p className="text-lg font-bold text-gray-900">{formatMoney(refundAmount)}</p>
+                                                {Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0 && (
+                                                    <p className="text-[11px] font-bold text-slate-400">
+                                                        ({formatMoney(order.walletAmount)} + {formatMoney(order.razorpayAmount)})
+                                                    </p>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
+ 
+                                     {/* Refund Method */}
+                                     <div className="flex items-start gap-3">
+                                         <CreditCard className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
+                                         <div className="flex-1 min-w-0">
+                                             <p className="text-sm text-gray-600">Refund Method</p>
+                                             {Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0 ? (
+                                                 <div className="flex flex-col mt-1">
+                                                     <p className="font-semibold text-gray-900">Wallet + UPI (Split)</p>
+                                                     <p className="text-[11px] text-gray-500 font-medium leading-tight">Refunded to original sources</p>
+                                                 </div>
+                                             ) : (
+                                                 <p className="font-semibold text-gray-900 mt-1">{refundMethod}</p>
+                                             )}
+                                         </div>
+                                     </div>
 
-                                    {/* Refund Method */}
-                                    <div className="flex items-start gap-3">
-                                        <CreditCard className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm text-gray-600">Refund Method</p>
-                                            <p className="font-semibold text-gray-900 mt-1">{refundMethod}</p>
-                                        </div>
-                                    </div>
 
                                     {/* Processed On */}
                                     <div className="flex items-start gap-3">

@@ -242,14 +242,32 @@ export default function RefundDetailScreen() {
                       <Ionicons name="card-outline" size={14} color="#64748b" />
                       <Text className="text-[10px] text-slate-500 font-bold uppercase">Refund Amount</Text>
                    </View>
-                   <Text className="text-base font-black text-slate-900">₹{refundAmount.toFixed(2)}</Text>
+                   <View>
+                      <Text className="text-base font-black text-slate-900">₹{refundAmount.toFixed(2)}</Text>
+                      {Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0 && (
+                        <Text className="text-[9px] text-slate-400 font-bold">
+                          (₹{Number(order.walletAmount).toFixed(2)} + ₹{Number(order.razorpayAmount).toFixed(2)})
+                        </Text>
+                      )}
+                   </View>
                 </View>
                 <View className="flex-1 px-2">
                    <View className="flex-row items-center gap-1.5 mb-1">
                       <Ionicons name="wallet-outline" size={14} color="#64748b" />
                       <Text className="text-[10px] text-slate-500 font-bold uppercase">Refund Method</Text>
                    </View>
-                   <Text className="text-sm font-bold text-slate-700">{selectedItem.paymentMethod === "ONLINE" ? "UPI (Bank Account)" : "Wallet Credit"}</Text>
+                   <View>
+                      {Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0 ? (
+                        <View>
+                          <Text className="text-[11px] font-bold text-slate-700">Wallet + UPI</Text>
+                          <Text className="text-[9px] text-slate-500 font-medium leading-3">Split Refund</Text>
+                        </View>
+                      ) : (
+                        <Text className="text-sm font-bold text-slate-700">
+                          {String(order?.paymentMethod || "").toUpperCase() === "ONLINE" ? "UPI (Bank Account)" : "Wallet Credit"}
+                        </Text>
+                      )}
+                   </View>
                 </View>
              </View>
 
