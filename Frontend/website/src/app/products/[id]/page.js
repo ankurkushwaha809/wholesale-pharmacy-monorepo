@@ -95,10 +95,29 @@ export default function ProductDetailPage() {
 
   if (loading || !product) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white">
-        <div className="flex flex-col items-center gap-4 animate-pulse">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-teal-100 border-t-teal-600" />
-          <p className="font-medium text-gray-500">{loading ? "Fetching Details..." : "Product not found"}</p>
+      <div className="min-h-screen bg-slate-50/50">
+        <div className="mx-auto max-w-7xl px-4 py-8">
+          <div className="mb-8 h-4 w-48 animate-pulse rounded-lg bg-slate-200" />
+          <div className="grid gap-12 lg:grid-cols-2">
+            <div className="space-y-6">
+              <div className="aspect-square animate-pulse rounded-[32px] bg-white border border-slate-200 shadow-sm" />
+              <div className="flex gap-4">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-20 w-20 animate-pulse rounded-2xl bg-white border border-slate-200" />
+                ))}
+              </div>
+            </div>
+            <div className="space-y-6">
+              <div className="h-10 w-3/4 animate-pulse rounded-xl bg-slate-200" />
+              <div className="h-6 w-1/4 animate-pulse rounded-lg bg-slate-200" />
+              <div className="h-40 w-full animate-pulse rounded-[32px] bg-white border border-slate-200" />
+              <div className="flex gap-4">
+                <div className="h-14 flex-1 animate-pulse rounded-2xl bg-slate-200" />
+                <div className="h-14 flex-1 animate-pulse rounded-2xl bg-slate-200" />
+              </div>
+              <div className="h-24 w-full animate-pulse rounded-2xl bg-slate-200" />
+            </div>
+          </div>
         </div>
       </div>
     );
