@@ -15,7 +15,8 @@ const formatMoney = (value) =>
 const toNameString = (val) => {
   if (!val) return null;
   if (typeof val === "string") return val.trim() || null;
-  if (typeof val === "object" && val.name) return String(val.name).trim() || null;
+  if (typeof val === "object" && val.name)
+    return String(val.name).trim() || null;
   return null;
 };
 
@@ -60,11 +61,7 @@ export const ProductCard = ({
         )}
 
         {typeof imageUrl === "string" && imageUrl.trim() !== "" ? (
-          <img
-            src={imageUrl}
-            alt={productName}
-            className="product-card-img"
-          />
+          <img src={imageUrl} alt={productName} className="product-card-img" />
         ) : (
           <div className="product-card-img-placeholder">
             <svg
@@ -87,7 +84,10 @@ export const ProductCard = ({
       {/* Info Section */}
       <div className="product-card-body">
         {/* Product Name */}
-        <Link href={`/products/${getProductSlug(product)}`}>
+        <Link
+          href={`/products/${getProductSlug(product)}`}
+          className="product-card-name-link"
+        >
           <h3 className="product-card-name">{productName}</h3>
         </Link>
 
@@ -99,7 +99,9 @@ export const ProductCard = ({
           </span>
           {/* Original selling price with strikethrough */}
           {discountedPrice && (
-            <span className="product-card-mrp">{formatMoney(sellingPrice)}</span>
+            <span className="product-card-mrp">
+              {formatMoney(sellingPrice)}
+            </span>
           )}
           {product.packSize && (
             <span className="product-card-unit">/{product.packSize}</span>
@@ -130,7 +132,7 @@ export const ProductCard = ({
                 onClick={() =>
                   onUpdateQty?.(
                     product._id,
-                    cartItem.qty - (product.minOrderQty || 1)
+                    cartItem.qty - (product.minOrderQty || 1),
                   )
                 }
                 className="product-card-qty-btn"
@@ -143,7 +145,7 @@ export const ProductCard = ({
                 onClick={() =>
                   onUpdateQty?.(
                     product._id,
-                    cartItem.qty + (product.minOrderQty || 1)
+                    cartItem.qty + (product.minOrderQty || 1),
                   )
                 }
                 disabled={cartItem.qty >= product.stockQuantity}

@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import { useAppContext } from "@/context/context";
 import {
   ClipboardList,
@@ -66,6 +67,7 @@ const ORDER_HISTORY_CACHE_TTL_MS = 60 * 1000;
 export default function Header() {
   const router = useRouter();
   const historyRef = useRef(null);
+  const accountRef = useRef(null);
   const orderHistoryCacheRef = useRef({
     token: null,
     fetchedAt: 0,
@@ -73,6 +75,7 @@ export default function Header() {
   });
   const orderHistoryRequestRef = useRef(null);
   const [isOrderHistoryOpen, setIsOrderHistoryOpen] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [orderHistory, setOrderHistory] = useState([]);
   const [orderHistoryLoading, setOrderHistoryLoading] = useState(false);
   const [orderHistoryError, setOrderHistoryError] = useState("");
@@ -97,6 +100,7 @@ export default function Header() {
     wishlistItems,
     user,
     token,
+    logout,
     getProducts,
     getProductById,
     getMarketingBanners,
@@ -139,7 +143,7 @@ export default function Header() {
       setOrderHistoryError("");
 
       const requestPromise = (async () => {
-        const resp = await api.getMyOrders({ limit: 3, skip: 0 });
+        const resp = await api.getMyOrders({ limit: 10, skip: 0 });
         // Support both old (array) and new ({orders}) API shape
         const orders = Array.isArray(resp)
           ? resp
@@ -238,6 +242,10 @@ export default function Header() {
         setIsOrderHistoryOpen(false);
       }
 
+      if (accountRef.current && !accountRef.current.contains(event.target)) {
+        setIsAccountMenuOpen(false);
+      }
+
       const clickedOutsideDesktop =
         searchRef.current && !searchRef.current.contains(event.target);
       const clickedOutsideMobile =
@@ -259,6 +267,7 @@ export default function Header() {
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
         setIsOrderHistoryOpen(false);
+        setIsAccountMenuOpen(false);
         setIsSearchOpen(false);
         setIsNotificationsOpen(false);
       }
@@ -275,7 +284,46 @@ export default function Header() {
     };
   }, []);
 
-  const recentOrders = orderHistory.slice(0, 3);
+  const confirmLogout = useCallback(() => {
+    toast.custom(
+      (t) => (
+        <div
+          className={`w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_18px_48px_rgba(15,23,42,0.18)] transition-all ${t.visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
+        >
+          <p className="text-sm font-semibold text-slate-900">
+            Logout confirmation
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Are you sure you want to logout?
+          </p>
+
+          <div className="mt-4 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => toast.dismiss(t.id)}
+              className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                toast.dismiss(t.id);
+                logout();
+                setIsAccountMenuOpen(false);
+              }}
+              className="rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-700"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      ),
+      { duration: Infinity, position: "top-center" },
+    );
+  }, [logout]);
+
+  const recentOrders = orderHistory;
 
   const notifications = useMemo(
     () =>
@@ -813,20 +861,20 @@ export default function Header() {
                 </button>
 
                 {isOrderHistoryOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-2xl">
-                    <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
+                  <div className="absolute right-0 top-full z-50 mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3.5">
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">
+                        <p className="text-sm font-extrabold tracking-tight text-slate-900">
                           Order history
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs font-medium text-slate-500">
                           Recent delivery updates
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setIsOrderHistoryOpen(false)}
-                        className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                        className="rounded-full p-2 text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-700"
                         aria-label="Close order history"
                       >
                         <X className="h-4 w-4" />
@@ -836,7 +884,7 @@ export default function Header() {
                     <div className="max-h-88 space-y-3 overflow-y-auto p-3">
                       {!token ? (
                         <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 text-center">
-                          <p className="text-sm font-medium text-gray-700">
+                          <p className="text-sm font-semibold text-slate-700">
                             Login to view your order history.
                           </p>
                           <Link
@@ -891,41 +939,51 @@ export default function Header() {
                               key={order._id}
                               href="/ordered-products"
                               onClick={() => setIsOrderHistoryOpen(false)}
-                              className="block rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-colors hover:border-teal-200 hover:bg-teal-50/40"
+                              className={`group block rounded-2xl border p-3 shadow-sm transition ${status === "CANCELLED" ? "border-rose-100 bg-white hover:border-rose-200" : "border-gray-100 bg-white hover:border-sky-200"} hover:bg-sky-50/40`}
                             >
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                  <p className="text-sm font-semibold text-gray-900">
-                                    Order #{formatOrderNumber(order._id)}
-                                  </p>
-                                  <p className="mt-1 text-xs text-gray-500">
-                                    {firstItemNames || "Ordered product"}
+                              <div className="flex items-start gap-2.5">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 p-1.5 text-sky-600">
+                                  <PackageCheck className="h-4.5 w-4.5" />
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <p className="truncate text-[13px] font-semibold text-slate-900">
+                                        Order #{formatOrderNumber(order._id)}
+                                      </p>
+                                      <p className="mt-1 truncate text-[11px] text-slate-700">
+                                        {firstItemNames || "Ordered product"}
+                                      </p>
+                                    </div>
+                                    <span
+                                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${getOrderStatusClasses(status)}`}
+                                    >
+                                      {getOrderProgressLabel(status)}
+                                    </span>
+                                  </div>
+
+                                  <p className="mt-1 text-[10px] text-slate-500">
+                                    {formatNotificationDate(order.createdAt)}
+                                    {extraCount > 0
+                                      ? ` +${extraCount} more`
+                                      : ""}
                                   </p>
                                 </div>
-                                <span
-                                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${getOrderStatusClasses(status)}`}
-                                >
-                                  {getOrderProgressLabel(status)}
-                                </span>
                               </div>
-                              <p className="mt-2 text-xs text-gray-500">
-                                {formatNotificationDate(order.createdAt)}
-                                {extraCount > 0 ? ` +${extraCount} more` : ""}
-                              </p>
                             </Link>
                           );
                         })
                       )}
                     </div>
 
-                    <div className="border-t border-gray-100 bg-gray-50 p-3">
+                    <div className="border-t border-gray-100 p-2.5">
                       <Link
                         href="/ordered-products"
                         onClick={() => setIsOrderHistoryOpen(false)}
-                        className="flex items-center justify-between rounded-2xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
+                        className="block rounded-xl bg-sky-50 px-3 py-1.5 text-center text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-100"
                       >
-                        <span>View ordered products</span>
-                        <span aria-hidden="true">&gt;</span>
+                        Explore more orders
                       </Link>
                     </div>
                   </div>
@@ -945,19 +1003,56 @@ export default function Header() {
                 )}
               </Link>
 
-              <Link
-                href={token ? "/profile" : "/login"}
-                className="relative inline-flex items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[12px] font-semibold text-slate-100 transition-colors hover:text-white"
-              >
-                <span className="hidden md:inline">{accountName}</span>
-                <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#f0f5fb] text-[11px] font-bold text-[#234e82] md:inline-flex">
-                  {accountInitial || "A"}
-                </span>
-                <ChevronDown className="hidden h-3 w-3 md:inline" />
-                {!token && (
-                  <span className="absolute -right-2 -top-1 h-2.5 w-2.5 rounded-full bg-rose-500" />
+              <div className="relative" ref={accountRef}>
+                {token ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsAccountMenuOpen((prev) => !prev)}
+                    className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[12px] font-semibold text-slate-100 transition-colors hover:text-white"
+                    aria-label="Open account menu"
+                    aria-expanded={isAccountMenuOpen}
+                  >
+                    <span className="hidden md:inline">{accountName}</span>
+                    <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#f0f5fb] text-[11px] font-bold text-[#234e82] md:inline-flex">
+                      {accountInitial || "A"}
+                    </span>
+                    <ChevronDown className="hidden h-3 w-3 md:inline" />
+                  </button>
+                ) : (
+                  <Link
+                    href="/login"
+                    className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[12px] font-semibold text-slate-100 transition-colors hover:text-white"
+                  >
+                    <span className="hidden md:inline">Login</span>
+                    <span className="hidden h-6 w-6 items-center justify-center rounded-full bg-[#f0f5fb] text-[11px] font-bold text-[#234e82] md:inline-flex">
+                      {accountInitial || "A"}
+                    </span>
+                    <ChevronDown className="hidden h-3 w-3 md:inline" />
+                  </Link>
                 )}
-              </Link>
+
+                {token && isAccountMenuOpen ? (
+                  <div className="absolute right-0 top-full z-50 mt-3 w-48 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_18px_48px_rgba(15,23,42,0.16)]">
+                    <Link
+                      href="/profile"
+                      onClick={() => setIsAccountMenuOpen(false)}
+                      className="block px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-sky-50 hover:text-sky-700"
+                    >
+                      Profile view
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAccountMenuOpen(false);
+                        confirmLogout();
+                      }}
+                      className="block w-full px-4 py-3 text-left text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50"
+                    >
+                      Logout
+                    </button>
+                  </div>
+                ) : null}
+              </div>
 
               <Link
                 href="/cart"

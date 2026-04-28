@@ -172,6 +172,16 @@ const HomePage = () => {
 
   const shouldAnimateBrands = brandLoop.length > brands.length;
 
+  const goToPrevBanner = () => {
+    if (!bannerSlides.length) return;
+    setBannerIndex((prev) => (prev === 0 ? bannerSlides.length - 1 : prev - 1));
+  };
+
+  const goToNextBanner = () => {
+    if (!bannerSlides.length) return;
+    setBannerIndex((prev) => (prev + 1) % bannerSlides.length);
+  };
+
   // Auto-slide Hero Banner
   useEffect(() => {
     if (!bannerSlides.length) return;
@@ -345,7 +355,7 @@ const HomePage = () => {
       {bannersLoading ? (
         <section className="relative w-screen overflow-hidden left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] h-[40vh] md:h-[48vh] skeleton-shimmer" />
       ) : bannerSlides.length > 0 ? (
-        <section className="relative w-screen overflow-hidden border-x border-b border-cyan-100/70 shadow-[0_14px_36px_rgba(7,59,118,0.18)] left-1/2 right-1/2 -ml-[50vw] -mr-[50vw]">
+        <section className="group relative w-screen overflow-hidden border-x border-b border-cyan-100/70 shadow-[0_14px_36px_rgba(7,59,118,0.18)] left-1/2 right-1/2 -ml-[50vw] -mr-[50vw]">
           <div className="relative h-[40vh] min-h-64 md:h-[48vh] md:min-h-96">
             {bannerSlides.map((slide, i) => {
               const isActiveSlide = bannerIndex === i;
@@ -422,6 +432,27 @@ const HomePage = () => {
                 </div>
               );
             })}
+
+            {bannerSlides.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={goToPrevBanner}
+                  aria-label="Previous banner"
+                  className="absolute left-3 top-1/2 z-30 -translate-y-1/2 rounded-full border border-white/30 bg-slate-900/30 p-2 text-white backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-white hover:text-slate-800 md:left-5 md:p-2.5 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goToNextBanner}
+                  aria-label="Next banner"
+                  className="absolute right-3 top-1/2 z-30 -translate-y-1/2 rounded-full border border-white/30 bg-slate-900/30 p-2 text-white backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-white hover:text-slate-800 md:right-5 md:p-2.5 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </>
+            ) : null}
           </div>
 
           {bannerSlides.length > 1 ? (
