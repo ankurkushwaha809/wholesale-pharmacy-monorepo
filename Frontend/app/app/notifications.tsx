@@ -364,6 +364,7 @@ export default function NotificationsScreen() {
 
       {loading ? (
         <View className="p-4"><SkeletonList count={8} /></View>
+      ) : (
         <FlatList
           data={filteredNotifications}
           keyExtractor={(item) => item.id}

@@ -228,6 +228,7 @@ export default function OrdersScreen() {
 
       {loading ? (
         <View className="p-4"><SkeletonList count={6} hasImage /></View>
+      ) : (
         <FlatList
           data={orderedProducts}
           keyExtractor={(item) => item.id}

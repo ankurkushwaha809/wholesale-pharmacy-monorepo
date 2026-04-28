@@ -219,8 +219,7 @@ export default function Favorites() {
               </View>
             );
           }}
-        />       
-      )}
+        />
 
       {/* Bottom cart bar */}
       {cartCount > 0 && (
