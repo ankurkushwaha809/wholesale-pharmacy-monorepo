@@ -559,9 +559,8 @@ export const updateOrderStatus = async (req, res) => {
     order.orderStatus = normalized;
 
     if (normalized === "CANCELLED") {
-      const paidAmount =
-        Number(order.walletAmount || 0) > 0 || Boolean(String(order.razorpayPaymentId || "").trim());
-      order.paymentStatus = paidAmount ? "refund_pending" : "unpaid";
+      const isActuallyPaid = String(order.paymentStatus || "").toLowerCase() === "paid";
+      order.paymentStatus = isActuallyPaid ? "refund_pending" : "unpaid";
     }
 
     await order.save();

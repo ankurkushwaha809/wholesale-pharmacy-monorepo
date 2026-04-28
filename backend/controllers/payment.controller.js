@@ -2005,6 +2005,7 @@ export const generateOrderAwb = async (req, res) => {
  * Used by admin dashboard to update order status
  */
 const inferPaidAmount = (order) => {
+  if (String(order.paymentStatus || "").toLowerCase() !== "paid") return 0;
   const payableAmount = roundCurrency(order.payableAmount || order.totalAmount || 0);
   const walletUsed = roundCurrency(order.walletAmount || 0);
   const onlinePaid = Boolean(String(order.razorpayPaymentId || "").trim());
