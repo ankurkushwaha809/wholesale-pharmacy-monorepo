@@ -437,16 +437,16 @@ export default function Checkout() {
                   {useWalletAmount >= total ? (
                     <View className="flex-row items-center gap-2 bg-emerald-50 p-3 rounded-xl">
                       <Ionicons name="checkmark-circle" size={18} color="#059669" />
-                      <Text className="text-emerald-700 text-xs font-bold">Full payment via Wallet balance</Text>
+                      <Text className="text-emerald-700 text-xs font-bold flex-1">Full payment via Wallet balance</Text>
                     </View>
                   ) : (
                     <View>
-                      <View className="flex-row justify-between mb-2">
-                        <Text className="text-xs text-slate-500 font-medium">Wallet Usage</Text>
+                      <View className="flex-row justify-between mb-2 items-center">
+                        <Text className="text-xs text-slate-500 font-medium flex-1 mr-2">Wallet Usage</Text>
                         <Text className="text-xs font-bold text-slate-900">-₹{useWalletAmount.toFixed(2)}</Text>
                       </View>
-                      <View className="flex-row justify-between bg-blue-50 p-3 rounded-xl">
-                        <Text className="text-xs text-blue-700 font-bold">Remaining via Razorpay</Text>
+                      <View className="flex-row justify-between bg-blue-50 p-3 rounded-xl items-center">
+                        <Text className="text-xs text-blue-700 font-bold flex-1 mr-2">Remaining via Online</Text>
                         <Text className="text-xs font-black text-blue-700">₹{razorpayAmount.toFixed(2)}</Text>
                       </View>
                     </View>

@@ -722,13 +722,13 @@ export default function CheckoutPage() {
                           </div>
                         ) : (
                           <div className="space-y-2">
-                            <div className="flex justify-between text-sm text-gray-600">
-                              <span>Wallet Deduction</span>
-                              <span className="font-bold text-teal-700">-{formatCurrency(useWalletAmount)}</span>
+                            <div className="flex justify-between items-center text-sm text-gray-600">
+                              <span className="flex-1 mr-2">Wallet Deduction</span>
+                              <span className="font-bold text-teal-700 whitespace-nowrap">-{formatCurrency(useWalletAmount)}</span>
                             </div>
-                            <div className="flex justify-between text-sm font-bold text-gray-800 bg-white p-3 rounded-xl border border-teal-100">
-                              <span>Remaining to pay via Online</span>
-                              <span className="text-teal-700">{formatCurrency(razorpayAmount)}</span>
+                            <div className="flex justify-between items-center text-sm font-bold text-gray-800 bg-white p-3 rounded-xl border border-teal-100">
+                              <span className="flex-1 mr-2">Remaining to pay via Online</span>
+                              <span className="text-teal-700 whitespace-nowrap">{formatCurrency(razorpayAmount)}</span>
                             </div>
                           </div>
                         )}
