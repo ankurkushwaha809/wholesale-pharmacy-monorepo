@@ -281,6 +281,24 @@ export const placeOrder = async (req, res) => {
   }
 };
 
+export const checkServiceability = async (req, res) => {
+  try {
+    const { pincode } = req.params;
+    const { weight = 0.5 } = req.query;
+    
+    const serviceability = await getShiprocketServiceability({
+      pickupPincode: process.env.SHIPROCKET_PICKUP_PINCODE || "110001",
+      deliveryPincode: pincode,
+      weight,
+      cod: true
+    });
+    
+    res.json(serviceability);
+  } catch (err) {
+    res.status(400).json({ message: err.message || "Failed to check serviceability" });
+  }
+};
+
 /**
  * MY ORDERS (Retailer)
  * GET /api/orders/my
@@ -404,6 +422,19 @@ export const getOrderTracking = async (req, res) => {
     if (order.shiprocketAwb) {
       try {
         tracking = await trackShipment(order.shiprocketAwb);
+      } catch (err) {}
+    } else if (order.shiprocketOrderId) {
+      try {
+        tracking = await trackShipmentByOrderId(order.shiprocketOrderId);
+        // Handle multi-shipment response if needed
+        if (tracking && !tracking.tracking_data && Object.keys(tracking).length > 0) {
+          tracking = tracking[Object.keys(tracking)[0]];
+        }
+      } catch (err) {}
+    }
+
+    if (tracking) {
+      try {
         const trackingStatus = extractShiprocketTrackingStatus(tracking);
         const normalizedStatus = normalizeShiprocketStatus(trackingStatus);
         const transition = canTransitionOrderStatus(order.status || order.orderStatus, normalizedStatus);
@@ -412,8 +443,7 @@ export const getOrderTracking = async (req, res) => {
           order.orderStatus = normalizedStatus;
           await order.save();
         }
-      } catch (err) {
-      }
+      } catch (err) {}
     }
 
     if (Boolean(order?.razorpayRefundId || order?.refundId) && ["pending", "processing", "failed"].includes(String(order?.refundStatus || "").toLowerCase())) {
@@ -428,18 +458,23 @@ export const getOrderTracking = async (req, res) => {
     const daysRemaining = Math.ceil((refundDeadline - now) / (1000 * 60 * 60 * 24));
     const refundWindowActive = daysRemaining > 0;
 
+    const shipmentTrack = tracking?.tracking_data?.shipment_track?.[0];
+
     res.json({
       order: {
         _id: order._id,
         status: normalizeOrderStatus(order.status),
-        trackingUrl: toTrackingUrl(order.shiprocketAwb, order.trackingUrl),
-        trackingNumber: order.shiprocketAwb || null,
-        shiprocketCourierId: order.shiprocketCourierId || null,
-        shiprocketCourierName: order.shiprocketCourierName || null,
+        trackingUrl: toTrackingUrl(order.shiprocketAwb || shipmentTrack?.awb_code, order.trackingUrl),
+        trackingNumber: order.shiprocketAwb || shipmentTrack?.awb_code || null,
+        shiprocketCourierId: order.shiprocketCourierId || shipmentTrack?.courier_id || null,
+        shiprocketCourierName: order.shiprocketCourierName || shipmentTrack?.courier_name || null,
         shiprocketCourierRate: Number.isFinite(Number(order.shiprocketCourierRate)) ? Number(order.shiprocketCourierRate) : null,
         shiprocketCourierRating: Number.isFinite(Number(order.shiprocketCourierRating)) ? Number(order.shiprocketCourierRating) : null,
         shiprocketChargeableWeight: Number.isFinite(Number(order.shiprocketChargeableWeight)) ? Number(order.shiprocketChargeableWeight) : null,
         shiprocketEstimatedDeliveryDays: Number.isFinite(Number(order.shiprocketEstimatedDeliveryDays)) ? Number(order.shiprocketEstimatedDeliveryDays) : null,
+        edd: shipmentTrack?.edd || null,
+        pickup_date: shipmentTrack?.pickup_date || null,
+        delivered_date: shipmentTrack?.delivered_date || null,
         createdAt: order.createdAt,
         items: order.items,
         shippingAddress: order.shippingAddress,

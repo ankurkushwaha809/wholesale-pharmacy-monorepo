@@ -63,6 +63,50 @@ function OrderStatusTimeline({ status }: { status: string }) {
   );
 }
 
+function TrackingTimeline({ activities }: { activities: any[] }) {
+  if (!activities || activities.length === 0) {
+    return (
+      <View className="py-10 items-center">
+        <View className="w-16 h-16 bg-slate-50 rounded-full items-center justify-center mb-4">
+          <Ionicons name="cube-outline" size={32} color="#cbd5e1" />
+        </View>
+        <Text className="text-slate-500 text-center px-6">
+          Live updates from Shiprocket will appear here once your package is in transit.
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <View className="gap-8 pl-2">
+      {activities.map((activity, index) => (
+        <View key={index} className="flex-row gap-6">
+          <View className="items-center">
+            <View className={`w-4 h-4 rounded-full border-2 ${index === 0 ? "bg-blue-600 border-blue-100" : "bg-white border-slate-300"}`} />
+            {index < activities.length - 1 && <View className="w-0.5 flex-1 bg-slate-100 my-2" />}
+          </View>
+          <View className="flex-1 -mt-1 pb-2">
+            <View className="flex-row justify-between items-start">
+               <Text className={`text-base font-black ${index === 0 ? "text-slate-900" : "text-slate-600"}`}>
+                 {activity.status}
+               </Text>
+               <Text className="text-[10px] font-bold text-slate-400 uppercase">{activity.date?.split(' ')[0]}</Text>
+            </View>
+            <Text className="text-xs text-slate-500 mt-1 leading-5 font-medium">{activity.activity}</Text>
+            <View className="flex-row items-center justify-between mt-3">
+              <View className="flex-row items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-full">
+                <Ionicons name="location" size={10} color="#64748b" />
+                <Text className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{activity.location || "In Transit"}</Text>
+              </View>
+              <Text className="text-[10px] text-slate-400 font-medium">{activity.date?.split(' ')[1]}</Text>
+            </View>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export default function OrdersScreen() {
   const insets = useSafeAreaInsets();
   const { isAuthenticated } = useAuth();
@@ -316,8 +360,46 @@ export default function OrdersScreen() {
               {trackingLoading ? (
                 <View className="py-20 items-center"><ActivityIndicator size="large" color="#2563eb" /></View>
               ) : (
-                <View className="gap-6 pb-10">
-                  <Text className="text-slate-500">Live updates from Shiprocket will appear here once your package is in transit.</Text>
+                <View className="pb-10">
+                  {trackingData?.order && (
+                    <View className="bg-slate-50 rounded-3xl p-5 mb-8 border border-slate-100">
+                      <View className="flex-row justify-between mb-4">
+                        <View>
+                          <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">AWB Number</Text>
+                          <Text className="text-sm font-black text-slate-900">{trackingData.order.trackingNumber || "Pending"}</Text>
+                        </View>
+                        <View className="items-end">
+                          <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Courier</Text>
+                          <Text className="text-sm font-black text-slate-900">{trackingData.order.shiprocketCourierName || "Shiprocket"}</Text>
+                        </View>
+                      </View>
+                      <View className="h-[1px] bg-slate-200 mb-4" />
+                      <View className="flex-row items-center gap-3">
+                        <View className="w-10 h-10 rounded-2xl bg-blue-50 items-center justify-center">
+                          <Ionicons name="time" size={20} color="#2563eb" />
+                        </View>
+                        <View className="flex-1">
+                          <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Expected Delivery</Text>
+                          <Text className="text-sm font-black text-slate-900">
+                            {trackingData.order.edd 
+                              ? new Date(trackingData.order.edd).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                              : trackingData.order.shiprocketEstimatedDeliveryDays 
+                                ? `${trackingData.order.shiprocketEstimatedDeliveryDays} Days` 
+                                : "Calculating..."}
+                          </Text>
+                        </View>
+                        {trackingData.order.trackingUrl && (
+                          <Pressable 
+                            onPress={() => Linking.openURL(trackingData.order.trackingUrl)}
+                            className="bg-blue-600 px-4 py-2 rounded-xl"
+                          >
+                            <Text className="text-white text-[10px] font-bold uppercase">View Live</Text>
+                          </Pressable>
+                        )}
+                      </View>
+                    </View>
+                  )}
+                  <TrackingTimeline activities={trackingData?.tracking?.tracking_data?.shipment_track_activities || []} />
                 </View>
               )}
             </ScrollView>

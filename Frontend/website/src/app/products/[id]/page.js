@@ -197,29 +197,6 @@ export default function ProductDetailPage() {
       await addToCart(product._id, qty);
       showToast("Added to cart");
       router.push("/cart");
-    } catch (err) {
-      showToast(err?.message || "Could not add to cart.", "error");
-    }
-  };
-
-  const handleBuyNow = async () => {
-    if (!token) return router.push("/login");
-    if (user?.kyc !== "APPROVED") {
-      showToast("Complete KYC verification to order.", "info", "KYC Required");
-      return router.push("/profile");
-    }
-    try {
-      await addToCart(product._id, qty);
-      router.push("/checkout");
-    } catch (err) {
-      showToast(err?.message || "Could not proceed to checkout.", "error");
-    }
-  };
-
-  const handleShare = async () => {
-    const url = typeof window !== "undefined" ? window.location.href : "";
-    const shareData = {
-      title: product?.name || "Product",
       text: product?.name ? `${product.name} - ${formatMoney(basePrice)}` : undefined,
       url,
     };

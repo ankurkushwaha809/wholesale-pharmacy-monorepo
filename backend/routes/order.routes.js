@@ -33,6 +33,7 @@ const router = express.Router();
 router.post("/", protect, authorizeRoles("user", "vendor"), requireKycApproved, placeOrder);
 router.get("/my", protect, authorizeRoles("user", "vendor"), getMyOrders);
 router.get("/all", protect, authorizeRoles("admin"), getAllOrders);
+router.get("/serviceability/:pincode", checkServiceability);
 router.get("/track/:awb", trackShipmentByAwb);
 router.get("/:orderId/tracking", protect, authorizeRoles("user", "vendor"), getOrderTracking);
 router.post("/:orderId/dispatch", protect, authorizeRoles("admin"), dispatchOrder);

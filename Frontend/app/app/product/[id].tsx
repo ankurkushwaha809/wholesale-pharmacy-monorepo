@@ -10,6 +10,7 @@ import {
   Text,
   View,
   Share,
+  TextInput,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getProductById, getProducts } from "../../src/api";
@@ -19,6 +20,7 @@ import { normalizeProductDetail, normalizeProducts } from "../../src/utils/produ
 import type { ProductDetail, AppProduct } from "../../src/utils/product";
 import { SkeletonProductDetail } from "../../src/components/Skeleton";
 import { showToast } from "../../src/utils/toast";
+import { checkServiceability } from "../../src/api";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -65,6 +67,25 @@ export default function ProductDetailScreen() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [isWished, setIsWished] = useState(false);
   const [similarProducts, setSimilarProducts] = useState<AppProduct[]>([]);
+  const [pincode, setPincode] = useState("");
+  const [serviceability, setServiceability] = useState<any>(null);
+  const [checkingPincode, setCheckingPincode] = useState(false);
+
+  const handleCheckPincode = async () => {
+    if (pincode.length !== 6) {
+      showToast("Enter valid 6-digit pincode", "error");
+      return;
+    }
+    setCheckingPincode(true);
+    try {
+      const res = await checkServiceability(pincode, product?.weight || 0.5);
+      setServiceability(res);
+    } catch (err: any) {
+      setServiceability({ error: err.message || "Failed to check serviceability" });
+    } finally {
+      setCheckingPincode(false);
+    }
+  };
 
   useEffect(() => {
     if (!id) return;

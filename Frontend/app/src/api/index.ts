@@ -116,6 +116,9 @@ export const getMyOrders = () => api.get("/orders/my").then((res) => res.data);
 export const getOrderTracking = (orderId: string) =>
   api.get(`/orders/${orderId}/tracking`).then((res) => res.data);
 
+export const checkServiceability = (pincode: string, weight: number = 0.5) =>
+  api.get(`/orders/serviceability/${pincode}`, { params: { weight } }).then((res) => res.data);
+
 // Place order (COD) - POST /orders
 export const placeOrder = (data: {
   shippingAddress: { shopName?: string; address: string; phone: string };

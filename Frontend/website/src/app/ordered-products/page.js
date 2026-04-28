@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, CheckCircle2, ExternalLink, FileImage, FileText, Package, PackageSearch, RefreshCw, RotateCcw, ShoppingBag, Truck } from 'lucide-react';
+import { ArrowLeft, Calendar, Check, CheckCircle2, ChevronRight, Clock, ExternalLink, FileImage, FileText, Info, MapPin, Package, PackageSearch, RefreshCw, RotateCcw, ShoppingBag, Truck, X } from 'lucide-react';
 import { useAppContext } from '@/context/context';
 import * as api from '@/api';
 import { downloadOrderInvoicePdf } from '@/utils/invoice';
@@ -39,6 +39,9 @@ export default function OrderedProductsPage() {
     const [pageSize] = useState(10);
     const [total, setTotal] = useState(0);
     const [cache, setCache] = useState({});
+    const [trackingOrderId, setTrackingOrderId] = useState(null);
+    const [trackingData, setTrackingData] = useState(null);
+    const [trackingLoading, setTrackingLoading] = useState(false);
     const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
 
     const getCacheKey = useCallback((pageNum) => `page_${pageNum}`, []);
@@ -124,18 +127,26 @@ export default function OrderedProductsPage() {
         return trackingUrl;
     }, []);
 
-    const handleAwbClick = useCallback(async (e, awb, trackingUrl) => {
+    const openTracking = useCallback((orderId) => {
+        setTrackingOrderId(orderId);
+        setTrackingLoading(true);
+        api.getOrderTracking(orderId)
+            .then(setTrackingData)
+            .catch(() => setTrackingData(null))
+            .finally(() => setTrackingLoading(false));
+    }, []);
+
+    const handleAwbClick = useCallback(async (e, awb, trackingUrl, orderId) => {
         e.preventDefault();
-        const finalUrl = buildTrackUrl(awb, trackingUrl);
+        openTracking(orderId);
         try {
             if (navigator?.clipboard?.writeText && awb) {
                 await navigator.clipboard.writeText(String(awb));
             }
         } catch {
-            // Continue with redirect even if clipboard permission is blocked.
+            // Continue even if clipboard fails
         }
-        window.open(finalUrl, '_blank', 'noopener,noreferrer');
-    }, [buildTrackUrl]);
+    }, [openTracking]);
 
     const handleRefresh = useCallback(() => {
         setCache({}); // Clear cache
@@ -247,33 +258,34 @@ export default function OrderedProductsPage() {
                                                 {/* Pagination UI */}
                                                 {(() => {
                                                     const totalPages = Math.ceil(total / pageSize) || 1;
-                                                    return totalPages > 1 ? (
-                                                        <div className="flex justify-center mt-8 gap-2">
-                                                            <button
-                                                                className="px-4 py-2 rounded border bg-white text-gray-700 disabled:opacity-50"
-                                                                disabled={page === 1}
-                                                                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                                            >
-                                                                Previous
-                                                            </button>
-                                                            <span className="px-3 py-2 text-gray-700 font-semibold">Page {page} of {totalPages}</span>
-                                                            <button
-                                                                className="px-4 py-2 rounded border bg-white text-gray-700 disabled:opacity-50"
-                                                                disabled={page === totalPages}
-                                                                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                                                            >
-                                                                Next
-                                                            </button>
-                                                        </div>
-                                                    ) : null;
-                                                })()}
+                        {(() => {
+                            const totalPages = Math.ceil(total / pageSize) || 1;
+                            return totalPages > 1 ? (
+                                <div className="flex justify-center mt-8 gap-2">
+                                    <button
+                                        className="px-4 py-2 rounded border bg-white text-gray-700 disabled:opacity-50"
+                                        disabled={page === 1}
+                                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    >
+                                        Previous
+                                    </button>
+                                    <span className="px-3 py-2 text-gray-700 font-semibold">Page {page} of {totalPages}</span>
+                                    <button
+                                        className="px-4 py-2 rounded border bg-white text-gray-700 disabled:opacity-50"
+                                        disabled={page === totalPages}
+                                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                    >
+                                        Next
+                                    </button>
+                                </div>
+                            ) : null;
+                        })()}
                         {orderedProducts.map((item) => {
                             const meta = getOrderStatusMeta(item.status);
                             const isDelivered = item.isDelivered;
                             const canViewRefund = String(item.status || '').toUpperCase() === 'CANCELLED';
                             const canReturnOrder = isDelivered && !canViewRefund;
                             const isCancelled = String(item.status || '').toUpperCase() === 'CANCELLED';
-                            const productInitial = String(item.productName || 'P').slice(0, 1).toUpperCase();
 
                             return (
                                 <div
@@ -350,6 +362,16 @@ export default function OrderedProductsPage() {
                                                 </Link>
                                             ) : null}
 
+                                            {item.shiprocketAwb || item.status === 'DISPATCHED' ? (
+                                                <button
+                                                    onClick={() => openTracking(item.orderId)}
+                                                    className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-teal-600 bg-white px-4 py-2.5 text-sm font-semibold text-teal-700 transition-colors hover:bg-teal-50"
+                                                >
+                                                    <Truck className="w-4 h-4" />
+                                                    Track Order
+                                                </button>
+                                            ) : null}
+
                                             {canViewRefund ? (
                                                 <Link
                                                     href={`/refund/${encodeURIComponent(item.orderId || '')}?lineItem=${encodeURIComponent(item.id || '')}`}
@@ -390,104 +412,228 @@ export default function OrderedProductsPage() {
                                         </div>
 
                                         <div className="mt-1 text-sm">
-                                                {item.shiprocketAwb ? (
-                                                    <p className="text-gray-700">
-                                                        AWB ID:{' '}
-                                                        <a
-                                                            href={item.trackingUrl || `https://shiprocket.co/tracking/${encodeURIComponent(item.shiprocketAwb)}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            onClick={(e) => handleAwbClick(e, item.shiprocketAwb, item.trackingUrl)}
-                                                            className="font-semibold text-teal-700 hover:text-teal-800 underline underline-offset-2"
-                                                        >
-                                                            {item.shiprocketAwb}
-                                                        </a>
-                                                    </p>
-                                                ) : item.shiprocketShipmentId ? (
-                                                    <p className="text-gray-700">
-                                                        Shipment ID: <span className="font-semibold text-gray-900">{item.shiprocketShipmentId}</span>{' '}
-                                                        <span className="text-xs text-amber-700">(AWB pending)</span>
-                                                    </p>
-                                                ) : (
-                                                    <p className="text-gray-500">Tracking ID will appear after dispatch.</p>
-                                                )}
-                                            </div>
-                                            {!canViewRefund ? (
-                                                // Order Status Progress Bar
-                                                <div className="mt-4">
-                                                    {(() => {
-                                                        const stages = [
-                                                            { key: "PLACED", label: "Order Placed", icon: ShoppingBag },
-                                                            { key: "CONFIRMED", label: "Confirmed", icon: Check },
-                                                            { key: "DISPATCHED", label: "Shipped", icon: Truck },
-                                                            { key: "DELIVERED", label: "Delivered", icon: CheckCircle2 }
-                                                        ];
-                                                        
-                                                        const statusMap = {
-                                                            "PLACED": 0,
-                                                            "CONFIRMED": 1,
-                                                            "DISPATCHED": 2,
-                                                            "DELIVERED": 3
-                                                        };
-                                                        
-                                                        const currentStatus = String(item.status || "PLACED").toUpperCase();
-                                                        const currentStageIndex = statusMap[currentStatus] || 0;
-                                                        
-                                                        return (
-                                                            <div className="space-y-3">
-                                                                {/* Progress Bar */}
-                                                                <div className="flex items-center gap-2">
-                                                                    {stages.map((stage, index) => {
-                                                                        const IconComponent = stage.icon;
-                                                                        const isCompleted = index <= currentStageIndex;
-                                                                        return (
-                                                                            <div key={stage.key} className="flex-1 flex items-center">
-                                                                                {/* Circle with Icon */}
-                                                                                <div className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                                                                                    isCompleted
-                                                                                        ? "bg-teal-500 text-white"
-                                                                                        : "bg-gray-200 text-gray-400"
-                                                                                }`}>
-                                                                                    <IconComponent size={18} />
-                                                                                </div>
-                                                                                
-                                                                                {/* Connector Line */}
-                                                                                {index < stages.length - 1 && (
-                                                                                    <div className={`flex-1 h-1 mx-1 rounded transition-colors ${
-                                                                                        index < currentStageIndex
-                                                                                            ? "bg-teal-500"
-                                                                                            : "bg-gray-200"
-                                                                                    }`}></div>
-                                                                                )}
-                                                                            </div>
-                                                                        );
-                                                                    })}
-                                                                </div>
-                                                                
-                                                                {/* Labels */}
-                                                                <div className="flex justify-between text-xs font-medium">
-                                                                    {stages.map((stage) => (
-                                                                        <span key={stage.key} className={`text-center flex-1 ${
-                                                                            statusMap[currentStatus] >= statusMap[stage.key]
-                                                                                ? "text-teal-700"
-                                                                                : "text-gray-400"
-                                                                        }`}>
-                                                                            {stage.label}
-                                                                        </span>
-                                                                    ))}
-                                                                </div>
-                                                            </div>
-                                                        );
-                                                    })()}
-                                                </div>
-                                            ) : null}
+                                            {item.shiprocketAwb ? (
+                                                <p className="text-gray-700">
+                                                    AWB ID:{' '}
+                                                    <a
+                                                        href={item.trackingUrl || `https://shiprocket.co/tracking/${encodeURIComponent(item.shiprocketAwb)}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        onClick={(e) => handleAwbClick(e, item.shiprocketAwb, item.trackingUrl, item.orderId)}
+                                                        className="font-semibold text-teal-700 hover:text-teal-800 underline underline-offset-2"
+                                                    >
+                                                        {item.shiprocketAwb}
+                                                    </a>
+                                                </p>
+                                            ) : item.shiprocketShipmentId ? (
+                                                <p className="text-gray-700">
+                                                    Shipment ID: <span className="font-semibold text-gray-900">{item.shiprocketShipmentId}</span>{' '}
+                                                    <span className="text-xs text-amber-700">(AWB pending)</span>
+                                                </p>
+                                            ) : (
+                                                <p className="text-gray-500">Tracking ID will appear after dispatch.</p>
+                                            )}
                                         </div>
+                                        {!canViewRefund ? (
+                                            <div className="mt-4">
+                                                {(() => {
+                                                    const stages = [
+                                                        { key: "PLACED", label: "Order Placed", icon: ShoppingBag },
+                                                        { key: "CONFIRMED", label: "Confirmed", icon: Check },
+                                                        { key: "DISPATCHED", label: "Shipped", icon: Truck },
+                                                        { key: "DELIVERED", label: "Delivered", icon: CheckCircle2 }
+                                                    ];
+                                                    
+                                                    const statusMap = {
+                                                        "PLACED": 0,
+                                                        "CONFIRMED": 1,
+                                                        "DISPATCHED": 2,
+                                                        "DELIVERED": 3
+                                                    };
+                                                    
+                                                    const currentStatus = String(item.status || "PLACED").toUpperCase();
+                                                    const currentStageIndex = statusMap[currentStatus] || 0;
+                                                    
+                                                    return (
+                                                        <div className="space-y-3">
+                                                            <div className="flex items-center gap-2">
+                                                                {stages.map((stage, index) => {
+                                                                    const IconComponent = stage.icon;
+                                                                    const isCompleted = index <= currentStageIndex;
+                                                                    return (
+                                                                        <div key={stage.key} className="flex-1 flex items-center">
+                                                                            <div className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                                                                                isCompleted
+                                                                                    ? "bg-teal-500 text-white"
+                                                                                    : "bg-gray-200 text-gray-400"
+                                                                            }`}>
+                                                                                <IconComponent size={18} />
+                                                                            </div>
+                                                                            
+                                                                            {index < stages.length - 1 && (
+                                                                                <div className={`flex-1 h-1 mx-1 rounded transition-colors ${
+                                                                                    index < currentStageIndex
+                                                                                        ? "bg-teal-500"
+                                                                                        : "bg-gray-200"
+                                                                                }`}></div>
+                                                                            )}
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                            
+                                                            <div className="flex justify-between text-xs font-medium">
+                                                                {stages.map((stage) => (
+                                                                    <span key={stage.key} className={`text-center flex-1 ${
+                                                                        statusMap[currentStatus] >= statusMap[stage.key]
+                                                                            ? "text-teal-700"
+                                                                            : "text-gray-400"
+                                                                    }`}>
+                                                                        {stage.label}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })()}
+                                            </div>
+                                        ) : null}
+                                    </div>
                                 </div>
                             );
                         })}
                     </div>
                 )}
             </div>
+
+            {/* Tracking Modal */}
+            {trackingOrderId && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+                    <div className="bg-white rounded-[40px] w-full max-w-2xl overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-300">
+                        <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-10">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center">
+                                    <Truck className="text-teal-600 w-5 h-5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-xl font-bold text-gray-900">Track Order</h3>
+                                    <p className="text-xs text-gray-500 font-medium">Real-time shipment updates</p>
+                                </div>
+                            </div>
+                            <button 
+                                onClick={() => setTrackingOrderId(null)}
+                                className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="p-6 max-h-[70vh] overflow-y-auto">
+                            {trackingLoading ? (
+                                <div className="py-20 flex flex-col items-center gap-4">
+                                    <div className="w-12 h-12 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin" />
+                                    <p className="text-gray-500 font-medium animate-pulse">Fetching live tracking data...</p>
+                                </div>
+                            ) : (
+                                <div className="space-y-8">
+                                    {trackingData?.order && (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50 rounded-3xl p-6 border border-gray-100">
+                                            <div className="space-y-4">
+                                                <div>
+                                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">AWB Number</p>
+                                                    <p className="text-base font-black text-gray-900">{trackingData.order.trackingNumber || "Pending"}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Expected Delivery</p>
+                                                    <div className="flex items-center gap-2">
+                                                        <Calendar className="w-4 h-4 text-teal-600" />
+                                                        <p className="text-base font-black text-gray-900">
+                                                            {trackingData.order.edd 
+                                                                ? new Date(trackingData.order.edd).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                                                                : trackingData.order.shiprocketEstimatedDeliveryDays 
+                                                                    ? `${trackingData.order.shiprocketEstimatedDeliveryDays} Days` 
+                                                                    : "Processing..."}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="space-y-4 md:text-right">
+                                                <div>
+                                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Courier Partner</p>
+                                                    <p className="text-base font-black text-gray-900">{trackingData.order.shiprocketCourierName || "Shiprocket"}</p>
+                                                </div>
+                                                {trackingData.order.trackingUrl && (
+                                                    <a 
+                                                        href={trackingData.order.trackingUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-2 text-teal-700 font-bold text-sm hover:underline"
+                                                    >
+                                                        Official Tracking Page
+                                                        <ExternalLink size={14} />
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <div className="space-y-8 pl-4">
+                                        {(trackingData?.tracking?.tracking_data?.shipment_track_activities || []).length > 0 ? (
+                                            trackingData.tracking.tracking_data.shipment_track_activities.map((activity, idx) => (
+                                                <div key={idx} className="relative flex gap-8">
+                                                    {idx < trackingData.tracking.tracking_data.shipment_track_activities.length - 1 && (
+                                                        <div className="absolute left-[7px] top-[24px] bottom-[-32px] w-[2px] bg-gray-100" />
+                                                    )}
+                                                    
+                                                    <div className={`shrink-0 w-4 h-4 rounded-full mt-1.5 z-10 border-2 ${
+                                                        idx === 0 
+                                                            ? "bg-teal-600 border-teal-100 shadow-[0_0_0_4px_rgba(13,148,136,0.1)]" 
+                                                            : "bg-white border-gray-300"
+                                                    }`} />
+
+                                                    <div className="flex-1 pb-2">
+                                                        <div className="flex justify-between items-start mb-1">
+                                                            <h4 className={`font-black text-base ${idx === 0 ? "text-gray-900" : "text-gray-600"}`}>
+                                                                {activity.status}
+                                                            </h4>
+                                                            <span className="text-[10px] font-bold text-gray-400 uppercase bg-gray-50 px-2 py-1 rounded-full border border-gray-100">
+                                                                {activity.date}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-sm text-gray-500 font-medium leading-relaxed">{activity.activity}</p>
+                                                        <div className="mt-3 flex items-center gap-1.5">
+                                                            <MapPin size={12} className="text-gray-400" />
+                                                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">
+                                                                {activity.location || "In Transit"}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="py-12 flex flex-col items-center text-center px-10 bg-teal-50/30 rounded-[32px] border border-teal-50">
+                                                <div className="w-16 h-16 rounded-3xl bg-teal-100 flex items-center justify-center mb-4 text-teal-600">
+                                                    <Info size={32} />
+                                                </div>
+                                                <h4 className="text-lg font-bold text-teal-900 mb-2">Transit Updates Pending</h4>
+                                                <p className="text-sm text-teal-700/70 leading-relaxed font-medium">
+                                                    Detailed journey scans will appear here once the courier partner processes your package at the initial hub.
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="p-6 bg-gray-50 border-t border-gray-100">
+                            <p className="text-[11px] text-gray-400 font-medium text-center italic">
+                                Live data synchronized via Shiprocket API. Timestamps are in IST.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

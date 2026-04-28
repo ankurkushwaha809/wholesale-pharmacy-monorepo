@@ -302,6 +302,7 @@ const extractTrackingStatus = (response) => {
     payload?.tracking_data?.shipment_track?.[0]?.current_status,
     payload?.tracking_data?.shipment_track?.[0]?.current_status_state,
     payload?.tracking_data?.shipment_track?.[0]?.status,
+    payload?.[Object.keys(payload)[0]]?.tracking_data?.shipment_track?.[0]?.current_status, // track?order_id response
     payload?.tracking_data?.shipment_track_activities?.[0]?.["sr-status"],
     payload?.tracking_data?.shipment_track_activities?.[0]?.activity,
     payload?.tracking_data?.shipment_status,
@@ -1014,6 +1015,21 @@ export const trackShipment = async (awb) => {
   } catch (error) {
     logShiprocketError("track", error, { awb });
     throw raiseShiprocketError("track", error, "Failed to track shipment");
+  }
+};
+
+export const trackShipmentByOrderId = async (orderId) => {
+  try {
+    const response = await shiprocketRequest((token) =>
+      axios.get(`${SHIPROCKET_API_BASE}/courier/track?order_id=${encodeURIComponent(normalizeText(orderId))}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+    );
+
+    return response?.data ?? response ?? {};
+  } catch (error) {
+    logShiprocketError("track_by_order_id", error, { orderId });
+    throw raiseShiprocketError("track_by_order_id", error, "Failed to track shipment by order ID");
   }
 };
 
