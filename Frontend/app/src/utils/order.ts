@@ -45,8 +45,14 @@ export type FlattenedOrderProduct = {
   refundWindowActive: boolean;
   refundRequestedAt: string | null;
   refundGatewayStatus: string | null;
+  refundGatewayAmount?: number;
+  refundGatewayUpdatedAt?: string | null;
   refundEstimatedCompletionDate: string | null;
   refundFailureReason: string | null;
+  refundId?: string | null;
+  refundTime?: string | null;
+  refundCreditedAt?: string | null;
+  refundCreditStatus?: string | null;
 };
 
 const ORDER_STATUS_META: Record<string, { label: string; tone: string }> = {
@@ -116,7 +122,7 @@ export function flattenOrderedProducts(orders: any[]): FlattenedOrderProduct[] {
         productImage,
         quantity: Number(item?.quantity || 1),
         unitPrice: Number(item?.price || 0),
-        lineTotal: Number(item?.lineTotal ?? (Number(item?.price || 0) * Number(item?.quantity || 1)) ?? 0),
+        lineTotal: Number(item?.lineTotal ?? (Number(item?.price || 0) * Number(item?.quantity || 1))),
         paymentMethod: order?.paymentMethod || "COD",
         shiprocketShipmentId: order?.shiprocketShipmentId || null,
         shiprocketAwb: order?.shiprocketAwb || null,
@@ -128,9 +134,15 @@ export function flattenOrderedProducts(orders: any[]): FlattenedOrderProduct[] {
         refundWindowActive: order?.refundWindowActive || false,
         refundRequestedAt: order?.refundRequestedAt || null,
         refundGatewayStatus: order?.refundGatewayStatus || null,
+        refundGatewayAmount: Number(order?.refundGatewayAmount || 0),
+        refundGatewayUpdatedAt: order?.refundGatewayUpdatedAt || null,
         refundEstimatedCompletionDate: order?.refundEstimatedCompletionDate || null,
         refundFailureReason: order?.refundFailureReason || null,
-      };
+        refundId: order?.refundId || null,
+        refundTime: order?.refundTime || order?.refundAt || null,
+        refundCreditedAt: order?.refundCreditedAt || null,
+        refundCreditStatus: order?.refundCreditStatus || null,
+      } as FlattenedOrderProduct;
     });
   });
 }

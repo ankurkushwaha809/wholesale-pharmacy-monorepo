@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getMyOrders } from "@/src/api";
 import { flattenOrderedProducts, type FlattenedOrderProduct } from "@/src/utils/order";
+import { normalizeId } from "@/src/utils/product";
 
 export default function RefundDetailScreen() {
   const { id, lineItem } = useLocalSearchParams<{ id: string; lineItem?: string }>();
@@ -19,6 +20,7 @@ export default function RefundDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<FlattenedOrderProduct | null>(null);
+  const [order, setOrder] = useState<any>(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -29,21 +31,29 @@ export default function RefundDetailScreen() {
         const orders = Array.isArray(data) ? data : (data as any)?.orders || [];
         const flattened = flattenOrderedProducts(orders);
         
+        let foundOrder = null;
         let found = null;
-        if (lineItem) {
-          found = flattened.find(item => item.id === lineItem);
-        }
-        if (!found) {
-          found = flattened.find(item => item.orderId === id);
+        for (const o of orders) {
+          if (normalizeId(o._id) === id) {
+            foundOrder = o;
+            break;
+          }
         }
 
-        if (found) {
-          setSelectedItem(found);
+        if (foundOrder) {
+          setOrder(foundOrder);
+          if (lineItem) {
+            found = flattened.find(item => item.id === lineItem);
+          }
+          if (!found) {
+            found = flattened.find(item => item.orderId === id);
+          }
+          setSelectedItem(found || null);
         } else {
-          setError("Refund details not found for this order.");
+          setError(`Refund details not found for order ${id}.`);
         }
-      } catch (err) {
-        setError("Failed to load refund details.");
+      } catch (err: any) {
+        setError(err?.message || "Failed to load refund details.");
       } finally {
         setLoading(false);
       }
@@ -52,37 +62,137 @@ export default function RefundDetailScreen() {
     loadData();
   }, [id, lineItem]);
 
+  const refundStatus = useMemo(() => {
+    return String(selectedItem?.refundStatus || order?.refundStatus || "none").toLowerCase();
+  }, [selectedItem, order]);
+
+  const refundGatewayStatus = useMemo(() => {
+    return String(selectedItem?.refundGatewayStatus || order?.refundGatewayStatus || "").toLowerCase();
+  }, [selectedItem, order]);
+
+  const refundCreditStatus = useMemo(() => {
+    return String(selectedItem?.refundCreditStatus || order?.refundCreditStatus || "none").toLowerCase();
+  }, [selectedItem, order]);
+
+  const refundAmount = useMemo(() => {
+    return (
+      Number(selectedItem?.refundGatewayAmount || 0) ||
+      Number(order?.refundGatewayAmount || 0) ||
+      Number(selectedItem?.lineTotal || 0) ||
+      Number(order?.totalAmt || 0)
+    );
+  }, [selectedItem, order]);
+
+  const statusInfo = useMemo(() => {
+    const normalized = refundStatus;
+    const normalizedGateway = refundGatewayStatus;
+    const normalizedCredit = refundCreditStatus;
+
+    if (normalized === "failed") {
+      return {
+        title: "Refund Failed",
+        message: "Unfortunately, your refund could not be processed. Please contact support.",
+        icon: "alert-circle-outline" as any,
+        color: "#ef4444",
+        bgColor: "#fef2f2",
+      };
+    }
+
+    if (normalizedCredit === "credited" || normalized === "completed") {
+      return {
+        title: "Refund Successful",
+        message: "Your refund has been successfully credited to your bank account.",
+        icon: "checkmark-circle-outline" as any,
+        color: "#10b981",
+        bgColor: "#f0fdf4",
+      };
+    }
+
+    if (normalizedGateway === "processed" || normalizedCredit === "pending_credit") {
+      return {
+        title: "Refund Processed",
+        message: "The gateway confirmed your refund. We are waiting for the bank to credit it.",
+        icon: "sync-circle-outline" as any,
+        color: "#3b82f6",
+        bgColor: "#eff6ff",
+      };
+    }
+
+    if (normalized === "processing") {
+      return {
+        title: "Refund Processing",
+        message: "Your refund is being processed and will be credited within 5-7 working days.",
+        icon: "time-outline" as any,
+        color: "#3b82f6",
+        bgColor: "#eff6ff",
+      };
+    }
+
+    return {
+      title: "Refund Initiated",
+      message: "Your refund has been initiated and is being processed. It will take 5-7 working days.",
+      icon: "time-outline" as any,
+      color: "#f59e0b",
+      bgColor: "#fffbeb",
+    };
+  }, [refundStatus, refundGatewayStatus, refundCreditStatus]);
+
+  const timeline = useMemo(() => {
+    const refundInitiatedOn = selectedItem?.refundRequestedAt || order?.refundRequestedAt || order?.updatedAt || order?.createdAt;
+    
+    return [
+      {
+        label: "Refund Initiated",
+        date: refundInitiatedOn ? new Date(refundInitiatedOn).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) : "Processing",
+        done: true,
+      },
+      {
+        label: "Refund Processing",
+        date: "Takes 3-5 working days",
+        done: ["processing", "completed"].includes(refundStatus) || refundGatewayStatus === "processed" || refundCreditStatus === "pending_credit" || refundCreditStatus === "credited",
+      },
+      {
+        label: "Refund Processed",
+        date: "Gateway confirmed",
+        done: refundGatewayStatus === "processed" || refundCreditStatus === "pending_credit" || refundCreditStatus === "credited" || refundStatus === "completed",
+      },
+      {
+        label: "Amount Credited",
+        date: "Within 5-7 working days",
+        done: refundCreditStatus === "credited" || refundStatus === "completed",
+      },
+    ];
+  }, [refundStatus, refundGatewayStatus, refundCreditStatus, selectedItem, order]);
+
+  const processedOn = useMemo(() => {
+    const date = selectedItem?.refundCreditedAt || order?.refundCreditedAt || order?.refundGatewayUpdatedAt || selectedItem?.refundTime || order?.refundTime;
+    return date ? new Date(date).toLocaleDateString("en-IN") : "Pending";
+  }, [selectedItem, order]);
+
+  const refundId = selectedItem?.refundId || order?.refundId || `rfnd_${String(id).slice(-12)}`;
+  const paymentId = order?.razorpayPaymentId || `pay_${String(id).slice(-12)}`;
+  const rrn = order?.bankRRN || order?.razorpayRRN || "-";
+
   if (loading) {
     return (
-      <View className="flex-1 bg-white items-center justify-center">
+      <View style={{ flex: 1, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}>
         <ActivityIndicator size="large" color="#2563eb" />
-        <Text className="mt-4 text-slate-500 font-medium text-sm">Loading refund details...</Text>
+        <Text style={{ marginTop: 16, color: "#64748b", fontWeight: "500", fontSize: 14 }}>Loading refund details...</Text>
       </View>
     );
   }
 
   if (error || !selectedItem) {
     return (
-      <View className="flex-1 bg-white items-center justify-center px-10">
+      <View style={{ flex: 1, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", paddingHorizontal: 40 }}>
         <Ionicons name="alert-circle-outline" size={64} color="#ef4444" />
-        <Text className="text-xl font-bold text-slate-900 mt-4 text-center">{error || "Not found"}</Text>
-        <Pressable onPress={() => router.back()} className="mt-8 bg-slate-900 px-10 py-3 rounded-2xl">
-          <Text className="text-white font-bold">Go Back</Text>
+        <Text style={{ fontSize: 20, fontWeight: "bold", color: "#0f172a", marginTop: 16, textAlign: "center" }}>{error || "Not found"}</Text>
+        <Pressable onPress={() => router.back()} style={{ marginTop: 32, backgroundColor: "#0f172a", paddingHorizontal: 40, paddingVertical: 12, borderRadius: 16 }}>
+          <Text style={{ color: "#fff", fontWeight: "bold" }}>Go Back</Text>
         </Pressable>
       </View>
     );
   }
-
-  const isRefunded = selectedItem.refundStatus === "completed" || selectedItem.status === "REFUNDED";
-  const processedOn = selectedItem.refundRequestedAt ? new Date(selectedItem.refundRequestedAt).toLocaleDateString() : "-";
-  
-  // Timeline steps
-  const timeline = [
-    { label: "Refund Initiated", date: "27 Apr 2026, 01:07 am", done: true },
-    { label: "Refund Processing", date: "Takes 3-5 working days", done: true },
-    { label: "Refund Processed", date: "Gateway confirmed", done: true },
-    { label: "Amount Credited", date: "Within 5-7 working days after processing", done: false },
-  ];
 
   return (
     <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50">
@@ -97,14 +207,14 @@ export default function RefundDetailScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40 }}>
         {/* Main Status Card */}
         <View className="bg-white rounded-[24px] border border-slate-200 shadow-sm overflow-hidden mb-6">
-          <View className="p-6 bg-blue-50/50">
+          <View className="p-6" style={{ backgroundColor: statusInfo.bgColor }}>
             <View className="flex-row items-start gap-3">
-              <View className="w-8 h-8 rounded-full bg-white items-center justify-center border border-blue-100">
-                 <Ionicons name="sync" size={18} color="#2563eb" />
+              <View className="w-8 h-8 rounded-full bg-white items-center justify-center border border-slate-100">
+                 <Ionicons name={statusInfo.icon as any} size={18} color={statusInfo.color} />
               </View>
               <View className="flex-1">
-                <Text className="text-2xl font-black text-slate-900">Refund Processed</Text>
-                <Text className="text-xs text-slate-500 mt-1 leading-4">The payment gateway has confirmed your refund. We are waiting for the bank to credit it to your account.</Text>
+                <Text className="text-2xl font-black text-slate-900">{statusInfo.title}</Text>
+                <Text className="text-xs text-slate-500 mt-1 leading-4">{statusInfo.message}</Text>
                 <Text className="text-[10px] font-bold text-slate-400 mt-3 uppercase tracking-wider">Order #{selectedItem.orderNumber} | {selectedItem.productName}</Text>
               </View>
             </View>
@@ -118,7 +228,7 @@ export default function RefundDetailScreen() {
                       <Ionicons name="card-outline" size={14} color="#64748b" />
                       <Text className="text-[10px] text-slate-500 font-bold uppercase">Refund Amount</Text>
                    </View>
-                   <Text className="text-base font-black text-slate-900">₹{selectedItem.lineTotal}</Text>
+                   <Text className="text-base font-black text-slate-900">₹{refundAmount.toFixed(2)}</Text>
                 </View>
                 <View className="flex-1 px-2">
                    <View className="flex-row items-center gap-1.5 mb-1">
@@ -149,10 +259,10 @@ export default function RefundDetailScreen() {
 
           {/* Secondary Details */}
           <View className="p-4 bg-slate-50/50 border-t border-slate-100">
-             <View className="flex-row mb-4">
+              <View className="flex-row mb-4">
                 <View className="flex-1 px-2">
                    <Text className="text-[9px] font-bold text-slate-400 uppercase mb-1">Payment ID</Text>
-                   <Text className="text-[10px] font-mono text-slate-600">pay_{String(id).slice(-12)}</Text>
+                   <Text className="text-[10px] font-mono text-slate-600">{paymentId}</Text>
                 </View>
                 <View className="flex-1 px-2">
                    <Text className="text-[9px] font-bold text-slate-400 uppercase mb-1">Order ID</Text>
@@ -162,11 +272,11 @@ export default function RefundDetailScreen() {
              <View className="flex-row">
                 <View className="flex-1 px-2">
                    <Text className="text-[9px] font-bold text-slate-400 uppercase mb-1">Reference ID (Refund)</Text>
-                   <Text className="text-[10px] font-mono text-slate-600">rfnd_{String(id).slice(-12)}</Text>
+                   <Text className="text-[10px] font-mono text-slate-600">{refundId}</Text>
                 </View>
                 <View className="flex-1 px-2">
                    <Text className="text-[9px] font-bold text-slate-400 uppercase mb-1">Bank RRN</Text>
-                   <Text className="text-[10px] font-mono text-slate-600">-</Text>
+                   <Text className="text-[10px] font-mono text-slate-600">{rrn}</Text>
                 </View>
              </View>
           </View>
@@ -174,10 +284,10 @@ export default function RefundDetailScreen() {
           {/* Reference ID Green Box */}
           <View className="m-4 p-4 bg-emerald-50 rounded-xl border border-emerald-100 flex-row items-center gap-3">
              <Ionicons name="receipt-outline" size={20} color="#10b981" />
-             <View>
+              <View>
                 <Text className="text-[10px] font-bold text-emerald-900 uppercase">Reference ID</Text>
-                <Text className="text-xs font-mono text-emerald-700 mt-0.5">rfnd_{String(id).slice(-12)}</Text>
-             </View>
+                <Text className="text-xs font-mono text-emerald-700 mt-0.5">{refundId}</Text>
+              </View>
           </View>
         </View>
 

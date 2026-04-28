@@ -920,7 +920,12 @@ export const createPaymentOrder = async (req, res) => {
       keyId: RAZORPAY_KEY_ID || null,
     });
   } catch (err) {
-    res.status(500).json({ message: "Server error", code: "CREATE_ORDER_FAILED" });
+    console.error("[createPaymentOrder] Error:", err);
+    res.status(500).json({ 
+      message: "Server error", 
+      error: err?.message,
+      code: "CREATE_ORDER_FAILED" 
+    });
   }
 };
 

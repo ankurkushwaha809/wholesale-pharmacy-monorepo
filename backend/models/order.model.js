@@ -123,7 +123,7 @@ const orderSchema = new mongoose.Schema(
     },
     orderStatus: {
       type: String,
-      enum: ["PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"],
+      enum: ["PENDING_PAYMENT", "PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"],
       default: "PLACED",
     },
     user: {
@@ -157,7 +157,7 @@ const orderSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"],
+      enum: ["PENDING_PAYMENT", "PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"],
       default: "PLACED",
     },
     paymentStatus: {
@@ -248,21 +248,9 @@ orderSchema.pre("save", async function () {
     this.orderId = this._id.toString();
   }
 
-  const normalizedStatus = normalizeOrderStatus(this.status);
-  if (normalizedStatus) {
-    this.status = normalizedStatus;
-  }
-
-  if (!this.orderStatus && this.status) {
-    this.orderStatus = this.status;
-  }
-
-  const normalizedOrderStatus = normalizeOrderStatus(this.orderStatus);
-  if (normalizedOrderStatus) {
-    this.orderStatus = normalizedOrderStatus;
-  }
-
-  // Backward compatibility for historical records that stored REFUNDED as order status.
+  // Backward compatibility for historical records
+  if (String(this.status || "").toUpperCase() === "PENDING") this.status = "PLACED";
+  if (String(this.orderStatus || "").toUpperCase() === "PENDING") this.orderStatus = "PLACED";
   if (String(this.status || "").toUpperCase() === "REFUNDED") {
     this.status = "CANCELLED";
     this.paymentStatus = "refunded";
@@ -270,14 +258,6 @@ orderSchema.pre("save", async function () {
   if (String(this.orderStatus || "").toUpperCase() === "REFUNDED") {
     this.orderStatus = "CANCELLED";
     this.paymentStatus = "refunded";
-  }
-
-  // Backward compatibility for historical records that used PENDING.
-  if (String(this.status || "").toUpperCase() === "PENDING") {
-    this.status = "PLACED";
-  }
-  if (String(this.orderStatus || "").toUpperCase() === "PENDING") {
-    this.orderStatus = "PLACED";
   }
 
   if (!this.isNew && (this.isModified("status") || this.isModified("orderStatus"))) {
