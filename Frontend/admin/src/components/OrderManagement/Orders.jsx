@@ -555,17 +555,11 @@ const Orders = () => {
                                   : "bg-gray-100 text-gray-700"
                           }`}
                         >
-                          {String(
-                            order.paymentStatus || "unpaid",
-                          ).toLowerCase() === "refund_pending"
-                            ? "Refund Pending"
-                            : String(
-                                  order.paymentStatus || "unpaid",
-                                ).toLowerCase() === "refunded"
+                          {String(order.paymentStatus || "unpaid").toLowerCase() === "refund_pending"
+                            ? (order.walletRefunded ? "Partially Refunded" : "Refund Pending")
+                            : String(order.paymentStatus || "unpaid").toLowerCase() === "refunded"
                               ? "Refunded"
-                              : String(
-                                    order.paymentStatus || "unpaid",
-                                  ).toLowerCase() === "paid"
+                              : String(order.paymentStatus || "unpaid").toLowerCase() === "paid"
                                 ? "Paid"
                                 : "Unpaid"}
                         </span>

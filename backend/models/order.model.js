@@ -213,6 +213,7 @@ const orderSchema = new mongoose.Schema(
     shiprocketChargeAmount: { type: Number, default: 0 },
     shiprocketChargeCurrency: { type: String, default: "INR" },
     stockRestoredOnCancel: { type: Boolean, default: false },
+    walletRefunded: { type: Boolean, default: false },
     refundInProgress: { type: Boolean, default: false },
     refundError: { type: String, default: null },
     refundId: { type: String, default: null },

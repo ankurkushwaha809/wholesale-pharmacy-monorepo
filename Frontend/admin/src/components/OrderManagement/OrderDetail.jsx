@@ -342,9 +342,11 @@ const OrderDetail = () => {
     const shiprocketCancelStatus = String(order.shiprocketCancelStatus || "not_required").toLowerCase();
     const shiprocketCancelInfo = shiprocketCancelBadge(shiprocketCancelStatus);
                 const refundLifecycle = getRefundLifecycle(order);
+    const isRefundProcessing = String(order.refundStatus || "").toLowerCase() === "processing";
     const canProcessRefund =
         String(order.status || "").toUpperCase() === "CANCELLED" &&
-        ["refund_pending", "paid"].includes(normalizedPaymentStatus);
+        ["refund_pending", "paid"].includes(normalizedPaymentStatus) &&
+        !isRefundProcessing;
     const statusOptions = getAllowedStatusOptions(order.status);
 
     if (loading) {
@@ -414,7 +416,7 @@ const OrderDetail = () => {
                         label="Payment Status"
                         value={
                             normalizedPaymentStatus === "refund_pending"
-                                ? "Refund Pending"
+                                ? (order.walletRefunded ? "Wallet Refunded (Online Pending)" : "Refund Pending")
                                 : normalizedPaymentStatus === "refunded"
                                     ? "Refunded"
                                     : normalizedPaymentStatus === "paid"
@@ -609,9 +611,15 @@ const OrderDetail = () => {
                         type="button"
                         onClick={handleProcessRefund}
                         disabled={updating || !canProcessRefund}
-                        className="mt-2 inline-flex items-center rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+                        className={`mt-2 inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-60 ${
+                            isRefundProcessing ? "bg-amber-500" : "bg-emerald-600 hover:bg-emerald-700"
+                        }`}
                     >
-                        {normalizedPaymentStatus === "refunded" ? "Refunded" : "Process Refund"}
+                        {normalizedPaymentStatus === "refunded" 
+                            ? "Refunded" 
+                            : isRefundProcessing 
+                                ? "Refund Processing..." 
+                                : "Process Refund"}
                     </button>
                     {!canProcessRefund ? (
                         <p className="text-xs text-gray-500 mt-2">

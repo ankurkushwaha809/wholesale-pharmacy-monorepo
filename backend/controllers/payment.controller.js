@@ -2672,13 +2672,16 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
       }
     }
 
-    if (walletUsed > 0) {
+    if (walletUsed > 0 && !lockedOrder.walletRefunded) {
       const walletCredit = await creditWalletRefund({
         order: lockedOrder,
         amount: walletUsed,
         description: "Order cancelled refund (wallet portion)",
       });
       refundedToWallet = walletCredit.amount;
+      lockedOrder.walletRefunded = true;
+    } else if (walletUsed > 0 && lockedOrder.walletRefunded) {
+      refundedToWallet = walletUsed; // Already refunded, just count it for total
     }
 
     const gatewayRefundPending = shouldRefundGateway && !["processed", "completed"].includes(String(lockedOrder.refundGatewayStatus || "").toLowerCase());
@@ -2919,13 +2922,16 @@ export const processOrderRefund = async (req, res) => {
       }
     }
 
-    if (walletUsed > 0) {
+    if (walletUsed > 0 && !order.walletRefunded) {
       const walletCredit = await creditWalletRefund({
         order,
         amount: walletUsed,
         description: "Order cancelled refund (wallet portion)",
       });
       refundedToWallet = walletCredit.amount;
+      order.walletRefunded = true;
+    } else if (walletUsed > 0 && order.walletRefunded) {
+      refundedToWallet = walletUsed;
     }
 
     const gatewayRefundPending = shouldRefundGateway && !["processed", "completed"].includes(String(order.refundGatewayStatus || "").toLowerCase());
