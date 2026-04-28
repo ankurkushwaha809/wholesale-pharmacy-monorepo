@@ -25,6 +25,7 @@ import {
   getOrderTracking,
   trackShipmentByAwb,
   updateOrderStatus,
+  checkServiceability,
 } from "../controllers/order.controller.js";
 
 const router = express.Router();
