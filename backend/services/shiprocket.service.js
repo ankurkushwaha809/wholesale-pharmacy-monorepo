@@ -595,12 +595,27 @@ export const getShiprocketCourierSelection = async (orderDoc, { pickupPincode } 
   const selectedCourier = selectBestShiprocketCourier(serviceability.couriers);
 
   if (!selectedCourier) {
-    const e = new Error("Shiprocket did not return any courier options for this order");
+    const rawResponse = serviceability.raw || {};
+    const shiprocketMessage = rawResponse.message || (rawResponse.data && typeof rawResponse.data === 'string' ? rawResponse.data : "");
+    const errorDetail = shiprocketMessage ? `: ${shiprocketMessage}` : "";
+    
+    const e = new Error(`No courier service available for this address (Pincode: ${deliveryPincode})${errorDetail}`);
     e.shiprocket = {
       stage: "serviceability",
       message: "No courier options returned",
-      response: serviceability.raw,
+      deliveryPincode,
+      weight: payload.weight,
+      response: rawResponse,
     };
+    
+    console.error("❌ Shiprocket Serviceability Failed:", {
+      orderId: payload.order_id,
+      pincode: deliveryPincode,
+      weight: payload.weight,
+      cod,
+      response: rawResponse
+    });
+    
     throw e;
   }
 
@@ -658,7 +673,7 @@ const buildPayload = (orderDoc = {}) => {
     billing_last_name: customerName.split(/\s+/).slice(1).join(" ").trim(),
     billing_address: pickFirstString(orderDoc.address, shippingAddress.address, shippingAddress.shopName, "Address not provided"),
     billing_city: pickFirstString(shippingAddress.city, inferCity(shippingAddress)),
-    billing_pincode: pincode || "110001",
+    billing_pincode: pincode || "",
     billing_state: pickFirstString(shippingAddress.state, inferState(shippingAddress)),
     billing_country: "India",
     billing_email: pickFirstString(orderDoc.user?.email, orderDoc.userId?.email, "noemail@example.com"),

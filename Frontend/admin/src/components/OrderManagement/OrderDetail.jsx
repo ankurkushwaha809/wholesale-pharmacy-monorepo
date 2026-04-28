@@ -609,9 +609,11 @@ const OrderDetail = () => {
 
                 <Card title="Shipping Address">
                     <p className="text-sm text-gray-700 leading-relaxed">
-                        {address.name}<br />
+                        <span className="font-semibold">{address.name}</span><br />
                         {address.phone}<br />
-                        {address.addressLine1}
+                        {address.addressLine1}<br />
+                        {address.addressLine2 ? <>{address.addressLine2}<br /></> : null}
+                        {address.city}, {address.state} - <span className="font-bold">{address.pincode}</span>
                     </p>
                 </Card>
 

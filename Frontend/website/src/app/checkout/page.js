@@ -18,6 +18,8 @@ import {
 import { useAppContext } from "@/context/context";
 import * as api from "@/api";
 import { showToast } from "@/utils/toast";
+import SearchableSelect from "@/components/SearchableSelect";
+import { INDIAN_STATES, STATE_CITIES } from "@/utils/locations";
 
 const unlockPageScroll = () => {
   if (typeof document === "undefined") return;
@@ -162,17 +164,34 @@ export default function CheckoutPage() {
     : null;
 
   const handleAddAddress = async () => {
-    if (!newAddr.address?.trim() || !newAddr.city?.trim() || !newAddr.pincode?.trim() || !newAddr.phone?.trim()) {
-      showToast("Please fill address, city, pincode and phone", "error");
+    const cleanAddress = newAddr.address?.trim();
+    const cleanCity = newAddr.city?.trim();
+    const cleanState = newAddr.state?.trim();
+    const cleanPincode = newAddr.pincode?.trim();
+    const cleanPhone = newAddr.phone?.trim();
+
+    if (!cleanAddress || !cleanCity || !cleanState || !cleanPincode || !cleanPhone) {
+      showToast("Please fill all required fields", "error");
       return;
     }
+
+    if (!/^\d{6}$/.test(cleanPincode)) {
+      showToast("Invalid Pincode. Must be exactly 6 digits.", "error");
+      return;
+    }
+
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      showToast("Invalid Phone Number. Must be exactly 10 digits.", "error");
+      return;
+    }
+
     try {
       const res = await api.addAddress({
-        address: newAddr.address.trim(),
-        city: newAddr.city.trim(),
-        state: newAddr.state?.trim() || undefined,
-        pincode: newAddr.pincode.trim(),
-        phone: newAddr.phone.trim(),
+        address: cleanAddress,
+        city: cleanCity,
+        state: cleanState,
+        pincode: cleanPincode,
+        phone: cleanPhone,
         shopName: newAddr.shopName?.trim() || undefined,
       });
       const added = res?.address;
@@ -544,34 +563,56 @@ export default function CheckoutPage() {
                   <div className="space-y-4 p-4 border border-gray-200 rounded-2xl bg-gray-50/50">
                     <input
                       type="text"
+                      placeholder="Shop Name (Optional)"
+                      value={newAddr.shopName}
+                      onChange={(e) => setNewAddr((p) => ({ ...p, shopName: e.target.value }))}
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-teal-700"
+                    />
+                    <input
+                      type="text"
                       placeholder="Address *"
                       value={newAddr.address}
                       onChange={(e) => setNewAddr((p) => ({ ...p, address: e.target.value }))}
                       className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-teal-700"
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <SearchableSelect
+                        placeholder="Select State *"
+                        options={INDIAN_STATES}
+                        value={newAddr.state}
+                        onChange={(val) => setNewAddr((p) => ({ ...p, state: val, city: "" }))}
+                      />
+                      <SearchableSelect
+                        placeholder="Select City *"
+                        options={STATE_CITIES[newAddr.state] || []}
+                        value={newAddr.city}
+                        onChange={(val) => setNewAddr((p) => ({ ...p, city: val }))}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <input
                         type="text"
-                        placeholder="City *"
-                        value={newAddr.city}
-                        onChange={(e) => setNewAddr((p) => ({ ...p, city: e.target.value }))}
+                        maxLength={6}
+                        placeholder="Pincode (6 digits) *"
+                        value={newAddr.pincode}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, "");
+                          setNewAddr((p) => ({ ...p, pincode: val }));
+                        }}
                         className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-teal-700"
                       />
                       <input
                         type="text"
-                        placeholder="Pincode *"
-                        value={newAddr.pincode}
-                        onChange={(e) => setNewAddr((p) => ({ ...p, pincode: e.target.value }))}
+                        maxLength={10}
+                        placeholder="Phone (10 digits) *"
+                        value={newAddr.phone}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, "");
+                          setNewAddr((p) => ({ ...p, phone: val }));
+                        }}
                         className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-teal-700"
                       />
                     </div>
-                    <input
-                      type="text"
-                      placeholder="Phone *"
-                      value={newAddr.phone}
-                      onChange={(e) => setNewAddr((p) => ({ ...p, phone: e.target.value }))}
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:ring-2 focus:ring-teal-700"
-                    />
                     <div className="flex gap-2">
                       <button
                         onClick={handleAddAddress}

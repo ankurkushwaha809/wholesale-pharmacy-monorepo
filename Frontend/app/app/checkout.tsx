@@ -25,6 +25,8 @@ import {
   deleteAddress,
 } from "@/src/api";
 import { showToast } from "@/src/utils/toast";
+import SearchablePicker from "@/src/components/SearchablePicker";
+import { INDIAN_STATES, STATE_CITIES } from "@/src/utils/locations";
 
 type AddressType = {
   _id: string;
@@ -66,6 +68,8 @@ export default function Checkout() {
     shopName: "",
   });
 
+  const [pickerVisible, setPickerVisible] = useState<"state" | "city" | null>(null);
+
   useEffect(() => {
     if (!isAuthenticated) return;
     getAddresses()
@@ -90,17 +94,34 @@ export default function Checkout() {
   const razorpayAmount = Math.max(0, total - useWalletAmount);
 
   const handleAddAddress = async () => {
-    if (!newAddr.address || !newAddr.city || !newAddr.pincode || !newAddr.phone || !newAddr.state) {
-      Alert.alert("Required", "Please fill address, city, state, pincode and phone");
+    const cleanAddress = newAddr.address.trim();
+    const cleanCity = newAddr.city.trim();
+    const cleanState = newAddr.state.trim();
+    const cleanPincode = newAddr.pincode.trim();
+    const cleanPhone = newAddr.phone.trim();
+
+    if (!cleanAddress || !cleanCity || !cleanState || !cleanPincode || !cleanPhone) {
+      Alert.alert("Required", "Please fill all required fields");
       return;
     }
+
+    if (!/^\d{6}$/.test(cleanPincode)) {
+      Alert.alert("Error", "Invalid Pincode. Must be exactly 6 digits.");
+      return;
+    }
+
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      Alert.alert("Error", "Invalid Phone Number. Must be exactly 10 digits.");
+      return;
+    }
+
     try {
       const res = await addAddress({
-        address: newAddr.address,
-        city: newAddr.city,
-        state: newAddr.state,
-        pincode: newAddr.pincode,
-        phone: newAddr.phone,
+        address: cleanAddress,
+        city: cleanCity,
+        state: cleanState,
+        pincode: cleanPincode,
+        phone: cleanPhone,
         shopName: newAddr.shopName || undefined,
       });
       const added = (res as { address?: AddressType })?.address;
@@ -280,12 +301,40 @@ export default function Checkout() {
                 <TextInput placeholder="Shop Name (Optional)" value={newAddr.shopName} onChangeText={t => setNewAddr(p => ({ ...p, shopName: t }))} className="bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
                 <TextInput placeholder="Street Address" value={newAddr.address} onChangeText={t => setNewAddr(p => ({ ...p, address: t }))} className="bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
                 <View className="flex-row gap-3">
-                  <TextInput placeholder="City" value={newAddr.city} onChangeText={t => setNewAddr(p => ({ ...p, city: t }))} className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
-                  <TextInput placeholder="State" value={newAddr.state} onChangeText={t => setNewAddr(p => ({ ...p, state: t }))} className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
+                  <Pressable 
+                    onPress={() => setPickerVisible("state")}
+                    className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 justify-center"
+                  >
+                    <Text className={`font-medium ${newAddr.state ? "text-slate-900" : "text-slate-400"}`}>
+                      {newAddr.state || "State *"}
+                    </Text>
+                  </Pressable>
+                  <Pressable 
+                    onPress={() => setPickerVisible("city")}
+                    className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 justify-center"
+                  >
+                    <Text className={`font-medium ${newAddr.city ? "text-slate-900" : "text-slate-400"}`}>
+                      {newAddr.city || "City *"}
+                    </Text>
+                  </Pressable>
                 </View>
                 <View className="flex-row gap-3">
-                  <TextInput placeholder="Pincode" value={newAddr.pincode} onChangeText={t => setNewAddr(p => ({ ...p, pincode: t }))} keyboardType="number-pad" className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
-                  <TextInput placeholder="Phone" value={newAddr.phone} onChangeText={t => setNewAddr(p => ({ ...p, phone: t }))} keyboardType="phone-pad" className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
+                  <TextInput 
+                    placeholder="Pincode *" 
+                    value={newAddr.pincode} 
+                    onChangeText={t => setNewAddr(p => ({ ...p, pincode: t.replace(/\D/g, "") }))} 
+                    keyboardType="number-pad" 
+                    maxLength={6}
+                    className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" 
+                  />
+                  <TextInput 
+                    placeholder="Phone *" 
+                    value={newAddr.phone} 
+                    onChangeText={t => setNewAddr(p => ({ ...p, phone: t.replace(/\D/g, "") }))} 
+                    keyboardType="phone-pad" 
+                    maxLength={10}
+                    className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" 
+                  />
                 </View>
               </View>
               <View className="flex-row gap-3 mt-6">
@@ -493,6 +542,23 @@ export default function Checkout() {
           </View>
         </View>
       </Modal>
+
+      <SearchablePicker
+        visible={pickerVisible === "state"}
+        title="Select State"
+        options={INDIAN_STATES}
+        selectedValue={newAddr.state}
+        onSelect={(val) => setNewAddr(p => ({ ...p, state: val, city: "" }))}
+        onClose={() => setPickerVisible(null)}
+      />
+      <SearchablePicker
+        visible={pickerVisible === "city"}
+        title="Select City"
+        options={STATE_CITIES[newAddr.state] || []}
+        selectedValue={newAddr.city}
+        onSelect={(val) => setNewAddr(p => ({ ...p, city: val }))}
+        onClose={() => setPickerVisible(null)}
+      />
     </View>
   );
 }
