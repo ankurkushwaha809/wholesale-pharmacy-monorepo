@@ -601,7 +601,7 @@ export default function OrderedProductsPage() {
                                                         <div className="mt-3 flex items-center gap-1.5">
                                                             <MapPin size={12} className="text-gray-400" />
                                                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">
-                                                                {activity.location || "In Transit"}
+                                                                {(activity.location && activity.location !== "NA") ? activity.location : "In Transit"}
                                                             </span>
                                                         </div>
                                                     </div>

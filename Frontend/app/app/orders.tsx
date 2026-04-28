@@ -96,7 +96,9 @@ function TrackingTimeline({ activities }: { activities: any[] }) {
             <View className="flex-row items-center justify-between mt-3">
               <View className="flex-row items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-full">
                 <Ionicons name="location" size={10} color="#64748b" />
-                <Text className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{activity.location || "In Transit"}</Text>
+                <Text className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">
+                  {(activity.location && activity.location !== "NA") ? activity.location : "In Transit"}
+                </Text>
               </View>
               <Text className="text-[10px] text-slate-400 font-medium">{activity.date?.split(' ')[1]}</Text>
             </View>
