@@ -79,11 +79,22 @@ const getRefundLifecycle = (order) => {
         };
     }
 
+    const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
+    const isSplit = Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0;
+
     if (creditStatus === "credited" || refundStatus === "completed") {
         return {
             key: "credited",
             label: "Refund Successful",
             description: `Amount credited to ${order?.paymentMethod === "ONLINE" ? "customer's bank account" : "wallet"}.`,
+        };
+    }
+
+    if (isSplit && walletDone && refundStatus === "processing") {
+        return {
+            key: "partially_credited",
+            label: "Wallet Refunded",
+            description: "Wallet portion credited successfully. Online payment refund is being processed by the gateway.",
         };
     }
 
@@ -343,6 +354,7 @@ const OrderDetail = () => {
     const shiprocketCancelInfo = shiprocketCancelBadge(shiprocketCancelStatus);
                 const refundLifecycle = getRefundLifecycle(order);
     const isRefundProcessing = String(order.refundStatus || "").toLowerCase() === "processing";
+    const walletDone = order.walletRefunded || String(order.refundId || "").startsWith("WALLET-");
     const canProcessRefund =
         String(order.status || "").toUpperCase() === "CANCELLED" &&
         ["refund_pending", "paid"].includes(normalizedPaymentStatus) &&
@@ -394,6 +406,7 @@ const OrderDetail = () => {
                     <Info label="Name" value={userName} />
                     <Info label="Phone" value={order.user?.phone || "-"} />
                     <Info label="Email" value={order.user?.email || "-"} />
+                    <Info label="Wallet Balance" value={`₹${Number(order.userWalletBalance || 0).toFixed(2)}`} />
                 </Card>
 
                 <Card title="Order Info">
@@ -416,7 +429,7 @@ const OrderDetail = () => {
                         label="Payment Status"
                         value={
                             normalizedPaymentStatus === "refund_pending"
-                                ? (order.walletRefunded ? "Wallet Refunded (Online Pending)" : "Refund Pending")
+                                ? (walletDone ? "Wallet Refunded (Online Pending)" : "Refund Pending")
                                 : normalizedPaymentStatus === "refunded"
                                     ? "Refunded"
                                     : normalizedPaymentStatus === "paid"
@@ -589,7 +602,49 @@ const OrderDetail = () => {
                                         </div>
                                     </div>
                                 </div>
-                            ) : null}
+                            ) : refundLifecycle.key === "partially_credited" ? (
+                                 <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
+                                     <div className="flex items-start gap-2">
+                                         <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
+                                         <div>
+                                             <p className="font-semibold text-emerald-900">Wallet Refunded</p>
+                                             <p className="text-sm text-emerald-700 mt-1">
+                                                 {formatMoney(order.walletAmount)} has been credited to user's wallet.
+                                             </p>
+                                             <p className="text-xs text-emerald-600 mt-2 italic">
+                                                 Online portion ({formatMoney(order.razorpayAmount)}) is still processing.
+                                             </p>
+                                         </div>
+                                     </div>
+                                 </div>
+                             ) : refundLifecycle.key === "processing" ? (
+                                 <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
+                                     <div className="flex items-start gap-2">
+                                         <div className="text-blue-600 font-bold text-xl animate-pulse mt-0.5">⟳</div>
+                                         <div>
+                                             <p className="font-semibold text-blue-900">Refund Processing</p>
+                                             <p className="text-sm text-blue-700 mt-1">
+                                                 Refund initiated on {formatDate(order.refundRequestedAt)}
+                                             </p>
+                                             <p className="text-xs text-blue-600 mt-2">
+                                                 Estimated completion: {formatDate(order.refundEstimatedCompletionDate)}
+                                             </p>
+                                         </div>
+                                     </div>
+                                 </div>
+                             ) : refundLifecycle.key === "pending" ? (
+                                 <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
+                                     <div className="flex items-start gap-2">
+                                         <div className="text-amber-600 font-bold text-lg mt-1">⧗</div>
+                                         <div>
+                                             <p className="font-semibold text-amber-900">Refund Pending</p>
+                                             <p className="text-sm text-amber-700 font-medium mt-2">
+                                                 Refund request is queued for processing.
+                                             </p>
+                                         </div>
+                                     </div>
+                                 </div>
+                             ) : null}
                         </div>
                     </Card>
                 ) : null}

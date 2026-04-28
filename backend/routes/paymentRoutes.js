@@ -2,6 +2,7 @@ import express from "express";
 import { protect } from "../middleware/protect.js";
 import { authorizeRoles, requireKycApproved } from "../middleware/authorize.js";
 import Order from "../model/Order.js";
+import Wallet from "../model/Wallet.js";
 import { getShiprocketWalletBalance } from "../services/shiprocket.service.js";
 import { syncRazorpayRefundTracking } from "../utils/razorpayRefundTracking.js";
 import {
@@ -145,6 +146,9 @@ router.get("/orders", protect, authorizeRoles("admin"), async (req, res) => {
         refundExpectedCreditStartDate: o.refundExpectedCreditStartDate || null,
         refundExpectedCreditEndDate: o.refundExpectedCreditEndDate || null,
         refundEstimatedCompletionDate: o.refundEstimatedCompletionDate || null,
+        walletAmount: Number(o.walletAmount || 0),
+        razorpayAmount: Number(o.razorpayAmount || 0),
+        walletRefunded: Boolean(o.walletRefunded),
       };
     });
 
@@ -170,6 +174,9 @@ router.get("/orders/:orderId", protect, authorizeRoles("admin"), async (req, res
       await syncRazorpayRefundTracking(order).catch(() => null);
       await order.populate("user", "name email phone");
     }
+
+    const userWallet = await Wallet.findOne({ user: order.user?._id || order.user }).lean();
+    const userWalletBalance = Number(userWallet?.balance || 0);
 
     const shiprocketCancel = normalizeShiprocketCancelMeta(
       order.shiprocketCancelStatus,
@@ -238,6 +245,10 @@ router.get("/orders/:orderId", protect, authorizeRoles("admin"), async (req, res
       refundTime: order.refundAt || null,
       totalWeight: Number.isFinite(Number(order.totalWeight)) ? Number(order.totalWeight) : 0.5,
       trackingUrl: toTrackingUrl(order.shiprocketAwb, order.trackingUrl),
+      walletAmount: Number(order.walletAmount || 0),
+      razorpayAmount: Number(order.razorpayAmount || 0),
+      walletRefunded: Boolean(order.walletRefunded),
+      userWalletBalance: userWalletBalance,
     };
 
     res.json({ data: mapped });

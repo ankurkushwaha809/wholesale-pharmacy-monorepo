@@ -38,7 +38,7 @@ const formatIndianDateTime = (value) => {
     return dt.toLocaleDateString('en-IN', options);
 };
 
-function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt) {
+function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, order) {
     const normalized = String(status || 'pending').toLowerCase();
     const normalizedGateway = String(gatewayStatus || '').toLowerCase();
     const normalizedCredit = String(creditStatus || 'none').toLowerCase();
@@ -82,6 +82,25 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt) {
         };
     }
 
+    const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
+    const isSplit = Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0;
+
+    if (isSplit && walletDone && normalized === "processing") {
+        return {
+            title: 'Partial Refund Successful',
+            message: (
+                <>
+                    <span className="font-semibold text-emerald-700">Wallet portion credited successfully!</span>
+                    <br />
+                    <span>The remaining amount is being processed by the payment gateway and will reach your bank account within 5-7 working days.</span>
+                </>
+            ),
+            icon: CheckCircle2,
+            color: 'emerald',
+            statusLabel: 'Wallet Refunded',
+        };
+    }
+
     if (normalized === 'processing') {
         return {
             title: 'Refund Processing',
@@ -93,7 +112,7 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt) {
     }
 
     return {
-        title: 'Refund Initiated by Admin',
+        title: 'Refund Initiated',
         message: 'Your refund has been successfully initiated and is being processed. It will take 3-5 working days to process and 5-7 working days to be credited to your bank account.',
         icon: Clock3,
         color: 'amber',
@@ -190,7 +209,7 @@ export default function RefundPage() {
     const refundStatus = String(selectedItem?.refundStatus || order?.refundStatus || 'pending').toLowerCase();
     const refundGatewayStatus = String(selectedItem?.refundGatewayStatus || order?.refundGatewayStatus || '').toLowerCase();
     const refundCreditStatus = String(selectedItem?.refundCreditStatus || order?.refundCreditStatus || 'none').toLowerCase();
-    const statusInfo = getRefundStatusInfo(refundStatus, refundGatewayStatus, refundCreditStatus, selectedItem?.refundCreditedAt || order?.refundCreditedAt);
+    const statusInfo = getRefundStatusInfo(refundStatus, refundGatewayStatus, refundCreditStatus, selectedItem?.refundCreditedAt || order?.refundCreditedAt, order);
     const StatusIcon = statusInfo.icon;
     
     const refundAmount =
@@ -222,6 +241,9 @@ export default function RefundPage() {
     const paymentId = order?.razorpayPaymentId || `pay_${String(orderId).slice(-12)}`;
     const rrn = order?.bankRRN || order?.razorpayRRN || '-';
 
+    const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
+    const isSplit = Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0;
+
     const timeline = [
         {
             key: 'initiated',
@@ -230,8 +252,15 @@ export default function RefundPage() {
             done: true,
         },
         {
+            key: 'wallet',
+            label: 'Wallet Credited',
+            date: walletDone ? 'Success' : 'Processing',
+            done: walletDone,
+            hidden: !isSplit && paymentMethod !== 'WALLET',
+        },
+        {
             key: 'processing',
-            label: 'Refund Processing',
+            label: paymentMethod === 'ONLINE' || isSplit ? 'Gateway Processing' : 'Refund Processing',
             date: 'Takes 3-5 working days',
             done: ['processing', 'completed'].includes(refundStatus) || refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
         },
@@ -240,14 +269,16 @@ export default function RefundPage() {
             label: 'Refund Processed',
             date: 'Gateway confirmed',
             done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited' || refundStatus === 'completed',
+            hidden: paymentMethod === 'WALLET' && !isSplit,
         },
         {
             key: 'credited',
             label: 'Amount Credited',
-            date: 'Within 5-7 working days after processing',
+            date: 'Within 5-7 working days',
             done: refundCreditStatus === 'credited' || refundStatus === 'completed',
+            hidden: paymentMethod === 'WALLET' && !isSplit,
         },
-    ];
+    ].filter(step => !step.hidden);
 
     const colorClass = {
         emerald: 'text-emerald-600',

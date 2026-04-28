@@ -556,7 +556,7 @@ const Orders = () => {
                           }`}
                         >
                           {String(order.paymentStatus || "unpaid").toLowerCase() === "refund_pending"
-                            ? (order.walletRefunded ? "Partially Refunded" : "Refund Pending")
+                            ? (order.walletRefunded || String(order.refundId || "").startsWith("WALLET-") ? "Partially Refunded" : "Refund Pending")
                             : String(order.paymentStatus || "unpaid").toLowerCase() === "refunded"
                               ? "Refunded"
                               : String(order.paymentStatus || "unpaid").toLowerCase() === "paid"
