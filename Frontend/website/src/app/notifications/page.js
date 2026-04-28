@@ -26,6 +26,7 @@ import {
   Truck,
 } from "lucide-react";
 import { useAppContext } from "@/context/context";
+import { MedicineLoading } from "@/components/MedicineLoading";
 import * as api from "@/api";
 import {
   NOTIFICATION_FILTERS,
@@ -85,50 +86,62 @@ export default function NotificationsPage() {
     setLoading(true);
     setError("");
     try {
-      const wishlistLoaders = (
-        Array.isArray(wishlistItems) ? wishlistItems : []
-      )
-        .slice(0, 12)
-        .map((item) =>
-          getProductById(item._id)
-            .then((product) => normalizeProduct(product?.data || product))
-            .catch(() => null),
-        );
-      const [orderResponse, , , bannersResponse, wishlistProducts] =
-        await Promise.all([
-          api.getMyOrders({ limit: 20, skip: 0 }),
-          fetchSupportTickets(),
-          typeof refreshUser === "function" ? refreshUser() : Promise.resolve(),
-          typeof getMarketingBanners === "function"
-            ? getMarketingBanners().catch(() => null)
-            : Promise.resolve(null),
-          Promise.all(wishlistLoaders),
-        ]);
+      const orderResponse = await api.getMyOrders({ limit: 20, skip: 0 });
 
       const list = Array.isArray(orderResponse)
         ? orderResponse
         : Array.isArray(orderResponse?.orders)
           ? orderResponse.orders
           : [];
-      const bannerList = Array.isArray(bannersResponse?.data)
-        ? bannersResponse.data
-        : Array.isArray(bannersResponse)
-          ? bannersResponse
-          : [];
       setOrders(list);
-      setBanners(bannerList);
-      setWishlistProductDetails(wishlistProducts.filter(Boolean));
       cacheRef.current = {
         token,
         fetchedAt: Date.now(),
         orders: list,
       };
+      setLoading(false);
+
+      const wishlistLoaders = (
+        Array.isArray(wishlistItems) ? wishlistItems : []
+      )
+        .slice(0, 8)
+        .map((item) =>
+          getProductById(item._id)
+            .then((product) => normalizeProduct(product?.data || product))
+            .catch(() => null),
+        );
+
+      void Promise.allSettled([
+        fetchSupportTickets(),
+        typeof refreshUser === "function" ? refreshUser() : Promise.resolve(),
+        typeof getMarketingBanners === "function"
+          ? getMarketingBanners().catch(() => null)
+          : Promise.resolve(null),
+        Promise.all(wishlistLoaders),
+      ]).then((results) => {
+        const bannersResponse =
+          results[2]?.status === "fulfilled" ? results[2].value : null;
+        const wishlistProducts =
+          results[3]?.status === "fulfilled" ? results[3].value : [];
+
+        const bannerList = Array.isArray(bannersResponse?.data)
+          ? bannersResponse.data
+          : Array.isArray(bannersResponse)
+            ? bannersResponse
+            : [];
+
+        setBanners(bannerList);
+        setWishlistProductDetails(
+          Array.isArray(wishlistProducts)
+            ? wishlistProducts.filter(Boolean)
+            : [],
+        );
+      });
     } catch {
       setError("Unable to load notifications right now.");
       setOrders([]);
       setBanners([]);
       setWishlistProductDetails([]);
-    } finally {
       setLoading(false);
     }
   }, [
@@ -403,25 +416,10 @@ export default function NotificationsPage() {
 
           <div className="space-y-2.5 p-4 sm:p-5">
             {loading ? (
-              <div className="flex flex-col items-center justify-center gap-6 py-12">
-                <div className="flex gap-3">
-                  {["💊", "💉", "🏥", "⚕️"].map((emoji, i) => (
-                    <div
-                      key={i}
-                      className="text-4xl animate-bounce"
-                      style={{
-                        animationDelay: `${i * 0.1}s`,
-                        animationDuration: "1.2s",
-                      }}
-                    >
-                      {emoji}
-                    </div>
-                  ))}
-                </div>
-                <p className="text-sm text-gray-500">
-                  Loading notifications...
-                </p>
-              </div>
+              <MedicineLoading
+                message="Loading notifications..."
+                className="py-12"
+              />
             ) : error ? (
               <div className="rounded-2xl border border-rose-100 bg-rose-50 p-3.5 text-xs text-rose-700">
                 {error}

@@ -84,16 +84,22 @@ input[type="number"]::-webkit-inner-spin-button {
   display: flex;
   flex-direction: column;
   background: #ffffff;
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-  border: 1px solid rgba(0,0,0,0.03);
-  transition: box-shadow 0.25s ease, transform 0.25s ease;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.03),
+    0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  border: 1px solid rgba(0, 0, 0, 0.03);
+  transition:
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
   height: 100%;
 }
 
 .product-card-wrap:hover {
-  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.08), 0 10px 10px rgba(0, 0, 0, 0.02);
+  box-shadow:
+    0 14px 28px rgba(37, 99, 235, 0.08),
+    0 10px 10px rgba(0, 0, 0, 0.02);
   transform: translateY(-4px);
 }
 
@@ -102,7 +108,7 @@ input[type="number"]::-webkit-inner-spin-button {
   position: relative;
   display: block;
   background: #f8fafc;
-  height: 210px;
+  height: 182px;
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -148,17 +154,17 @@ input[type="number"]::-webkit-inner-spin-button {
 .product-card-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 14px 14px;
+  gap: 5px;
+  padding: 12px 12px 12px;
   flex: 1;
 }
 
 /* Name */
 .product-card-name {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: #1a1f2e;
-  line-height: 1.45;
+  line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -174,7 +180,7 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .product-card-price {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: #2563eb; /* Blue 600 */
   letter-spacing: -0.01em;
@@ -216,21 +222,24 @@ input[type="number"]::-webkit-inner-spin-button {
   align-items: center;
   gap: 8px;
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 8px;
 }
 
 /* Add to cart button */
 .product-card-add-btn {
   flex: 1;
-  padding: 9px 14px;
+  padding: 8px 12px;
   background: #2563eb; /* Blue 600 */
   color: #ffffff;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   border: none;
   border-radius: 10px;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  transition:
+    background 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
   letter-spacing: 0.01em;
 }
 
@@ -248,8 +257,8 @@ input[type="number"]::-webkit-inner-spin-button {
 
 /* Wishlist/Bookmark button */
 .product-card-wish-btn {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -259,7 +268,10 @@ input[type="number"]::-webkit-inner-spin-button {
   background: #eff6ff; /* Blue 50 */
   color: #3b82f6; /* Blue 500 */
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
 }
 
 .product-card-wish-btn:hover {
@@ -281,7 +293,7 @@ input[type="number"]::-webkit-inner-spin-button {
   justify-content: space-between;
   background: #eff6ff; /* Blue 50 */
   border-radius: 10px;
-  padding: 4px 8px;
+  padding: 3px 7px;
   border: 1.5px solid #bfdbfe; /* Blue 200 */
 }
 
@@ -290,7 +302,7 @@ input[type="number"]::-webkit-inner-spin-button {
   border: none;
   color: #3b82f6; /* Blue 500 */
   cursor: pointer;
-  padding: 4px;
+  padding: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -304,7 +316,7 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .product-card-qty-num {
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13px;
   color: #1d4ed8; /* Blue 700 */
   min-width: 24px;
   text-align: center;

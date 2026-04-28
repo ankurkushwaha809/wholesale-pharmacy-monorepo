@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
-import {
-  ChevronRight,
-  ChevronLeft,
-  Search,
-  Plus,
-} from "lucide-react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+} from "react";
+import { ChevronRight, ChevronLeft, Search } from "lucide-react";
 import { useAppContext } from "@/context/context";
 import { KycBanner } from "@/components/KycBanner";
+import { MedicineLoading } from "@/components/MedicineLoading";
 import { ProductCard } from "@/components/ProductCard";
 import { getProductSlug, getCategorySlug, getBrandSlug } from "@/utils/product";
 import Link from "next/link";
@@ -94,19 +96,20 @@ const HomePage = () => {
   const [products, setProducts] = useState([]);
   const [bannerSlides, setBannerSlides] = useState([]);
   const [bannerIndex, setBannerIndex] = useState(0);
-  
+
   // Incremental loading states
   const [bannersLoading, setBannersLoading] = useState(true);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [brandsLoading, setBrandsLoading] = useState(true);
   const [productsLoading, setProductsLoading] = useState(true);
-  
+
   // Pagination for All Products
   const [productPage, setProductPage] = useState(1);
   const [hasMoreProducts, setHasMoreProducts] = useState(true);
-  
+
   const [searchText, setSearchText] = useState("");
   const [isBrandsHovered, setIsBrandsHovered] = useState(false);
+  const loadMoreTriggerRef = useRef(null);
 
   const bestSelling = useMemo(() => {
     return [...(products || [])].sort((a, b) => {
@@ -186,59 +189,91 @@ const HomePage = () => {
   // Fetch Data Incrementally
   useEffect(() => {
     // 1. Banners
-    getMarketingBanners().then((bannerRes) => {
-      const activeBanners = Array.isArray(bannerRes?.data)
-        ? bannerRes.data
-            .map((b) => {
-              const image = getImageUrl(b?.image);
-              if (!image) return null;
-              return {
-                image,
-                redirectUrl: String(b?.redirectUrl || "").trim(),
-                ctaText: String(b?.ctaText || "Shop now").trim() || "Shop now",
-                title: String(b?.title || "").trim(),
-                subtitle: String(b?.subtitle || "").trim(),
-                textColor: String(b?.textColor || "#ffffff").trim() || "#ffffff",
-                subtitleColor: String(b?.subtitleColor || "#dbeafe").trim() || "#dbeafe",
-                buttonColor: String(b?.buttonColor || "#ff7d5d").trim() || "#ff7d5d",
-              };
-            })
-            .filter(Boolean)
-        : [];
-      setBannerSlides(activeBanners);
-      setBannersLoading(false);
-    }).catch(() => setBannersLoading(false));
+    getMarketingBanners()
+      .then((bannerRes) => {
+        const activeBanners = Array.isArray(bannerRes?.data)
+          ? bannerRes.data
+              .map((b) => {
+                const image = getImageUrl(b?.image);
+                if (!image) return null;
+                return {
+                  image,
+                  redirectUrl: String(b?.redirectUrl || "").trim(),
+                  ctaText:
+                    String(b?.ctaText || "Shop now").trim() || "Shop now",
+                  title: String(b?.title || "").trim(),
+                  subtitle: String(b?.subtitle || "").trim(),
+                  textColor:
+                    String(b?.textColor || "#ffffff").trim() || "#ffffff",
+                  subtitleColor:
+                    String(b?.subtitleColor || "#dbeafe").trim() || "#dbeafe",
+                  buttonColor:
+                    String(b?.buttonColor || "#ff7d5d").trim() || "#ff7d5d",
+                };
+              })
+              .filter(Boolean)
+          : [];
+        setBannerSlides(activeBanners);
+        setBannersLoading(false);
+      })
+      .catch(() => setBannersLoading(false));
 
     // 2. Categories
-    getCategories().then((catRes) => {
-      const list = Array.isArray(catRes?.data) ? catRes.data : (Array.isArray(catRes) ? catRes : []);
-      setCategories(list);
-      setCategoriesLoading(false);
-    }).catch(() => setCategoriesLoading(false));
+    getCategories()
+      .then((catRes) => {
+        const list = Array.isArray(catRes?.data)
+          ? catRes.data
+          : Array.isArray(catRes)
+            ? catRes
+            : [];
+        setCategories(list);
+        setCategoriesLoading(false);
+      })
+      .catch(() => setCategoriesLoading(false));
 
     // 3. Brands
-    getBrands().then((brandRes) => {
-      const list = Array.isArray(brandRes?.data) ? brandRes.data : (Array.isArray(brandRes) ? brandRes : []);
-      setBrands(dedupeBrands(list));
-      setBrandsLoading(false);
-    }).catch(() => setBrandsLoading(false));
+    getBrands()
+      .then((brandRes) => {
+        const list = Array.isArray(brandRes?.data)
+          ? brandRes.data
+          : Array.isArray(brandRes)
+            ? brandRes
+            : [];
+        setBrands(dedupeBrands(list));
+        setBrandsLoading(false);
+      })
+      .catch(() => setBrandsLoading(false));
 
     // 4. Initial Products
-    getProducts({ limit: 12 }).then((prodRes) => {
-      const list = Array.isArray(prodRes?.products) ? prodRes.products : (Array.isArray(prodRes?.data) ? prodRes.data : (Array.isArray(prodRes) ? prodRes : []));
-      setProducts(list);
-      setProductsLoading(false);
-      if (list.length < 12) setHasMoreProducts(false);
-    }).catch(() => setProductsLoading(false));
+    getProducts({ limit: 12 })
+      .then((prodRes) => {
+        const list = Array.isArray(prodRes?.products)
+          ? prodRes.products
+          : Array.isArray(prodRes?.data)
+            ? prodRes.data
+            : Array.isArray(prodRes)
+              ? prodRes
+              : [];
+        setProducts(list);
+        setProductsLoading(false);
+        if (list.length < 12) setHasMoreProducts(false);
+      })
+      .catch(() => setProductsLoading(false));
   }, [getCategories, getBrands, getProducts, getMarketingBanners, getImageUrl]);
 
-  const loadMoreProducts = async () => {
+  const loadMoreProducts = useCallback(async () => {
     if (productsLoading || !hasMoreProducts) return;
     setProductsLoading(true);
     const nextPage = productPage + 1;
     try {
       const res = await getProducts({ limit: 12, skip: (nextPage - 1) * 12 });
-      const list = Array.isArray(res?.products) ? res.products : (Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
+      const list = Array.isArray(res?.products)
+        ? res.products
+        : Array.isArray(res?.data)
+          ? res.data
+          : Array.isArray(res)
+            ? res
+            : [];
       if (list.length === 0) {
         setHasMoreProducts(false);
       } else {
@@ -251,10 +286,32 @@ const HomePage = () => {
     } finally {
       setProductsLoading(false);
     }
-  };
+  }, [getProducts, hasMoreProducts, productPage, productsLoading]);
 
+  useEffect(() => {
+    const target = loadMoreTriggerRef.current;
+    if (!target || !hasMoreProducts) return;
 
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+        if (entry?.isIntersecting && !productsLoading) {
+          loadMoreProducts();
+        }
+      },
+      {
+        root: null,
+        rootMargin: "700px 0px",
+        threshold: 0.1,
+      },
+    );
 
+    observer.observe(target);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [hasMoreProducts, loadMoreProducts, productsLoading]);
 
   const getHeadingLines = (rawTitle) => {
     const title = String(rawTitle || "").trim();
@@ -400,7 +457,7 @@ const HomePage = () => {
                   className="h-10 w-full border-none bg-transparent text-sm md:text-base text-slate-800 outline-none placeholder:text-slate-400 font-medium"
                 />
               </div>
-              
+
               <button
                 type="submit"
                 className="flex items-center justify-center rounded-full bg-blue-600 px-6 py-2 md:px-8 md:py-2.5 text-sm md:text-base font-bold text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow-md active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none"
@@ -417,7 +474,8 @@ const HomePage = () => {
                     Related products
                   </p>
                   <span className="text-xs font-medium text-slate-400">
-                    {searchMatches.length} result{searchMatches.length === 1 ? "" : "s"}
+                    {searchMatches.length} result
+                    {searchMatches.length === 1 ? "" : "s"}
                   </span>
                 </div>
                 {searchMatches.length > 0 ? (
@@ -426,7 +484,9 @@ const HomePage = () => {
                       <button
                         key={`search-match-${idx}`}
                         type="button"
-                        onClick={() => router.push(`/products/${getProductSlug(product)}`)}
+                        onClick={() =>
+                          router.push(`/products/${getProductSlug(product)}`)
+                        }
                         className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-left transition-all hover:border-blue-200 hover:bg-blue-50"
                       >
                         <span className="min-w-0 truncate text-sm font-semibold text-slate-800">
@@ -437,7 +497,9 @@ const HomePage = () => {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">No related products found.</p>
+                  <p className="text-sm text-slate-500">
+                    No related products found.
+                  </p>
                 )}
               </div>
             ) : null}
@@ -449,7 +511,9 @@ const HomePage = () => {
         {/* --- 2. CATEGORIES --- */}
         <section className="pt-2">
           <div className="flex justify-between items-center mb-6 px-1">
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Shop by Category</h2>
+            <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+              Shop by Category
+            </h2>
             <Link
               href="/categories"
               className="text-blue-700 hover:text-blue-800 text-sm font-semibold flex items-center gap-1 transition-all"
@@ -486,7 +550,9 @@ const HomePage = () => {
         {/* --- 3. TOP BRANDS --- */}
         <section className="pt-4">
           <div className="flex justify-between items-center mb-6 px-1">
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Featured Brands</h2>
+            <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+              Featured Brands
+            </h2>
             <Link
               href="/brands"
               className="text-blue-700 hover:text-blue-800 text-sm font-semibold flex items-center gap-1 transition-all"
@@ -505,7 +571,9 @@ const HomePage = () => {
             >
               <div
                 className={`flex w-max gap-4 py-1 ${shouldAnimateBrands ? "marquee-track" : ""}`}
-                style={{ animationPlayState: isBrandsHovered ? "paused" : "running" }}
+                style={{
+                  animationPlayState: isBrandsHovered ? "paused" : "running",
+                }}
               >
                 {brandLoop.map((brand, index) => (
                   <Link
@@ -524,7 +592,9 @@ const HomePage = () => {
                       <span className="block truncate text-sm font-bold text-slate-800 group-hover:text-blue-700 transition-colors">
                         {brand.name}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-medium">Trusted Partner</span>
+                      <span className="text-[10px] text-slate-400 font-medium">
+                        Trusted Partner
+                      </span>
                     </div>
                   </Link>
                 ))}
@@ -536,7 +606,7 @@ const HomePage = () => {
         {/* 5. PRODUCT SECTIONS */}
         {productsLoading && products.length === 0 ? (
           <div className="space-y-8">
-            {[1, 2].map(i => (
+            {[1, 2].map((i) => (
               <div key={i} className="space-y-4">
                 <div className="h-8 w-48 skeleton-shimmer rounded ml-1" />
                 <SkeletonProductRow count={5} />
@@ -546,11 +616,23 @@ const HomePage = () => {
         ) : products.length === 0 ? (
           <section className="py-10 flex flex-col items-center rounded-3xl border border-cyan-100/80 bg-white/72">
             <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center text-gray-400">
-              <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+              <svg
+                className="w-12 h-12"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"
+                />
               </svg>
             </div>
-            <p className="mt-4 text-base font-semibold text-gray-500">No products found</p>
+            <p className="mt-4 text-base font-semibold text-gray-500">
+              No products found
+            </p>
           </section>
         ) : (
           <>
@@ -583,8 +665,12 @@ const HomePage = () => {
             <section className="pt-8 border-t border-slate-100">
               <div className="flex justify-between items-center mb-8">
                 <div>
-                  <h2 className="text-2xl font-bold text-slate-900">All Products</h2>
-                  <p className="text-sm text-slate-500 mt-1">Explore our complete pharmacy catalog</p>
+                  <h2 className="text-2xl font-bold text-slate-900">
+                    All Products
+                  </h2>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Explore our complete pharmacy catalog
+                  </p>
                 </div>
                 <Link
                   href="/products"
@@ -597,20 +683,29 @@ const HomePage = () => {
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
                 {products.map((product, idx) => {
                   const wished = isInWishlist?.(product._id);
-                  const cartItem = cartItems.find((item) => item._id === product._id);
+                  const cartItem = cartItems.find(
+                    (item) => item._id === product._id,
+                  );
                   const img = product?.productImages?.[0] || product?.image;
                   const discountPercent = product.discountPercent || 0;
 
                   const handleAdd = async () => {
                     if (!token) return (window.location.href = "/login");
                     if (user?.kyc !== "APPROVED") {
-                      return showToast("Complete KYC to add to cart.", "info", "KYC Required");
+                      return showToast(
+                        "Complete KYC to add to cart.",
+                        "info",
+                        "KYC Required",
+                      );
                     }
                     try {
                       await addToCart(product._id, product.minOrderQty || 1);
                       showToast("Added to cart");
                     } catch (err) {
-                      showToast(err?.message || "Could not add to cart.", "error");
+                      showToast(
+                        err?.message || "Could not add to cart.",
+                        "error",
+                      );
                     }
                   };
 
@@ -633,26 +728,27 @@ const HomePage = () => {
                       }
                       imageUrl={getProductImageUrl(img)}
                       showBadge={discountPercent > 0}
-                      badgeText={discountPercent > 0 ? `${discountPercent}% OFF` : ""}
+                      badgeText={
+                        discountPercent > 0 ? `${discountPercent}% OFF` : ""
+                      }
                     />
                   );
                 })}
               </div>
 
               {hasMoreProducts && (
-                <div className="mt-12 flex justify-center">
-                  <button
-                    onClick={loadMoreProducts}
-                    disabled={productsLoading}
-                    className="group relative flex items-center gap-3 rounded-full bg-white px-8 py-3.5 text-base font-bold text-blue-700 shadow-md ring-1 ring-slate-200 transition-all hover:bg-blue-50 hover:ring-blue-300 disabled:opacity-50"
-                  >
-                    {productsLoading ? (
-                      <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
-                    ) : (
-                      <Plus className="h-5 w-5 transition-transform group-hover:rotate-90" />
-                    )}
-                    {productsLoading ? "Loading..." : "Load More Products"}
-                  </button>
+                <div
+                  ref={loadMoreTriggerRef}
+                  className="mt-12 flex justify-center py-4"
+                >
+                  {productsLoading ? (
+                    <MedicineLoading
+                      message="Loading more medicine..."
+                      className="py-6"
+                    />
+                  ) : (
+                    <div className="h-10" aria-hidden="true" />
+                  )}
                 </div>
               )}
             </section>
@@ -703,7 +799,7 @@ const ProductCarousel = ({
   };
 
   return (
-    <section className="relative group rounded-3xl bg-white border border-black/[0.03] p-4 pb-8 shadow-sm md:p-6 md:pb-8">
+    <section className="relative group rounded-3xl bg-white border border-black/3 p-4 pb-8 shadow-sm md:p-6 md:pb-8">
       <div className="flex justify-between items-center mb-6 px-1">
         <h2 className="text-xl font-bold text-slate-900">{title}</h2>
       </div>
@@ -737,7 +833,7 @@ const ProductCarousel = ({
           return (
             <div
               key={`carousel-product-${idx}`}
-              className="min-w-52 md:min-w-72 shrink-0"
+              className="min-w-48 md:min-w-64 shrink-0"
             >
               <ProductCard
                 product={product}

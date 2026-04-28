@@ -94,11 +94,11 @@ export function SkeletonCategoryGrid({ count = 12 }) {
 /** Product grid (2/4/5 cols) for brand/category detail pages */
 export function SkeletonProductGrid({ count = 10 }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 justify-items-center">
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="rounded-2xl border border-cyan-100/80 bg-white/85 p-4 shadow-[0_10px_24px_rgba(23,84,140,0.08)]"
+          className="w-full max-w-64 rounded-2xl border border-cyan-100/80 bg-white/85 p-4 shadow-[0_10px_24px_rgba(23,84,140,0.08)]"
         >
           <div className={`${baseClass} w-full h-24 rounded-xl mb-3`} />
           <div className={`${baseClass} h-4 w-16 mb-2`} />
