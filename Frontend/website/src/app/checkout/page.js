@@ -333,6 +333,13 @@ export default function CheckoutPage() {
 
     const walletToUse = Math.min(useWalletAmount, maxWalletUse);
 
+    if (razorpayAmount === 0 && walletToUse > 0) {
+      const confirmed = window.confirm(
+        `Are you sure you want to pay ${formatCurrency(walletToUse)} from your wallet?`,
+      );
+      if (!confirmed) return;
+    }
+
     setPlacing(true);
     try {
       const sanitizeResult = await sanitizeCartBeforeCheckout();

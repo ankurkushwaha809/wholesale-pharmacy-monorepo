@@ -226,14 +226,12 @@ export default function Checkout() {
       Alert.alert("Error", getErrorMessage(err));
     }
   };
-
   const handlePlaceOrder = async () => {
     if (!selectedAddress) {
       Alert.alert("Address", "Please select or add a shipping address");
       return;
     }
     
-    // Proper shipping address object matching backend expectation
     const shippingAddress = {
       shopName: selectedAddress.shopName || "Address",
       address: selectedAddress.address,
@@ -249,38 +247,53 @@ export default function Checkout() {
     }
 
     const walletToUse = Math.min(useWalletAmount, maxWalletUse);
-    setPlacing(true);
-    
-    try {
-      const res = (await createPaymentOrder({
-        shippingAddress,
-        notes: notes.trim() || undefined,
-        walletAmount: walletToUse,
-      })) as any;
 
-      if (res.paidByWallet) {
-        Alert.alert("Success", "Order placed successfully using wallet!");
-        await clearCart();
-        router.replace("/(tabs)");
-        return;
-      }
+    const proceedWithOrder = async () => {
+      setPlacing(true);
+      try {
+        const res = (await createPaymentOrder({
+          shippingAddress,
+          notes: notes.trim() || undefined,
+          walletAmount: walletToUse,
+        })) as any;
 
-      if (!res.razorpayOrderId || !res.keyId) {
-        Alert.alert("Error", "Payment configuration missing on server.");
+        if (res.paidByWallet) {
+          Alert.alert("Success", "Order placed successfully using wallet!");
+          await clearCart();
+          router.replace("/(tabs)");
+          return;
+        }
+
+        if (!res.razorpayOrderId || !res.keyId) {
+          Alert.alert("Error", "Payment configuration missing on server.");
+          setPlacing(false);
+          return;
+        }
+
+        const amountInPaise = Math.round((res.amount ?? razorpayAmount) * 100);
+        setPaymentWebView({
+          keyId: res.keyId,
+          razorpayOrderId: res.razorpayOrderId,
+          amount: amountInPaise,
+          orderId: res.orderId ?? "",
+        });
+      } catch (err: unknown) {
+        Alert.alert("Error", getErrorMessage(err));
         setPlacing(false);
-        return;
       }
+    };
 
-      const amountInPaise = Math.round((res.amount ?? razorpayAmount) * 100);
-      setPaymentWebView({
-        keyId: res.keyId,
-        razorpayOrderId: res.razorpayOrderId,
-        amount: amountInPaise,
-        orderId: res.orderId ?? "",
-      });
-    } catch (err: unknown) {
-      Alert.alert("Error", getErrorMessage(err));
-      setPlacing(false);
+    if (razorpayAmount === 0 && walletToUse > 0) {
+      Alert.alert(
+        "Confirm Order",
+        `Are you sure you want to pay ₹${walletToUse.toFixed(2)} from your wallet?`,
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: "Confirm", onPress: proceedWithOrder }
+        ]
+      );
+    } else {
+      await proceedWithOrder();
     }
   };
 
