@@ -94,6 +94,7 @@ router.get("/orders", protect, authorizeRoles("admin"), async (req, res) => {
           name: it.productName || it.product?.productName || "",
           quantity: it.quantity || 1,
           price: it.price || it.mrp || 0,
+          weight: it.weight || 0.5,
           productId: {
             subCategory: [
               {
@@ -133,6 +134,7 @@ router.get("/orders", protect, authorizeRoles("admin"), async (req, res) => {
         shiprocketBalanceAfter: Number.isFinite(Number(o.shiprocketBalanceAfter)) ? Number(o.shiprocketBalanceAfter) : null,
         shiprocketChargeAmount: Number(o.shiprocketChargeAmount || 0),
         shiprocketChargeCurrency: o.shiprocketChargeCurrency || "INR",
+        totalWeight: Number.isFinite(Number(o.totalWeight)) ? Number(o.totalWeight) : 0.5,
         trackingUrl: toTrackingUrl(o.shiprocketAwb, o.trackingUrl),
         refundRequestedAt: o.refundRequestedAt || null,
         refundGatewayStatus: o.refundGatewayStatus || null,
@@ -202,6 +204,7 @@ router.get("/orders/:orderId", protect, authorizeRoles("admin"), async (req, res
         name: it.productName || it.product?.productName || "",
         quantity: it.quantity || 1,
         price: it.price || it.mrp || 0,
+        weight: it.weight || 0.5,
       })),
       shiprocketShipmentId: order.shiprocketShipmentId || null,
       shiprocketAwb: order.shiprocketAwb || null,
@@ -233,6 +236,7 @@ router.get("/orders/:orderId", protect, authorizeRoles("admin"), async (req, res
       refundEstimatedCompletionDate: order.refundEstimatedCompletionDate || null,
       refundId: order.refundId || order.razorpayRefundId || null,
       refundTime: order.refundAt || null,
+      totalWeight: Number.isFinite(Number(order.totalWeight)) ? Number(order.totalWeight) : 0.5,
       trackingUrl: toTrackingUrl(order.shiprocketAwb, order.trackingUrl),
     };
 

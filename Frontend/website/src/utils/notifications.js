@@ -103,12 +103,37 @@ function normalizeNotificationIdPart(value) {
 }
 
 function getOrderProductName(order) {
-  const cartItems = Array.isArray(order?.cartItems) ? order.cartItems : [];
-  const items = Array.isArray(order?.items) ? order.items : [];
-  const source = cartItems.length > 0 ? cartItems : items;
-  const firstItem = source[0];
-  const name = firstItem?.productName || firstItem?.product?.name || firstItem?.productId?.name || "";
-  return name.trim();
+  if (!order) return "";
+  
+  // 1. Check in items array (most likely place)
+  const items = Array.isArray(order.items) ? order.items : [];
+  if (items.length > 0) {
+    const first = items[0];
+    const name = first?.productName || 
+                 first?.product?.productName || 
+                 first?.product?.name || 
+                 first?.name ||
+                 "";
+    if (name.trim()) return name.trim();
+  }
+
+  // 2. Check in cartItems array (fallback)
+  const cartItems = Array.isArray(order.cartItems) ? order.cartItems : [];
+  if (cartItems.length > 0) {
+    const first = cartItems[0];
+    const name = first?.productName || 
+                 first?.product?.productName || 
+                 first?.product?.name || 
+                 first?.productId?.productName ||
+                 first?.productId?.name ||
+                 first?.name ||
+                 "";
+    if (name.trim()) return name.trim();
+  }
+
+  // 3. Last resort - check if there's a direct product link
+  const directName = order?.productName || order?.product?.productName || "";
+  return directName.trim();
 }
 
 function getPaymentNotification(order, base) {
