@@ -13,6 +13,7 @@ import {
   View,
   ImageBackground,
   ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -105,6 +106,7 @@ export default function Home() {
   
   // Loading & Pagination
   const [loadingHome, setLoadingHome] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -155,47 +157,66 @@ export default function Home() {
     updateItemQty(item._id, clamped);
   };
 
+  // Fetch All Data
+  const fetchHomeData = useCallback(async (isRefreshing = false) => {
+    if (isRefreshing) {
+      setRefreshing(true);
+    } else {
+      setLoadingHome(true);
+    }
+
+    try {
+      const [productsData, categoriesData, brandsData, bannersData] = await Promise.all([
+        getProducts({ limit: PAGE_SIZE }),
+        getCategories(),
+        getBrands(),
+        getMarketingBanners(),
+      ]);
+
+      const normProds = normalizeProducts(productsData);
+      setFeaturedProducts(normProds);
+      setAllProducts(normProds);
+      setCategories(normalizeCategories(categoriesData));
+      setBrands(normalizeBrands(brandsData));
+      setPage(1);
+      setHasMore(true);
+
+      const activeBanners = Array.isArray(bannersData?.data)
+        ? bannersData.data
+            .map((banner: any) => {
+              const imageUrl = resolveBannerImage(banner?.image);
+              if (!imageUrl) return null;
+              return {
+                image: { uri: imageUrl },
+                redirectUrl: String(banner?.redirectUrl || "").trim(),
+                ctaText: String(banner?.ctaText || "Shop now").trim() || "Shop now",
+                title: String(banner?.title || "").trim(),
+                subtitle: String(banner?.subtitle || "").trim(),
+                textColor: String(banner?.textColor || "#ffffff").trim() || "#ffffff",
+                subtitleColor: String(banner?.subtitleColor || "#e2e8f0").trim() || "#e2e8f0",
+                buttonColor: String(banner?.buttonColor || "#2563eb").trim() || "#2563eb",
+              };
+            })
+            .filter(Boolean)
+        : [];
+      setBannerSlides(activeBanners.length ? activeBanners : FALLBACK_BANNERS);
+    } catch (err) {
+      console.error("Home data fetch error:", err);
+      setBannerSlides(FALLBACK_BANNERS);
+    } finally {
+      setLoadingHome(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  const onRefresh = useCallback(() => {
+    fetchHomeData(true);
+  }, [fetchHomeData]);
+
   // Initial Fetch
   useEffect(() => {
-    setLoadingHome(true);
-    Promise.all([
-      getProducts({ limit: PAGE_SIZE }), // Initial set for grid
-      getCategories(),
-      getBrands(),
-      getMarketingBanners(),
-    ])
-      .then(([productsData, categoriesData, brandsData, bannersData]) => {
-        const normProds = normalizeProducts(productsData);
-        setFeaturedProducts(normProds);
-        setAllProducts(normProds); // Initialize with first page
-        setCategories(normalizeCategories(categoriesData));
-        setBrands(normalizeBrands(brandsData));
-
-        const activeBanners = Array.isArray(bannersData?.data)
-          ? bannersData.data
-              .map((banner: any) => {
-                const imageUrl = resolveBannerImage(banner?.image);
-                if (!imageUrl) return null;
-                return {
-                  image: { uri: imageUrl },
-                  redirectUrl: String(banner?.redirectUrl || "").trim(),
-                  ctaText: String(banner?.ctaText || "Shop now").trim() || "Shop now",
-                  title: String(banner?.title || "").trim(),
-                  subtitle: String(banner?.subtitle || "").trim(),
-                  textColor: String(banner?.textColor || "#ffffff").trim() || "#ffffff",
-                  subtitleColor: String(banner?.subtitleColor || "#e2e8f0").trim() || "#e2e8f0",
-                  buttonColor: String(banner?.buttonColor || "#2563eb").trim() || "#2563eb",
-                };
-              })
-              .filter(Boolean)
-          : [];
-        setBannerSlides(activeBanners.length ? activeBanners : FALLBACK_BANNERS);
-      })
-      .catch(() => {
-        setBannerSlides(FALLBACK_BANNERS);
-      })
-      .finally(() => setLoadingHome(false));
-  }, []);
+    fetchHomeData();
+  }, [fetchHomeData]);
 
   // Infinite Scroll Load More
   const loadMoreProducts = useCallback(async () => {
@@ -472,6 +493,9 @@ export default function Home() {
         columnWrapperStyle={{ paddingHorizontal: 12, gap: 8 }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
         onEndReached={loadMoreProducts}
         onEndReachedThreshold={0.5}
         renderItem={({ item }) => (
