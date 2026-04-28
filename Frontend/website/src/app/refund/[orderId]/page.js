@@ -128,29 +128,27 @@ export default function RefundPage() {
             setError('');
 
             try {
+                // First attempt: Get order details directly via tracking API
+                const data = await api.getOrderTracking(orderId);
+                if (data?.order && !cancelled) {
+                    setOrder(data.order);
+                    return;
+                }
+
+                // Fallback: Scan (keep this just in case, but optimized)
                 let foundOrder = null;
                 let skip = 0;
-                const limit = 25;
-                let total = 0;
-                let scanned = 0;
+                const limit = 50;
+                let total = 1; // Start with 1 to enter loop
 
-                while (!foundOrder && (scanned === 0 || scanned < total) && skip <= 500) {
+                while (!foundOrder && skip < 500) {
                     const payload = await api.getMyOrders({ limit, skip });
-                    const orders = Array.isArray(payload)
-                        ? payload
-                        : Array.isArray(payload?.orders)
-                            ? payload.orders
-                            : [];
-
-                    total = Array.isArray(payload)
-                        ? Math.max(orders.length, total)
-                        : Number(payload?.total || orders.length || total);
+                    const orders = Array.isArray(payload) ? payload : (payload?.orders || []);
+                    total = payload?.total || orders.length || 0;
 
                     foundOrder = orders.find((entry) => String(entry?._id || '') === orderId) || null;
-                    scanned += orders.length;
+                    if (foundOrder || !orders.length || skip + limit >= total) break;
                     skip += limit;
-
-                    if (!orders.length) break;
                 }
 
                 if (!foundOrder) {

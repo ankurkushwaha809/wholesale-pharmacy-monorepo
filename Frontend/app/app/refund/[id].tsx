@@ -10,7 +10,7 @@ import {
   Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getMyOrders } from "@/src/api";
+import { getMyOrders, getOrderTracking } from "@/src/api";
 import { flattenOrderedProducts, type FlattenedOrderProduct } from "@/src/utils/order";
 import { normalizeId } from "@/src/utils/product";
 
@@ -24,24 +24,38 @@ export default function RefundDetailScreen() {
 
   useEffect(() => {
     const loadData = async () => {
+      if (!id) return;
       setLoading(true);
       setError(null);
       try {
-        const data = await getMyOrders();
-        const orders = Array.isArray(data) ? data : (data as any)?.orders || [];
-        const flattened = flattenOrderedProducts(orders);
-        
-        let foundOrder = null;
-        let found = null;
-        for (const o of orders) {
-          if (normalizeId(o._id) === id) {
-            foundOrder = o;
-            break;
+        // First attempt: Get order details directly via tracking API
+        const data = await getOrderTracking(id);
+        if (data?.order) {
+          const foundOrder = data.order;
+          setOrder(foundOrder);
+          
+          // Use the items from the direct order object
+          const flattened = flattenOrderedProducts([foundOrder]);
+          let found = null;
+          if (lineItem) {
+            found = flattened.find(item => item.id === lineItem);
           }
+          if (!found) {
+            found = flattened.find(item => item.orderId === id);
+          }
+          setSelectedItem(found || null);
+          return;
         }
 
+        // Fallback: Scan if direct fetch fails
+        const ordersData = await getMyOrders();
+        const orders = Array.isArray(ordersData) ? ordersData : (ordersData as any)?.orders || [];
+        const flattened = flattenOrderedProducts(orders);
+        
+        const foundOrder = orders.find((o: any) => normalizeId(o._id) === id);
         if (foundOrder) {
           setOrder(foundOrder);
+          let found = null;
           if (lineItem) {
             found = flattened.find(item => item.id === lineItem);
           }

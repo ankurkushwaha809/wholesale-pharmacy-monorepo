@@ -255,9 +255,6 @@ export default function OrderedProductsPage() {
                     </div>
                 ) : (
                     <div className="space-y-4">
-                                                {/* Pagination UI */}
-                                                {(() => {
-                                                    const totalPages = Math.ceil(total / pageSize) || 1;
                         {(() => {
                             const totalPages = Math.ceil(total / pageSize) || 1;
                             return totalPages > 1 ? (
@@ -457,7 +454,7 @@ export default function OrderedProductsPage() {
                                                     return (
                                                         <div className="space-y-3">
                                                             <div className="flex items-center gap-2">
-                                                                {stages.map((stage, index) => {
+                                                                 {stages.map((stage, index) => {
                                                                     const IconComponent = stage.icon;
                                                                     const isCompleted = index <= currentStageIndex;
                                                                     return (

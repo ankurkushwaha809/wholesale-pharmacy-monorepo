@@ -122,7 +122,7 @@ export function flattenOrderedProducts(orders: any[]): FlattenedOrderProduct[] {
         productImage,
         quantity: Number(item?.quantity || 1),
         unitPrice: Number(item?.price || 0),
-        lineTotal: Number(item?.lineTotal ?? (Number(item?.price || 0) * Number(item?.quantity || 1))),
+        lineTotal: Number(item?.lineTotal !== undefined && item?.lineTotal !== null ? item.lineTotal : (Number(item?.price || 0) * Number(item?.quantity || 1))),
         paymentMethod: order?.paymentMethod || "COD",
         shiprocketShipmentId: order?.shiprocketShipmentId || null,
         shiprocketAwb: order?.shiprocketAwb || null,
