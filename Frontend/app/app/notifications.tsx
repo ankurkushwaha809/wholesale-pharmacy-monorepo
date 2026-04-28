@@ -7,6 +7,7 @@ import {
   Text,
   View,
   ScrollView,
+  RefreshControl,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { 
@@ -51,6 +52,7 @@ export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const { isAuthenticated, user } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState("all");
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [lastSeenAt, setLastSeenAt] = useState(0);
@@ -238,6 +240,12 @@ export default function NotificationsScreen() {
     }
   }, [isAuthenticated, user]);
 
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchAllData();
+    setRefreshing(false);
+  }, [fetchAllData]);
+
   useEffect(() => {
     fetchAllData();
   }, [fetchAllData]);
@@ -356,20 +364,23 @@ export default function NotificationsScreen() {
 
       {loading ? (
         <View className="p-4"><SkeletonList count={8} /></View>
-      ) : filteredNotifications.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-10">
-          <View className="w-24 h-24 rounded-full bg-slate-100 items-center justify-center mb-6">
-            <Ionicons name="notifications-outline" size={48} color="#94a3b8" />
-          </View>
-          <Text className="text-xl font-bold text-slate-900 text-center">No notifications found</Text>
-          <Text className="text-slate-500 text-center mt-2 font-medium leading-5">There are no updates in this category at the moment.</Text>
-        </View>
-      ) : (
         <FlatList
           data={filteredNotifications}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 20 }}
+          contentContainerStyle={[{ padding: 16, paddingBottom: insets.bottom + 20 }, filteredNotifications.length === 0 && { flex: 1, justifyContent: 'center' }]}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+          ListEmptyComponent={
+            <View className="flex-1 items-center justify-center px-10">
+              <View className="w-24 h-24 rounded-full bg-slate-100 items-center justify-center mb-6">
+                <Ionicons name="notifications-outline" size={48} color="#94a3b8" />
+              </View>
+              <Text className="text-xl font-bold text-slate-900 text-center">No notifications found</Text>
+              <Text className="text-slate-500 text-center mt-2 font-medium leading-5">There are no updates in this category at the moment.</Text>
+            </View>
+          }
           renderItem={({ item }) => {
             const badge = getBadgeStyle(item.type);
             

@@ -11,6 +11,7 @@ import {
   Text,
   View,
   Image,
+  RefreshControl,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getMyOrders, getOrderTracking } from "@/src/api";
@@ -145,6 +146,7 @@ export default function OrdersScreen() {
   const { isAuthenticated } = useAuth();
   const [orderedProducts, setOrderedProducts] = useState<FlattenedOrderProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
   const [trackingData, setTrackingData] = useState<any>(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
@@ -161,6 +163,12 @@ export default function OrdersScreen() {
       .catch(() => setOrderedProducts([]))
       .finally(() => setLoading(false));
   }, [isAuthenticated]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchOrders();
+    setRefreshing(false);
+  }, [fetchOrders]);
 
   useEffect(() => {
     fetchOrders();
@@ -220,22 +228,25 @@ export default function OrdersScreen() {
 
       {loading ? (
         <View className="p-4"><SkeletonList count={6} hasImage /></View>
-      ) : orderedProducts.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-10">
-          <View className="w-24 h-24 rounded-full bg-slate-100 items-center justify-center mb-6">
-            <Ionicons name="receipt-outline" size={48} color="#94a3b8" />
-          </View>
-          <Text className="text-xl font-bold text-slate-900 text-center">No ordered products yet</Text>
-          <Text className="text-slate-500 text-center mt-2">Orders will appear here once placed.</Text>
-          <Pressable onPress={() => router.replace("/(tabs)")} className="mt-8 bg-blue-600 px-10 py-3 rounded-2xl shadow-lg shadow-blue-100">
-            <Text className="text-white font-bold text-lg">Shop Now</Text>
-          </Pressable>
-        </View>
-      ) : (
         <FlatList
           data={orderedProducts}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 20 }}
+          contentContainerStyle={[{ padding: 16, paddingBottom: insets.bottom + 20 }, orderedProducts.length === 0 && { flex: 1, justifyContent: 'center' }]}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+          ListEmptyComponent={
+            <View className="flex-1 items-center justify-center px-10">
+              <View className="w-24 h-24 rounded-full bg-slate-100 items-center justify-center mb-6">
+                <Ionicons name="receipt-outline" size={48} color="#94a3b8" />
+              </View>
+              <Text className="text-xl font-bold text-slate-900 text-center">No ordered products yet</Text>
+              <Text className="text-slate-500 text-center mt-2">Orders will appear here once placed.</Text>
+              <Pressable onPress={() => router.replace("/(tabs)")} className="mt-8 bg-blue-600 px-10 py-3 rounded-2xl shadow-lg shadow-blue-100">
+                <Text className="text-white font-bold text-lg">Shop Now</Text>
+              </Pressable>
+            </View>
+          }
           renderItem={({ item }) => {
             const isCancelled = item.status === "CANCELLED";
             const isRefunded = item.status === "REFUNDED";

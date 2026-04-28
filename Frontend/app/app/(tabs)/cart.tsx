@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Alert, FlatList, Image, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, FlatList, Image, Pressable, RefreshControl, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../src/context/AuthContext";
 import { useCart } from "../../src/context/CartContext";
@@ -14,8 +14,9 @@ export default function Cart() {
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
   const [editingQtyVal, setEditingQtyVal] = useState("");
   const editingQtyValRef = useRef("");
+  const [refreshing, setRefreshing] = useState(false);
 
-  const { items, updateItemQty, removeItem, clearCart, loading } = useCart();
+  const { items, updateItemQty, removeItem, clearCart, loading, refreshCart } = useCart();
   const { isAuthenticated, user } = useAuth();
 
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
@@ -39,6 +40,12 @@ export default function Cart() {
       return;
     }
     router.push("/checkout");
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refreshCart();
+    setRefreshing(false);
   };
 
   const confirmClearCart = () => {
@@ -107,29 +114,33 @@ export default function Cart() {
 
       {loading && items.length === 0 ? (
         <View className="p-4"><SkeletonList count={4} hasImage /></View>
-      ) : items.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-10">
-          <View className="w-32 h-32 rounded-full bg-blue-50 items-center justify-center mb-6">
-            <Ionicons name="cart-outline" size={64} color="#3b82f6" />
-          </View>
-          <Text className="text-2xl font-black text-slate-900 text-center">Your cart is empty</Text>
-          <Text className="text-slate-500 text-center mt-3 font-medium leading-6">
-            Looks like you haven't added anything yet. Explore our wide range of medicines!
-          </Text>
-          <Pressable
-            onPress={() => router.replace("/(tabs)")}
-            className="mt-10 bg-blue-600 px-10 py-4 rounded-2xl shadow-xl shadow-blue-200"
-          >
-            <Text className="text-white font-black uppercase tracking-widest">Start Shopping</Text>
-          </Pressable>
-        </View>
       ) : (
         <>
           <FlatList
             data={items}
             keyExtractor={(i) => i._id}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+            contentContainerStyle={[{ padding: 16, paddingBottom: 40 }, items.length === 0 && { flex: 1, justifyContent: 'center' }]}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            }
+            ListEmptyComponent={
+              <View className="flex-1 items-center justify-center px-6">
+                <View className="w-32 h-32 rounded-full bg-blue-50 items-center justify-center mb-6">
+                  <Ionicons name="cart-outline" size={64} color="#3b82f6" />
+                </View>
+                <Text className="text-2xl font-black text-slate-900 text-center">Your cart is empty</Text>
+                <Text className="text-slate-500 text-center mt-3 font-medium leading-6">
+                  Looks like you haven't added anything yet. Explore our wide range of medicines!
+                </Text>
+                <Pressable
+                  onPress={() => router.replace("/(tabs)")}
+                  className="mt-10 bg-blue-600 px-10 py-4 rounded-2xl shadow-xl shadow-blue-200"
+                >
+                  <Text className="text-white font-black uppercase tracking-widest">Start Shopping</Text>
+                </Pressable>
+              </View>
+            }
             renderItem={({ item }) => (
               <View className="bg-white rounded-3xl p-4 mb-4 border border-slate-100 shadow-[0_4px_16px_rgba(0,0,0,0.03)] flex-row gap-4">
                 {/* Product Image */}

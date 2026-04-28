@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Alert, FlatList, Image, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, FlatList, Image, Pressable, RefreshControl, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useWishlist } from "../../src/context/WishlistContext";
@@ -15,12 +15,19 @@ export default function Favorites() {
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
   const [editingQtyVal, setEditingQtyVal] = useState("");
   const editingQtyValRef = useRef("");
+  const [refreshing, setRefreshing] = useState(false);
 
-  const { items, toggleWishlist, isInWishlist } = useWishlist();
+  const { items, toggleWishlist, isInWishlist, refreshWishlist } = useWishlist();
   const { addItem, updateItemQty, items: cartItems } = useCart();
   const { user, isAuthenticated } = useAuth();
 
   const getQty = (id: string) => cartItems.find((i) => i._id === id)?.qty ?? 0;
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refreshWishlist();
+    setRefreshing(false);
+  };
 
   const handleAddToCart = async (item: WishlistItem) => {
     if (!isAuthenticated) {
@@ -98,28 +105,31 @@ export default function Favorites() {
         </Pressable>
       </View>
 
-      {items.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-8">
-          <View className="w-24 h-24 rounded-full bg-pink-50 items-center justify-center">
-            <Ionicons name="heart-outline" size={48} color="#ec4899" />
-          </View>
-          <Text className="mt-4 text-lg font-semibold text-gray-700">No wishlist items</Text>
-          <Text className="mt-1 text-sm text-gray-500 text-center">Add products you like from the store</Text>
-        </View>
-      ) : (
         <FlatList
           data={items}
           keyExtractor={(i) => i._id}
           numColumns={2}
           showsVerticalScrollIndicator={false}
-          columnWrapperStyle={{
+          columnWrapperStyle={items.length > 0 ? {
             justifyContent: "space-between",
             paddingHorizontal: 12,
-          }}
-          contentContainerStyle={{
+          } : undefined}
+          contentContainerStyle={[{
             paddingTop: 10,
             paddingBottom: insets.bottom + 2,
-          }}
+          }, items.length === 0 && { flex: 1, justifyContent: 'center' }]}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+          ListEmptyComponent={
+            <View className="flex-1 items-center justify-center px-8">
+              <View className="w-24 h-24 rounded-full bg-pink-50 items-center justify-center">
+                <Ionicons name="heart-outline" size={48} color="#ec4899" />
+              </View>
+              <Text className="mt-4 text-lg font-semibold text-gray-700">No wishlist items</Text>
+              <Text className="mt-1 text-sm text-gray-500 text-center">Add products you like from the store</Text>
+            </View>
+          }
           renderItem={({ item }) => {
             const qty = getQty(item._id);
 
