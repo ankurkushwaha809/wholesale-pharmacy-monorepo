@@ -4,6 +4,7 @@
  */
 
 import { API_UPLOAD_BASE } from "@/src/config";
+import { normalizeId } from "./product";
 
 type IconName = "nutrition-outline" | "leaf-outline" | "fast-food-outline" | "cart-outline" | "cube-outline" | "water-outline";
 const ICON_MAP: Record<string, IconName> = {
@@ -46,9 +47,10 @@ export type BackendCategory = {
 };
 
 export function normalizeCategory(c: BackendCategory): AppCategory {
+  const cid = normalizeId(c._id);
   return {
-    id: c._id,
-    _id: c._id,
+    id: cid,
+    _id: cid,
     name: c.name,
     description: c.description,
     image: getImageUrl(c.image),

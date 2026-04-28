@@ -329,7 +329,7 @@ export default function SupportsScreen() {
         <Text className="text-gray-500 mb-4">Please login to use Support</Text>
         <Pressable
           onPress={() => router.replace("/login")}
-          className="bg-teal-600 px-6 py-3 rounded-xl"
+          className="bg-blue-600 px-6 py-3 rounded-xl"
         >
           <Text className="text-white font-semibold">Login</Text>
         </Pressable>
@@ -363,7 +363,7 @@ export default function SupportsScreen() {
           <Ionicons
             name={view === "chat" ? "list" : "chatbubble-ellipses"}
             size={24}
-            color="#0d9488"
+            color="#2563eb"
           />
         </Pressable>
       </View>
@@ -380,7 +380,7 @@ export default function SupportsScreen() {
         >
           <Pressable
             onPress={startNewChat}
-            className="mb-4 bg-teal-600 py-3 rounded-xl flex-row items-center justify-center gap-2"
+            className="mb-4 bg-blue-600 py-3 rounded-xl flex-row items-center justify-center gap-2"
           >
             <Ionicons name="add-circle-outline" size={22} color="#fff" />
             <Text className="text-white font-bold text-base">
@@ -389,7 +389,7 @@ export default function SupportsScreen() {
           </Pressable>
           {loadingTickets ? (
             <View className="py-12 items-center">
-              <ActivityIndicator size="large" color="#0d9488" />
+              <ActivityIndicator size="large" color="#2563eb" />
             </View>
           ) : tickets.length === 0 ? (
             <View className="py-12 items-center">
@@ -460,8 +460,8 @@ export default function SupportsScreen() {
                 <View className="mb-4 self-start max-w-[85%]">
                   <View className="bg-white rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm border border-gray-100">
                     <View className="flex-row items-center gap-2 mb-2">
-                      <View className="w-8 h-8 rounded-full bg-teal-100 items-center justify-center">
-                        <Ionicons name="headset" size={18} color="#0d9488" />
+                      <View className="w-8 h-8 rounded-full bg-blue-100 items-center justify-center">
+                        <Ionicons name="headset" size={18} color="#2563eb" />
                       </View>
                       <Text className="font-semibold text-gray-800">
                         Support
@@ -482,9 +482,9 @@ export default function SupportsScreen() {
                       key={q.label}
                       onPress={() => handleQuickQuestion(q)}
                       disabled={sending}
-                      className="bg-white px-4 py-2.5 rounded-full border border-teal-200 active:opacity-80"
+                      className="bg-white px-4 py-2.5 rounded-full border border-blue-200 active:opacity-80"
                     >
-                      <Text className="text-teal-700 font-medium text-sm">
+                      <Text className="text-blue-700 font-medium text-sm">
                         {q.label}
                       </Text>
                     </Pressable>
@@ -521,8 +521,8 @@ export default function SupportsScreen() {
                       className={`rounded-2xl px-4 py-2 ${
                         m.isFromAdmin
                           ? "bg-white rounded-tl-sm shadow-sm border border-gray-100"
-                          : "bg-teal-600 rounded-tr-sm"
-                      } ${m.type === "call_note" ? "border border-dashed border-teal-400" : ""}`}
+                          : "bg-blue-600 rounded-tr-sm"
+                      } ${m.type === "call_note" ? "border border-dashed border-blue-400" : ""}`}
                     >
                       {m.type === "call_note" && (
                         <Text
@@ -579,7 +579,7 @@ export default function SupportsScreen() {
               <Pressable
                 onPress={handleSend}
                 disabled={sending || !input.trim()}
-                className="bg-teal-600 w-12 h-12 rounded-full items-center justify-center"
+                className="bg-blue-600 w-12 h-12 rounded-full items-center justify-center"
               >
                 {sending ? (
                   <ActivityIndicator color="#fff" size="small" />

@@ -13,6 +13,8 @@ export const getProducts = (params?: {
   brand?: string;
   brandId?: string;
   search?: string;
+  limit?: number;
+  skip?: number;
 }) => api.get("/products", { params }).then((res) => res.data);
 
 export const getProductById = (id: string) =>
@@ -159,6 +161,9 @@ export const addAddress = (data: {
   phone: string;
   isDefault?: boolean;
 }) => api.post("/addresses", data).then((res) => res.data);
+
+export const deleteAddress = (id: string) => 
+  api.delete(`/addresses/${id}`).then((res) => res.data);
 
 // Wallet - GET /wallet (balance + transactions including referral bonus)
 export type WalletTransaction = {

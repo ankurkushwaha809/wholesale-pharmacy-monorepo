@@ -5,19 +5,19 @@
 
 import { Platform } from "react-native";
 
-const tintColorLight = "#0d9488"; // Teal accent to match app design
+const tintColorLight = "#2563eb"; // Royal Blue to match website
 const tintColorDark = "#fff";
 
 export const AppColors = {
-  teal: "#0d9488",
-  tealDark: "#0f766e",
+  primary: "#2563eb",
+  primaryDark: "#1d4ed8",
   green: "#16a34a",
-  background: "#f8faf8",
+  background: "#f8fafc",
   card: "#fff",
-  text: "#111",
-  textMuted: "#6b7280",
+  text: "#0f172a",
+  textMuted: "#64748b",
   border: "#e5e7eb",
-  discount: "#ea580c",
+  discount: "#ef4444",
 };
 
 export const Colors = {

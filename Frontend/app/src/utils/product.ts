@@ -8,6 +8,39 @@ import { API_UPLOAD_BASE } from "@/src/config";
 
 const stripLeadingSlashes = (value: string): string => String(value || "").replace(/^\/+/, "");
 
+/** Convert MongoDB buffer objects to hex string IDs */
+export const normalizeId = (id: any): string => {
+  if (!id) return "";
+  if (typeof id === "string") return id.trim();
+  
+  // Handle MongoDB object with _id
+  if (typeof id === "object" && id._id) return normalizeId(id._id);
+
+  // Handle MongoDB ObjectID / Binary / Buffer
+  if (typeof id === "object") {
+    // Check if it's an ObjectID from some drivers
+    if (typeof id.toHexString === "function") return id.toHexString();
+    if (typeof id.toString === "function" && id.toString() !== "[object Object]") return id.toString();
+    
+    // Check for buffer-like structure (common in some Expo/Backend responses)
+    const buf = id.buffer || id.data || id;
+    if (buf && typeof buf === "object") {
+      try {
+        const keys = Object.keys(buf)
+          .filter(k => !isNaN(parseInt(k, 10)))
+          .map((k) => parseInt(k, 10))
+          .sort((a, b) => a - b);
+        if (keys.length > 0) {
+          return keys.map((k) => ("0" + buf[k].toString(16)).slice(-2)).join("");
+        }
+      } catch (e) {}
+    }
+  }
+  
+  const str = String(id);
+  return str === "[object Object]" ? "" : str;
+};
+
 export const getImageUrl = (path: string | undefined): string => {
   if (!path) return "";
   const raw = String(path).trim();
@@ -107,7 +140,7 @@ export function normalizeProduct(p: BackendProduct | null | undefined): AppProdu
 
   const images = imgs.map((x) => getImageUrl(x)).filter(Boolean);
   return {
-    _id: p._id,
+    _id: normalizeId(p._id),
     name: p.productName || p.name || "",
     price: Number(p.finalSellingPrice ?? p.sellingPrice ?? p.price ?? 0),
     image: getImageUrl(firstImg || ""),
@@ -152,7 +185,11 @@ export function normalizeProductDetail(p: BackendProduct | null | undefined): Pr
   };
 }
 
-export function normalizeProducts(products: unknown): AppProduct[] {
+export function normalizeProducts(data: unknown): AppProduct[] {
+  const products = Array.isArray(data) 
+    ? data 
+    : (data as any)?.products || (data as any)?.data || [];
+    
   if (!Array.isArray(products)) return [];
   return products
     .map((p) => normalizeProduct(p as BackendProduct))

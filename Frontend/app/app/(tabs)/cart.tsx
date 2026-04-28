@@ -80,13 +80,13 @@ export default function Cart() {
   return (
     <View
       style={{ paddingTop: insets.top + 16 }}
-      className="flex-1 bg-[#f8faf8]"
+      className="flex-1 bg-slate-50"
     >
-      <View className="px-4 mb-4">
-        <Text className="text-2xl font-bold text-black">My Cart</Text>
+      <View className="px-5 mb-6">
+        <Text className="text-3xl font-black text-slate-900">My Cart</Text>
         {items.length > 0 && (
-          <Text className="text-sm text-gray-500 mt-1">
-            {items.length} item{items.length !== 1 ? "s" : ""}
+          <Text className="text-sm font-medium text-slate-500 mt-1">
+            {items.length} product{items.length !== 1 ? "s" : ""} ready for checkout
           </Text>
         )}
       </View>
@@ -94,22 +94,22 @@ export default function Cart() {
       {loading && items.length === 0 ? (
         <SkeletonList count={4} hasImage />
       ) : items.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-8">
-          <View className="w-24 h-24 rounded-full bg-teal-50 items-center justify-center">
-            <Ionicons name="cart-outline" size={48} color="#0d9488" />
+        <View className="flex-1 items-center justify-center px-10">
+          <View className="w-28 h-28 rounded-full bg-primary-50 items-center justify-center border border-primary-100">
+            <Ionicons name="cart-outline" size={56} color="#2563eb" />
           </View>
-          <Text className="mt-4 text-lg font-semibold text-gray-700">
-            Cart is empty
+          <Text className="mt-6 text-xl font-black text-slate-900">
+            Your cart is empty
           </Text>
-          <Text className="mt-1 text-sm text-gray-500 text-center">
-            Add items from the store to get started
+          <Text className="mt-2 text-sm text-slate-500 text-center leading-relaxed">
+            Looks like you haven't added anything to your cart yet. Explore our pharmacy today!
           </Text>
           <Pressable
             onPress={() => router.replace("/(tabs)")}
             style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}
-            className="mt-6 bg-teal-600 px-6 py-3 rounded-xl"
+            className="mt-8 bg-primary px-8 py-4 rounded-2xl shadow-lg shadow-primary/30"
           >
-            <Text className="text-white font-semibold">Browse Products</Text>
+            <Text className="text-white font-black uppercase tracking-wider">Start Shopping</Text>
           </Pressable>
         </View>
       ) : (
@@ -121,39 +121,41 @@ export default function Cart() {
             className="flex-1"
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
             renderItem={({ item }) => (
-              <View className="flex-row items-center bg-white rounded-2xl p-4 mb-3 shadow-sm border border-gray-100">
-                <Image
-                  source={{ uri: item.image }}
-                  className="w-20 h-20 rounded-xl bg-gray-100"
-                  resizeMode="contain"
-                />
+              <View className="flex-row items-center bg-white rounded-3xl p-4 mb-4 shadow-sm border border-slate-100">
+                <View className="w-24 h-24 rounded-2xl bg-slate-50 items-center justify-center border border-slate-100 overflow-hidden">
+                  <Image
+                    source={{ uri: item.image }}
+                    className="w-20 h-20"
+                    resizeMode="contain"
+                  />
+                </View>
 
-                <View className="flex-1 ml-4">
+                <View className="flex-1 ml-4 pr-1">
                   <Text
-                    className="text-base font-semibold text-black"
+                    className="text-base font-bold text-slate-800 leading-tight"
                     numberOfLines={2}
                   >
                     {item.name}
                   </Text>
-                  <Text className="text-sm text-gray-500 mt-0.5">
-                    ₹{item.price} each
+                  <Text className="text-xs font-medium text-slate-400 mt-1">
+                    ₹{item.price} per unit
                   </Text>
-                  <Text className="text-base font-bold text-teal-600 mt-1">
+                  <Text className="text-lg font-black text-primary mt-1">
                     ₹{item.price * item.qty}
                   </Text>
                 </View>
 
-                <View className="items-end">
-                  <View className="flex-row items-center bg-teal-50 border border-teal-600 rounded-xl overflow-hidden">
+                <View className="items-end gap-3">
+                  <View className="flex-row items-center bg-primary-50 border border-primary-200 rounded-2xl overflow-hidden shadow-sm">
                     <Pressable
                       onPress={() => handleDecrease(item)}
                       disabled={loading}
                       style={({ pressed }) => [
-                        { opacity: loading ? 0.5 : pressed ? 0.8 : 1 },
+                        { opacity: loading ? 0.5 : pressed ? 0.7 : 1 },
                       ]}
-                      className="px-3 py-2"
+                      className="px-3 py-2.5"
                     >
-                      <Ionicons name="remove" size={18} color="#0d9488" />
+                      <Ionicons name="remove" size={18} color="#2563eb" />
                     </Pressable>
 
                     <TextInput
@@ -171,7 +173,7 @@ export default function Cart() {
                       onBlur={() => handleQtyBlur(item)}
                       keyboardType="number-pad"
                       selectTextOnFocus
-                      className="text-teal-700 text-sm font-bold text-center min-w-[40px] py-2 px-0"
+                      className="text-primary text-base font-black text-center min-w-[36px] py-2 px-0"
                       maxLength={4}
                     />
 
@@ -179,22 +181,22 @@ export default function Cart() {
                       onPress={() => handleAdd(item)}
                       disabled={loading}
                       style={({ pressed }) => [
-                        { opacity: loading ? 0.5 : pressed ? 0.8 : 1 },
+                        { opacity: loading ? 0.5 : pressed ? 0.7 : 1 },
                       ]}
-                      className="px-3 py-2"
+                      className="px-3 py-2.5"
                     >
-                      <Ionicons name="add" size={18} color="#0d9488" />
+                      <Ionicons name="add" size={18} color="#2563eb" />
                     </Pressable>
                   </View>
 
                   <Pressable
                     onPress={() => removeItem(item._id)}
                     disabled={loading}
-                    style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
-                    className="flex-row items-center mt-2"
+                    style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+                    className="flex-row items-center bg-red-50 px-3 py-1.5 rounded-xl border border-red-100"
                   >
-                    <Ionicons name="trash-outline" size={14} color="#dc2626" />
-                    <Text className="ml-1 text-xs font-medium text-red-600">
+                    <Ionicons name="trash-outline" size={14} color="#ef4444" />
+                    <Text className="ml-1 text-[10px] font-bold text-red-600 uppercase tracking-tight">
                       Remove
                     </Text>
                   </Pressable>
@@ -204,14 +206,17 @@ export default function Cart() {
           />
           
           <View
-            style={{ paddingBottom: 20 }}
-            className="pt-4 border-t border-gray-200 bg-white px-4"
+            style={{ paddingBottom: insets.bottom + 16 }}
+            className="pt-6 border-t border-slate-100 bg-white/95 px-6 shadow-2xl"
           >
-            <View className="flex-row items-center justify-between mb-4">
-              <Text className="text-lg font-bold text-black">Total</Text>
-              <Text className="text-2xl font-extrabold text-teal-600">
-                ₹{total}
-              </Text>
+            <View className="flex-row items-center justify-between mb-6">
+              <View>
+                 <Text className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">Order Total</Text>
+                 <Text className="text-3xl font-black text-slate-900">₹{total}</Text>
+              </View>
+              <View className="bg-primary-50 px-4 py-2 rounded-2xl border border-primary-100">
+                 <Text className="text-primary font-black text-xs">{items.length} {items.length === 1 ? 'Product' : 'Products'}</Text>
+              </View>
             </View>
 
             <Pressable
@@ -223,13 +228,13 @@ export default function Cart() {
                     loading || items.length === 0 ? 0.7 : pressed ? 0.9 : 1,
                 },
               ]}
-              className="flex-row items-center justify-between px-5 py-4 rounded-2xl bg-teal-600 shadow-lg"
+              className="flex-row items-center justify-between px-6 py-4.5 rounded-[20px] bg-primary shadow-xl shadow-primary/30"
             >
-              <Text className="text-lg font-bold text-white">
-                {loading ? "Loading..." : "Proceed to Checkout"}
+              <Text className="text-lg font-black text-white uppercase tracking-widest">
+                {loading ? "Processing..." : "Proceed to Checkout"}
               </Text>
               {!loading && items.length > 0 && (
-                <Ionicons name="chevron-forward" size={22} color="#fff" />
+                <Ionicons name="chevron-forward" size={24} color="#fff" />
               )}
             </Pressable>
           </View>

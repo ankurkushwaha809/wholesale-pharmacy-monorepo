@@ -8,6 +8,7 @@ import {
   clearCart as apiClearCart,
 } from "@/src/api";
 import { useAuth } from "./AuthContext";
+import { normalizeId } from "../utils/product";
 
 export type CartItem = {
   _id: string;
@@ -34,7 +35,7 @@ function mapCartItem(item: {
   const imgs = p.productImages || [];
   const firstImg = Array.isArray(imgs) ? imgs[0] : "";
   return {
-    _id: p._id,
+    _id: normalizeId(p._id),
     name: p.productName || "",
     price: Number(p.finalSellingPrice ?? p.sellingPrice ?? 0),
     image: getImageUrl(firstImg),

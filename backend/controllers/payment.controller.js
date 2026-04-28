@@ -741,7 +741,7 @@ export const createPaymentOrder = async (req, res) => {
       const recentThreshold = new Date(Date.now() - 15 * 60 * 1000);
       const recentPendingOrder = await Order.findOne({
         user: req.user._id,
-        status: "PLACED",
+        status: "PENDING_PAYMENT",
         paymentStatus: "unpaid",
         paymentMethod: "ONLINE",
         createdAt: { $gte: recentThreshold },
@@ -782,8 +782,8 @@ export const createPaymentOrder = async (req, res) => {
       totalWeight,
       walletAmount,
       razorpayAmount: razorpayAmountRupee,
-      status: "PLACED",
-      orderStatus: "PLACED",
+      status: walletAmount >= payableAmountRupee ? "PLACED" : "PENDING_PAYMENT",
+      orderStatus: walletAmount >= payableAmountRupee ? "PLACED" : "PENDING_PAYMENT",
       paymentStatus: walletAmount >= payableAmountRupee ? "paid" : "unpaid",
       paymentMethod: "ONLINE",
       shippingAddress: normalizedShippingAddress,

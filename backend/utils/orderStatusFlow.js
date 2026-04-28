@@ -1,6 +1,7 @@
-export const ORDER_STATUS_ALLOWED = ["PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"];
+export const ORDER_STATUS_ALLOWED = ["PENDING_PAYMENT", "PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"];
 
 const ORDER_STATUS_TRANSITIONS = {
+  PENDING_PAYMENT: ["PLACED", "CANCELLED"],
   PLACED: ["CONFIRMED", "CANCELLED"],
   CONFIRMED: ["DISPATCHED", "CANCELLED"],
   DISPATCHED: ["DELIVERED", "CANCELLED"],
@@ -11,7 +12,6 @@ const ORDER_STATUS_TRANSITIONS = {
 export const normalizeOrderStatus = (status) => {
   const normalized = String(status || "").toUpperCase();
   if (normalized === "REFUNDED") return "CANCELLED";
-  if (normalized === "PENDING") return "PLACED";
   return normalized;
 };
 

@@ -4,19 +4,22 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
   Text,
   View,
+  Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getMyOrders, getOrderTracking } from "@/src/api";
 import { useAuth } from "@/src/context/AuthContext";
 import { SkeletonList } from "@/src/components/Skeleton";
+import { flattenOrderedProducts, type FlattenedOrderProduct } from "@/src/utils/order";
 
 const STATUS_STEPS = [
-  { key: "PLACED", label: "Order Placed", icon: "receipt-outline" as const },
+  { key: "PLACED", label: "Placed", icon: "receipt-outline" as const },
   { key: "CONFIRMED", label: "Confirmed", icon: "checkmark-done-outline" as const },
   { key: "DISPATCHED", label: "Shipped", icon: "boat-outline" as const },
   { key: "DELIVERED", label: "Delivered", icon: "checkmark-circle" as const },
@@ -26,9 +29,8 @@ const STATUS_ORDER = ["PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELL
 
 function getStepIndex(status: string): number {
   const raw = (status || "PLACED").toUpperCase();
-  const s = raw === "PENDING" ? "PLACED" : raw;
-  if (s === "CANCELLED") return -1;
-  const i = STATUS_ORDER.indexOf(s);
+  if (raw === "CANCELLED" || raw === "PENDING") return -1;
+  const i = STATUS_ORDER.indexOf(raw);
   return i < 0 ? 0 : i;
 }
 
@@ -36,45 +38,24 @@ function OrderStatusTimeline({ status }: { status: string }) {
   const currentIndex = getStepIndex(status);
   const statusUpper = (status || "PLACED").toUpperCase();
   const isCancelled = statusUpper === "CANCELLED";
+  const isPending = statusUpper === "PENDING";
 
-  if (isCancelled) {
-    return (
-      <View className="flex-row items-center gap-2 mt-2">
-        <View className="w-6 h-6 rounded-full bg-red-100 items-center justify-center">
-          <Ionicons name="close" size={14} color="#dc2626" />
-        </View>
-        <Text className="text-red-600 font-medium text-sm">Cancelled</Text>
-      </View>
-    );
-  }
+  if (isCancelled || isPending) return null;
 
   return (
-    <View className="mt-3 flex-row justify-between">
+    <View className="mt-4 flex-row items-center">
       {STATUS_STEPS.map((step, index) => {
         const stepOrderIndex = STATUS_ORDER.indexOf(step.key);
         const isDone = currentIndex > stepOrderIndex || (step.key === "DELIVERED" && statusUpper === "DELIVERED");
         const isCurrent = statusUpper === step.key;
         return (
-          <View key={step.key} className="items-center flex-1">
-            <View
-              className={`w-8 h-8 rounded-full items-center justify-center ${
-                isDone ? "bg-teal-600" : isCurrent ? "bg-teal-500" : "bg-gray-200"
-              }`}
-            >
-              <Ionicons
-                name={isDone ? "checkmark" : step.icon}
-                size={isDone ? 16 : 14}
-                color={isDone || isCurrent ? "#fff" : "#9ca3af"}
-              />
+          <View key={step.key} className="flex-1 flex-row items-center">
+            <View className={`w-7 h-7 rounded-full items-center justify-center ${isDone ? "bg-blue-500" : isCurrent ? "bg-blue-600" : "bg-slate-200"}`}>
+              <Ionicons name={isDone ? "checkmark" : step.icon} size={14} color={isDone || isCurrent ? "#fff" : "#94a3b8"} />
             </View>
-            <Text
-              className={`text-[10px] mt-1 text-center max-w-[60px] ${
-                isCurrent ? "text-teal-600 font-semibold" : isDone ? "text-teal-600" : "text-gray-400"
-              }`}
-              numberOfLines={2}
-            >
-              {step.label}
-            </Text>
+            {index < STATUS_STEPS.length - 1 && (
+              <View className={`h-0.5 flex-1 mx-1 rounded-full ${currentIndex > stepOrderIndex ? "bg-blue-500" : "bg-slate-200"}`} />
+            )}
           </View>
         );
       })}
@@ -85,243 +66,236 @@ function OrderStatusTimeline({ status }: { status: string }) {
 export default function OrdersScreen() {
   const insets = useSafeAreaInsets();
   const { isAuthenticated } = useAuth();
-  const [orders, setOrders] = useState<unknown[]>([]);
+  const [orderedProducts, setOrderedProducts] = useState<FlattenedOrderProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
-  const [trackingData, setTrackingData] = useState<{
-    order?: Record<string, unknown>;
-    tracking?: Record<string, unknown>;
-  } | null>(null);
+  const [trackingData, setTrackingData] = useState<any>(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
+  const [expandedInvoiceId, setExpandedInvoiceId] = useState<string | null>(null);
 
   const fetchOrders = useCallback(() => {
     if (!isAuthenticated) return;
     setLoading(true);
     getMyOrders()
-      .then((data) => setOrders(Array.isArray(data) ? data : []))
-      .catch(() => setOrders([]))
+      .then((data) => {
+        const rawOrders = Array.isArray(data) ? data : (data as any)?.orders || [];
+        setOrderedProducts(flattenOrderedProducts(rawOrders));
+      })
+      .catch(() => setOrderedProducts([]))
       .finally(() => setLoading(false));
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      setLoading(false);
-      return;
-    }
     fetchOrders();
-  }, [isAuthenticated, fetchOrders]);
+  }, [fetchOrders]);
 
   const openTracking = (orderId: string) => {
     setTrackingOrderId(orderId);
-    setTrackingData(null);
     setTrackingLoading(true);
     getOrderTracking(orderId)
-      .then((data) => setTrackingData(data as { order?: Record<string, unknown>; tracking?: Record<string, unknown> }))
+      .then(setTrackingData)
       .catch(() => setTrackingData({}))
       .finally(() => setTrackingLoading(false));
   };
 
-  const closeTrackingModal = () => {
-    setTrackingOrderId(null);
-    setTrackingData(null);
+  const handleRefundClick = (item: FlattenedOrderProduct) => {
+    const oId = String(item.orderId || "");
+    const lId = String(item.id || "");
+    
+    if (!oId || oId.includes("[object") || !oId.trim()) {
+      alert("Refund details are being synchronized. Please try again in a few moments.");
+      return;
+    }
+
+    // Ensure we are using the correct domain and path as per the website
+    router.push({
+      pathname: `/refund/${oId}`,
+      params: { lineItem: lId }
+    });
+  };
+
+  const handleInvoiceDownload = (item: FlattenedOrderProduct) => {
+    router.push(`/invoice/${item.id}`);
   };
 
   if (!isAuthenticated) {
     return (
-      <View
-        style={{ paddingTop: insets.top }}
-        className="flex-1 bg-[#f8faf8] items-center justify-center px-4"
-      >
-        <Text className="text-gray-500 mb-4">Please login to view orders</Text>
-        <Pressable
-          onPress={() => router.replace("/login")}
-          className="bg-teal-600 px-6 py-3 rounded-xl"
-        >
-          <Text className="text-white font-semibold">Login</Text>
+      <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50 items-center justify-center px-4">
+        <Text className="text-slate-500 mb-4 font-medium">Please login to view orders</Text>
+        <Pressable onPress={() => router.replace("/login")} className="bg-blue-600 px-8 py-3 rounded-2xl shadow-lg shadow-blue-100">
+          <Text className="text-white font-bold">Login</Text>
         </Pressable>
       </View>
     );
   }
 
   return (
-    <View style={{ paddingTop: insets.top }} className="flex-1 bg-[#f8faf8]">
-      <View className="flex-row items-center px-4 py-3 bg-white border-b border-gray-200">
-        <Pressable onPress={() => router.back()} hitSlop={12} className="p-1">
-          <Ionicons name="chevron-back" size={28} color="#111" />
+    <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50">
+      <View className="flex-row items-center px-4 py-4 bg-white border-b border-slate-100 shadow-sm">
+        <Pressable onPress={() => router.back()} className="p-1">
+          <Ionicons name="chevron-back" size={28} color="#1e293b" />
         </Pressable>
-        <Text className="flex-1 text-lg font-semibold text-black text-center -ml-6">
-          My Orders
-        </Text>
+        <Text className="flex-1 text-xl font-bold text-slate-900 ml-2">My Orders</Text>
         <Pressable onPress={fetchOrders} disabled={loading} className="p-1">
-          <Ionicons name="refresh" size={24} color={loading ? "#9ca3af" : "#0d9488"} />
+          <Ionicons name="refresh" size={24} color={loading ? "#cbd5e1" : "#2563eb"} />
         </Pressable>
       </View>
 
       {loading ? (
-        <SkeletonList count={6} hasImage />
-      ) : orders.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-4">
-          <View className="w-20 h-20 rounded-full bg-gray-100 items-center justify-center mb-4">
-            <Ionicons name="receipt-outline" size={40} color="#9ca3af" />
+        <View className="p-4"><SkeletonList count={6} hasImage /></View>
+      ) : orderedProducts.length === 0 ? (
+        <View className="flex-1 items-center justify-center px-10">
+          <View className="w-24 h-24 rounded-full bg-slate-100 items-center justify-center mb-6">
+            <Ionicons name="receipt-outline" size={48} color="#94a3b8" />
           </View>
-          <Text className="text-lg font-semibold text-gray-700">No orders yet</Text>
-          <Text className="text-gray-500 mt-2 text-center">
-            Your orders will appear here once you place them.
-          </Text>
-          <Pressable
-            onPress={() => router.replace("/(tabs)")}
-            className="mt-6 bg-teal-600 px-6 py-3 rounded-xl"
-          >
-            <Text className="text-white font-semibold">Continue Shopping</Text>
+          <Text className="text-xl font-bold text-slate-900 text-center">No ordered products yet</Text>
+          <Text className="text-slate-500 text-center mt-2">Orders will appear here once placed.</Text>
+          <Pressable onPress={() => router.replace("/(tabs)")} className="mt-8 bg-blue-600 px-10 py-3 rounded-2xl shadow-lg shadow-blue-100">
+            <Text className="text-white font-bold text-lg">Shop Now</Text>
           </Pressable>
         </View>
       ) : (
         <FlatList
-          data={orders as { _id?: string }[]}
-          keyExtractor={(item: { _id?: string }) => String(item?._id ?? Math.random())}
-          contentContainerStyle={{
-            padding: 16,
-            paddingBottom: insets.bottom + 24,
-          }}
-          renderItem={({ item }: { item: Record<string, unknown> }) => {
-            const status = (item.status as string) || "PLACED";
-            const hasTracking = !!(item.trackingUrl || (item as Record<string, unknown>).shiprocketAwb);
-            const isDispatched =
-              (status as string).toUpperCase() === "DISPATCHED" ||
-              (status as string).toUpperCase() === "DELIVERED";
+          data={orderedProducts}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 20 }}
+          renderItem={({ item }) => {
+            const isCancelled = item.status === "CANCELLED";
+            const isRefunded = item.status === "REFUNDED";
+            const isPending = item.status === "PENDING";
+            const isDisabled = isCancelled || isRefunded || isPending;
+            const isExpanded = expandedInvoiceId === item.id;
             
-            // Refund window info
-            const daysRemaining = (item.daysRemainingForRefund as number) ?? 0;
-            const refundWindowActive = (item.refundWindowActive as boolean) ?? false;
-            const refundDeadlineDate = item.refundDeadline ? new Date(String(item.refundDeadline)) : null;
-            
-            // Refund timeline info
-            const isCancelled = (status as string).toUpperCase() === "CANCELLED";
-            const refundStatus = (item.refundStatus as string) || "none";
-            const refundGatewayStatus = String(item.refundGatewayStatus || "").toLowerCase();
-            const refundCreditStatus = String(item.refundCreditStatus || "none").toLowerCase();
-            const paymentStatus = (item.paymentStatus as string) || "unpaid";
-            const isPaid = ["paid", "refund_pending", "refunded"].includes(paymentStatus.toLowerCase());
-            const estimatedCompletionDate = item.refundEstimatedCompletionDate ? new Date(String(item.refundEstimatedCompletionDate)) : null;
-
             return (
-              <View className="bg-white rounded-2xl p-4 mb-3 border border-gray-200">
-                <View className="flex-row justify-between items-start">
-                  <Text className="text-sm font-medium text-gray-500">
-                    Order #{String(item._id ?? "").slice(-8).toUpperCase()}
-                  </Text>
-                  <Text className="text-sm font-semibold text-teal-600">
-                    ₹{Number(item.payableAmount ?? item.totalAmount ?? 0)}
-                  </Text>
+              <View className="bg-white rounded-[28px] p-5 mb-4 border border-slate-100 shadow-sm overflow-hidden">
+                <View className="flex-row justify-between items-center mb-3">
+                  <View>
+                    <Text className="text-xs font-bold text-slate-400 uppercase tracking-wider">#{item.orderNumber}</Text>
+                    <Text className="text-[10px] text-slate-400 mt-0.5">{item.orderDate ? new Date(item.orderDate).toLocaleDateString() : ""}</Text>
+                  </View>
+                  <View className={`px-3 py-1 rounded-full border ${item.isDelivered ? "bg-emerald-50 border-emerald-100" : "bg-blue-50 border-blue-100"}`}>
+                    <Text className={`text-[10px] font-bold ${item.isDelivered ? "text-emerald-700" : "text-blue-700"}`}>{item.deliveryLabel}</Text>
+                  </View>
                 </View>
-                <Text className="text-xs text-gray-400 mt-1">
-                  {item.createdAt
-                    ? new Date(String(item.createdAt)).toLocaleDateString()
-                    : ""}
-                </Text>
 
-                <OrderStatusTimeline status={status} />
-                
-                {/* Refund Timeline Information */}
-                {isCancelled && isPaid ? (
-                  <View className="mt-3 p-3 rounded-lg border">
-                    {refundCreditStatus === "credited" || refundStatus === "completed" ? (
-                      <View className="bg-emerald-50 border-emerald-200">
-                        <View className="flex-row items-center gap-2 mb-1">
-                          <Ionicons name="checkmark-circle" size={16} color="#059669" />
-                          <Text className="text-xs font-semibold text-emerald-900">
-                            Refund Successful
-                          </Text>
-                        </View>
-                        <Text className="text-xs text-emerald-700 ml-6">
-                          Amount credited to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"}
-                        </Text>
-                      </View>
-                    ) : refundStatus === "failed" ? (
-                      <View className="bg-red-50 border-red-200">
-                        <View className="flex-row items-center gap-2 mb-1">
-                          <Ionicons name="alert-circle" size={16} color="#dc2626" />
-                          <Text className="text-xs font-semibold text-red-900">
-                            Refund Failed
-                          </Text>
-                        </View>
-                        <Text className="text-xs text-red-700 ml-6">
-                          {item.refundFailureReason || "Unable to process. Contact support."}
-                        </Text>
-                      </View>
-                    ) : refundGatewayStatus === "processed" || refundCreditStatus === "pending_credit" ? (
-                      <View className="bg-blue-50 border-blue-200">
-                        <View className="flex-row items-center gap-2 mb-1">
-                          <Ionicons name="checkmark-done-circle" size={16} color="#0369a1" />
-                          <Text className="text-xs font-semibold text-blue-900">
-                            Refund Processed
-                          </Text>
-                        </View>
-                        <Text className="text-xs text-blue-700 ml-6">
-                          Gateway confirmed the refund. Pending credit to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"}.
-                        </Text>
-                        {item.refundRequestedAt ? (
-                          <Text className="text-xs text-blue-600 ml-6 mt-1">
-                            Initiated on {new Date(String(item.refundRequestedAt)).toLocaleDateString()}
-                          </Text>
-                        ) : null}
-                      </View>
-                    ) : refundStatus === "processing" ? (
-                      <View className="bg-blue-50 border-blue-200">
-                        <View className="flex-row items-center gap-2 mb-1">
-                          <Ionicons name="hourglass" size={16} color="#0369a1" />
-                          <Text className="text-xs font-semibold text-blue-900">
-                            Refund Processing
-                          </Text>
-                        </View>
-                        <Text className="text-xs text-blue-700 ml-6">
-                          Razorpay status: {String(item.refundGatewayStatus || "processing").toUpperCase()} · Estimated completion: {estimatedCompletionDate?.toLocaleDateString()}
-                        </Text>
-                        {item.refundRequestedAt ? (
-                          <Text className="text-xs text-blue-600 ml-6 mt-1">
-                            Initiated on {new Date(String(item.refundRequestedAt)).toLocaleDateString()}
-                          </Text>
-                        ) : null}
-                      </View>
+                <View className="flex-row gap-4 mb-4">
+                  <View className="w-20 h-20 bg-slate-50 rounded-2xl overflow-hidden border border-slate-100">
+                    {item.productImage ? (
+                      <Image source={{ uri: item.productImage }} className="w-full h-full" resizeMode="cover" />
                     ) : (
-                      <View className="bg-amber-50 border-amber-200">
-                        <View className="flex-row items-center gap-2 mb-1">
-                          <Ionicons name="time" size={16} color="#b45309" />
-                          <Text className="text-xs font-semibold text-amber-900">
-                            Refund Pending
-                          </Text>
-                        </View>
-                        <Text className="text-xs text-amber-700 ml-6">
-                          Takes 3–5 working days. Razorpay status: {String(item.refundGatewayStatus || "pending").toUpperCase()}. Amount will be credited to your {item.paymentMethod === "ONLINE" ? "bank account" : "wallet"} within 5–7 working days.
-                        </Text>
+                      <View className="w-full h-full items-center justify-center">
+                        <Ionicons name="image-outline" size={24} color="#cbd5e1" />
                       </View>
                     )}
                   </View>
-                ) : refundWindowActive && !isCancelled ? (
-                  <View className="mt-3 p-3 rounded-lg bg-blue-50 border border-blue-200">
-                    <View className="flex-row items-center gap-2 mb-1">
-                      <Ionicons name="time-outline" size={16} color="#0369a1" />
-                      <Text className="text-xs font-semibold text-blue-900">
-                        {daysRemaining === 0 ? "Last day for refund" : `${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} left for refund`}
-                      </Text>
+                  <View className="flex-1">
+                    <Text className="text-lg font-bold text-slate-900 leading-tight" numberOfLines={2}>{item.productName}</Text>
+                     <View className="flex-row items-center gap-2 mt-2">
+                       <Text className="text-sm font-bold text-slate-900">₹{item.lineTotal}</Text>
+                       <Text className="text-xs text-slate-400">Qty: {item.quantity}</Text>
+                       <View className="w-1 h-1 rounded-full bg-slate-200" />
+                       <Text className={`text-xs font-bold ${item.status === "PENDING" ? "text-amber-600" : "text-blue-600"}`}>{item.statusLabel}</Text>
                     </View>
-                    {refundDeadlineDate && (
-                      <Text className="text-xs text-blue-800 ml-6">
-                        via Razorpay until {refundDeadlineDate.toLocaleDateString()}
-                      </Text>
-                    )}
                   </View>
-                ) : null}
+                </View>
 
-                {isDispatched && hasTracking && (
-                  <Pressable
-                    onPress={() => openTracking(String(item._id))}
-                    className="mt-3 flex-row items-center justify-center gap-2 py-2 rounded-xl bg-teal-50 border border-teal-200"
+                <OrderStatusTimeline status={item.status} />
+
+                {/* Invoice Section */}
+                <View className="mt-5 border-t border-slate-50 pt-4">
+                  <Pressable 
+                    onPress={() => setExpandedInvoiceId(isExpanded ? null : item.id)}
+                    className="flex-row justify-between items-center"
                   >
-                    <Ionicons name="locate" size={18} color="#0d9488" />
-                    <Text className="text-teal-700 font-semibold text-sm">Track order</Text>
+                    <View className="flex-row items-center gap-2">
+                      <Ionicons name="document-text-outline" size={18} color="#64748b" />
+                      <Text className="text-sm font-bold text-slate-700">Invoice Details</Text>
+                    </View>
+                    <Ionicons name={isExpanded ? "chevron-up" : "chevron-down"} size={18} color="#64748b" />
                   </Pressable>
-                )}
+
+                  {isExpanded && (
+                    <View className="mt-4 bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                      <View className="flex-row justify-between mb-2">
+                        <Text className="text-xs text-slate-500">Unit Price</Text>
+                        <Text className="text-xs font-bold text-slate-700">₹{item.unitPrice}</Text>
+                      </View>
+                      <View className="flex-row justify-between mb-2">
+                        <Text className="text-xs text-slate-500">Quantity</Text>
+                        <Text className="text-xs font-bold text-slate-700">x{item.quantity}</Text>
+                      </View>
+                      <View className="h-[1px] bg-slate-200 my-2" />
+                      <View className="flex-row justify-between mb-3">
+                        <Text className="text-sm font-bold text-slate-700">Total Amount</Text>
+                        <Text className="text-sm font-black text-blue-600">₹{item.lineTotal}</Text>
+                      </View>
+                      
+                      {isDisabled ? (
+                        <View className="mt-2 bg-amber-50/50 p-3 rounded-xl border border-amber-100">
+                          <View className="flex-row items-center gap-3 mb-2 opacity-40">
+                             <Text className="text-xs font-bold text-slate-600">Invoice Downloads:</Text>
+                             <View className="flex-row gap-2">
+                                <View className="bg-slate-200 px-2 py-1 rounded-md flex-row items-center gap-1">
+                                   <Ionicons name="document-outline" size={10} color="#94a3b8" />
+                                   <Text className="text-[10px] font-bold text-slate-400">PDF</Text>
+                                </View>
+                                <View className="bg-slate-200 px-2 py-1 rounded-md flex-row items-center gap-1">
+                                   <Ionicons name="image-outline" size={10} color="#94a3b8" />
+                                   <Text className="text-[10px] font-bold text-slate-400">JPEG</Text>
+                                </View>
+                             </View>
+                          </View>
+                          <Text className="text-[11px] text-amber-800 font-medium italic">
+                            {isPending 
+                              ? "Order is pending payment. Complete payment to download invoice." 
+                              : `This order has been ${isCancelled ? "cancelled" : "refunded"}, so invoice download is not available.`}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Pressable 
+                          onPress={() => handleInvoiceDownload(item)}
+                          className="mt-2 bg-white border border-blue-200 py-3 rounded-xl items-center flex-row justify-center gap-2"
+                        >
+                          <Ionicons name="cloud-download-outline" size={18} color="#2563eb" />
+                          <Text className="text-blue-700 font-bold text-xs uppercase tracking-wider">Download PDF Invoice</Text>
+                        </Pressable>
+                      )}
+                    </View>
+                  )}
+                </View>
+
+                <View className="flex-row gap-2 mt-4">
+                  <Pressable 
+                    onPress={() => router.push(`/product/${item.productId}`)}
+                    className="flex-1 bg-slate-900 py-3 rounded-2xl items-center"
+                  >
+                    <Text className="text-white font-bold text-sm">View Product</Text>
+                  </Pressable>
+                  
+                  {isCancelled ? (
+                    <Pressable 
+                      onPress={() => handleRefundClick(item)}
+                      className="flex-1 bg-blue-600 py-3 rounded-2xl items-center flex-row justify-center gap-2"
+                    >
+                      <Text className="text-white font-bold text-sm">View Refund</Text>
+                      <Ionicons name="open-outline" size={16} color="#fff" />
+                    </Pressable>
+                  ) : item.isDelivered ? (
+                    <Pressable 
+                      onPress={() => Linking.openURL("https://kuremedi.com/support?topic=return")}
+                      className="flex-1 bg-white border border-slate-200 py-3 rounded-2xl items-center"
+                    >
+                      <Text className="text-slate-700 font-bold text-sm">Return</Text>
+                    </Pressable>
+                  ) : item.shiprocketAwb ? (
+                    <Pressable 
+                      onPress={() => openTracking(item.orderId)}
+                      className="flex-1 bg-blue-50 border border-blue-200 py-3 rounded-2xl items-center"
+                    >
+                      <Text className="text-blue-700 font-bold text-sm">Track</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
             );
           }}
@@ -329,48 +303,22 @@ export default function OrdersScreen() {
       )}
 
       <Modal visible={!!trackingOrderId} transparent animationType="slide">
-        <Pressable
-          onPress={closeTrackingModal}
-          className="flex-1 bg-black/50 justify-end"
-        >
-          <Pressable onPress={(e) => e.stopPropagation()} className="bg-white rounded-t-3xl max-h-[80%]">
-            <View className="p-4 border-b border-gray-200 flex-row justify-between items-center">
-              <Text className="text-lg font-semibold">Where is my order?</Text>
-              <Pressable onPress={closeTrackingModal}>
-                <Ionicons name="close" size={24} color="#374151" />
+        <Pressable onPress={() => setTrackingOrderId(null)} className="flex-1 bg-black/60 justify-end">
+          <Pressable onPress={(e) => e.stopPropagation()} className="bg-white rounded-t-[40px] p-6 max-h-[80%]">
+            <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-6" />
+            <View className="flex-row justify-between items-center mb-6">
+              <Text className="text-2xl font-black text-slate-900">Track Order</Text>
+              <Pressable onPress={() => setTrackingOrderId(null)} className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center">
+                <Ionicons name="close" size={20} color="#64748b" />
               </Pressable>
             </View>
-            <ScrollView className="p-4">
+            <ScrollView showsVerticalScrollIndicator={false}>
               {trackingLoading ? (
-                <View className="py-8 items-center">
-                  <ActivityIndicator size="large" color="#0d9488" />
-                  <Text className="mt-2 text-gray-500">Loading tracking...</Text>
-                </View>
-              ) : trackingData?.tracking ? (
-                <View>
-                  {(() => {
-                    const td = (trackingData.tracking as Record<string, unknown>)?.tracking_data as Record<string, unknown> | undefined;
-                    const activities = td?.shipment_track_activities as { date?: string; status?: string; activity?: string }[] | undefined;
-                    return activities?.length ? (
-                      <View className="space-y-2">
-                        <Text className="text-sm font-semibold text-gray-700 mb-2">Live status</Text>
-                        {activities.map((act, i) => (
-                          <View key={i} className="flex-row gap-3 pb-3 border-b border-gray-100">
-                            <View className="w-2 h-2 rounded-full bg-teal-500 mt-1.5" />
-                            <View className="flex-1">
-                              <Text className="text-gray-800 font-medium">{act.status ?? act.activity ?? "Update"}</Text>
-                              <Text className="text-xs text-gray-500">{act.date ?? ""}</Text>
-                            </View>
-                          </View>
-                        ))}
-                      </View>
-                    ) : (
-                      <Text className="text-gray-500 py-4">No scan updates yet. Status will appear here soon.</Text>
-                    );
-                  })()}
-                </View>
+                <View className="py-20 items-center"><ActivityIndicator size="large" color="#2563eb" /></View>
               ) : (
-                <Text className="text-gray-500 py-4">Tracking details will appear once available.</Text>
+                <View className="gap-6 pb-10">
+                  <Text className="text-slate-500">Live updates from Shiprocket will appear here once your package is in transit.</Text>
+                </View>
               )}
             </ScrollView>
           </Pressable>

@@ -4,6 +4,7 @@
  */
 
 import { API_UPLOAD_BASE } from "@/src/config";
+import { normalizeId } from "./product";
 
 const getImageUrl = (path: string | undefined): string => {
   if (!path) return "";
@@ -30,9 +31,10 @@ export type BackendBrand = {
 };
 
 export function normalizeBrand(b: BackendBrand): AppBrand {
+  const bid = normalizeId(b._id);
   return {
-    id: b._id,
-    _id: b._id,
+    id: bid,
+    _id: bid,
     name: b.name,
     description: b.description,
     logo: getImageUrl(b.logo),

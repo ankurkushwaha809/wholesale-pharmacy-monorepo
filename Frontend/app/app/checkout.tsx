@@ -22,7 +22,9 @@ import {
   verifyPayment,
   addAddress,
   getWallet,
+  deleteAddress,
 } from "@/src/api";
+import { showToast } from "@/src/utils/toast";
 
 type AddressType = {
   _id: string;
@@ -42,9 +44,7 @@ export default function Checkout() {
   const { items, clearCart, loading: cartLoading } = useCart();
 
   const [addresses, setAddresses] = useState<AddressType[]>([]);
-  const [selectedAddress, setSelectedAddress] = useState<AddressType | null>(
-    null,
-  );
+  const [selectedAddress, setSelectedAddress] = useState<AddressType | null>(null);
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [notes, setNotes] = useState("");
   const [placing, setPlacing] = useState(false);
@@ -90,13 +90,8 @@ export default function Checkout() {
   const razorpayAmount = Math.max(0, total - useWalletAmount);
 
   const handleAddAddress = async () => {
-    if (
-      !newAddr.address ||
-      !newAddr.city ||
-      !newAddr.pincode ||
-      !newAddr.phone
-    ) {
-      Alert.alert("Required", "Please fill address, city, pincode and phone");
+    if (!newAddr.address || !newAddr.city || !newAddr.pincode || !newAddr.phone || !newAddr.state) {
+      Alert.alert("Required", "Please fill address, city, state, pincode and phone");
       return;
     }
     try {
@@ -123,62 +118,57 @@ export default function Checkout() {
         });
       }
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message || "Failed to add address";
+      const msg = (err as any)?.response?.data?.message || "Failed to add address";
       Alert.alert("Error", msg);
     }
   };
 
-  const shippingAddress = selectedAddress
-    ? {
-        shopName: selectedAddress.shopName || "",
-        address:
-          `${selectedAddress.address}, ${selectedAddress.city}, ${selectedAddress.state || ""} ${selectedAddress.pincode}`.trim(),
-        phone: selectedAddress.phone,
-      }
-    : null;
-
-  const getErrorMessage = (err: unknown): string => {
-    const e = err as {
-      response?: { data?: { message?: string; error?: string } };
-      message?: string;
-      code?: number;
-    };
-    const apiMsg = e?.response?.data?.message || e?.response?.data?.error;
-    if (apiMsg) return String(apiMsg);
-    if (e?.message) return String(e.message);
-    return "Failed to place order";
+  const handleDeleteAddress = (id: string) => {
+    Alert.alert(
+      "Delete Address",
+      "Are you sure you want to delete this address? This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { 
+          text: "Delete", 
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteAddress(id);
+              setAddresses(prev => prev.filter(a => a._id !== id));
+              if (selectedAddress?._id === id) setSelectedAddress(null);
+              showToast("Address deleted");
+            } catch (err) {
+              Alert.alert("Error", "Failed to delete address");
+            }
+          }
+        },
+      ]
+    );
   };
 
-  const handlePaymentWebViewMessage = async (event: {
-    nativeEvent: { data: string };
-  }) => {
+  const getErrorMessage = (err: unknown): string => {
+    const e = err as any;
+    return e?.response?.data?.message || e?.response?.data?.error || e?.message || "Failed to place order";
+  };
+
+  const handlePaymentWebViewMessage = async (event: { nativeEvent: { data: string } }) => {
     try {
-      const data = JSON.parse(event.nativeEvent.data) as {
-        razorpay_payment_id?: string;
-        razorpay_signature?: string;
-        razorpay_order_id?: string;
-        cancelled?: boolean;
-        error?: string;
-      };
+      const data = JSON.parse(event.nativeEvent.data);
       if (data.cancelled || data.error) {
         setPaymentWebView(null);
         setPlacing(false);
         if (data.error) Alert.alert("Payment Failed", data.error);
         return;
       }
-      if (
-        !paymentWebView ||
-        !data.razorpay_payment_id ||
-        !data.razorpay_signature
-      )
-        return;
+      if (!paymentWebView || !data.razorpay_payment_id || !data.razorpay_signature) return;
+      
       await verifyPayment({
         razorpayOrderId: paymentWebView.razorpayOrderId,
         razorpayPaymentId: data.razorpay_payment_id,
         razorpaySignature: data.razorpay_signature,
       });
+      
       setPaymentWebView(null);
       setPlacing(false);
       Alert.alert("Success", "Payment successful! Order placed.");
@@ -192,35 +182,35 @@ export default function Checkout() {
   };
 
   const handlePlaceOrder = async () => {
-    if (!shippingAddress) {
+    if (!selectedAddress) {
       Alert.alert("Address", "Please select or add a shipping address");
       return;
     }
+    
+    // Proper shipping address object matching backend expectation
+    const shippingAddress = {
+      shopName: selectedAddress.shopName || "Address",
+      address: selectedAddress.address,
+      city: selectedAddress.city,
+      state: selectedAddress.state || "",
+      pincode: selectedAddress.pincode,
+      phone: selectedAddress.phone,
+    };
+
     if (items.length === 0) {
       Alert.alert("Cart", "Your cart is empty");
       return;
     }
 
     const walletToUse = Math.min(useWalletAmount, maxWalletUse);
-    if (walletToUse > walletBalance) {
-      Alert.alert("Wallet", "Insufficient wallet balance");
-      return;
-    }
-
     setPlacing(true);
+    
     try {
       const res = (await createPaymentOrder({
         shippingAddress,
-        notes,
+        notes: notes.trim() || undefined,
         walletAmount: walletToUse,
-      })) as {
-        orderId?: string;
-        razorpayOrderId?: string;
-        amount?: number;
-        keyId?: string;
-        paidByWallet?: boolean;
-        walletUsed?: number;
-      };
+      })) as any;
 
       if (res.paidByWallet) {
         Alert.alert("Success", "Order placed successfully using wallet!");
@@ -230,16 +220,12 @@ export default function Checkout() {
       }
 
       if (!res.razorpayOrderId || !res.keyId) {
-        Alert.alert(
-          "Payment Error",
-          "Razorpay is not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to backend .env",
-        );
+        Alert.alert("Error", "Payment configuration missing on server.");
         setPlacing(false);
         return;
       }
 
       const amountInPaise = Math.round((res.amount ?? razorpayAmount) * 100);
-
       setPaymentWebView({
         keyId: res.keyId,
         razorpayOrderId: res.razorpayOrderId,
@@ -262,344 +248,251 @@ export default function Checkout() {
     return null;
   }
 
-  if (items.length === 0 && !cartLoading) {
-    return (
-      <View
-        style={{ paddingTop: insets.top }}
-        className="flex-1 bg-[#f8faf8] items-center justify-center px-4"
-      >
-        <Ionicons name="cart-outline" size={64} color="#d1d5db" />
-        <Text className="mt-2 text-gray-600">Cart is empty</Text>
-        <Pressable
-          onPress={() => router.back()}
-          className="mt-4 bg-teal-600 px-6 py-3 rounded-xl"
-        >
-          <Text className="text-white font-semibold">Back</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
   return (
-    <View style={{ paddingTop: insets.top }} className="flex-1 bg-[#f8faf8]">
-      <View className="flex-row items-center px-4 py-3 bg-white border-b border-gray-200">
-        <Pressable onPress={() => router.back()} hitSlop={12} className="p-1">
-          <Ionicons name="chevron-back" size={28} color="#111" />
+    <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50">
+      {/* Header */}
+      <View className="flex-row items-center px-4 py-4 bg-white border-b border-slate-100 shadow-sm">
+        <Pressable onPress={() => router.back()} className="p-1">
+          <Ionicons name="chevron-back" size={28} color="#1e293b" />
         </Pressable>
-        <Text className="flex-1 text-lg font-semibold text-black text-center -ml-6">
-          Checkout
-        </Text>
-        <View className="w-9" />
+        <Text className="flex-1 text-xl font-bold text-slate-900 ml-2">Checkout</Text>
+        <View className="flex-row items-center gap-1 bg-blue-50 px-3 py-1.5 rounded-full">
+           <Ionicons name="shield-checkmark" size={14} color="#2563eb" />
+           <Text className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Secure</Text>
+        </View>
       </View>
 
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Address */}
-        <View className="px-4 py-4 bg-white mt-2">
-          <Text className="text-base font-bold text-black mb-3">
-            Shipping Address
-          </Text>
-          {addresses.map((a) => (
-            <Pressable
-              key={a._id}
-              onPress={() => setSelectedAddress(a)}
-              className={`flex-row items-start p-3 rounded-xl border-2 mb-2 ${selectedAddress?._id === a._id ? "border-teal-600 bg-teal-50" : "border-gray-200"}`}
-            >
-              <Ionicons
-                name="location"
-                size={20}
-                color="#0d9488"
-                style={{ marginRight: 8, marginTop: 2 }}
-              />
-              <View className="flex-1">
-                <Text className="font-semibold text-black">{a.address}</Text>
-                <Text className="text-sm text-gray-500">
-                  {a.city}, {a.state} {a.pincode}
-                </Text>
-                <Text className="text-sm text-gray-600">{a.phone}</Text>
-              </View>
-              {selectedAddress?._id === a._id && (
-                <Ionicons name="checkmark-circle" size={24} color="#0d9488" />
-              )}
-            </Pressable>
-          ))}
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: insets.bottom + 140 }}>
+        {/* Address Section */}
+        <View className="mt-4 px-4">
+          <View className="flex-row justify-between items-center mb-4">
+            <Text className="text-lg font-black text-slate-900">1. Shipping Address</Text>
+            {!showAddAddress && (
+              <Pressable onPress={() => setShowAddAddress(true)}>
+                <Text className="text-blue-600 font-bold text-sm">Add New</Text>
+              </Pressable>
+            )}
+          </View>
+
           {showAddAddress ? (
-            <View className="border border-gray-200 rounded-xl p-4 mt-2">
-              <TextInput
-                placeholder="Address"
-                value={newAddr.address}
-                onChangeText={(t) => setNewAddr((p) => ({ ...p, address: t }))}
-                className="bg-gray-100 rounded-lg px-3 py-2 mb-2"
-              />
-              <TextInput
-                placeholder="City"
-                value={newAddr.city}
-                onChangeText={(t) => setNewAddr((p) => ({ ...p, city: t }))}
-                className="bg-gray-100 rounded-lg px-3 py-2 mb-2"
-              />
-              <TextInput
-                placeholder="Pincode"
-                value={newAddr.pincode}
-                onChangeText={(t) => setNewAddr((p) => ({ ...p, pincode: t }))}
-                keyboardType="number-pad"
-                className="bg-gray-100 rounded-lg px-3 py-2 mb-2"
-              />
-              <TextInput
-                placeholder="Phone"
-                value={newAddr.phone}
-                onChangeText={(t) => setNewAddr((p) => ({ ...p, phone: t }))}
-                keyboardType="phone-pad"
-                className="bg-gray-100 rounded-lg px-3 py-2 mb-2"
-              />
-              <View className="flex-row gap-2">
-                <Pressable
-                  onPress={handleAddAddress}
-                  className="flex-1 bg-teal-600 py-2 rounded-lg items-center"
-                >
-                  <Text className="text-white font-semibold">Save</Text>
+            <View className="bg-white rounded-[28px] p-6 border border-blue-100 shadow-sm">
+              <View className="gap-4">
+                <TextInput placeholder="Shop Name (Optional)" value={newAddr.shopName} onChangeText={t => setNewAddr(p => ({ ...p, shopName: t }))} className="bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
+                <TextInput placeholder="Street Address" value={newAddr.address} onChangeText={t => setNewAddr(p => ({ ...p, address: t }))} className="bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
+                <View className="flex-row gap-3">
+                  <TextInput placeholder="City" value={newAddr.city} onChangeText={t => setNewAddr(p => ({ ...p, city: t }))} className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
+                  <TextInput placeholder="State" value={newAddr.state} onChangeText={t => setNewAddr(p => ({ ...p, state: t }))} className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
+                </View>
+                <View className="flex-row gap-3">
+                  <TextInput placeholder="Pincode" value={newAddr.pincode} onChangeText={t => setNewAddr(p => ({ ...p, pincode: t }))} keyboardType="number-pad" className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
+                  <TextInput placeholder="Phone" value={newAddr.phone} onChangeText={t => setNewAddr(p => ({ ...p, phone: t }))} keyboardType="phone-pad" className="flex-1 bg-slate-50 rounded-2xl px-5 py-4 border border-slate-100 font-medium" />
+                </View>
+              </View>
+              <View className="flex-row gap-3 mt-6">
+                <Pressable onPress={handleAddAddress} className="flex-1 bg-blue-600 py-4 rounded-2xl items-center shadow-lg shadow-blue-200">
+                  <Text className="text-white font-bold">Save Address</Text>
                 </Pressable>
-                <Pressable
-                  onPress={() => setShowAddAddress(false)}
-                  className="flex-1 bg-gray-200 py-2 rounded-lg items-center"
-                >
-                  <Text className="text-gray-700 font-semibold">Cancel</Text>
+                <Pressable onPress={() => setShowAddAddress(false)} className="flex-1 bg-slate-100 py-4 rounded-2xl items-center">
+                  <Text className="text-slate-600 font-bold">Cancel</Text>
                 </Pressable>
               </View>
             </View>
           ) : (
-            <Pressable
-              onPress={() => setShowAddAddress(true)}
-              className="flex-row items-center p-3 rounded-xl border-2 border-dashed border-gray-300 mt-2"
-            >
-              <Ionicons name="add-circle-outline" size={24} color="#6b7280" />
-              <Text className="ml-2 text-gray-600 font-medium">
-                Add new address
-              </Text>
-            </Pressable>
+            addresses.map(a => (
+              <Pressable
+                key={a._id}
+                onPress={() => setSelectedAddress(a)}
+                className={`flex-row items-center p-5 rounded-[24px] border-2 mb-3 ${selectedAddress?._id === a._id ? "border-blue-600 bg-blue-50" : "border-slate-100 bg-white"}`}
+              >
+                <View className={`w-10 h-10 rounded-full items-center justify-center mr-4 ${selectedAddress?._id === a._id ? "bg-blue-600" : "bg-slate-50"}`}>
+                  <Ionicons name="location" size={20} color={selectedAddress?._id === a._id ? "#fff" : "#94a3b8"} />
+                </View>
+                <View className="flex-1 mr-2">
+                  <Text className="font-bold text-slate-900 text-sm" numberOfLines={1}>{a.shopName || "Home Address"}</Text>
+                  <Text className="text-slate-500 mt-0.5 text-xs font-medium leading-4" numberOfLines={2}>{a.address}, {a.city}, {a.state} {a.pincode}</Text>
+                  <Text className="text-slate-700 mt-1 text-[11px] font-black">{a.phone}</Text>
+                </View>
+                <View className="flex-row items-center gap-3">
+                  <Pressable 
+                    onPress={() => handleDeleteAddress(a._id)}
+                    hitSlop={8}
+                    className="w-8 h-8 items-center justify-center rounded-full bg-red-50"
+                  >
+                    <Ionicons name="trash-outline" size={16} color="#ef4444" />
+                  </Pressable>
+                  <Ionicons 
+                    name={selectedAddress?._id === a._id ? "radio-button-on" : "radio-button-off"} 
+                    size={22} 
+                    color={selectedAddress?._id === a._id ? "#2563eb" : "#e2e8f0"} 
+                  />
+                </View>
+              </Pressable>
+            ))
           )}
         </View>
 
-        {/* Payment method: Wallet + Razorpay */}
-        <View className="px-4 py-4 bg-white mt-2">
-          <Text className="text-base font-bold text-black mb-3">
-            Payment Method
-          </Text>
-
-          {/* Wallet balance & use option */}
-          <View className="flex-row items-center justify-between p-3 rounded-xl border-2 border-gray-200 mb-3">
-            <View className="flex-row items-center">
-              <Ionicons name="wallet-outline" size={24} color="#0d9488" />
-              <View className="ml-3">
-                <Text className="font-medium text-black">Wallet Balance</Text>
-                <Text className="text-teal-600 font-bold">₹{walletBalance.toFixed(2)}</Text>
+        {/* Payment Method Section */}
+        <View className="mt-8 px-4">
+          <Text className="text-lg font-black text-slate-900 mb-4">2. Payment Method</Text>
+          
+          <View className="bg-white rounded-[28px] p-6 shadow-sm border border-slate-100">
+            <View className="flex-row items-center justify-between mb-6">
+              <View className="flex-row items-center gap-3">
+                <View className="w-10 h-10 rounded-2xl bg-blue-50 items-center justify-center">
+                  <Ionicons name="wallet-outline" size={24} color="#2563eb" />
+                </View>
+                <View>
+                  <Text className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Available Balance</Text>
+                  <Text className="text-slate-900 font-black text-lg">₹{walletBalance.toFixed(2)}</Text>
+                </View>
               </View>
-            </View>
-            {maxWalletUse > 0 && (
-              <View className="flex-row items-center gap-2">
+              {maxWalletUse > 0 && (
                 <Pressable
                   onPress={() => setUseWalletAmount(useWalletAmount === maxWalletUse ? 0 : maxWalletUse)}
-                  className={`px-3 py-1.5 rounded-lg ${useWalletAmount === maxWalletUse ? "bg-teal-600" : "bg-gray-200"}`}
+                  className={`px-4 py-2 rounded-xl border ${useWalletAmount === maxWalletUse ? "bg-blue-600 border-blue-600" : "bg-white border-slate-200"}`}
                 >
-                  <Text className={useWalletAmount === maxWalletUse ? "text-white font-semibold" : "text-gray-700"}>
-                    Use ₹{maxWalletUse}
+                  <Text className={`font-bold text-xs ${useWalletAmount === maxWalletUse ? "text-white" : "text-blue-600"}`}>
+                    {useWalletAmount === maxWalletUse ? "REMOVE" : `USE ₹${maxWalletUse}`}
                   </Text>
                 </Pressable>
+              )}
+            </View>
+
+            <View className="h-[1px] bg-slate-50 mb-6" />
+
+            <View className={`flex-row items-center p-4 rounded-2xl border-2 ${useWalletAmount >= total ? "border-slate-100 opacity-40" : "border-blue-600 bg-blue-50/20"}`}>
+               <View className="w-8 h-8 rounded-lg bg-blue-600 items-center justify-center mr-3">
+                  <Ionicons name="card-outline" size={18} color="#fff" />
+               </View>
+               <View className="flex-1">
+                  <Text className="font-bold text-slate-900">Razorpay Secure</Text>
+                  <Text className="text-[10px] text-slate-500">Card, UPI, Net Banking, Wallets</Text>
+               </View>
+               <Ionicons name="radio-button-on" size={20} color="#2563eb" />
+            </View>
+
+            {useWalletAmount > 0 && (
+              <View className="mt-6 bg-slate-50 rounded-2xl p-4">
+                 <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Split Payment</Text>
+                 <View className="flex-row justify-between mb-2">
+                    <Text className="text-xs text-slate-600">Wallet Usage</Text>
+                    <Text className="text-xs font-bold text-slate-900">-₹{useWalletAmount.toFixed(2)}</Text>
+                 </View>
+                 {razorpayAmount > 0 && (
+                   <View className="flex-row justify-between">
+                      <Text className="text-xs text-slate-600">Remaining Amount</Text>
+                      <Text className="text-xs font-bold text-blue-600">₹{razorpayAmount.toFixed(2)}</Text>
+                   </View>
+                 )}
               </View>
             )}
           </View>
+        </View>
 
-          {/* Payment breakdown */}
-          {useWalletAmount > 0 && (
-            <View className="bg-teal-50 rounded-xl p-3 mb-3 border border-teal-200">
-              <Text className="text-sm font-semibold text-teal-800 mb-2">Payment split</Text>
-              <View className="flex-row justify-between">
-                <Text className="text-gray-600">Wallet</Text>
-                <Text className="font-medium">₹{useWalletAmount.toFixed(2)}</Text>
-              </View>
-              {razorpayAmount > 0 && (
-                <View className="flex-row justify-between mt-1">
-                  <Text className="text-gray-600">Razorpay (Card/UPI)</Text>
-                  <Text className="font-medium">₹{razorpayAmount.toFixed(2)}</Text>
+        {/* Order Summary Section */}
+        <View className="mt-8 px-4">
+          <Text className="text-lg font-black text-slate-900 mb-4">3. Order Summary</Text>
+          <View className="bg-white rounded-[28px] p-5 shadow-sm border border-slate-100">
+            {items.map((i, index) => (
+              <View key={i._id} className={`flex-row items-center py-3 ${index !== items.length - 1 ? "border-b border-slate-50" : ""}`}>
+                <Image source={{ uri: i.image }} className="w-12 h-12 rounded-xl bg-slate-50" />
+                <View className="flex-1 ml-4">
+                  <Text numberOfLines={1} className="font-bold text-slate-900 text-sm">{i.name}</Text>
+                  <Text className="text-xs text-slate-400 mt-0.5">₹{i.price} x {i.qty}</Text>
                 </View>
-              )}
-            </View>
-          )}
-
-          {/* Razorpay option (always shown when remainder > 0 or no wallet) */}
-          {(razorpayAmount > 0 || useWalletAmount === 0) && (
-            <View
-              className={`flex-row items-center p-4 rounded-xl border-2 ${useWalletAmount > 0 ? "border-gray-200" : "border-teal-600 bg-teal-50"}`}
-            >
-              <Ionicons name="card-outline" size={24} color="#0d9488" />
-              <Text className="ml-3 font-medium text-black">
-                {razorpayAmount > 0
-                  ? `Pay ₹${razorpayAmount.toFixed(2)} via Razorpay (Card / UPI / Net Banking)`
-                  : "Pay via Razorpay (Card / UPI / Net Banking)"}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Notes */}
-        <View className="px-4 py-4 bg-white mt-2">
-          <Text className="text-base font-bold text-black mb-3">
-            Notes (optional)
-          </Text>
-          <TextInput
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="Any delivery instructions?"
-            className="bg-gray-100 rounded-xl px-4 py-3"
-            multiline
-            numberOfLines={2}
-          />
-        </View>
-
-        {/* Order summary */}
-        <View className="px-4 py-4 bg-white mt-2">
-          <Text className="text-base font-bold text-black mb-3">
-            Order Summary
-          </Text>
-          {items.map((i) => (
-            <View key={i._id} className="flex-row items-center mb-3">
-              <Image
-                source={{ uri: i.image }}
-                className="w-12 h-12 rounded-lg bg-gray-100"
-              />
-              <View className="flex-1 ml-3">
-                <Text numberOfLines={1} className="font-medium text-black">
-                  {i.name}
-                </Text>
-                <Text className="text-sm text-gray-500">
-                  ₹{i.price} x {i.qty}
-                </Text>
+                <Text className="font-black text-slate-900 text-sm">₹{i.price * i.qty}</Text>
               </View>
-              <Text className="font-bold text-teal-600">
-                ₹{i.price * i.qty}
-              </Text>
+            ))}
+            
+            <View className="mt-4 p-4 bg-slate-50 rounded-2xl">
+               <TextInput
+                 value={notes}
+                 onChangeText={setNotes}
+                 placeholder="Add delivery instructions or notes..."
+                 placeholderTextColor="#94a3b8"
+                 className="text-xs font-medium text-slate-700"
+                 multiline
+               />
             </View>
-          ))}
+          </View>
         </View>
       </ScrollView>
 
-      {/* Razorpay WebView modal (works in Expo Go) */}
-      <Modal
-        visible={!!paymentWebView}
-        animationType="slide"
-        transparent
-        onRequestClose={() => {
-          setPaymentWebView(null);
-          setPlacing(false);
-        }}
-      >
-        <View className="flex-1 bg-black/50">
-          <View className="flex-1 mt-12 bg-white rounded-t-2xl overflow-hidden">
-            <View className="flex-row items-center justify-between px-4 py-3 border-b border-gray-200">
-              <Text className="text-lg font-semibold text-black">
-                Complete Payment
-              </Text>
-              <Pressable
-                onPress={() => {
-                  setPaymentWebView(null);
-                  setPlacing(false);
-                }}
-                className="p-2"
-              >
-                <Ionicons name="close" size={24} color="#374151" />
+      {/* Footer */}
+      <View style={{ paddingBottom: insets.bottom + 16 }} className="absolute bottom-0 left-0 right-0 bg-white border-t border-slate-100 p-4 shadow-2xl">
+         <View className="flex-row justify-between items-end mb-4">
+            <View>
+               <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Payable</Text>
+               <View className="flex-row items-center gap-2">
+                  <Text className="text-2xl font-black text-slate-900">₹{(razorpayAmount > 0 ? razorpayAmount : total).toFixed(2)}</Text>
+                  {useWalletAmount > 0 && (
+                    <View className="bg-emerald-50 px-2 py-0.5 rounded-md">
+                       <Text className="text-[10px] font-bold text-emerald-600">WALLET APPLIED</Text>
+                    </View>
+                  )}
+               </View>
+            </View>
+            <View className="items-end">
+               <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{items.length} ITEMS</Text>
+               <Text className="text-xs text-slate-500 font-bold">Incl. GST</Text>
+            </View>
+         </View>
+
+         <Pressable
+           onPress={handlePlaceOrder}
+           disabled={placing || !selectedAddress}
+           className={`py-5 rounded-[24px] items-center flex-row justify-center gap-3 shadow-xl ${placing || !selectedAddress ? "bg-slate-200" : "bg-blue-600 shadow-blue-200"}`}
+         >
+           {placing ? (
+             <ActivityIndicator color="#fff" />
+           ) : (
+             <>
+               <Text className="text-white font-black text-lg">Place Order</Text>
+               <Ionicons name="arrow-forward" size={20} color="#fff" />
+             </>
+           )}
+         </Pressable>
+      </View>
+
+      <Modal visible={!!paymentWebView} animationType="slide" transparent>
+        <View className="flex-1 bg-black/60">
+          <View className="flex-1 mt-20 bg-white rounded-t-[40px] overflow-hidden">
+            <View className="flex-row items-center justify-between px-6 py-5 border-b border-slate-100">
+              <Text className="text-xl font-black text-slate-900">Complete Payment</Text>
+              <Pressable onPress={() => { setPaymentWebView(null); setPlacing(false); }} className="w-10 h-10 rounded-full bg-slate-50 items-center justify-center">
+                <Ionicons name="close" size={24} color="#1e293b" />
               </Pressable>
             </View>
             {paymentWebView && (
               <WebView
                 source={{
-                  html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:16px;font-family:system-ui">
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script>
-(function(){
-  var key="${paymentWebView.keyId.replace(/"/g, '\\"')}";
-  var amount=${paymentWebView.amount};
-  var orderId="${paymentWebView.razorpayOrderId.replace(/"/g, '\\"')}";
-  var opts={
-    key:key,
-    amount:amount,
-    currency:"INR",
-    order_id:orderId,
-    name:"Kuremedi",
-    description:"Order payment",
-    handler:function(response){
-      if(window.ReactNativeWebView){
-        window.ReactNativeWebView.postMessage(JSON.stringify({
-          razorpay_payment_id:response.razorpay_payment_id,
-          razorpay_signature:response.razorpay_signature,
-          razorpay_order_id:response.razorpay_order_id
-        }));
-      }
-    },
-    modal:{ondismiss:function(){
-      if(window.ReactNativeWebView){
-        window.ReactNativeWebView.postMessage(JSON.stringify({cancelled:true}));
-      }
-    }}
-  };
-  var rzp=new Razorpay(opts);
-  rzp.open();
-})();
-</script>
-<p style="color:#115E59;text-align:center">Razorpay checkout will open above. Complete payment to continue.</p>
-</body></html>`,
+                  html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:24px;font-family:system-ui">
+                  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+                  <script>
+                  (function(){
+                    var opts={
+                      key:"${paymentWebView.keyId}",
+                      amount:${paymentWebView.amount},
+                      currency:"INR",
+                      order_id:"${paymentWebView.razorpayOrderId}",
+                      name:"Kuremedi",
+                      description:"Secure Order Payment",
+                      handler:function(res){ window.ReactNativeWebView.postMessage(JSON.stringify(res)); },
+                      modal:{ondismiss:function(){ window.ReactNativeWebView.postMessage(JSON.stringify({cancelled:true})); }}
+                    };
+                    new Razorpay(opts).open();
+                  })();
+                  </script>
+                  <p style="color:#64748b;text-align:center;margin-top:40px;font-weight:500">Redirecting to secure gateway...</p>
+                  </body></html>`,
                 }}
                 onMessage={handlePaymentWebViewMessage}
-                javaScriptEnabled
-                domStorageEnabled
-                originWhitelist={["*"]}
                 style={{ flex: 1 }}
               />
             )}
           </View>
         </View>
       </Modal>
-
-      {/* Footer */}
-      <View
-        style={{ paddingBottom: insets.bottom + 16 }}
-        className="absolute left-0 right-0 bottom-0 px-4 pt-3 bg-white border-t border-gray-200"
-      >
-        <View className="flex-row justify-between mb-1">
-          <Text className="text-gray-600">Total</Text>
-          <Text className="font-bold text-black">₹{total.toFixed(2)}</Text>
-        </View>
-        {useWalletAmount > 0 && (
-          <View className="flex-row justify-between mb-1">
-            <Text className="text-gray-500 text-sm">− Wallet</Text>
-            <Text className="text-teal-600 font-medium">₹{useWalletAmount.toFixed(2)}</Text>
-          </View>
-        )}
-        {razorpayAmount > 0 && (
-          <View className="flex-row justify-between mb-2">
-            <Text className="text-gray-600 font-medium">Pay now</Text>
-            <Text className="text-xl font-bold text-teal-600">₹{razorpayAmount.toFixed(2)}</Text>
-          </View>
-        )}
-        {razorpayAmount === 0 && (
-          <View className="flex-row justify-between mb-2">
-            <Text className="text-gray-600 font-medium">Pay with wallet</Text>
-            <Text className="text-xl font-bold text-teal-600">₹{total.toFixed(2)}</Text>
-          </View>
-        )}
-        <Pressable
-          onPress={handlePlaceOrder}
-          disabled={placing || !shippingAddress}
-          className="bg-teal-600 py-4 rounded-xl items-center"
-        >
-          {placing ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text className="text-white font-bold text-lg">Place Order</Text>
-          )}
-        </Pressable>
-      </View>
     </View>
   );
 }

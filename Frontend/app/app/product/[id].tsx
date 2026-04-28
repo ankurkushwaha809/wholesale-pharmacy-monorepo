@@ -1,32 +1,55 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Dimensions,
   Image,
-  NativeSyntheticEvent,
-  NativeScrollEvent,
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
+  Share,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getProductById } from "../../src/api";
+import { getProductById, getProducts } from "../../src/api";
 import { useAuth } from "../../src/context/AuthContext";
 import { useCart } from "../../src/context/CartContext";
-import { normalizeProductDetail, type ProductDetail } from "../../src/utils/product";
+import { normalizeProductDetail, normalizeProducts } from "../../src/utils/product";
+import type { ProductDetail, AppProduct } from "../../src/utils/product";
 import { SkeletonProductDetail } from "../../src/components/Skeleton";
 import { showToast } from "../../src/utils/toast";
 
-function InfoRow({ label, value, valueClass = "" }: { label: string; value: string; valueClass?: string }) {
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+function InfoBlock({ title, content, icon, children }: { title: string; content?: string; icon: any; children?: React.ReactNode }) {
+  if (!content && !children) return null;
   return (
-    <View className="flex-row justify-between py-2 border-b border-gray-100 last:border-0">
-      <Text className="text-sm text-gray-500">{label}</Text>
-      <Text className={`text-sm font-medium text-black ${valueClass}`} numberOfLines={1}>{value}</Text>
+    <View className="bg-white rounded-[24px] p-5 mb-4 border border-slate-100">
+      <View className="flex-row items-center mb-3">
+        <Ionicons name={icon} size={18} color="#2563eb" />
+        <Text className="ml-2 text-sm font-black text-slate-800">{title}</Text>
+      </View>
+      {content ? (
+        <Text className="text-sm text-slate-500 leading-6 font-medium">{content}</Text>
+      ) : null}
+      {children}
     </View>
+  );
+}
+
+function SimilarProductCard({ item }: { item: AppProduct }) {
+  return (
+    <Pressable 
+      onPress={() => router.push(`/product/${item._id}`)}
+      className="w-[160px] bg-white rounded-2xl p-3 mr-4 border border-slate-100"
+    >
+      <View className="h-28 w-full rounded-xl bg-slate-50 items-center justify-center mb-2">
+        <Image source={{ uri: item.image }} className="w-full h-full" resizeMode="contain" />
+      </View>
+      <Text className="text-[11px] font-bold text-slate-900 mb-1" numberOfLines={2}>{item.name}</Text>
+      <Text className="text-xs font-black text-blue-600">₹{item.price}</Text>
+    </Pressable>
   );
 }
 
@@ -38,10 +61,10 @@ export default function ProductDetailScreen() {
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
-
   const [qty, setQty] = useState(1);
   const [activeSlide, setActiveSlide] = useState(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const [isWished, setIsWished] = useState(false);
+  const [similarProducts, setSimilarProducts] = useState<AppProduct[]>([]);
 
   useEffect(() => {
     if (!id) return;
@@ -51,6 +74,14 @@ export default function ProductDetailScreen() {
         const p = normalizeProductDetail(data) ?? null;
         setProduct(p);
         if (p?.minOrderQty && p.minOrderQty > 1) setQty(p.minOrderQty);
+        if (p?.categoryName) {
+           getProducts({ category: p.categoryName, limit: 10 })
+             .then(res => {
+                const normalized = normalizeProducts(res);
+                setSimilarProducts(normalized.filter(x => x._id !== p._id));
+             })
+             .catch(() => {});
+        }
       })
       .catch(() => setProduct(null))
       .finally(() => setLoading(false));
@@ -58,18 +89,8 @@ export default function ProductDetailScreen() {
 
   if (loading && id) {
     return (
-      <View style={{ paddingTop: insets.top }} className="flex-1 bg-[#f8faf8]">
+      <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50">
         <SkeletonProductDetail />
-      </View>
-    );
-  }
-  if (!loading && !product && id) {
-    return (
-      <View
-        style={{ paddingTop: insets.top }}
-        className="flex-1 bg-[#f0fdfa] items-center justify-center"
-      >
-        <Text className="text-base text-gray-500">Product not found</Text>
       </View>
     );
   }
@@ -78,309 +99,206 @@ export default function ProductDetailScreen() {
 
   const minQty = product.minOrderQty ?? 1;
   const maxQty = Math.min(product.stockQuantity ?? 9999, 999);
-  const total = product.price * qty;
-  const screenWidth = Dimensions.get("window").width;
-  const imageWidth = screenWidth;
   const imageList = product.images?.length ? product.images : [product.image].filter(Boolean);
   const discount = product.discountPercent ?? (product.mrp ? Math.round((1 - product.price / product.mrp) * 100) : 0);
+  const total = product.price * qty;
+  const savings = (product.mrp || product.price) - product.price;
 
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const offset = e.nativeEvent.contentOffset.x;
-    const index = Math.round(offset / imageWidth);
-    setActiveSlide(Math.min(index, imageList.length - 1));
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        message: `Check out ${product.name} on Kuremedi! Only ₹${product.price}. https://kuremedi.com/products/${id}`,
+      });
+    } catch (error) { console.log(error); }
   };
 
-  const handleAddToCart = async () => {
-    if (!isAuthenticated) {
-      router.push("/login");
-      return;
-    }
+  const handleAddToCart = async (goToCheckout = false) => {
+    if (!isAuthenticated) return router.push("/login");
     if (user?.kyc !== "APPROVED") {
-      Alert.alert(
-        "KYC Required",
-        "Complete KYC verification to add items to cart.",
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "Complete KYC", onPress: () => router.push("/kyc") },
-        ]
-      );
+      Alert.alert("KYC Required", "Complete KYC verification to order.", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Complete KYC", onPress: () => router.push("/kyc") },
+      ]);
       return;
     }
     try {
-      const addQty = Math.max(minQty, Math.min(qty, maxQty));
-      await addItem(
-        {
-          _id: product._id,
-          name: product.name,
-          price: product.price,
-          image: product.image,
-        },
-        addQty
-      );
-      showToast("Added to cart");
-      router.back();
-    } catch {
-      showToast("Could not add to cart.", "error");
-    }
+      await addItem({ _id: product._id, name: product.name, price: product.price, image: product.image }, qty);
+      showToast(goToCheckout ? "Redirecting..." : "Added to cart");
+      if (goToCheckout) router.push("/checkout");
+      else router.back();
+    } catch { showToast("Could not add to cart.", "error"); }
   };
 
   return (
-    <View style={{ paddingTop: insets.top }} className="flex-1 bg-[#f0fdfa]">
-      {/* Navbar */}
-      <View className="flex-row items-center justify-between px-2 py-3 bg-white border-b border-gray-200">
-        <Pressable onPress={() => router.back()} hitSlop={12} className="p-1">
-          <Ionicons name="chevron-back" size={28} color="#111" />
+    <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50">
+      {/* Header */}
+      <View className="flex-row items-center justify-between px-4 py-4 bg-white border-b border-slate-100 z-50">
+        <Pressable onPress={() => router.back()} className="w-10 h-10 items-center justify-center">
+          <Ionicons name="arrow-back" size={24} color="#1e293b" />
         </Pressable>
-
-        <Text className="text-lg font-semibold text-black">Pharmacy </Text>
-
-        <View className="w-9" />
+        <Text className="text-sm font-bold text-slate-900 tracking-tight">Product Detail</Text>
+        <View className="flex-row gap-2">
+          <Pressable onPress={handleShare} className="w-10 h-10 items-center justify-center">
+            <Ionicons name="share-social-outline" size={22} color="#1e293b" />
+          </Pressable>
+          <Pressable onPress={() => setIsWished(!isWished)} className="w-10 h-10 items-center justify-center">
+            <Ionicons name={isWished ? "heart" : "heart-outline"} size={24} color={isWished ? "#ef4444" : "#1e293b"} />
+          </Pressable>
+        </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator className="flex-1">
-        {/* Image carousel with dots inside */}
-        <View className="bg-teal-600 rounded-b-3xl overflow-hidden min-h-[260px]">
-          <ScrollView
-            ref={scrollRef}
-            horizontal
-            pagingEnabled
+      <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
+        {/* Gallery */}
+        <View className="bg-white rounded-b-[32px] pb-6 border-b border-slate-100">
+          <ScrollView 
+            horizontal 
+            pagingEnabled 
             showsHorizontalScrollIndicator={false}
-            onScroll={onScroll}
-            onMomentumScrollEnd={onScroll}
+            onScroll={(e) => setActiveSlide(Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH))}
             scrollEventThrottle={16}
-            decelerationRate="fast"
-            snapToInterval={imageWidth}
-            snapToAlignment="start"
-            style={{ width: screenWidth }}
           >
-            {imageList.map((uri, idx) =>
-              uri ? (
-                <View
-                  key={`${uri}-${idx}`}
-                  style={{ width: imageWidth, height: 240 }}
-                  className="items-center justify-center px-4"
-                >
-                  <View className="w-full flex-1 max-h-[200px] rounded-2xl overflow-hidden bg-white shadow-lg items-center justify-center">
-                    <Image
-                      source={{ uri }}
-                      resizeMode="contain"
-                      className="w-full h-full"
-                      style={{ width: "100%", height: 200 }}
-                    />
-                  </View>
-                </View>
-              ) : null,
-            )}
+            {imageList.map((uri, idx) => (
+              <View key={idx} style={{ width: SCREEN_WIDTH, height: 320 }} className="items-center justify-center px-10">
+                <Image source={{ uri }} className="w-full h-full" resizeMode="contain" />
+              </View>
+            ))}
           </ScrollView>
-          {/* Dot indicators inside image area */}
-          {imageList.length > 1 && (
-            <View className="absolute bottom-4 left-0 right-0 flex-row justify-center items-center gap-1.5">
-              {imageList.map((_, idx) => (
-                <View
-                  key={idx}
-                  className={`rounded-full ${activeSlide === idx ? "w-2.5 h-2.5 bg-white" : "w-2 h-2 bg-white/50"}`}
-                />
-              ))}
-            </View>
-          )}
-        </View>
-
-        {/* Card */}
-        <View className="bg-white mx-4 -mt-4 rounded-2xl p-5 shadow-lg">
-          {/* Badges row */}
-          <View className="flex-row flex-wrap gap-2 mb-3">
-            {product.categoryName && (
-              <View className="bg-teal-100 px-3 py-1 rounded-full">
-                <Text className="text-xs font-semibold text-teal-700">
-                  {product.categoryName}
-                </Text>
-              </View>
-            )}
-            {product.prescriptionRequired && (
-              <View className="bg-amber-100 px-3 py-1 rounded-full flex-row items-center gap-1">
-                <Ionicons name="medical" size={12} color="#b45309" />
-                <Text className="text-xs font-semibold text-amber-800">
-                  Prescription required
-                </Text>
-              </View>
-            )}
-            {discount > 0 && (
-              <View className="bg-green-100 px-3 py-1 rounded-full">
-                <Text className="text-xs font-semibold text-green-700">
-                  {discount}% off
-                </Text>
-              </View>
-            )}
-          </View>
-
-          <View className="flex-row items-start justify-between mb-4">
-            <Text
-              className="text-[22px] font-bold text-black flex-1"
-              numberOfLines={2}
-            >
-              {product.name}
-            </Text>
-            {(product.brandName || product.brandLogo) && (
-              <View className="flex-row items-center ml-2">
-                {product.brandLogo ? (
-                  <Image
-                    source={{ uri: product.brandLogo }}
-                    className="w-10 h-10 rounded-lg"
-                    resizeMode="contain"
-                  />
-                ) : null}
-                {product.brandName ? (
-                  <Text
-                    className="text-xs text-gray-500 ml-1"
-                    numberOfLines={1}
-                  >
-                    {product.brandName}
-                  </Text>
-                ) : null}
-              </View>
-            )}
-          </View>
-
-          {/* Price row */}
-          <View className="flex-row items-center gap-2 mb-4">
-            <Text className="text-xl font-bold text-teal-600">
-              ₹{product.price}
-            </Text>
-            {product.mrp != null && product.mrp > product.price && (
-              <Text className="text-sm text-gray-400 line-through">
-                ₹{product.mrp}
-              </Text>
-            )}
-            <Text className="text-sm text-gray-500">/ {product.unit}</Text>
-          </View>
-
-          {/* Specs grid */}
-          <View className="bg-gray-50 rounded-xl p-4 mb-4">
-            <Text className="text-sm font-semibold text-black mb-3">
-              Product Details
-            </Text>
-            {product.manufacturer ? (
-              <InfoRow label="Manufacturer" value={product.manufacturer} />
-            ) : null}
-            {product.composition ? (
-              <InfoRow label="Composition" value={product.composition} />
-            ) : null}
-            {product.batchNumber ? (
-              <InfoRow label="Batch No" value={product.batchNumber} />
-            ) : null}
-            {product.expiryDate ? (
-              <InfoRow label="Expiry" value={product.expiryDate} />
-            ) : null}
-            {product.hsnCode ? (
-              <InfoRow label="HSN Code" value={product.hsnCode} />
-            ) : null}
-            {product.gstPercent != null ? (
-              <InfoRow label="GST" value={`${product.gstPercent}%`} />
-            ) : null}
-            {product.stockQuantity != null ? (
-              <InfoRow
-                label="Stock"
-                value={
-                  product.stockQuantity > 0
-                    ? `${product.stockQuantity} available`
-                    : "Out of stock"
-                }
-                valueClass={product.stockQuantity > 0 ? "" : "text-red-600"}
-              />
-            ) : null}
-            {product.minOrderQty != null ? (
-              <InfoRow
-                label="Min order"
-                value={`${product.minOrderQty} units`}
-              />
-            ) : null}
-            {product.packing ? (
-              <InfoRow label="Packing" value={product.packing} />
-            ) : null}
-          </View>
-
-          {/* Description */}
-          {(product.description || product.categoryDesc) && (
-            <View className="mb-4">
-              <Text className="text-base font-semibold text-black mb-2">
-                Description
-              </Text>
-              <Text className="text-sm text-gray-600 leading-6">
-                {product.description || product.categoryDesc || "—"}
-              </Text>
-            </View>
-          )}
-
-          {/* Qty selector: min/max, inc-dec, type */}
-
-          {/* Total */}
-          <View className="flex-row items-center justify-between mt-5 pt-4 border-t border-gray-200">
-            <Text className="text-lg font-bold text-black">Total</Text>
-            <Text className="text-2xl font-extrabold text-teal-600">
-              ₹{total}
-            </Text>
+          <View className="flex-row justify-center items-center gap-2 mt-2">
+            {imageList.map((_, idx) => (
+              <View key={idx} className={`rounded-full ${activeSlide === idx ? "w-6 h-1.5 bg-blue-600" : "w-1.5 h-1.5 bg-slate-200"}`} />
+            ))}
           </View>
         </View>
 
+        {/* Content Section */}
+        <View className="px-5 mt-4">
+           {/* Badges & Title */}
+           <View className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+              <View className="flex-row items-center gap-2 mb-3">
+                 <View className="bg-blue-600 px-2 py-0.5 rounded-md">
+                    <Text className="text-[9px] font-black text-white uppercase tracking-widest">Highly Rated</Text>
+                 </View>
+                 <Text className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">HSN {product.hsnCode || "3004"}</Text>
+              </View>
+              <Text className="text-2xl font-black text-slate-900 leading-[32px]">{product.name}</Text>
+              <Text className="text-sm font-bold text-blue-600 mt-2 uppercase">{product.brandName || "Lucent Biotech Limited"}</Text>
+              <Text className="text-xs text-slate-400 mt-1 font-medium">{product.unit || '1 unit'}</Text>
+
+              {/* Pricing Grid */}
+              <View className="mt-8 pt-8 border-t border-slate-50">
+                 <View className="flex-row justify-between mb-4">
+                    <View>
+                       <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">MRP</Text>
+                       <Text className="text-lg font-bold text-slate-900">₹{product.mrp?.toFixed(2) || product.price.toFixed(2)}</Text>
+                    </View>
+                    <View className="items-end">
+                       <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Selling Price</Text>
+                       <Text className="text-lg font-bold text-slate-400 text-right line-through">₹{product.price.toFixed(2)}</Text>
+                    </View>
+                 </View>
+
+                 <View className="bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
+                    <View className="flex-row justify-between items-center mb-1">
+                       <Text className="text-emerald-700 text-[10px] font-black uppercase tracking-widest">Discounted Price</Text>
+                       <View className="bg-emerald-600 px-2 py-0.5 rounded-md">
+                          <Text className="text-white text-[9px] font-black">{discount}% OFF</Text>
+                       </View>
+                    </View>
+                    <Text className="text-4xl font-black text-emerald-600">₹{product.price.toFixed(2)}</Text>
+                    <Text className="text-[9px] font-bold text-emerald-500/70 mt-1.5">Save ₹{savings.toFixed(2)} • GST added at checkout</Text>
+                 </View>
+              </View>
+
+              {/* Quantity Selector moved here for better layout */}
+              <View className="mt-6 pt-6 border-t border-slate-50 flex-row items-center justify-between">
+                 <View>
+                    <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Select Quantity</Text>
+                    <Text className="text-xs text-slate-500 font-medium">Minimum {minQty} unit(s)</Text>
+                 </View>
+                 <View className="bg-slate-100 flex-row items-center rounded-2xl p-1 border border-slate-200">
+                    <Pressable onPress={() => setQty(q => Math.max(minQty, q - 1))} className="w-10 h-10 items-center justify-center bg-white rounded-xl shadow-sm">
+                       <Ionicons name="remove" size={18} color="#1e293b" />
+                    </Pressable>
+                    <Text className="px-5 font-black text-slate-900 text-base">{qty}</Text>
+                    <Pressable onPress={() => setQty(q => Math.min(maxQty, q + 1))} className="w-10 h-10 items-center justify-center bg-blue-600 rounded-xl shadow-sm">
+                       <Ionicons name="add" size={18} color="#fff" />
+                    </Pressable>
+                 </View>
+              </View>
+           </View>
+
+           {/* Feature Banners */}
+           <View className="flex-row gap-3 mt-4">
+              <View className="flex-1 bg-emerald-50/50 p-4 rounded-3xl border border-emerald-100 flex-row items-center gap-2">
+                 <Ionicons name="shield-checkmark" size={18} color="#059669" />
+                 <Text className="text-[9px] font-black text-emerald-700 uppercase">100% Genuine</Text>
+              </View>
+              <View className="flex-1 bg-sky-50/50 p-4 rounded-3xl border border-sky-100 flex-row items-center gap-2">
+                 <Ionicons name="airplane" size={18} color="#0284c7" />
+                 <Text className="text-[9px] font-black text-sky-700 uppercase">Fast Delivery</Text>
+              </View>
+           </View>
+
+           {/* Details Sections */}
+           <View className="mt-6">
+              <InfoBlock title="Product Description" icon="document-text-outline" content={product.description}>
+                 <View className="mt-4 gap-2">
+                    <View className="bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-100 self-start">
+                       <Text className="text-[10px] font-bold text-emerald-700">GST Rate: {product.gstPercent?.toFixed(2)}%</Text>
+                    </View>
+                    <View className="bg-rose-50 px-4 py-2 rounded-xl border border-rose-100 self-start">
+                       <Text className="text-[10px] font-bold text-rose-700">Expiry: {product.expiryDate || "N/A"}</Text>
+                    </View>
+                 </View>
+              </InfoBlock>
+              <InfoBlock title="Ingredients" icon="flask-outline" content={product.composition || "Pharmacological data maintained by Lucent Biotech."} />
+              <InfoBlock title="Key Uses" icon="medkit-outline" content={product.categoryDesc || "As directed by physician."} />
+              <InfoBlock title="Safety Information" icon="shield-outline" content="Keep out of reach of children. Store in a cool dry place." />
+           </View>
+
+           {/* Similar Products */}
+           {similarProducts.length > 0 && (
+             <View className="mt-6 mb-12">
+                <Text className="text-base font-black text-slate-900 mb-4 ml-1">Similar Products</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} className="pb-4">
+                   {similarProducts.map((item) => (
+                     <SimilarProductCard key={item._id} item={item} />
+                   ))}
+                </ScrollView>
+             </View>
+           )}
+        </View>
         <View className="h-[120px]" />
       </ScrollView>
 
-      {/* Footer: Qty left, Add to Cart right */}
-      <View
+      {/* Fixed Footer Bar - Simplified and Clean */}
+      <View 
         style={{ paddingBottom: insets.bottom + 16 }}
-        className="absolute left-0 right-0 bottom-0 px-4 pt-3 bg-white border-t border-gray-200"
+        className="absolute bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-5 pt-4 shadow-2xl flex-row items-center justify-between"
       >
-        <View className="flex-row items-center gap-3">
-          {/* Left: Quantity selector */}
-          <View className="flex-1">
-            
-            <View className="flex-row items-center border-2 border-teal-600 rounded-xl overflow-hidden bg-white">
-              <Pressable
-                onPress={() => setQty((q) => Math.max(minQty, q - 1))}
-                className="px-3 py-3 bg-teal-50"
-              >
-                <Ionicons name="remove" size={20} color="#0d9488" />
-              </Pressable>
-              <TextInput
-                value={String(qty)}
-                onChangeText={(t) => {
-                  const n = parseInt(t.replace(/\D/g, ""), 10);
-                  if (!isNaN(n)) setQty(Math.max(minQty, Math.min(maxQty, n)));
-                  else if (t === "") setQty(minQty);
-                }}
-                onBlur={() => {
-                  if (qty < minQty) setQty(minQty);
-                  if (qty > maxQty) setQty(maxQty);
-                }}
-                keyboardType="number-pad"
-                className="flex-1 text-center text-base font-bold text-teal-600 py-3 min-w-[48px]"
-                selectTextOnFocus
-              />
-              <Pressable
-                onPress={() => setQty((q) => Math.min(maxQty, q + 1))}
-                className="px-3 py-3 bg-teal-50"
-              >
-                <Ionicons name="add" size={20} color="#0d9488" />
-              </Pressable>
-            </View>
-          </View>
+        <View className="flex-1 mr-3">
+           <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Grand Total</Text>
+           <Text className="text-xl font-black text-slate-900">₹{total.toFixed(2)}</Text>
+        </View>
 
-          {/* Right: Add to Cart */}
-          <View className="flex-1">
-           
-            <Pressable
-              onPress={handleAddToCart}
-              disabled={(product.stockQuantity ?? 1) <= 0}
-              className={`flex-row items-center justify-center px-4 py-4 rounded-xl ${(product.stockQuantity ?? 1) <= 0 ? "bg-gray-400" : "bg-teal-600"}`}
-            >
-              <Ionicons name="cart-outline" size={22} color="#fff" />
-              <Text className="ml-2 text-base font-bold text-white">
-                {(product.stockQuantity ?? 1) <= 0
-                  ? "Out of Stock"
-                  : "Add to Cart"}
-              </Text>
-            </Pressable>
-          </View>
+        <View className="flex-row gap-2 flex-[3]">
+           <Pressable
+             onPress={() => handleAddToCart(false)}
+             disabled={(product.stockQuantity ?? 0) <= 0}
+             className={`flex-1 h-14 rounded-2xl items-center flex-row justify-center gap-2 border-2 border-blue-600 ${(product.stockQuantity ?? 0) <= 0 ? 'border-slate-200' : 'bg-white'}`}
+           >
+              <Ionicons name="cart-outline" size={16} color={(product.stockQuantity ?? 0) <= 0 ? '#cbd5e1' : '#2563eb'} />
+              <Text className={`font-black text-[10px] uppercase tracking-widest ${(product.stockQuantity ?? 0) <= 0 ? 'text-slate-300' : 'text-blue-600'}`}>Add to Cart</Text>
+           </Pressable>
+
+           <Pressable
+             onPress={() => handleAddToCart(true)}
+             disabled={(product.stockQuantity ?? 0) <= 0}
+             className={`flex-1 h-14 rounded-2xl items-center flex-row justify-center gap-2 bg-blue-600 ${(product.stockQuantity ?? 0) <= 0 ? 'bg-slate-200 shadow-none' : 'shadow-lg shadow-blue-100'}`}
+           >
+              <Ionicons name="flash" size={16} color="#fff" />
+              <Text className="text-white font-black text-[10px] uppercase tracking-widest">Buy Now</Text>
+           </Pressable>
         </View>
       </View>
     </View>

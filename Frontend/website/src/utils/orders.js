@@ -89,7 +89,15 @@ export function flattenOrderedProducts(orders) {
       : Array.isArray(order?.cartItems)
         ? order.cartItems
         : [];
-    const status = normalizeOrderStatus(order?.status);
+    const rawStatus = normalizeOrderStatus(order?.status);
+    const paymentMethod = order?.paymentMethod || "COD";
+    const paymentStatus = order?.paymentStatus || "unpaid";
+
+    // Discard unpaid online orders that are only in PLACED status (likely cancelled/failed)
+    const isUnpaidOnline = paymentMethod !== "COD" && paymentStatus === "unpaid";
+    if (rawStatus === "PLACED" && isUnpaidOnline) return [];
+
+    const status = rawStatus;
     const statusMeta = getOrderStatusMeta(status);
 
     return items.map((item, index) => {
