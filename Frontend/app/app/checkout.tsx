@@ -470,7 +470,7 @@ export default function Checkout() {
             </Pressable>
           </View>
         </View>
-</View>
+
 
         {/* Order Summary Section */}
         <View className="mt-8 px-4">
