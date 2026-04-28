@@ -52,6 +52,7 @@ export default function Checkout() {
   const [placing, setPlacing] = useState(false);
   const [walletBalance, setWalletBalance] = useState(0);
   const [useWalletAmount, setUseWalletAmount] = useState(0);
+  const [paymentMethod, setPaymentMethod] = useState<"wallet" | "online">("online");
   const [paymentWebView, setPaymentWebView] = useState<{
     keyId: string;
     razorpayOrderId: string;
@@ -85,9 +86,24 @@ export default function Checkout() {
   useEffect(() => {
     if (!isAuthenticated) return;
     getWallet()
-      .then((w) => setWalletBalance(w?.balance ?? 0))
+      .then((w) => {
+        const bal = w?.balance ?? 0;
+        setWalletBalance(bal);
+        if (bal > 0) {
+          setPaymentMethod("wallet");
+          // Initial useWalletAmount will be set by the useEffect below or by the derived razorpayAmount
+        }
+      })
       .catch(() => setWalletBalance(0));
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (paymentMethod === "wallet") {
+      setUseWalletAmount(Math.min(walletBalance, items.reduce((s, i) => s + i.price * i.qty, 0)));
+    } else {
+      setUseWalletAmount(0);
+    }
+  }, [paymentMethod, walletBalance, items]);
 
   const total = items.reduce((s, i) => s + i.price * i.qty, 0);
   const maxWalletUse = Math.min(walletBalance, total);
@@ -384,59 +400,77 @@ export default function Checkout() {
         <View className="mt-8 px-4">
           <Text className="text-lg font-black text-slate-900 mb-4">2. Payment Method</Text>
           
-          <View className="bg-white rounded-[28px] p-6 shadow-sm border border-slate-100">
-            <View className="flex-row items-center justify-between mb-6">
-              <View className="flex-row items-center gap-3">
-                <View className="w-10 h-10 rounded-2xl bg-blue-50 items-center justify-center">
-                  <Ionicons name="wallet-outline" size={24} color="#2563eb" />
+          <View className="gap-3">
+            {/* Wallet Option */}
+            <Pressable
+              onPress={() => setPaymentMethod("wallet")}
+              className={`bg-white rounded-[24px] p-5 border-2 shadow-sm ${paymentMethod === "wallet" ? "border-blue-600 bg-blue-50/20" : "border-slate-100"}`}
+            >
+              <View className="flex-row items-center">
+                <View className={`w-12 h-12 rounded-2xl items-center justify-center mr-4 ${paymentMethod === "wallet" ? "bg-blue-600" : "bg-slate-50"}`}>
+                  <Ionicons name="wallet" size={24} color={paymentMethod === "wallet" ? "#fff" : "#94a3b8"} />
                 </View>
-                <View>
-                  <Text className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Available Balance</Text>
-                  <Text className="text-slate-900 font-black text-lg">₹{walletBalance.toFixed(2)}</Text>
-                </View>
-              </View>
-              {maxWalletUse > 0 && (
-                <Pressable
-                  onPress={() => setUseWalletAmount(useWalletAmount === maxWalletUse ? 0 : maxWalletUse)}
-                  className={`px-4 py-2 rounded-xl border ${useWalletAmount === maxWalletUse ? "bg-blue-600 border-blue-600" : "bg-white border-slate-200"}`}
-                >
-                  <Text className={`font-bold text-xs ${useWalletAmount === maxWalletUse ? "text-white" : "text-blue-600"}`}>
-                    {useWalletAmount === maxWalletUse ? "REMOVE" : `USE ₹${maxWalletUse}`}
+                <View className="flex-1">
+                  <Text className="font-black text-slate-900 text-base">Wallet Payment</Text>
+                  <Text className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">
+                    Available: ₹{walletBalance.toFixed(2)}
                   </Text>
-                </Pressable>
-              )}
-            </View>
-
-            <View className="h-[1px] bg-slate-50 mb-6" />
-
-            <View className={`flex-row items-center p-4 rounded-2xl border-2 ${useWalletAmount >= total ? "border-slate-100 opacity-40" : "border-blue-600 bg-blue-50/20"}`}>
-               <View className="w-8 h-8 rounded-lg bg-blue-600 items-center justify-center mr-3">
-                  <Ionicons name="card-outline" size={18} color="#fff" />
-               </View>
-               <View className="flex-1">
-                  <Text className="font-bold text-slate-900">Razorpay Secure</Text>
-                  <Text className="text-[10px] text-slate-500">Card, UPI, Net Banking, Wallets</Text>
-               </View>
-               <Ionicons name="radio-button-on" size={20} color="#2563eb" />
-            </View>
-
-            {useWalletAmount > 0 && (
-              <View className="mt-6 bg-slate-50 rounded-2xl p-4">
-                 <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Split Payment</Text>
-                 <View className="flex-row justify-between mb-2">
-                    <Text className="text-xs text-slate-600">Wallet Usage</Text>
-                    <Text className="text-xs font-bold text-slate-900">-₹{useWalletAmount.toFixed(2)}</Text>
-                 </View>
-                 {razorpayAmount > 0 && (
-                   <View className="flex-row justify-between">
-                      <Text className="text-xs text-slate-600">Remaining Amount</Text>
-                      <Text className="text-xs font-bold text-blue-600">₹{razorpayAmount.toFixed(2)}</Text>
-                   </View>
-                 )}
+                </View>
+                <Ionicons 
+                  name={paymentMethod === "wallet" ? "radio-button-on" : "radio-button-off"} 
+                  size={24} 
+                  color={paymentMethod === "wallet" ? "#2563eb" : "#e2e8f0"} 
+                />
               </View>
-            )}
+
+              {paymentMethod === "wallet" && (
+                <View className="mt-4 pt-4 border-t border-blue-100">
+                  {useWalletAmount >= total ? (
+                    <View className="flex-row items-center gap-2 bg-emerald-50 p-3 rounded-xl">
+                      <Ionicons name="checkmark-circle" size={18} color="#059669" />
+                      <Text className="text-emerald-700 text-xs font-bold">Full payment via Wallet balance</Text>
+                    </View>
+                  ) : (
+                    <View>
+                      <View className="flex-row justify-between mb-2">
+                        <Text className="text-xs text-slate-500 font-medium">Wallet Usage</Text>
+                        <Text className="text-xs font-bold text-slate-900">-₹{useWalletAmount.toFixed(2)}</Text>
+                      </View>
+                      <View className="flex-row justify-between bg-blue-50 p-3 rounded-xl">
+                        <Text className="text-xs text-blue-700 font-bold">Remaining via Razorpay</Text>
+                        <Text className="text-xs font-black text-blue-700">₹{razorpayAmount.toFixed(2)}</Text>
+                      </View>
+                    </View>
+                  )}
+                </View>
+              )}
+            </Pressable>
+
+            {/* Online Option */}
+            <Pressable
+              onPress={() => setPaymentMethod("online")}
+              className={`bg-white rounded-[24px] p-5 border-2 shadow-sm ${paymentMethod === "online" ? "border-blue-600 bg-blue-50/20" : "border-slate-100"}`}
+            >
+              <View className="flex-row items-center">
+                <View className={`w-12 h-12 rounded-2xl items-center justify-center mr-4 ${paymentMethod === "online" ? "bg-blue-600" : "bg-slate-50"}`}>
+                  <Ionicons name="card" size={24} color={paymentMethod === "online" ? "#fff" : "#94a3b8"} />
+                </View>
+                <View className="flex-1">
+                  <Text className="font-black text-slate-900 text-base">Online Payment</Text>
+                  <Text className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">
+                    UPI, Cards, Net Banking
+                  </Text>
+                </View>
+                <Ionicons 
+                  name={paymentMethod === "online" ? "radio-button-on" : "radio-button-off"} 
+                  size={24} 
+                  color={paymentMethod === "online" ? "#2563eb" : "#e2e8f0"} 
+                />
+              </View>
+            </Pressable>
           </View>
         </View>
+</View>
 
         {/* Order Summary Section */}
         <View className="mt-8 px-4">

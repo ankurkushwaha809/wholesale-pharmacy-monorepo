@@ -85,6 +85,7 @@ export default function CheckoutPage() {
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [walletBalance, setWalletBalance] = useState(0);
   const [useWalletAmount, setUseWalletAmount] = useState(0);
+  const [paymentMethod, setPaymentMethod] = useState("online");
   const [paymentModal, setPaymentModal] = useState(null);
   const [minimumCheckoutAmount, setMinimumCheckoutAmount] = useState(0);
   const completedRazorpayOrdersRef = useRef(new Set());
@@ -115,9 +116,23 @@ export default function CheckoutPage() {
     if (!token) return;
     api
       .getWallet()
-      .then((w) => setWalletBalance(w?.balance ?? 0))
+      .then((w) => {
+        const bal = w?.balance ?? 0;
+        setWalletBalance(bal);
+        if (bal > 0) {
+          setPaymentMethod("wallet");
+        }
+      })
       .catch(() => setWalletBalance(0));
   }, [token]);
+
+  useEffect(() => {
+    if (paymentMethod === "wallet") {
+      setUseWalletAmount(maxWalletUse);
+    } else {
+      setUseWalletAmount(0);
+    }
+  }, [paymentMethod, maxWalletUse]);
 
   useEffect(() => {
     api
@@ -666,54 +681,79 @@ export default function CheckoutPage() {
                   <CreditCard className="text-teal-700" /> 2. Payment Method
                 </h2>
 
-                {/* Wallet */}
-                <div className="flex items-center justify-between p-4 rounded-2xl border border-slate-200 bg-slate-100/70 mb-4">
-                  <div className="flex items-center gap-3">
-                    <Wallet className="w-6 h-6 text-teal-700" />
-                    <div>
-                      <p className="font-medium text-gray-800">Wallet Balance</p>
-                      <p className="text-teal-700 font-bold">{formatCurrency(walletBalance)}</p>
+                <div className="space-y-4">
+                  {/* Wallet Option */}
+                  <div 
+                    onClick={() => setPaymentMethod("wallet")}
+                    className={`p-5 rounded-2xl border-2 cursor-pointer transition-all ${
+                      paymentMethod === "wallet"
+                        ? "border-teal-700 bg-teal-50/30"
+                        : "border-gray-100 bg-white hover:border-gray-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className={`p-3 rounded-xl ${paymentMethod === "wallet" ? "bg-teal-700 text-white" : "bg-teal-50 text-teal-700"}`}>
+                          <Wallet className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-gray-800">Pay with Wallet</p>
+                          <p className="text-xs text-gray-500">Available Balance: {formatCurrency(walletBalance)}</p>
+                        </div>
+                      </div>
+                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${paymentMethod === "wallet" ? "border-teal-700 bg-teal-700" : "border-gray-300"}`}>
+                        {paymentMethod === "wallet" && <div className="w-2 h-2 rounded-full bg-white" />}
+                      </div>
                     </div>
-                  </div>
-                  {maxWalletUse > 0 && (
-                    <button
-                      onClick={() =>
-                        setUseWalletAmount(useWalletAmount === maxWalletUse ? 0 : maxWalletUse)
-                      }
-                      className={`px-4 py-2 rounded-xl font-semibold ${
-                        useWalletAmount === maxWalletUse ? "bg-teal-700 text-white" : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                      }`}
-                    >
-                      Use {formatCurrency(maxWalletUse)}
-                    </button>
-                  )}
-                </div>
 
-                {useWalletAmount > 0 && (
-                  <div className="bg-teal-50 rounded-xl p-4 mb-4 border border-teal-200">
-                    <p className="text-sm font-semibold text-teal-800 mb-2">Payment split</p>
-                    <div className="flex justify-between text-gray-600">
-                      <span>Wallet</span>
-                      <span className="font-medium">{formatCurrency(useWalletAmountPaise / 100)}</span>
-                    </div>
-                    {razorpayAmount > 0 && (
-                      <div className="flex justify-between text-gray-600 mt-1">
-                        <span>Razorpay (Card/UPI)</span>
-                        <span className="font-medium">{formatCurrency(razorpayAmount)}</span>
+                    {paymentMethod === "wallet" && (
+                      <div className="mt-4 pt-4 border-t border-teal-100/50">
+                        {useWalletAmount >= total ? (
+                          <div className="flex items-center gap-2 text-teal-700 font-bold text-sm bg-teal-100/50 p-3 rounded-xl">
+                            <CheckCircle2 size={18} />
+                            <span>Full payment will be deducted from your wallet</span>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <div className="flex justify-between text-sm text-gray-600">
+                              <span>Wallet Deduction</span>
+                              <span className="font-bold text-teal-700">-{formatCurrency(useWalletAmount)}</span>
+                            </div>
+                            <div className="flex justify-between text-sm font-bold text-gray-800 bg-white p-3 rounded-xl border border-teal-100">
+                              <span>Remaining to pay via Online</span>
+                              <span className="text-teal-700">{formatCurrency(razorpayAmount)}</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
-                )}
 
-                {(razorpayAmount > 0 || useWalletAmount === 0) && (
-                  <div className={`p-4 rounded-2xl border-2 ${useWalletAmount > 0 ? "border-slate-200 bg-white" : "border-teal-700 bg-teal-50/30"}`}>
-                    <p className="font-medium text-gray-800">
-                      {razorpayAmount > 0
-                        ? `Pay ${formatCurrency(razorpayAmount)} via Razorpay (Card / UPI / Net Banking)`
-                        : "Pay via Razorpay (Card / UPI / Net Banking)"}
-                    </p>
+                  {/* Online Option */}
+                  <div 
+                    onClick={() => setPaymentMethod("online")}
+                    className={`p-5 rounded-2xl border-2 cursor-pointer transition-all ${
+                      paymentMethod === "online"
+                        ? "border-teal-700 bg-teal-50/30"
+                        : "border-gray-100 bg-white hover:border-gray-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className={`p-3 rounded-xl ${paymentMethod === "online" ? "bg-teal-700 text-white" : "bg-teal-50 text-teal-700"}`}>
+                          <CreditCard className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-gray-800">Online Payment</p>
+                          <p className="text-xs text-gray-500">Razorpay (Cards, UPI, Net Banking)</p>
+                        </div>
+                      </div>
+                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${paymentMethod === "online" ? "border-teal-700 bg-teal-700" : "border-gray-300"}`}>
+                        {paymentMethod === "online" && <div className="w-2 h-2 rounded-full bg-white" />}
+                      </div>
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
 
               {/* Notes */}
