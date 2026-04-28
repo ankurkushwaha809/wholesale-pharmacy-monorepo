@@ -43,7 +43,7 @@ import { API_UPLOAD_BASE } from "../../src/config";
 
 const { width } = Dimensions.get("window");
 const BANNER_WIDTH = width - 32;
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 20;
 
 type BannerSlide = {
   image: { uri: string } | number;
@@ -237,7 +237,19 @@ export default function Home() {
   }, [bannerSlides.length]);
 
   const bestSelling = useMemo(() => {
-    return [...featuredProducts].sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0)).slice(0, 10);
+    return [...featuredProducts]
+      .sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0))
+      .slice(0, 10);
+  }, [featuredProducts]);
+
+  const newArrivals = useMemo(() => {
+    return [...featuredProducts]
+      .sort((a, b) => {
+        const tA = new Date(a.createdAt ?? 0).getTime();
+        const tB = new Date(b.createdAt ?? 0).getTime();
+        return tB - tA;
+      })
+      .slice(0, 10);
   }, [featuredProducts]);
 
   const renderHeader = () => (
@@ -364,7 +376,40 @@ export default function Home() {
       <FlatList
         horizontal
         data={bestSelling}
-        keyExtractor={p => p._id}
+        keyExtractor={p => `best-${p._id}`}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+        renderItem={({ item }) => (
+          <View style={{ width: 160 }} className="mr-3">
+            <ProductCard
+              product={item}
+              qty={getQty(item._id)}
+              wished={isInWishlist(item._id)}
+              onAdd={() => handleAddToCart(item)}
+              onIncrease={() => updateItemQty(item._id, getQty(item._id) + 1)}
+              onDecrease={() => updateItemQty(item._id, Math.max(0, getQty(item._id) - 1))}
+              onToggleWishlist={() => toggleWishlist({ _id: item._id, name: item.name, price: item.price, image: item.image, unit: item.unit })}
+              onQtyFocus={() => {
+                setEditingQtyId(item._id);
+                setEditingQtyVal(String(getQty(item._id)));
+              }}
+              onQtyBlur={(val) => handleQtyBlur(item, val)}
+              isEditingQty={editingQtyId === item._id}
+              editingQtyVal={editingQtyVal}
+              setEditingQtyVal={setEditingQtyVal}
+            />
+          </View>
+        )}
+      />
+
+      {/* New Arrivals Slider */}
+      <View className="px-5 pt-2 pb-4">
+        <Text className="text-xl font-black text-slate-900 tracking-tight">New added medicine</Text>
+      </View>
+      <FlatList
+        horizontal
+        data={newArrivals}
+        keyExtractor={p => `new-${p._id}`}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         renderItem={({ item }) => (
