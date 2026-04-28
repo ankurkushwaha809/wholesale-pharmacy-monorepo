@@ -97,20 +97,13 @@ const Orders = () => {
     setActiveTab: setGlobalActiveTab,
     setSelectedOrderId,
     getOrderById,
+    walletData,
+    refreshWalletBalance,
   } = useContextApi();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("all");
   const [updatingId, setUpdatingId] = useState(null);
-  const [walletData, setWalletData] = useState({
-    balance: null,
-    balanceLabel: "Unavailable",
-    currency: "INR",
-    isLowBalance: null,
-    threshold: 100,
-    message: "",
-  });
-  const [walletLoading, setWalletLoading] = useState(false);
 
   const handleViewOrder = (orderId) => {
     console.log("Clicked Order ID:", orderId);
@@ -146,39 +139,11 @@ const Orders = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch on mount only
   }, []);
 
-  const fetchWalletBalance = useCallback(async () => {
-    setWalletLoading(true);
-    try {
-      const data = await getShiprocketWalletBalance();
-      setWalletData({
-        balance: Number(data?.balance),
-        balanceLabel: String(data?.balanceLabel || ""),
-        currency: String(data?.currency || "INR").toUpperCase(),
-        isLowBalance: Boolean(data?.isLowBalance),
-        threshold: Number(data?.threshold || 100),
-        message: String(data?.message || ""),
-      });
-    } catch (err) {
-      const msg = String(
-        err?.response?.data?.message ||
-          "Unable to fetch Shiprocket wallet balance",
-      );
-      setWalletData({
-        balance: null,
-        balanceLabel: "Unavailable",
-        currency: "INR",
-        isLowBalance: null,
-        threshold: 100,
-        message: msg,
-      });
-    } finally {
-      setWalletLoading(false);
-    }
-  }, [getShiprocketWalletBalance]);
+
 
   const refreshAllData = useCallback(async () => {
-    await Promise.allSettled([fetchOrders(), fetchWalletBalance()]);
-  }, [fetchOrders, fetchWalletBalance]);
+    await Promise.allSettled([fetchOrders(), refreshWalletBalance()]);
+  }, [fetchOrders, refreshWalletBalance]);
 
   useEffect(() => {
     refreshAllData();
@@ -260,7 +225,7 @@ const Orders = () => {
       } else {
         toast.success("Status updated");
       }
-      await fetchOrders();
+      await refreshAllData();
     } catch (error) {
       toast.error(error?.response?.data?.message || "Failed to update status");
     } finally {
@@ -280,10 +245,10 @@ const Orders = () => {
 
         <button
           onClick={refreshAllData}
-          disabled={loading || walletLoading}
+          disabled={loading || walletData.loading}
           className="inline-flex items-center justify-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-100 disabled:opacity-70 md:w-auto"
         >
-          {loading || walletLoading ? (
+          {loading || walletData.loading ? (
             <Loader2 size={16} className="animate-spin" />
           ) : (
             <Download size={16} />
@@ -323,7 +288,7 @@ const Orders = () => {
               Shiprocket Wallet
             </p>
             <h3 className="mt-1 text-2xl font-extrabold text-gray-900">
-              {walletLoading
+              {walletData.loading
                 ? "Loading..."
                 : walletData.balanceLabel
                   ? walletData.balanceLabel === "Unavailable"

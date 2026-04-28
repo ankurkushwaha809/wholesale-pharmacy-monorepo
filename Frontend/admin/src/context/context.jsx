@@ -225,6 +225,15 @@ export const ContextProvider = ({ children }) => {
   const [activeTab, setActiveTab] = useState("Home"); // ✅ fixed typo
 
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [walletData, setWalletData] = useState({
+    balance: null,
+    balanceLabel: "Unavailable",
+    currency: "INR",
+    isLowBalance: null,
+    threshold: 100,
+    message: "",
+    loading: false,
+  });
 
   useEffect(() => {
     const isInsideAdminSecurityArea =
@@ -872,6 +881,37 @@ export const ContextProvider = ({ children }) => {
     console.error("fetch shiprocket wallet balance error", lastError);
     throw lastError || new Error("Failed to fetch Shiprocket wallet balance");
   };
+
+  const refreshWalletBalance = async () => {
+    setWalletData((prev) => ({ ...prev, loading: true }));
+    try {
+      const data = await getShiprocketWalletBalance();
+      setWalletData({
+        balance: Number(data?.balance),
+        balanceLabel: String(data?.balanceLabel || ""),
+        currency: String(data?.currency || "INR").toUpperCase(),
+        isLowBalance: Boolean(data?.isLowBalance),
+        threshold: Number(data?.threshold || 100),
+        message: String(data?.message || ""),
+        loading: false,
+      });
+    } catch (err) {
+      setWalletData((prev) => ({
+        ...prev,
+        balanceLabel: "Unavailable",
+        loading: false,
+        message: err?.response?.data?.message || err?.message || "Failed to fetch balance",
+      }));
+    }
+  };
+
+  useEffect(() => {
+    // Initial fetch of wallet balance if admin is logged in
+    const token = getStoredAdminToken();
+    if (token && isAdminTokenValid(token)) {
+      refreshWalletBalance();
+    }
+  }, []);
 
   const getReferralAmount = async () => {
     const base = BASE_URL.replace(/\/$/, "");
@@ -2180,6 +2220,8 @@ export const ContextProvider = ({ children }) => {
         revokeAllUserSessions,
         deleteUserSessionHistory,
         getSessionCount,
+        walletData,
+        refreshWalletBalance,
       }}
     >
       {children}
