@@ -292,8 +292,20 @@ export default function RefundPage() {
         {
             key: 'wallet',
             label: 'Wallet Credited',
-            date: walletDone ? (order?.refundCreditedAt ? formatIndianDateTime(order.refundCreditedAt) : 'Completed') : 'Processing...',
-            done: walletDone,
+            date: (() => {
+                // Fully confirmed: walletRefunded=true or WALLET- refundId
+                if (walletDone) {
+                    return order?.refundCreditedAt
+                        ? formatIndianDateTime(order.refundCreditedAt)
+                        : 'Credited';
+                }
+                // Backend is processing wallet credit (refundStatus=processing means wallet credit underway)
+                if (isWalletOnly && ['processing', 'completed'].includes(refundStatus)) {
+                    return 'In Progress...';
+                }
+                return 'Pending';
+            })(),
+            done: walletDone || (isWalletOnly && ['processing', 'completed'].includes(refundStatus)),
             hidden: !isWalletOnly && !isSplit,
         },
         // For split/online: show gateway processing
