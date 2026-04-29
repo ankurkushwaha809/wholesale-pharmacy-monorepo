@@ -282,6 +282,10 @@ export default function OrderedProductsPage() {
                                                         <span className="text-[10px] text-indigo-600 font-bold uppercase tracking-tight">
                                                             Wallet ({formatMoney(item.walletAmount)}) + UPI ({formatMoney(item.razorpayAmount)})
                                                         </span>
+                                                    ) : item.walletAmount > 0 && item.razorpayAmount === 0 ? (
+                                                        <span className="text-[10px] text-purple-600 font-bold uppercase tracking-tight">
+                                                            Wallet ({formatMoney(item.walletAmount)})
+                                                        </span>
                                                     ) : (
                                                         <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">
                                                             {item.paymentMethod}

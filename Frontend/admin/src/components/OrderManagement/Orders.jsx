@@ -525,6 +525,10 @@ const Orders = () => {
                           <span className="px-2 py-0.5 rounded text-xs bg-indigo-100 text-indigo-800">
                             Wallet + UPI
                           </span>
+                        ) : Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) === 0 ? (
+                          <span className="px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-800">
+                            Wallet
+                          </span>
                         ) : (
                           <span
                             className={`px-2 py-0.5 rounded text-xs ${
