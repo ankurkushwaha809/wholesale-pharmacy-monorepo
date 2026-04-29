@@ -542,16 +542,46 @@ const Orders = () => {
                         )}
                       </td>
                       <td className="p-3">
-                        {(() => {
+                      {(() => {
                           const ps = String(order.paymentStatus || "unpaid").toLowerCase();
+                          const walletAmt = Number(order.walletAmount || 0);
+                          const razorpayAmt = Number(order.razorpayAmount || 0);
+                          const isSplit = walletAmt > 0 && razorpayAmt > 0;
+                          const isWalletOnly = walletAmt > 0 && razorpayAmt === 0;
                           const walletCredited =
                             Boolean(order.walletRefunded) ||
                             (String(order.refundId || "").startsWith("WALLET-") &&
                               String(order.refundCreditStatus || "").toLowerCase() === "credited");
+                          const creditStatus = String(order.refundCreditStatus || "none").toLowerCase();
+                          const gatewayStatus = String(order.refundGatewayStatus || "").toLowerCase();
 
+                          // ── Split order refund: show two stacked badges ──
+                          if (isSplit && (ps === "refund_pending" || ps === "refunded")) {
+                            const walletBadge = walletCredited
+                              ? <span className="block px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-800">💜 Wallet ✓</span>
+                              : <span className="block px-2 py-0.5 rounded text-xs bg-purple-50 text-purple-600">💜 Wallet Pending</span>;
+
+                            let bankLabel, bankCls;
+                            if (creditStatus === "credited" || ps === "refunded") {
+                              bankLabel = "🏦 Bank Credited ✓"; bankCls = "bg-emerald-100 text-emerald-800";
+                            } else if (creditStatus === "pending_credit" || gatewayStatus === "processed") {
+                              bankLabel = "🏦 Bank Pending"; bankCls = "bg-amber-100 text-amber-800";
+                            } else {
+                              bankLabel = "🏦 Processing"; bankCls = "bg-blue-100 text-blue-700";
+                            }
+
+                            return (
+                              <div className="flex flex-col gap-1">
+                                {walletBadge}
+                                <span className={`block px-2 py-0.5 rounded text-xs ${bankCls}`}>{bankLabel}</span>
+                              </div>
+                            );
+                          }
+
+                          // ── Standard single-badge logic ──
                           let label, cls;
                           if (ps === "refund_pending") {
-                            if (walletCredited) {
+                            if (walletCredited && isWalletOnly) {
                               label = "Wallet Credited"; cls = "bg-green-100 text-green-800";
                             } else {
                               label = "Refund Pending"; cls = "bg-orange-100 text-orange-800";

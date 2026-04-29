@@ -42,52 +42,107 @@ const paymentStatusClass = (order) => {
   return "bg-gray-100 text-gray-700";
 };
 
+const isSplitOrder = (order) =>
+  Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0;
+
 const getRefundStatusMeta = (order) => {
   const refundStatus = String(order?.refundStatus || "none").toLowerCase();
   const gatewayStatus = String(order?.refundGatewayStatus || "").toLowerCase();
-  const creditStatus = String(
-    order?.refundCreditStatus || "none",
-  ).toLowerCase();
+  const creditStatus = String(order?.refundCreditStatus || "none").toLowerCase();
+  if (refundStatus === "failed") return { label: "Failed", className: "bg-red-100 text-red-800" };
+  if (isWalletCredited(order)) return { label: "Wallet Credited", className: "bg-emerald-100 text-emerald-800" };
+  if (creditStatus === "credited" || refundStatus === "completed") return { label: "Refund Successful", className: "bg-emerald-100 text-emerald-800" };
+  if (gatewayStatus === "processed") return { label: "Processed", className: "bg-blue-100 text-blue-800" };
+  if (creditStatus === "pending_credit") return { label: "Pending Credit", className: "bg-amber-100 text-amber-800" };
+  if (refundStatus === "processing") return { label: "Processing", className: "bg-sky-100 text-sky-800" };
+  if (refundStatus === "pending") return { label: "Pending", className: "bg-amber-100 text-amber-800" };
+  return { label: "None", className: "bg-gray-100 text-gray-700" };
+};
+
+/** Returns JSX badge(s) for Payment Status column */
+const PaymentStatusBadge = ({ order }) => {
+  const ps = String(order?.paymentStatus || "unpaid").toLowerCase();
+  const walletCredited = isWalletCredited(order);
+  const isSplit = isSplitOrder(order);
+  const creditStatus = String(order?.refundCreditStatus || "none").toLowerCase();
+  const gatewayStatus = String(order?.refundGatewayStatus || "").toLowerCase();
+
+  if (isSplit && (ps === "refund_pending" || ps === "refunded")) {
+    const walletBadge = walletCredited
+      ? <span className="block px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-800">💜 Wallet ✓</span>
+      : <span className="block px-2 py-0.5 rounded text-xs bg-purple-50 text-purple-600">💜 Wallet Pending</span>;
+
+    let bankLabel, bankCls;
+    if (creditStatus === "credited" || ps === "refunded") {
+      bankLabel = "🏦 Bank Credited ✓"; bankCls = "bg-emerald-100 text-emerald-800";
+    } else if (creditStatus === "pending_credit" || gatewayStatus === "processed") {
+      bankLabel = "🏦 Bank Pending"; bankCls = "bg-amber-100 text-amber-800";
+    } else {
+      bankLabel = "🏦 Processing"; bankCls = "bg-blue-100 text-blue-700";
+    }
+
+    return (
+      <div className="flex flex-col gap-1">
+        {walletBadge}
+        <span className={`block px-2 py-0.5 rounded text-xs ${bankCls}`}>{bankLabel}</span>
+      </div>
+    );
+  }
+
+  // Standard single badge
+  let label, cls;
+  if (ps === "refund_pending") {
+    if (walletCredited && !isSplit) { label = "Wallet Credited"; cls = "bg-green-100 text-green-800"; }
+    else { label = "Refund Pending"; cls = "bg-orange-100 text-orange-800"; }
+  } else if (ps === "refunded") {
+    label = "Refunded"; cls = "bg-green-100 text-green-800";
+  } else if (ps === "paid") {
+    label = "Paid"; cls = "bg-blue-100 text-blue-800";
+  } else {
+    label = "Unpaid"; cls = "bg-gray-100 text-gray-700";
+  }
+  return <span className={`px-2 py-0.5 rounded text-xs ${cls}`}>{label}</span>;
+};
+
+/** Returns JSX badge(s) for Refund Status column */
+const RefundStatusBadge = ({ order }) => {
+  const isSplit = isSplitOrder(order);
+  const refundStatus = String(order?.refundStatus || "none").toLowerCase();
+  const gatewayStatus = String(order?.refundGatewayStatus || "").toLowerCase();
+  const creditStatus = String(order?.refundCreditStatus || "none").toLowerCase();
+  const walletCredited = isWalletCredited(order);
 
   if (refundStatus === "failed") {
-    return { label: "Failed", className: "bg-red-100 text-red-800" };
+    return <span className="px-2 py-0.5 rounded text-xs bg-red-100 text-red-800">Failed</span>;
   }
 
-  // Wallet-only refund that has been credited to wallet
-  if (isWalletCredited(order)) {
-    return {
-      label: "Wallet Credited",
-      className: "bg-emerald-100 text-emerald-800",
-    };
+  if (isSplit) {
+    const walletBadge = walletCredited
+      ? <span className="block px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-800">💜 Wallet Refunded ✓</span>
+      : <span className="block px-2 py-0.5 rounded text-xs bg-purple-50 text-purple-600">💜 Wallet Pending</span>;
+
+    let bankLabel, bankCls;
+    if (creditStatus === "credited") {
+      bankLabel = "🏦 Bank Credited ✓"; bankCls = "bg-emerald-100 text-emerald-800";
+    } else if (creditStatus === "pending_credit" || gatewayStatus === "processed") {
+      bankLabel = "🏦 Bank Pending (5-7d)"; bankCls = "bg-amber-100 text-amber-800";
+    } else if (["processing", "pending"].includes(refundStatus)) {
+      bankLabel = "🏦 Processing"; bankCls = "bg-blue-100 text-blue-700";
+    } else {
+      bankLabel = "🏦 Not Initiated"; bankCls = "bg-gray-100 text-gray-600";
+    }
+
+    return (
+      <div className="flex flex-col gap-1">
+        {walletBadge}
+        <span className={`block px-2 py-0.5 rounded text-xs ${bankCls}`}>{bankLabel}</span>
+      </div>
+    );
   }
 
-  if (creditStatus === "credited" || refundStatus === "completed") {
-    return {
-      label: "Refund Successful",
-      className: "bg-emerald-100 text-emerald-800",
-    };
-  }
-
-  if (gatewayStatus === "processed") {
-    return { label: "Processed", className: "bg-blue-100 text-blue-800" };
-  }
-
-  if (creditStatus === "pending_credit") {
-    return {
-      label: "Pending Credit",
-      className: "bg-amber-100 text-amber-800",
-    };
-  }
-
-  if (refundStatus === "processing") {
-    return { label: "Processing", className: "bg-sky-100 text-sky-800" };
-  }
-
-  if (refundStatus === "pending") {
-    return { label: "Pending", className: "bg-amber-100 text-amber-800" };
-  }
-
-  return { label: "None", className: "bg-gray-100 text-gray-700" };
+  // Single-path refund (wallet-only or online-only)
+  const info = getRefundStatusMeta(order);
+  return <span className={`px-2 py-0.5 rounded text-xs ${info.className}`}>{info.label}</span>;
 };
 
 const CancelledOrders = () => {
@@ -331,18 +386,10 @@ const CancelledOrders = () => {
                         )}
                       </td>
                       <td className="p-3">
-                        <span
-                          className={`px-2 py-0.5 rounded text-xs ${paymentStatusClass(order)}`}
-                        >
-                          {paymentStatusLabel(order)}
-                        </span>
+                        <PaymentStatusBadge order={order} />
                       </td>
                       <td className="p-3">
-                        <span
-                          className={`px-2 py-0.5 rounded text-xs ${statusInfo.class}`}
-                        >
-                          {statusInfo.label}
-                        </span>
+                        <RefundStatusBadge order={order} />
                       </td>
                       <td
                         className="max-w-55 p-3 text-xs font-mono text-gray-700"
@@ -358,41 +405,70 @@ const CancelledOrders = () => {
                         )}
                       </td>
                       <td className="p-3 text-xs text-gray-600">
-                        <div className="space-y-1">
-                          <div className="font-medium text-gray-900">
-                            {String(
-                              order.refundCreditStatus === "credited"
-                                ? "CREDITED"
-                                : order.refundGatewayStatus ||
-                                    order.refundStatus ||
-                                    "none",
-                            ).toUpperCase()}
+                        {isSplitOrder(order) ? (
+                          <div className="space-y-2">
+                            {/* Wallet row */}
+                            <div className="border-b border-gray-100 pb-2">
+                              <div className="font-semibold text-purple-800 mb-0.5">💜 Wallet</div>
+                              <div>Amount: ₹{Number(order.walletAmount || 0).toFixed(2)}</div>
+                              <div className={`mt-0.5 font-medium ${order.walletRefunded ? 'text-emerald-700' : 'text-blue-600'}`}>
+                                {order.walletRefunded ? 'Credited ✓' : 'Pending'}
+                              </div>
+                            </div>
+                            {/* Bank row */}
+                            <div>
+                              <div className="font-semibold text-teal-800 mb-0.5">🏦 Bank (UPI)</div>
+                              <div>Amount: ₹{Number(order.razorpayAmount || 0).toFixed(2)}</div>
+                              <div className="font-medium mt-0.5">
+                                {String(
+                                  order.refundCreditStatus === "credited"
+                                    ? "Credited ✓"
+                                    : order.refundGatewayStatus === "processed"
+                                      ? "Processed (Pending Credit)"
+                                      : order.refundGatewayStatus || order.refundStatus || "Pending",
+                                )}
+                              </div>
+                              {order.refundRequestedAt && (
+                                <div>Requested: {formatDate(order.refundRequestedAt)}</div>
+                              )}
+                              {order.refundCreditedAt && (
+                                <div className="text-emerald-700">Credited: {formatDate(order.refundCreditedAt)}</div>
+                              )}
+                              {order.refundEstimatedCompletionDate && order.refundCreditStatus !== "credited" && (
+                                <div>ETA: {formatDate(order.refundEstimatedCompletionDate)}</div>
+                              )}
+                            </div>
                           </div>
-                          <div>
-                            Amount: ₹
-                            {Number(
-                              order.refundGatewayAmount ||
-                                order.refundAmount ||
-                                0,
-                            ).toFixed(2)}
+                        ) : (
+                          <div className="space-y-1">
+                            <div className="font-medium text-gray-900">
+                              {String(
+                                order.refundCreditStatus === "credited"
+                                  ? "CREDITED"
+                                  : order.refundGatewayStatus ||
+                                      order.refundStatus ||
+                                      "none",
+                              ).toUpperCase()}
+                            </div>
+                            <div>
+                              Amount: ₹
+                              {Number(
+                                order.refundGatewayAmount ||
+                                  order.refundAmount ||
+                                  0,
+                              ).toFixed(2)}
+                            </div>
+                            {order.refundRequestedAt ? (
+                              <div>Requested: {formatDate(order.refundRequestedAt)}</div>
+                            ) : null}
+                            {order.refundCreditedAt ? (
+                              <div>Credited: {formatDate(order.refundCreditedAt)}</div>
+                            ) : null}
+                            {order.refundEstimatedCompletionDate ? (
+                              <div>ETA: {formatDate(order.refundEstimatedCompletionDate)}</div>
+                            ) : null}
                           </div>
-                          {order.refundRequestedAt ? (
-                            <div>
-                              Requested: {formatDate(order.refundRequestedAt)}
-                            </div>
-                          ) : null}
-                          {order.refundCreditedAt ? (
-                            <div>
-                              Credited: {formatDate(order.refundCreditedAt)}
-                            </div>
-                          ) : null}
-                          {order.refundEstimatedCompletionDate ? (
-                            <div>
-                              ETA:{" "}
-                              {formatDate(order.refundEstimatedCompletionDate)}
-                            </div>
-                          ) : null}
-                        </div>
+                        )}
                       </td>
                       <td className="p-3 text-xs">
                         {shiprocketCancelStatus === "failed" ? (
