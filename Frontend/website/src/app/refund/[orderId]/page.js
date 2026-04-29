@@ -340,22 +340,30 @@ export default function RefundPage() {
             date: 'Takes 3-5 working days',
             done: ['processing', 'completed'].includes(refundStatus) || refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
             hidden: isWalletOnly,
+            section: isSplit ? 'bank' : null, // Start of bank section in split orders
         },
         {
             key: 'processed',
             label: 'Refund Processed',
             date: 'Gateway confirmed',
-            done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited' || refundStatus === 'completed',
+            done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
             hidden: isWalletOnly,
         },
         {
             key: 'credited',
-            label: 'Amount Credited',
-            date: 'Within 5-7 working days',
-            done: refundCreditStatus === 'credited' || refundStatus === 'completed',
+            label: isSplit ? 'Amount Credited to Bank' : 'Amount Credited',
+            // Only show as done when money is ACTUALLY in the bank — not just when status = completed
+            done: refundCreditStatus === 'credited',
+            date: refundCreditStatus === 'credited'
+                ? (order?.refundCreditedAt ? formatIndianDateTime(order.refundCreditedAt) : 'Credited to bank')
+                : 'Within 5-7 working days',
             hidden: isWalletOnly,
         },
     ].filter(step => !step.hidden);
+
+    // Add section labels for split orders
+    const walletStep = isSplit ? { key: '__wallet_section', isSection: true, label: '💜 Wallet Refund' } : null;
+    const bankStep = isSplit ? { key: '__bank_section', isSection: true, label: '🏦 Bank Account Transfer' } : null;
 
     const colorClass = {
         emerald: 'text-emerald-600',
@@ -531,28 +539,89 @@ export default function RefundPage() {
                             <div className="rounded-xl border border-gray-200 p-5">
                                 <h2 className="mb-5 text-lg font-bold text-gray-900">Refund Status Timeline</h2>
                                 <div className="space-y-4">
-                                    {timeline.map((step, idx) => (
-                                        <div key={step.key} className="flex gap-4">
-                                            <div className="flex flex-col items-center">
-                                                <div className={`h-5 w-5 rounded-full flex items-center justify-center ${
-                                                    step.done ? 'bg-emerald-500' : 'bg-gray-300'
-                                                }`}>
-                                                    {step.done ? (
-                                                        <CheckCircle2 className="h-5 w-5 text-white" />
-                                                    ) : (
-                                                        <CircleDotDashed className="h-5 w-5 text-white" />
+                                    {/* For split orders: inject section headings at the right positions */}
+                                    {isSplit ? (
+                                        <>
+                                            {/* Wallet section */}
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <span className="text-xs font-bold uppercase tracking-widest text-purple-600">💜 Wallet Refund</span>
+                                                <div className="flex-1 h-px bg-purple-100" />
+                                            </div>
+                                            {timeline.filter(s => s.key === 'initiated' || s.key === 'wallet').map((step, idx, arr) => (
+                                                <div key={step.key} className="flex gap-4">
+                                                    <div className="flex flex-col items-center">
+                                                        <div className={`h-5 w-5 rounded-full flex items-center justify-center ${
+                                                            step.done ? 'bg-emerald-500' : 'bg-gray-300'
+                                                        }`}>
+                                                            {step.done ? (
+                                                                <CheckCircle2 className="h-5 w-5 text-white" />
+                                                            ) : (
+                                                                <CircleDotDashed className="h-5 w-5 text-white" />
+                                                            )}
+                                                        </div>
+                                                        {idx < arr.length - 1 && (
+                                                            <div className={`h-8 w-0.5 ${step.done ? 'bg-emerald-200' : 'bg-gray-200'}`} />
+                                                        )}
+                                                    </div>
+                                                    <div className="pb-4">
+                                                        <p className="font-semibold text-gray-900">{step.label}</p>
+                                                        <p className="text-sm text-gray-600 mt-1">{step.date}</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                            {/* Bank section */}
+                                            <div className="flex items-center gap-2 mt-2 mb-1">
+                                                <span className="text-xs font-bold uppercase tracking-widest text-teal-600">🏦 Bank Account Transfer</span>
+                                                <div className="flex-1 h-px bg-teal-100" />
+                                            </div>
+                                            {timeline.filter(s => s.key === 'processing' || s.key === 'processed' || s.key === 'credited').map((step, idx, arr) => (
+                                                <div key={step.key} className="flex gap-4">
+                                                    <div className="flex flex-col items-center">
+                                                        <div className={`h-5 w-5 rounded-full flex items-center justify-center ${
+                                                            step.done ? 'bg-emerald-500' : 'bg-gray-300'
+                                                        }`}>
+                                                            {step.done ? (
+                                                                <CheckCircle2 className="h-5 w-5 text-white" />
+                                                            ) : (
+                                                                <CircleDotDashed className="h-5 w-5 text-white" />
+                                                            )}
+                                                        </div>
+                                                        {idx < arr.length - 1 && (
+                                                            <div className={`h-8 w-0.5 ${step.done ? 'bg-emerald-200' : 'bg-gray-200'}`} />
+                                                        )}
+                                                    </div>
+                                                    <div className="pb-4">
+                                                        <p className="font-semibold text-gray-900">{step.label}</p>
+                                                        <p className="text-sm text-gray-600 mt-1">{step.date}</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </>
+                                    ) : (
+                                        /* Non-split: render normally */
+                                        timeline.map((step, idx) => (
+                                            <div key={step.key} className="flex gap-4">
+                                                <div className="flex flex-col items-center">
+                                                    <div className={`h-5 w-5 rounded-full flex items-center justify-center ${
+                                                        step.done ? 'bg-emerald-500' : 'bg-gray-300'
+                                                    }`}>
+                                                        {step.done ? (
+                                                            <CheckCircle2 className="h-5 w-5 text-white" />
+                                                        ) : (
+                                                            <CircleDotDashed className="h-5 w-5 text-white" />
+                                                        )}
+                                                    </div>
+                                                    {idx < timeline.length - 1 && (
+                                                        <div className={`h-8 w-0.5 ${step.done ? 'bg-emerald-200' : 'bg-gray-200'}`} />
                                                     )}
                                                 </div>
-                                                {idx < timeline.length - 1 && (
-                                                    <div className={`h-8 w-0.5 ${step.done ? 'bg-emerald-200' : 'bg-gray-200'}`}></div>
-                                                )}
+                                                <div className="pb-4">
+                                                    <p className="font-semibold text-gray-900">{step.label}</p>
+                                                    <p className="text-sm text-gray-600 mt-1">{step.date}</p>
+                                                </div>
                                             </div>
-                                            <div className="pb-4">
-                                                <p className="font-semibold text-gray-900">{step.label}</p>
-                                                <p className="text-sm text-gray-600 mt-1">{step.date}</p>
-                                            </div>
-                                        </div>
-                                    ))}
+                                        ))
+                                    )}
                                 </div>
                             </div>
                         </div>
