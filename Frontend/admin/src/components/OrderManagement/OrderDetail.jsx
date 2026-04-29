@@ -81,8 +81,10 @@ const getRefundLifecycle = (order) => {
     }
 
     const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
+    const isWalletOnly = Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) === 0;
     const isSplit = Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0;
 
+    // ── Fully completed ──
     if (creditStatus === "credited" || refundStatus === "completed") {
         return {
             key: "credited",
@@ -91,6 +93,16 @@ const getRefundLifecycle = (order) => {
         };
     }
 
+    // ── Wallet-only order: wallet has been credited (walletRefunded=true or WALLET- refundId) ──
+    if (isWalletOnly && walletDone) {
+        return {
+            key: "wallet_credited",
+            label: "Wallet Credited",
+            description: "Amount has been successfully credited back to the customer's wallet.",
+        };
+    }
+
+    // ── Split payment: wallet portion done, Razorpay still processing ──
     if (isSplit && walletDone && refundStatus === "processing") {
         return {
             key: "partially_credited",
@@ -445,9 +457,15 @@ const OrderDetail = () => {
                     <Info label="Total Amount" value={`₹${order.totalAmt}`} />
                     <Info label="Status" value={(order.status || "PLACED").toUpperCase()} />
                     <Info label="Refund Status" value={refundLifecycle.label} />
-                    {order.refundCreditStatus ? <Info label="Refund Credit Status" value={String(order.refundCreditStatus).toUpperCase()} /> : null}
+                    {/* Refund Credit Status — hide for wallet-only orders (it's a Razorpay-specific field) */}
+                    {order.refundCreditStatus && order.refundCreditStatus !== "none" && Number(order.razorpayAmount || 0) > 0
+                        ? <Info label="Refund Credit Status" value={String(order.refundCreditStatus).toUpperCase()} />
+                        : null}
                     {order.refundRequestedAt ? <Info label="Refund Requested" value={formatDateTime(order.refundRequestedAt)} /> : null}
-                    {order.refundGatewayStatus ? <Info label="Razorpay Refund Status" value={String(order.refundGatewayStatus).toUpperCase()} /> : null}
+                    {/* Razorpay Refund Status — only show for orders with Razorpay payment */}
+                    {order.refundGatewayStatus && Number(order.razorpayAmount || 0) > 0
+                        ? <Info label="Razorpay Refund Status" value={String(order.refundGatewayStatus).toUpperCase()} />
+                        : null}
                     {order.refundEstimatedCompletionDate ? <Info label="Refund ETA" value={formatDateTime(order.refundEstimatedCompletionDate)} /> : null}
                     {order.refundCreditedAt ? <Info label="Refund Credited" value={formatDateTime(order.refundCreditedAt)} /> : null}
                     {order.refundId ? <Info label="Refund ID" value={order.refundId} /> : null}
