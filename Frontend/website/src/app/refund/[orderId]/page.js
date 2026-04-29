@@ -62,6 +62,21 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
         };
     }
 
+    const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
+    const isWalletOnly = Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) === 0;
+    const isSplit = Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0;
+
+    // ── Wallet-only order credited ──
+    if (isWalletOnly && walletDone) {
+        return {
+            title: 'Wallet Refund Successful',
+            message: `₹${Number(order?.walletAmount || 0).toFixed(2)} has been credited back to your Kure Medi wallet.`,
+            icon: CheckCircle2,
+            color: 'emerald',
+            statusLabel: 'Wallet Credited',
+        };
+    }
+
     if (normalizedCredit === 'credited' || normalized === 'completed') {
         return {
             title: 'Refund Successful',
@@ -82,9 +97,7 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
         };
     }
 
-    const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
-    const isSplit = Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0;
-
+    // ── Split payment: wallet portion done ──
     if (isSplit && walletDone && normalized === "processing") {
         return {
             title: 'Partial Refund Successful',
@@ -98,6 +111,17 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
             icon: CheckCircle2,
             color: 'emerald',
             statusLabel: 'Wallet Refunded',
+        };
+    }
+
+    // ── Wallet-only order still processing ──
+    if (isWalletOnly && normalized === 'processing') {
+        return {
+            title: 'Wallet Refund In Progress',
+            message: 'Your refund is being credited to your Kure Medi wallet. This usually completes instantly.',
+            icon: Clock3,
+            color: 'blue',
+            statusLabel: 'Processing',
         };
     }
 
@@ -218,8 +242,23 @@ export default function RefundPage() {
         Number(selectedItem?.lineTotal || 0) ||
         Number(order?.totalAmt || 0);
     
-    const paymentMethod = String(order?.paymentMethod || selectedItem?.paymentMethod || 'ONLINE').toUpperCase();
-    const refundMethod = paymentMethod === 'ONLINE' ? 'UPI (Bank Account)' : 'Wallet Credit';
+    const walletAmount = Number(order?.walletAmount || 0);
+    const razorpayAmount = Number(order?.razorpayAmount || 0);
+    const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
+    const isWalletOnly = walletAmount > 0 && razorpayAmount === 0;
+    const isSplit = walletAmount > 0 && razorpayAmount > 0;
+
+    // Determine refund method correctly:
+    // paymentMethod in DB can be "ONLINE" even for wallet-only orders, so check walletAmount
+    const refundMethod = isWalletOnly
+        ? 'Kure Medi Wallet'
+        : isSplit
+            ? 'Wallet + UPI (Split)'
+            : 'UPI (Bank Account)';
+
+    const expectedCredit = isWalletOnly
+        ? 'Instant (Wallet)'
+        : 'Within 5-7 working days';
     
     const processedOn =
         selectedItem?.refundCreditedAt ||
@@ -241,8 +280,6 @@ export default function RefundPage() {
     const paymentId = order?.razorpayPaymentId || `pay_${String(orderId).slice(-12)}`;
     const rrn = order?.bankRRN || order?.razorpayRRN || '-';
 
-    const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
-    const isSplit = Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0;
 
     const timeline = [
         {
@@ -251,32 +288,35 @@ export default function RefundPage() {
             date: formatIndianDateTime(refundInitiatedOn),
             done: true,
         },
+        // For wallet-only: show Wallet Credited step
         {
             key: 'wallet',
             label: 'Wallet Credited',
-            date: walletDone ? 'Success' : 'Processing',
+            date: walletDone ? (order?.refundCreditedAt ? formatIndianDateTime(order.refundCreditedAt) : 'Completed') : 'Processing...',
             done: walletDone,
-            hidden: !isSplit && paymentMethod !== 'WALLET',
+            hidden: !isWalletOnly && !isSplit,
         },
+        // For split/online: show gateway processing
         {
             key: 'processing',
-            label: paymentMethod === 'ONLINE' || isSplit ? 'Gateway Processing' : 'Refund Processing',
+            label: isSplit ? 'Gateway Processing (UPI Portion)' : 'Gateway Processing',
             date: 'Takes 3-5 working days',
             done: ['processing', 'completed'].includes(refundStatus) || refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
+            hidden: isWalletOnly,
         },
         {
             key: 'processed',
             label: 'Refund Processed',
             date: 'Gateway confirmed',
             done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited' || refundStatus === 'completed',
-            hidden: paymentMethod === 'WALLET' && !isSplit,
+            hidden: isWalletOnly,
         },
         {
             key: 'credited',
             label: 'Amount Credited',
             date: 'Within 5-7 working days',
             done: refundCreditStatus === 'credited' || refundStatus === 'completed',
-            hidden: paymentMethod === 'WALLET' && !isSplit,
+            hidden: isWalletOnly,
         },
     ].filter(step => !step.hidden);
 
@@ -405,7 +445,7 @@ export default function RefundPage() {
                                         <Clock3 className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm text-gray-600">Expected Credit</p>
-                                            <p className="font-semibold text-gray-900 mt-1">Within 5-7 working days</p>
+                                            <p className="font-semibold text-gray-900 mt-1">{expectedCredit}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -413,31 +453,39 @@ export default function RefundPage() {
 
                             {/* Additional Details */}
                             <div className="grid gap-4 sm:grid-cols-2 text-sm">
-                                <div className="border border-gray-200 rounded-lg p-4">
-                                    <p className="text-gray-600 mb-1">Payment ID</p>
-                                    <p className="font-mono text-xs text-gray-900 break-all">{paymentId}</p>
-                                </div>
+                                {/* Payment ID — hide for wallet-only orders */}
+                                {!isWalletOnly && (
+                                    <div className="border border-gray-200 rounded-lg p-4">
+                                        <p className="text-gray-600 mb-1">Payment ID</p>
+                                        <p className="font-mono text-xs text-gray-900 break-all">{paymentId}</p>
+                                    </div>
+                                )}
                                 <div className="border border-gray-200 rounded-lg p-4">
                                     <p className="text-gray-600 mb-1">Order ID</p>
                                     <p className="font-mono text-xs text-gray-900 break-all">{String(order?._id || '').slice(0, 12)}</p>
                                 </div>
                                 <div className="border border-gray-200 rounded-lg p-4">
-                                    <p className="text-gray-600 mb-1">Reference ID (Refund)</p>
+                                    <p className="text-gray-600 mb-1">{isWalletOnly ? 'Wallet Refund ID' : 'Reference ID (Refund)'}</p>
                                     <p className="font-mono text-xs text-gray-900 break-all">{refundId}</p>
                                 </div>
-                                <div className="border border-gray-200 rounded-lg p-4">
-                                    <p className="text-gray-600 mb-1">Bank RRN</p>
-                                    <p className="font-mono text-xs text-gray-900 break-all">{rrn}</p>
-                                </div>
+                                {/* Bank RRN — hide for wallet-only orders */}
+                                {!isWalletOnly && (
+                                    <div className="border border-gray-200 rounded-lg p-4">
+                                        <p className="text-gray-600 mb-1">Bank RRN</p>
+                                        <p className="font-mono text-xs text-gray-900 break-all">{rrn}</p>
+                                    </div>
+                                )}
                             </div>
 
-                            {/* Reference ID Box */}
-                            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+                            {/* Reference ID / Wallet Refund ID Box */}
+                            <div className={`rounded-xl border px-5 py-4 ${isWalletOnly ? 'border-purple-200 bg-purple-50' : 'border-emerald-200 bg-emerald-50'}`}>
                                 <div className="flex items-center gap-3">
-                                    <ReceiptText className="h-5 w-5 text-emerald-600 shrink-0" />
+                                    <ReceiptText className={`h-5 w-5 shrink-0 ${isWalletOnly ? 'text-purple-600' : 'text-emerald-600'}`} />
                                     <div className="flex-1">
-                                        <p className="text-sm font-semibold text-emerald-900">Reference ID</p>
-                                        <p className="font-mono text-sm text-emerald-800 mt-1">{refundId}</p>
+                                        <p className={`text-sm font-semibold ${isWalletOnly ? 'text-purple-900' : 'text-emerald-900'}`}>
+                                            {isWalletOnly ? 'Wallet Refund ID' : 'Reference ID'}
+                                        </p>
+                                        <p className={`font-mono text-sm mt-1 ${isWalletOnly ? 'text-purple-800' : 'text-emerald-800'}`}>{refundId}</p>
                                     </div>
                                 </div>
                             </div>
