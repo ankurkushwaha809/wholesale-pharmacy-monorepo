@@ -290,7 +290,27 @@ const CancelledOrders = () => {
                       <td className="p-3 font-medium">
                         ₹{order.totalAmt ?? 0}
                       </td>
-                      <td className="p-3">{order.paymentMethod || "-"}</td>
+                      <td className="p-3">
+                        {Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) > 0 ? (
+                          <span className="px-2 py-0.5 rounded text-xs bg-indigo-100 text-indigo-800">
+                            Wallet + UPI
+                          </span>
+                        ) : Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) === 0 ? (
+                          <span className="px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-800">
+                            Wallet
+                          </span>
+                        ) : (
+                          <span
+                            className={`px-2 py-0.5 rounded text-xs ${
+                              (order.paymentMethod || "ONLINE") === "ONLINE"
+                                ? "bg-green-100 text-green-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {order.paymentMethod || "ONLINE"}
+                          </span>
+                        )}
+                      </td>
                       <td className="p-3">
                         <span
                           className={`px-2 py-0.5 rounded text-xs ${paymentStatusClass(paymentStatus)}`}
