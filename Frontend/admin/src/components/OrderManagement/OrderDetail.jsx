@@ -572,14 +572,26 @@ const OrderDetail = () => {
                             Tracking link appears after AWB is generated. Shipment ID cannot be tracked on AWB search.
                         </p>
                     )}
-                    <button
-                        type="button"
-                        onClick={handleGenerateAwb}
-                        disabled={updating}
-                        className="mt-2 inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-                    >
-                        {updating ? "Generating..." : order.shiprocketAwb ? "Regenerate AWB" : "Generate AWB"}
-                    </button>
+                    {(() => {
+                        const isCancelled = String(order.status || "").toUpperCase() === "CANCELLED";
+                        const isDelivered = String(order.status || "").toUpperCase() === "DELIVERED";
+                        const isDisabled = updating || isCancelled || isDelivered;
+                        let disabledReason = "";
+                        if (isCancelled) disabledReason = "Cannot generate AWB for cancelled orders";
+                        else if (isDelivered) disabledReason = "Cannot regenerate AWB for delivered orders";
+
+                        return (
+                            <button
+                                type="button"
+                                onClick={handleGenerateAwb}
+                                disabled={isDisabled}
+                                title={disabledReason}
+                                className={`mt-2 inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium text-white ${isDisabled ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"}`}
+                            >
+                                {updating ? "Generating..." : order.shiprocketAwb ? "Regenerate AWB" : "Generate AWB"}
+                            </button>
+                        );
+                    })()}
                     {order.shiprocketLabelUrl ? (
                         <a
                             href={order.shiprocketLabelUrl}
