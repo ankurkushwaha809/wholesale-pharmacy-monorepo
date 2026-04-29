@@ -29,6 +29,11 @@ export type FlattenedOrderProduct = {
   progressLabel: string;
   isDelivered: boolean;
   productId: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  razorpayBank?: string | null;
+  razorpayVpa?: string | null;
+  walletAmount?: number;
   productName: string;
   productImage: string;
   quantity: number;
@@ -53,7 +58,6 @@ export type FlattenedOrderProduct = {
   refundTime?: string | null;
   refundCreditedAt?: string | null;
   refundCreditStatus?: string | null;
-  walletAmount: number;
   razorpayAmount: number;
 };
 
@@ -120,6 +124,11 @@ export function flattenOrderedProducts(orders: any[]): FlattenedOrderProduct[] {
         progressLabel: status === "DELIVERED" ? "Delivered" : status === "DISPATCHED" ? "Delivering" : "Order placed",
         isDelivered: status === "DELIVERED",
         productId,
+        razorpayOrderId: order?.razorpayOrderId,
+        razorpayPaymentId: order?.razorpayPaymentId,
+        razorpayBank: order?.razorpayBank || null,
+        razorpayVpa: order?.razorpayVpa || null,
+        walletAmount: order?.walletAmount || 0,
         productName,
         productImage,
         quantity: Number(item?.quantity || 1),

@@ -134,7 +134,7 @@ async function fetchRazorpayPaymentRefunds({ keyId, keySecret, paymentId }) {
   return { ok: response.ok, status: response.status, data };
 }
 
-async function finalizePaidOrder({ order, userId, paymentId }) {
+async function finalizePaidOrder({ order, userId, paymentId, bank, vpa }) {
   if (!order) return order;
 
   const alreadyCaptured =
@@ -146,6 +146,8 @@ async function finalizePaidOrder({ order, userId, paymentId }) {
   order.orderStatus = "PLACED";
   order.paymentStatus = "paid";
   order.razorpayPaymentId = paymentId;
+  if (bank) order.razorpayBank = bank;
+  if (vpa) order.razorpayVpa = vpa;
   await order.save();
 
   const walletAmount = order.walletAmount ?? 0;
@@ -458,6 +460,8 @@ export const handleRazorpayWebhook = async (req, res) => {
       order,
       userId: order.user,
       paymentId: razorpayPaymentId,
+      bank: paymentEntity?.bank || null,
+      vpa: paymentEntity?.vpa || null,
     });
 
     return res.status(200).json({
@@ -1065,6 +1069,8 @@ export const verifyPayment = async (req, res) => {
       order,
       userId: req.user._id,
       paymentId: razorpayPaymentId,
+      bank: paymentData.bank || null,
+      vpa: paymentData.vpa || null,
     });
 
     res.json({

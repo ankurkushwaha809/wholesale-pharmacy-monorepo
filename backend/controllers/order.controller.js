@@ -483,6 +483,8 @@ export const getOrderTracking = async (req, res) => {
         walletAmount: order.walletAmount || 0,
         razorpayAmount: order.razorpayAmount || 0,
         paymentMethod: order.paymentMethod || "COD",
+        razorpayBank: order.razorpayBank || null,
+        razorpayVpa: order.razorpayVpa || null,
         refundDeadline,
         refundWindowDays: refundPolicyDays,
         daysRemainingForRefund: Math.max(0, daysRemaining),

@@ -173,6 +173,8 @@ const orderSchema = new mongoose.Schema(
     },
     razorpayOrderId: { type: String },
     razorpayPaymentId: { type: String },
+    razorpayBank: { type: String, default: null },
+    razorpayVpa: { type: String, default: null },
     razorpayRefundId: { type: String, default: null },
     walletAmount: { type: Number, default: 0 },
     razorpayAmount: { type: Number, default: 0 },
