@@ -78,6 +78,21 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
     }
 
     if (normalizedCredit === 'credited' || normalized === 'completed') {
+        if (isSplit) {
+            return {
+                title: 'Refund Successful',
+                message: (
+                    <>
+                        <span className="font-semibold text-emerald-700">Wallet portion (₹{Number(order?.walletAmount || 0).toFixed(2)}) credited instantly to your Kure Medi wallet.</span>
+                        <br />
+                        <span>UPI portion (₹{Number(order?.razorpayAmount || 0).toFixed(2)}) has been refunded to your bank account.</span>
+                    </>
+                ),
+                icon: CheckCircle2,
+                color: 'emerald',
+                statusLabel: 'Credited',
+            };
+        }
         return {
             title: 'Refund Successful',
             message: 'Your refund has been successfully credited to your bank account.',
@@ -236,17 +251,19 @@ export default function RefundPage() {
     const statusInfo = getRefundStatusInfo(refundStatus, refundGatewayStatus, refundCreditStatus, selectedItem?.refundCreditedAt || order?.refundCreditedAt, order);
     const StatusIcon = statusInfo.icon;
     
-    const refundAmount =
-        Number(selectedItem?.refundGatewayAmount || 0) ||
-        Number(order?.refundGatewayAmount || 0) ||
-        Number(selectedItem?.lineTotal || 0) ||
-        Number(order?.totalAmt || 0);
-    
     const walletAmount = Number(order?.walletAmount || 0);
     const razorpayAmount = Number(order?.razorpayAmount || 0);
     const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
     const isWalletOnly = walletAmount > 0 && razorpayAmount === 0;
     const isSplit = walletAmount > 0 && razorpayAmount > 0;
+
+    // For split orders, show total (wallet + UPI); otherwise use gateway amount
+    const refundAmount = isSplit
+        ? walletAmount + razorpayAmount
+        : Number(selectedItem?.refundGatewayAmount || 0) ||
+          Number(order?.refundGatewayAmount || 0) ||
+          Number(selectedItem?.lineTotal || 0) ||
+          Number(order?.totalAmt || 0);
 
     // Determine refund method correctly:
     // paymentMethod in DB can be "ONLINE" even for wallet-only orders, so check walletAmount
@@ -258,7 +275,9 @@ export default function RefundPage() {
 
     const expectedCredit = isWalletOnly
         ? 'Instant (Wallet)'
-        : 'Within 5-7 working days';
+        : isSplit
+            ? 'Wallet: Instant | UPI: 5-7 working days'
+            : 'Within 5-7 working days';
     
     const processedOn =
         selectedItem?.refundCreditedAt ||
@@ -303,9 +322,15 @@ export default function RefundPage() {
                 if (isWalletOnly && ['processing', 'completed'].includes(refundStatus)) {
                     return 'In Progress...';
                 }
+                // Split: wallet is credited alongside gateway refund
+                if (isSplit && ['processing', 'completed'].includes(refundStatus)) {
+                    return 'Credited';
+                }
                 return 'Pending';
             })(),
-            done: walletDone || (isWalletOnly && ['processing', 'completed'].includes(refundStatus)),
+            done: walletDone ||
+                (isWalletOnly && ['processing', 'completed'].includes(refundStatus)) ||
+                (isSplit && ['processing', 'completed'].includes(refundStatus)),
             hidden: !isWalletOnly && !isSplit,
         },
         // For split/online: show gateway processing
