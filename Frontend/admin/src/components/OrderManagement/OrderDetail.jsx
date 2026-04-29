@@ -447,8 +447,11 @@ const OrderDetail = () => {
                                 Boolean(order.walletRefunded) ||
                                 (String(order.refundId || "").startsWith("WALLET-") &&
                                     String(order.refundCreditStatus || "").toLowerCase() === "credited");
-                            if (normalizedPaymentStatus === "refund_pending")
+                            const refundFailed = String(order.refundStatus || "").toLowerCase() === "failed";
+                            if (normalizedPaymentStatus === "refund_pending") {
+                                if (refundFailed) return "Refund Failed";
                                 return walletCredited ? "Wallet Credited" : "Refund Pending";
+                            }
                             if (normalizedPaymentStatus === "refunded") return "Refunded";
                             if (normalizedPaymentStatus === "paid") return "Paid";
                             return "Unpaid";
@@ -718,8 +721,10 @@ const OrderDetail = () => {
                         }
 
                         // ── Default: standard refund management (Razorpay / COD) ──
-                        const paymentStatusLabel =
-                            normalizedPaymentStatus === "refund_pending"
+                        const refundFailed = String(order.refundStatus || "").toLowerCase() === "failed";
+                        const paymentStatusLabel = refundFailed
+                            ? "Refund Failed"
+                            : normalizedPaymentStatus === "refund_pending"
                                 ? "Refund Pending"
                                 : normalizedPaymentStatus === "refunded"
                                     ? "Refunded"
@@ -735,14 +740,20 @@ const OrderDetail = () => {
                                     onClick={handleProcessRefund}
                                     disabled={updating || !canProcessRefund}
                                     className={`mt-2 inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-60 ${
-                                        isRefundProcessing ? "bg-amber-500" : "bg-emerald-600 hover:bg-emerald-700"
+                                        refundFailed
+                                            ? "bg-rose-600 hover:bg-rose-700"
+                                            : isRefundProcessing
+                                                ? "bg-amber-500"
+                                                : "bg-emerald-600 hover:bg-emerald-700"
                                     }`}
                                 >
                                     {normalizedPaymentStatus === "refunded"
                                         ? "Refunded"
-                                        : isRefundProcessing
-                                            ? "Refund Processing..."
-                                            : "Process Refund"}
+                                        : refundFailed
+                                            ? "Retry Refund"
+                                            : isRefundProcessing
+                                                ? "Refund Processing..."
+                                                : "Process Refund"}
                                 </button>
                                 {!canProcessRefund && normalizedPaymentStatus !== "refunded" ? (
                                     <p className="text-xs text-gray-500 mt-2">
