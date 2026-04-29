@@ -5,7 +5,7 @@ import { RefreshCw, AlertCircle, Check, Clock, XCircle, Copy } from "lucide-reac
 import toast from "react-hot-toast";
 import axios from "axios";
 
-const RazorpayRefundSection = ({ orderId, baseURL }) => {
+const RazorpayRefundSection = ({ orderId, baseURL, order }) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -208,17 +208,36 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
     <div className="space-y-6">
       {/* Payment Section */}
       {data.payment && (
-        <div className="bg-white rounded-lg border border-gray-200">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900">Payment Details</h3>
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
+            <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+              <span className="text-blue-600">⚡</span> Razorpay Payment Details
+            </h3>
+            <span className={`px-2.5 py-1 text-xs font-semibold rounded-full border ${paymentStatusBadge.className}`}>
+              {paymentStatusBadge.label}
+            </span>
           </div>
           <div className="px-6">
+            {order && Number(order.walletAmount || 0) > 0 && (
+              <div className="py-4 border-b border-gray-100 flex justify-between items-center bg-purple-50 -mx-6 px-6">
+                <div className="flex flex-col">
+                  <span className="text-purple-800 text-sm font-bold">Split Payment Order</span>
+                  <span className="text-purple-600 text-xs">This order was partially paid via Wallet</span>
+                </div>
+                <div className="text-right">
+                  <span className="text-gray-500 text-xs mr-2">Wallet Portion:</span>
+                  <span className="text-purple-900 text-sm font-bold bg-white px-2 py-1 rounded shadow-sm">
+                    ₹{Number(order.walletAmount).toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            )}
             <RazorpayField label="Payment ID" value={data.payment.id} copyable />
             {data.payment.bank && (
               <RazorpayField label="Bank RRN" value={data.payment.bank} copyable />
             )}
             {data.razorpayOrderId && (
-              <RazorpayField label="Order ID" value={data.razorpayOrderId} copyable />
+              <RazorpayField label="Razorpay Order ID" value={data.razorpayOrderId} copyable />
             )}
             <RazorpayField label="Payment method" value={`${data.payment.method || "—"}${data.payment.vpa ? `: ${data.payment.vpa}` : ""}`} />
             <RazorpayField label="Payer Account Type" value={data.payment.international ? "International" : "Bank Account"} />
@@ -228,10 +247,9 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
             {data.payment.contact && (
               <RazorpayField label="Customer Phone" value={data.payment.contact} />
             )}
-            <RazorpayField label="Amount" value={formatAmount(data.payment.amount)} />
+            <RazorpayField label="Online Amount (Razorpay)" value={formatAmount(data.payment.amount)} />
             <RazorpayField label="Fee" value={formatAmount(data.payment.fee)} />
             <RazorpayField label="Tax" value={formatAmount(data.payment.tax)} />
-            <RazorpayField label="Status" value={data.payment.status?.toUpperCase() || "—"} />
             <RazorpayField label="Description" value={data.payment.description || "—"} />
             <RazorpayField label="Created At" value={formatDate(data.payment.created_at)} />
           </div>
@@ -240,12 +258,11 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
 
       {/* Refund Section */}
       {data.refundDetails && (
-        <div className="bg-white rounded-lg border border-gray-200">
-          <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-            <h3 className="text-lg font-semibold text-gray-900">Refund</h3>
-            <button className="px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded border border-blue-200">
-              Issue refund
-            </button>
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
+            <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+              <span className="text-blue-600">⚡</span> Razorpay Refund Details
+            </h3>
           </div>
           <div className="px-6">
             <RazorpayField label="Refund ID" value={data.refundDetails.id} copyable />
@@ -265,27 +282,59 @@ const RazorpayRefundSection = ({ orderId, baseURL }) => {
             <div className="py-4 border-b border-gray-100">
               <h4 className="text-sm font-medium text-gray-900 mb-4">Timeline</h4>
               <div className="space-y-4">
-                <div className="flex gap-4">
-                  <div className="relative flex flex-col items-center">
-                    <div className="w-3 h-3 rounded-full bg-emerald-500 mt-0.5"></div>
-                    <div className="w-0.5 h-12 bg-emerald-200 my-1"></div>
-                  </div>
-                  <div className="pb-6">
-                    <p className="text-sm font-medium text-gray-900">Refund processing</p>
-                    <p className="text-xs text-gray-500 mt-1">Takes 3-5 working days</p>
-                  </div>
-                </div>
-                <div className="flex gap-4">
-                  <div className="flex flex-col items-center">
-                    <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">Refund processed</p>
-                    <p className="text-xs text-gray-600 mt-1">
-                      {`Amount will be credited to customer's bank account within 5-7 working days after the refund has processed`}
-                    </p>
-                  </div>
-                </div>
+                {(() => {
+                  const isProcessed = String(data.refundGatewayStatus || "").toLowerCase() === "processed" || String(data.refundCreditStatus || "").toLowerCase() === "credited";
+                  const isCredited = String(data.refundCreditStatus || "").toLowerCase() === "credited";
+
+                  return (
+                    <>
+                      {/* Step 1: Processing */}
+                      <div className="flex gap-4">
+                        <div className="relative flex flex-col items-center">
+                          <div className="w-3 h-3 rounded-full bg-emerald-500 mt-0.5"></div>
+                          <div className={`w-0.5 h-12 my-1 ${isProcessed ? "bg-emerald-200" : "bg-gray-200"}`}></div>
+                        </div>
+                        <div className="pb-6">
+                          <p className="text-sm font-medium text-gray-900">Refund processing</p>
+                          <p className="text-xs text-gray-500 mt-1">Gateway has received the refund request.</p>
+                        </div>
+                      </div>
+
+                      {/* Step 2: Processed */}
+                      <div className="flex gap-4">
+                        <div className="relative flex flex-col items-center">
+                          <div className={`w-3 h-3 rounded-full mt-0.5 ${isProcessed ? "bg-emerald-500" : "bg-gray-200 border-2 border-gray-300 bg-white"}`}></div>
+                          <div className={`w-0.5 h-12 my-1 ${isCredited ? "bg-emerald-200" : isProcessed ? "bg-gray-200" : "bg-transparent"}`}></div>
+                        </div>
+                        <div className="pb-6">
+                          <p className={`text-sm font-medium ${isProcessed ? "text-gray-900" : "text-gray-400"}`}>Refund processed</p>
+                          <p className={`text-xs mt-1 ${isProcessed ? "text-gray-600" : "text-gray-400"}`}>
+                            {isProcessed ? "Gateway has processed the refund. Sent to bank." : "Pending gateway processing."}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Step 3: Credited */}
+                      <div className="flex gap-4">
+                        <div className="flex flex-col items-center">
+                          <div className={`w-3 h-3 rounded-full mt-0.5 ${isCredited ? "bg-emerald-500" : "bg-gray-200 border-2 border-gray-300 bg-white"}`}></div>
+                        </div>
+                        <div>
+                          <p className={`text-sm font-medium ${isCredited ? "text-emerald-700" : "text-gray-400"}`}>
+                            {isCredited ? "Credited to Bank Account" : "Pending Bank Credit"}
+                          </p>
+                          <p className={`text-xs mt-1 ${isCredited ? "text-emerald-600 font-medium" : "text-gray-500"}`}>
+                            {isCredited 
+                              ? "Amount has been successfully credited to the customer's bank account." 
+                              : isProcessed 
+                                ? "Amount will be credited within 5-7 working days."
+                                : "Awaiting processing."}
+                          </p>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 

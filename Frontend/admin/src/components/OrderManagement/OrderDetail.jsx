@@ -440,37 +440,97 @@ const OrderDetail = () => {
                     {Number(order.razorpayAmount || 0) > 0 && (
                         <Info label="Paid Online" value={`₹${Number(order.razorpayAmount).toFixed(2)}`} />
                     )}
-                    <Info
-                        label="Payment Status"
-                        value={(() => {
-                            const walletCredited =
-                                Boolean(order.walletRefunded) ||
-                                (String(order.refundId || "").startsWith("WALLET-") &&
-                                    String(order.refundCreditStatus || "").toLowerCase() === "credited");
-                            const refundFailed = String(order.refundStatus || "").toLowerCase() === "failed";
-                            if (normalizedPaymentStatus === "refund_pending") {
-                                if (refundFailed) return "Refund Failed";
-                                return walletCredited ? "Wallet Credited" : "Refund Pending";
-                            }
-                            if (normalizedPaymentStatus === "refunded") return "Refunded";
-                            if (normalizedPaymentStatus === "paid") return "Paid";
-                            return "Unpaid";
-                        })()}
-                    />
+                    {/* Payment Status */}
+                    {(() => {
+                        const walletAmt = Number(order.walletAmount || 0);
+                        const razorpayAmt = Number(order.razorpayAmount || 0);
+                        const isSplit = walletAmt > 0 && razorpayAmt > 0;
+                        const walletCreditedFlag = Boolean(order.walletRefunded) || (String(order.refundId || "").startsWith("WALLET-") && String(order.refundCreditStatus || "").toLowerCase() === "credited");
+                        const creditSt = String(order.refundCreditStatus || "none").toLowerCase();
+                        const gatewaySt = String(order.refundGatewayStatus || "").toLowerCase();
+                        const refundFailed = String(order.refundStatus || "").toLowerCase() === "failed";
+                        if (isSplit && (normalizedPaymentStatus === "refund_pending" || normalizedPaymentStatus === "refunded")) {
+                            const bankLabel = creditSt === "credited" || normalizedPaymentStatus === "refunded" ? "Credited to Bank" : creditSt === "pending_credit" || gatewaySt === "processed" ? "Pending (5-7 days)" : "Processing...";
+                            const bankColor = creditSt === "credited" || normalizedPaymentStatus === "refunded" ? "text-emerald-700" : creditSt === "pending_credit" ? "text-amber-700" : "text-blue-700";
+                            return (
+                                <>
+                                    <div className="text-sm text-gray-500 mb-1 font-medium">Payment Status</div>
+                                    <div className="pl-3 mb-2 space-y-1 border-l-2 border-purple-200">
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-purple-700">💜 Wallet Portion</span>
+                                            <span className={`font-semibold ${walletCreditedFlag ? "text-emerald-700" : "text-blue-600"}`}>{walletCreditedFlag ? "✓ Credited to Wallet" : "Pending"}</span>
+                                        </div>
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-teal-700">🏦 Bank (UPI) Portion</span>
+                                            <span className={`font-semibold ${bankColor}`}>{bankLabel}</span>
+                                        </div>
+                                    </div>
+                                </>
+                            );
+                        }
+                        let psLabel = "Unpaid";
+                        if (normalizedPaymentStatus === "refund_pending") psLabel = refundFailed ? "Refund Failed" : walletCreditedFlag ? "Wallet Credited" : "Refund Pending";
+                        else if (normalizedPaymentStatus === "refunded") psLabel = "Refunded";
+                        else if (normalizedPaymentStatus === "paid") psLabel = "Paid";
+                        return <Info label="Payment Status" value={psLabel} />;
+                    })()}
+
                     <Info label="Total Amount" value={`₹${order.totalAmt}`} />
                     <Info label="Status" value={(order.status || "PLACED").toUpperCase()} />
-                    <Info label="Refund Status" value={refundLifecycle.label} />
-                    {/* Refund Credit Status — hide for wallet-only orders (it's a Razorpay-specific field) */}
-                    {order.refundCreditStatus && order.refundCreditStatus !== "none" && Number(order.razorpayAmount || 0) > 0
-                        ? <Info label="Refund Credit Status" value={String(order.refundCreditStatus).toUpperCase()} />
-                        : null}
+
+                    {/* Refund Status */}
+                    {(() => {
+                        const walletAmt = Number(order.walletAmount || 0);
+                        const razorpayAmt = Number(order.razorpayAmount || 0);
+                        const isSplit = walletAmt > 0 && razorpayAmt > 0;
+                        const walletCreditedFlag = Boolean(order.walletRefunded);
+                        const creditSt = String(order.refundCreditStatus || "none").toLowerCase();
+                        const gatewaySt = String(order.refundGatewayStatus || "").toLowerCase();
+                        if (isSplit) {
+                            const bankLabel = creditSt === "credited" ? `✓ ₹${razorpayAmt.toFixed(2)} Credited to Bank` : creditSt === "pending_credit" || gatewaySt === "processed" ? "Pending Credit (5-7 days)" : "Gateway Processing...";
+                            const bankColor = creditSt === "credited" ? "text-emerald-700" : creditSt === "pending_credit" ? "text-amber-700" : "text-blue-700";
+                            return (
+                                <>
+                                    <div className="text-sm text-gray-500 mb-1 font-medium">Refund Status</div>
+                                    <div className="pl-3 mb-2 space-y-1 border-l-2 border-teal-200">
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-purple-700">💜 Wallet Refund</span>
+                                            <span className={`font-semibold ${walletCreditedFlag ? "text-emerald-700" : "text-blue-600"}`}>{walletCreditedFlag ? `✓ ₹${walletAmt.toFixed(2)} Credited` : "Pending"}</span>
+                                        </div>
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-teal-700">🏦 Bank Refund (UPI)</span>
+                                            <span className={`font-semibold ${bankColor}`}>{bankLabel}</span>
+                                        </div>
+                                    </div>
+                                </>
+                            );
+                        }
+                        return <Info label="Refund Status" value={refundLifecycle.label} />;
+                    })()}
+
+                    {/* Bank Credit Status — human readable, non-split Razorpay only */}
+                    {order.refundCreditStatus && order.refundCreditStatus !== "none" && Number(order.razorpayAmount || 0) > 0 && !(Number(order.walletAmount || 0) > 0) && (
+                        <Info label="Bank Credit Status" value={
+                            String(order.refundCreditStatus).toLowerCase() === "credited" ? "✓ Credited to Bank Account"
+                            : String(order.refundCreditStatus).toLowerCase() === "pending_credit" ? "Pending (5-7 working days)"
+                            : String(order.refundCreditStatus).toUpperCase()
+                        } />
+                    )}
+
                     {order.refundRequestedAt ? <Info label="Refund Requested" value={formatDateTime(order.refundRequestedAt)} /> : null}
-                    {/* Razorpay Refund Status — only show for orders with Razorpay payment */}
-                    {order.refundGatewayStatus && Number(order.razorpayAmount || 0) > 0
-                        ? <Info label="Razorpay Refund Status" value={String(order.refundGatewayStatus).toUpperCase()} />
-                        : null}
-                    {order.refundEstimatedCompletionDate ? <Info label="Refund ETA" value={formatDateTime(order.refundEstimatedCompletionDate)} /> : null}
-                    {order.refundCreditedAt ? <Info label="Refund Credited" value={formatDateTime(order.refundCreditedAt)} /> : null}
+
+                    {/* Gateway Status — human readable, non-split Razorpay only */}
+                    {order.refundGatewayStatus && Number(order.razorpayAmount || 0) > 0 && !(Number(order.walletAmount || 0) > 0) && (
+                        <Info label="Gateway Status" value={
+                            String(order.refundGatewayStatus).toLowerCase() === "processed" ? "✓ Processed by Razorpay"
+                            : String(order.refundGatewayStatus).toLowerCase() === "processing" ? "Processing..."
+                            : String(order.refundGatewayStatus).toUpperCase()
+                        } />
+                    )}
+
+                    {order.refundEstimatedCompletionDate && String(order.refundCreditStatus || "").toLowerCase() !== "credited"
+                        ? <Info label="Refund ETA" value={formatDateTime(order.refundEstimatedCompletionDate)} /> : null}
+                    {order.refundCreditedAt ? <Info label="Refund Credited At" value={formatDateTime(order.refundCreditedAt)} /> : null}
                     {order.refundId ? <Info label="Refund ID" value={order.refundId} /> : null}
                     {order.refundTime ? <Info label="Refund Time" value={formatDateTime(order.refundTime)} /> : null}
                 </Card>
@@ -548,154 +608,221 @@ const OrderDetail = () => {
                 {/* Refund Timeline Card - Show when order is cancelled */}
                 {String(order.status || "").toUpperCase() === "CANCELLED" && normalizedPaymentStatus !== "unpaid" ? (
                     <Card title="Refund Timeline">
-                        <div className="space-y-3">
-                            {refundLifecycle.key === "credited" ? (
-                                <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
-                                    <div className="flex items-start gap-2">
-                                        <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
-                                        <div>
-                                            <p className="font-semibold text-emerald-900">Refund Successful</p>
-                                            <p className="text-sm text-emerald-700 mt-1">
-                                                Amount credited to {order.paymentMethod === "ONLINE" ? "customer's bank account" : "wallet"} on {formatDate(order.refundCreditedAt || order.refundAt)}
-                                            </p>
-                                        </div>
+                        {(() => {
+                            const walletAmt = Number(order.walletAmount || 0);
+                            const razorpayAmt = Number(order.razorpayAmount || 0);
+                            const isSplit = walletAmt > 0 && razorpayAmt > 0;
+                            const walletCredited = Boolean(order.walletRefunded) || (String(order.refundId || "").startsWith("WALLET-") && String(order.refundCreditStatus || "").toLowerCase() === "credited");
+                            const creditSt = String(order.refundCreditStatus || "none").toLowerCase();
+                            const gatewaySt = String(order.refundGatewayStatus || "").toLowerCase();
+                            const refundFailed = String(order.refundStatus || "").toLowerCase() === "failed";
+
+                            if (isSplit) {
+                                return (
+                                    <div className="space-y-4">
+                                        {/* Wallet Timeline */}
+                                        {walletCredited ? (
+                                            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
+                                                <div className="flex items-start gap-2">
+                                                    <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
+                                                    <div>
+                                                        <p className="font-semibold text-emerald-900">Wallet Portion Refunded</p>
+                                                        <p className="text-sm text-emerald-700 mt-1">₹{walletAmt.toFixed(2)} has been credited to user's wallet.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
+                                                <div className="flex items-start gap-2">
+                                                    <div className="text-blue-600 font-bold text-xl animate-pulse mt-0.5">⟳</div>
+                                                    <div>
+                                                        <p className="font-semibold text-blue-900">Wallet Refund Processing</p>
+                                                        <p className="text-sm text-blue-700 mt-1">₹{walletAmt.toFixed(2)} is being processed for wallet credit.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Bank Timeline */}
+                                        {creditSt === "credited" ? (
+                                            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
+                                                <div className="flex items-start gap-2">
+                                                    <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
+                                                    <div>
+                                                        <p className="font-semibold text-emerald-900">Bank (UPI) Refund Successful</p>
+                                                        <p className="text-sm text-emerald-700 mt-1">₹{razorpayAmt.toFixed(2)} credited to customer's bank account.</p>
+                                                        {order.refundCreditedAt && <p className="text-xs text-emerald-600 mt-1">Credited on {formatDate(order.refundCreditedAt)}</p>}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : creditSt === "pending_credit" || gatewaySt === "processed" ? (
+                                            <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
+                                                <div className="flex items-start gap-2">
+                                                    <div className="text-blue-600 font-bold text-xl mt-0.5">⟳</div>
+                                                    <div>
+                                                        <p className="font-semibold text-blue-900">Bank Refund Processed (Pending Credit)</p>
+                                                        <p className="text-sm text-blue-700 mt-1">Gateway processed ₹{razorpayAmt.toFixed(2)}. Pending credit (5-7 days).</p>
+                                                        {order.refundEstimatedCompletionDate && <p className="text-xs text-blue-600 mt-2">ETA: {formatDate(order.refundEstimatedCompletionDate)}</p>}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : refundFailed ? (
+                                            <div className="rounded-lg bg-red-50 border border-red-200 p-3">
+                                                <div className="flex items-start gap-2">
+                                                    <div className="text-red-600 font-bold text-xl mt-0.5">⚠</div>
+                                                    <div>
+                                                        <p className="font-semibold text-red-900">Bank Refund Failed</p>
+                                                        <p className="text-sm text-red-700 mt-1">{order.refundFailureReason || "Unable to process bank refund."}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : String(order.refundStatus || "").toLowerCase() === "processing" ? (
+                                            <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
+                                                <div className="flex items-start gap-2">
+                                                    <div className="text-blue-600 font-bold text-xl animate-pulse mt-0.5">⟳</div>
+                                                    <div>
+                                                        <p className="font-semibold text-blue-900">Bank Refund Processing</p>
+                                                        <p className="text-sm text-blue-700 mt-1">Refund of ₹{razorpayAmt.toFixed(2)} is being processed by gateway.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
+                                                <div className="flex items-start gap-2">
+                                                    <div className="text-amber-600 font-bold text-lg mt-1">⧗</div>
+                                                    <div>
+                                                        <p className="font-semibold text-amber-900">Bank Refund Pending</p>
+                                                        <p className="text-sm text-amber-700 mt-1">Refund request for ₹{razorpayAmt.toFixed(2)} is queued.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
-                                </div>
-                            ) : refundLifecycle.key === "processed" ? (
-                                <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
-                                    <div className="flex items-start gap-2">
-                                        <div className="text-blue-600 font-bold text-xl mt-0.5">⟳</div>
-                                        <div>
-                                            <p className="font-semibold text-blue-900">Refund Processed</p>
-                                            <p className="text-sm text-blue-700 mt-1">
-                                                Gateway has confirmed the refund.
-                                            </p>
-                                            <p className="text-xs text-blue-600 mt-2">
-                                                Pending credit to customer account. Estimated credit date: {formatDate(order.refundExpectedCreditEndDate)}
-                                            </p>
+                                );
+                            }
+
+                            // Single Payment Methods Fallback (existing logic)
+                            return (
+                                <div className="space-y-3">
+                                    {refundLifecycle.key === "credited" ? (
+                                        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
+                                            <div className="flex items-start gap-2">
+                                                <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
+                                                <div>
+                                                    <p className="font-semibold text-emerald-900">Refund Successful</p>
+                                                    <p className="text-sm text-emerald-700 mt-1">
+                                                        Amount credited to {order.paymentMethod === "ONLINE" ? "customer's bank account" : "wallet"} on {formatDate(order.refundCreditedAt || order.refundAt)}
+                                                    </p>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
-                            ) : refundLifecycle.key === "processing" ? (
-                                <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
-                                    <div className="flex items-start gap-2">
-                                        <div className="text-blue-600 font-bold text-xl animate-pulse mt-0.5">⟳</div>
-                                        <div>
-                                            <p className="font-semibold text-blue-900">Refund Processing</p>
-                                            <p className="text-sm text-blue-700 mt-1">
-                                                Refund initiated on {formatDate(order.refundRequestedAt)}
-                                            </p>
-                                            <p className="text-xs text-blue-600 mt-2">
-                                                Estimated completion: {formatDate(order.refundEstimatedCompletionDate)}
-                                            </p>
+                                    ) : refundLifecycle.key === "processed" ? (
+                                        <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
+                                            <div className="flex items-start gap-2">
+                                                <div className="text-blue-600 font-bold text-xl mt-0.5">⟳</div>
+                                                <div>
+                                                    <p className="font-semibold text-blue-900">Refund Processed</p>
+                                                    <p className="text-sm text-blue-700 mt-1">Gateway has confirmed the refund.</p>
+                                                    <p className="text-xs text-blue-600 mt-2">Pending credit to customer account. Estimated credit date: {formatDate(order.refundExpectedCreditEndDate)}</p>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
-                            ) : refundLifecycle.key === "pending" ? (
-                                <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
-                                    <div className="flex items-start gap-2">
-                                        <div className="text-amber-600 font-bold text-lg mt-1">⧗</div>
-                                        <div>
-                                            <p className="font-semibold text-amber-900">Refund Pending</p>
-                                            <p className="text-sm text-amber-700 font-medium mt-2">
-                                                Refund request is queued for processing.
-                                            </p>
+                                    ) : refundLifecycle.key === "processing" ? (
+                                        <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
+                                            <div className="flex items-start gap-2">
+                                                <div className="text-blue-600 font-bold text-xl animate-pulse mt-0.5">⟳</div>
+                                                <div>
+                                                    <p className="font-semibold text-blue-900">Refund Processing</p>
+                                                    <p className="text-sm text-blue-700 mt-1">Refund initiated on {formatDate(order.refundRequestedAt)}</p>
+                                                    <p className="text-xs text-blue-600 mt-2">Estimated completion: {formatDate(order.refundEstimatedCompletionDate)}</p>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
-                            ) : order.refundStatus === "failed" ? (
-                                <div className="rounded-lg bg-red-50 border border-red-200 p-3">
-                                    <div className="flex items-start gap-2">
-                                        <div className="text-red-600 font-bold text-xl mt-0.5">⚠</div>
-                                        <div>
-                                            <p className="font-semibold text-red-900">Refund Failed</p>
-                                            <p className="text-sm text-red-700 mt-1">
-                                                {order.refundFailureReason || "Unable to process refund"}
-                                            </p>
-                                            {order.refundRetryCount > 0 && (
-                                                <p className="text-xs text-red-600 mt-2">
-                                                    Retry count: {order.refundRetryCount}
-                                                </p>
-                                            )}
-                                            <button
-                                                type="button"
-                                                onClick={handleProcessRefund}
-                                                disabled={updating}
-                                                className="mt-2 inline-flex items-center rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-60"
-                                            >
-                                                Retry Refund
-                                            </button>
+                                    ) : refundLifecycle.key === "pending" ? (
+                                        <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
+                                            <div className="flex items-start gap-2">
+                                                <div className="text-amber-600 font-bold text-lg mt-1">⧗</div>
+                                                <div>
+                                                    <p className="font-semibold text-amber-900">Refund Pending</p>
+                                                    <p className="text-sm text-amber-700 font-medium mt-2">Refund request is queued for processing.</p>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
+                                    ) : order.refundStatus === "failed" ? (
+                                        <div className="rounded-lg bg-red-50 border border-red-200 p-3">
+                                            <div className="flex items-start gap-2">
+                                                <div className="text-red-600 font-bold text-xl mt-0.5">⚠</div>
+                                                <div>
+                                                    <p className="font-semibold text-red-900">Refund Failed</p>
+                                                    <p className="text-sm text-red-700 mt-1">{order.refundFailureReason || "Unable to process refund"}</p>
+                                                    {order.refundRetryCount > 0 && <p className="text-xs text-red-600 mt-2">Retry count: {order.refundRetryCount}</p>}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : refundLifecycle.key === "wallet_credited" ? (
+                                        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
+                                            <div className="flex items-start gap-2">
+                                                <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
+                                                <div>
+                                                    <p className="font-semibold text-emerald-900">Wallet Refunded</p>
+                                                    <p className="text-sm text-emerald-700 mt-1">Amount has been credited to user's wallet.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : null}
                                 </div>
-                            ) : refundLifecycle.key === "partially_credited" ? (
-                                 <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
-                                     <div className="flex items-start gap-2">
-                                         <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
-                                         <div>
-                                             <p className="font-semibold text-emerald-900">Wallet Refunded</p>
-                                             <p className="text-sm text-emerald-700 mt-1">
-                                                 {Number(order.walletAmount || 0).toFixed(2)} has been credited to user's wallet.
-                                             </p>
-                                             <p className="text-xs text-emerald-600 mt-2 italic">
-                                                 Online portion ({Number(order.razorpayAmount || 0).toFixed(2)}) is still processing.
-                                             </p>
-                                         </div>
-                                     </div>
-                                 </div>
-                             ) : refundLifecycle.key === "processing" ? (
-                                 <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
-                                     <div className="flex items-start gap-2">
-                                         <div className="text-blue-600 font-bold text-xl animate-pulse mt-0.5">⟳</div>
-                                         <div>
-                                             <p className="font-semibold text-blue-900">Refund Processing</p>
-                                             <p className="text-sm text-blue-700 mt-1">
-                                                 Refund initiated on {formatDate(order.refundRequestedAt)}
-                                             </p>
-                                             <p className="text-xs text-blue-600 mt-2">
-                                                 Estimated completion: {formatDate(order.refundEstimatedCompletionDate)}
-                                             </p>
-                                         </div>
-                                     </div>
-                                 </div>
-                             ) : refundLifecycle.key === "pending" ? (
-                                 <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
-                                     <div className="flex items-start gap-2">
-                                         <div className="text-amber-600 font-bold text-lg mt-1">⧗</div>
-                                         <div>
-                                             <p className="font-semibold text-amber-900">Refund Pending</p>
-                                             <p className="text-sm text-amber-700 font-medium mt-2">
-                                                 Refund request is queued for processing.
-                                             </p>
-                                         </div>
-                                     </div>
-                                 </div>
-                             ) : null}
-                        </div>
+                            );
+                        })()}
                     </Card>
                 ) : null}
 
                 <Card title="Refund Management">
                     {(() => {
-                        const walletCredited =
-                            Boolean(order.walletRefunded) ||
-                            (String(order.refundId || "").startsWith("WALLET-") &&
-                                String(order.refundCreditStatus || "").toLowerCase() === "credited");
-                        const isWalletOnlyOrder =
-                            Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) === 0;
+                        const walletAmt = Number(order.walletAmount || 0);
+                        const razorpayAmt = Number(order.razorpayAmount || 0);
+                        const isSplit = walletAmt > 0 && razorpayAmt > 0;
+                        const walletCredited = Boolean(order.walletRefunded) || (String(order.refundId || "").startsWith("WALLET-") && String(order.refundCreditStatus || "").toLowerCase() === "credited");
+                        const isWalletOnlyOrder = walletAmt > 0 && razorpayAmt === 0;
                         const isWalletRefundId = String(order.refundId || "").startsWith("WALLET-");
+                        const refundFailed = String(order.refundStatus || "").toLowerCase() === "failed";
 
-                        // ── Wallet credited: show success banner, no button ──
-                        if (walletCredited) {
+                        if (isSplit) {
                             return (
-                                <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
-                                    <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
-                                    <div>
-                                        <p className="font-semibold text-emerald-900">Wallet Refund Complete</p>
-                                        <p className="text-sm text-emerald-700 mt-1">
-                                            ₹{Number(order.walletAmount || 0).toFixed(2)} has been credited back to the customer's wallet.
-                                        </p>
-                                        <p className="text-xs text-emerald-600 mt-1 font-mono">{order.refundId}</p>
+                                <div className="space-y-4">
+                                    <div className={walletCredited ? "rounded-lg bg-emerald-50 border border-emerald-200 p-4" : "rounded-lg bg-blue-50 border border-blue-200 p-4"}>
+                                        <div className="flex items-start gap-3">
+                                            <div className={`font-bold text-xl mt-0.5 ${walletCredited ? "text-emerald-600" : "text-blue-600 animate-pulse"}`}>{walletCredited ? "✓" : "⟳"}</div>
+                                            <div>
+                                                <p className={`font-semibold ${walletCredited ? "text-emerald-900" : "text-blue-900"}`}>{walletCredited ? "Wallet Refund Complete" : "Wallet Refund In Progress"}</p>
+                                                <p className={`text-sm mt-1 ${walletCredited ? "text-emerald-700" : "text-blue-700"}`}>
+                                                    ₹{walletAmt.toFixed(2)} {walletCredited ? "credited back to the customer's wallet." : "is being credited to wallet."}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <p className="font-semibold text-gray-900">Bank (UPI) Refund Management</p>
+                                                <p className="text-sm text-gray-600 mt-1">₹{razorpayAmt.toFixed(2)} Online Payment</p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={handleProcessRefund}
+                                                disabled={updating || !canProcessRefund}
+                                                className={`inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-60 ${
+                                                    refundFailed ? "bg-rose-600 hover:bg-rose-700"
+                                                    : isRefundProcessing ? "bg-amber-500"
+                                                    : "bg-emerald-600 hover:bg-emerald-700"
+                                                }`}
+                                            >
+                                                {normalizedPaymentStatus === "refunded" ? "Refunded"
+                                                    : refundFailed ? "Retry Bank Refund"
+                                                    : isRefundProcessing ? "Processing..."
+                                                    : "Process Bank Refund"}
+                                            </button>
+                                        </div>
+                                        {refundFailed && order.refundFailureReason && <p className="text-xs text-rose-600 mt-2">Error: {order.refundFailureReason}</p>}
                                     </div>
                                 </div>
                             );
@@ -720,8 +847,23 @@ const OrderDetail = () => {
                             );
                         }
 
+                        // ── Wallet credited: show success banner, no button ──
+                        if (walletCredited && isWalletOnlyOrder) {
+                            return (
+                                <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
+                                    <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
+                                    <div>
+                                        <p className="font-semibold text-emerald-900">Wallet Refund Complete</p>
+                                        <p className="text-sm text-emerald-700 mt-1">
+                                            ₹{Number(order.walletAmount || 0).toFixed(2)} has been credited back to the customer's wallet.
+                                        </p>
+                                        <p className="text-xs text-emerald-600 mt-1 font-mono">{order.refundId}</p>
+                                    </div>
+                                </div>
+                            );
+                        }
+
                         // ── Default: standard refund management (Razorpay / COD) ──
-                        const refundFailed = String(order.refundStatus || "").toLowerCase() === "failed";
                         const paymentStatusLabel = refundFailed
                             ? "Refund Failed"
                             : normalizedPaymentStatus === "refund_pending"
@@ -841,6 +983,7 @@ const OrderDetail = () => {
                 <RazorpayRefundSection 
                     orderId={selectedOrderId} 
                     baseURL={ADMIN_API_BASE_URL}
+                    order={order}
                 />
             </div>
         </div>
