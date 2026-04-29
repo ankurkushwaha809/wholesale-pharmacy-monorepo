@@ -88,16 +88,14 @@ const validateRefundEligibility = async (order) => {
     });
   }
 
-  // Check refund amount
-  if (
-    !order.payableAmount ||
-    order.payableAmount <= 0 ||
-    order.payableAmount > order.totalAmount * 1.1
-  ) {
-    // Allow 10% overage for edge cases
+  // Check refund amount is valid (positive)
+  // Note: We do NOT compare payableAmount vs totalAmount here because
+  // payableAmount includes GST while totalAmount is the pre-GST subtotal.
+  // Razorpay validates the actual captured amount on its end.
+  if (!order.payableAmount || order.payableAmount <= 0) {
     errors.push({
       code: "INVALID_REFUND_AMOUNT",
-      message: `Refund amount (${order.payableAmount}) is invalid. Original: ${order.totalAmount}`,
+      message: `Refund amount is zero or invalid: ${order.payableAmount}`,
     });
   }
 
