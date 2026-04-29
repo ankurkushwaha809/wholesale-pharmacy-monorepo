@@ -93,9 +93,14 @@ export function flattenOrderedProducts(orders) {
     const paymentMethod = order?.paymentMethod || "COD";
     const paymentStatus = order?.paymentStatus || "unpaid";
 
-    // Discard unpaid online orders that are only in PLACED status (likely cancelled/failed)
+    // Discard truly abandoned online orders: PLACED + unpaid + no payment captured at all
+    // (i.e., user opened checkout but never completed payment)
     const isUnpaidOnline = paymentMethod !== "COD" && paymentStatus === "unpaid";
-    if (rawStatus === "PLACED" && isUnpaidOnline) return [];
+    const hasNoPaymentCaptured =
+        !order?.razorpayPaymentId &&
+        Number(order?.walletAmount || 0) === 0 &&
+        Number(order?.razorpayAmount || 0) === 0;
+    if (rawStatus === "PLACED" && isUnpaidOnline && hasNoPaymentCaptured) return [];
 
     const status = rawStatus;
     const statusMeta = getOrderStatusMeta(status);
