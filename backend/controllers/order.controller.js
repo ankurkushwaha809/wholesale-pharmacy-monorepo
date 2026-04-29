@@ -25,7 +25,7 @@ import {
   canTransitionOrderStatus,
   normalizeOrderStatus,
 } from "../utils/orderStatusFlow.js";
-import { syncRazorpayRefundTracking } from "../utils/razorpayRefundTracking.js";
+import { syncRazorpayRefundTracking, syncRazorpayPaymentDetails } from "../utils/razorpayRefundTracking.js";
 
 const FALLBACK_ITEM_WEIGHT_KG = 0.5;
 
@@ -449,6 +449,11 @@ export const getOrderTracking = async (req, res) => {
 
     if (Boolean(order?.razorpayRefundId || order?.refundId) && ["pending", "processing", "failed"].includes(String(order?.refundStatus || "").toLowerCase())) {
       await syncRazorpayRefundTracking(order).catch(() => null);
+    }
+
+    // Sync bank/VPA details if missing
+    if (order.paymentMethod === "ONLINE" && (!order.razorpayBank || !order.razorpayVpa)) {
+      await syncRazorpayPaymentDetails(order).catch(() => null);
     }
     
     // Calculate refund window info

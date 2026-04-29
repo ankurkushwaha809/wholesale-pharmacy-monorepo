@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -570,3 +571,47 @@ export default function RefundDetailScreen() {
     </View>
   );
 }
+const styles = StyleSheet.create({
+  sectionCard: {
+    backgroundColor: "#fff",
+    padding: 20,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "#f1f5f9",
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#333",
+    marginBottom: 16,
+  },
+  detailRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  detailLabel: {
+    fontSize: 12,
+    color: "#666",
+    marginBottom: 2,
+  },
+  detailValue: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#333",
+  },
+  splitNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F0F7FF",
+    padding: 8,
+    borderRadius: 6,
+    marginTop: 16,
+  },
+  splitNoteText: {
+    fontSize: 11,
+    color: "#007AFF",
+    marginLeft: 6,
+    flex: 1,
+  },
+});

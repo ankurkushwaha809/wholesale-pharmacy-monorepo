@@ -68,6 +68,58 @@ const fetchRazorpayRefund = async ({ refundId }) => {
   return { ok: response.ok, status: response.status, data };
 };
 
+const fetchRazorpayPayment = async ({ paymentId }) => {
+  const razorpay = getValidatedRazorpayConfig();
+  const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(String(paymentId || "").trim())}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${razorpay.keyId}:${razorpay.keySecret}`).toString("base64")}`,
+    },
+  });
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  return { ok: response.ok, status: response.status, data };
+};
+
+export const syncRazorpayPaymentDetails = async (order) => {
+  if (!order || !order.razorpayPaymentId) return order;
+  
+  // If already have both, no need to sync
+  if (order.razorpayBank && order.razorpayVpa) return order;
+
+  try {
+    const gateway = await fetchRazorpayPayment({ paymentId: order.razorpayPaymentId });
+    if (gateway.ok && gateway.data) {
+      const paymentData = gateway.data;
+      let modified = false;
+      
+      if (paymentData.bank && order.razorpayBank !== paymentData.bank) {
+        order.razorpayBank = paymentData.bank;
+        modified = true;
+      }
+      
+      if (paymentData.vpa && order.razorpayVpa !== paymentData.vpa) {
+        order.razorpayVpa = paymentData.vpa;
+        modified = true;
+      }
+      
+      if (modified) {
+        await order.save();
+      }
+    }
+  } catch (err) {
+    console.error("Failed to sync razorpay payment details:", err);
+  }
+  
+  return order;
+};
+
 export const syncRazorpayRefundTracking = async (order, { force = false } = {}) => {
   if (!order) {
     return { order: null, updated: false, gatewayRefund: null };
