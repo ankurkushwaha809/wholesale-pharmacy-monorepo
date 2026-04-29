@@ -635,10 +635,10 @@ const OrderDetail = () => {
                                          <div>
                                              <p className="font-semibold text-emerald-900">Wallet Refunded</p>
                                              <p className="text-sm text-emerald-700 mt-1">
-                                                 {formatMoney(order.walletAmount)} has been credited to user's wallet.
+                                                 {Number(order.walletAmount || 0).toFixed(2)} has been credited to user's wallet.
                                              </p>
                                              <p className="text-xs text-emerald-600 mt-2 italic">
-                                                 Online portion ({formatMoney(order.razorpayAmount)}) is still processing.
+                                                 Online portion ({Number(order.razorpayAmount || 0).toFixed(2)}) is still processing.
                                              </p>
                                          </div>
                                      </div>
