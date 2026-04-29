@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Script from 'next/script';
-import { ArrowLeft, Wallet, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Wallet, CheckCircle, Receipt } from 'lucide-react';
 import { useAppContext } from '@/context/context';
 import * as api from '@/api';
 import { showToast } from '@/utils/toast';
@@ -13,6 +13,7 @@ const PRESET_AMOUNTS = [100, 250, 500, 1000, 2500, 5000];
 export default function WalletPage() {
   const { token } = useAppContext();
   const [balance, setBalance] = useState(null);
+  const [transactions, setTransactions] = useState([]);
   const [rechargeAmount, setRechargeAmount] = useState('');
   const [recharging, setRecharging] = useState(false);
   const [receiptPopup, setReceiptPopup] = useState(null);
@@ -20,8 +21,14 @@ export default function WalletPage() {
   const fetchBalance = () => {
     api
       .getWallet()
-      .then((w) => setBalance(w?.balance ?? 0))
-      .catch(() => setBalance(0));
+      .then((w) => {
+        setBalance(w?.balance ?? 0);
+        setTransactions(w?.transactions ?? []);
+      })
+      .catch(() => {
+        setBalance(0);
+        setTransactions([]);
+      });
   };
 
   useEffect(() => {
@@ -198,6 +205,54 @@ export default function WalletPage() {
             <p className="text-teal-800 text-sm text-center">
               Use your wallet balance at checkout. You can combine wallet with Razorpay for the remaining amount. Min ₹1, max ₹1,00,000 per recharge.
             </p>
+          </div>
+
+          {/* Recent transactions */}
+          <div className="mt-8 mb-12">
+            <h3 className="text-base font-bold text-gray-900 mb-4">Recent transactions</h3>
+            {transactions.length === 0 ? (
+              <div className="bg-white rounded-xl p-8 border border-gray-200 text-center flex flex-col items-center">
+                <Receipt className="w-12 h-12 text-gray-300 mb-3" />
+                <p className="text-gray-600 font-medium">No transactions yet</p>
+                <p className="text-gray-400 text-sm mt-1">Referral bonus and recharge will appear here</p>
+              </div>
+            ) : (
+              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+                {transactions.map((tx, i) => {
+                  const isCredit = tx.type === "CREDIT";
+                  const isReferral = (tx.description || "").toLowerCase().includes("referral");
+                  const dateStr = tx.createdAt
+                    ? new Date(tx.createdAt).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "";
+                  return (
+                    <div
+                      key={i}
+                      className={`flex items-center justify-between px-5 py-4 ${
+                        i > 0 ? "border-t border-gray-100" : ""
+                      }`}
+                    >
+                      <div className="flex-1">
+                        <p className="font-medium text-gray-900 truncate">
+                          {isReferral ? "Referral bonus" : tx.description || (isCredit ? "Credit" : "Debit")}
+                        </p>
+                        {dateStr && <p className="text-gray-500 text-sm mt-0.5">{dateStr}</p>}
+                      </div>
+                      <p
+                        className={`font-semibold ml-4 ${
+                          isCredit ? "text-emerald-600" : "text-gray-900"
+                        }`}
+                      >
+                        {isCredit ? "+" : ""}₹{Math.abs(tx.amount).toFixed(2)}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
