@@ -542,31 +542,34 @@ const Orders = () => {
                         )}
                       </td>
                       <td className="p-3">
-                        <span
-                          className={`px-2 py-0.5 rounded text-xs ${
-                            String(
-                              order.paymentStatus || "unpaid",
-                            ).toLowerCase() === "refunded"
-                              ? "bg-green-100 text-green-800"
-                              : String(
-                                    order.paymentStatus || "unpaid",
-                                  ).toLowerCase() === "refund_pending"
-                                ? "bg-orange-100 text-orange-800"
-                                : String(
-                                      order.paymentStatus || "unpaid",
-                                    ).toLowerCase() === "paid"
-                                  ? "bg-blue-100 text-blue-800"
-                                  : "bg-gray-100 text-gray-700"
-                          }`}
-                        >
-                          {String(order.paymentStatus || "unpaid").toLowerCase() === "refund_pending"
-                            ? (order.walletRefunded || String(order.refundId || "").startsWith("WALLET-") ? "Partially Refunded" : "Refund Pending")
-                            : String(order.paymentStatus || "unpaid").toLowerCase() === "refunded"
-                              ? "Refunded"
-                              : String(order.paymentStatus || "unpaid").toLowerCase() === "paid"
-                                ? "Paid"
-                                : "Unpaid"}
-                        </span>
+                        {(() => {
+                          const ps = String(order.paymentStatus || "unpaid").toLowerCase();
+                          const walletCredited =
+                            Boolean(order.walletRefunded) ||
+                            (String(order.refundId || "").startsWith("WALLET-") &&
+                              String(order.refundCreditStatus || "").toLowerCase() === "credited");
+
+                          let label, cls;
+                          if (ps === "refund_pending") {
+                            if (walletCredited) {
+                              label = "Wallet Credited"; cls = "bg-green-100 text-green-800";
+                            } else {
+                              label = "Refund Pending"; cls = "bg-orange-100 text-orange-800";
+                            }
+                          } else if (ps === "refunded") {
+                            label = "Refunded"; cls = "bg-green-100 text-green-800";
+                          } else if (ps === "paid") {
+                            label = "Paid"; cls = "bg-blue-100 text-blue-800";
+                          } else {
+                            label = "Unpaid"; cls = "bg-gray-100 text-gray-700";
+                          }
+
+                          return (
+                            <span className={`px-2 py-0.5 rounded text-xs ${cls}`}>
+                              {label}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="p-3 text-gray-600">
                         {formatDate(order.orderDate || order.createdAt)}
