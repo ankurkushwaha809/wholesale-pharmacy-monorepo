@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Wallet, CheckCircle, Clock, XCircle, Copy, RefreshCw } from "lucide-react";
+import { Wallet, CheckCircle, Clock, XCircle, Copy, Building2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 const formatDate = (d) => {
@@ -48,51 +48,66 @@ const WalletField = ({ label, value, copyable = false, mono = false }) => (
   </div>
 );
 
-const getCreditStatusBadge = (creditStatus, walletRefunded) => {
-  const status = String(creditStatus || "none").toLowerCase();
-  if (status === "credited" || walletRefunded) {
+/** Badge for wallet credit status */
+const getWalletBadge = (walletRefunded) => {
+  if (walletRefunded) {
     return {
-      bg: "bg-emerald-50",
-      border: "border-emerald-200",
-      text: "text-emerald-800",
-      dot: "bg-emerald-500",
+      bg: "bg-emerald-50", border: "border-emerald-200",
+      text: "text-emerald-800", dot: "bg-emerald-500",
       icon: <CheckCircle size={16} className="text-emerald-600" />,
-      label: "Credited to Wallet",
+      label: "Credited to Wallet ✓",
     };
   }
-  if (status === "pending_credit") {
+  return {
+    bg: "bg-blue-50", border: "border-blue-200",
+    text: "text-blue-800", dot: "bg-blue-500",
+    icon: <Clock size={16} className="text-blue-600 animate-pulse" />,
+    label: "Processing",
+  };
+};
+
+/** Badge for bank/Razorpay credit status */
+const getBankBadge = (refundCreditStatus, refundGatewayStatus) => {
+  const credit = String(refundCreditStatus || "none").toLowerCase();
+  const gateway = String(refundGatewayStatus || "").toLowerCase();
+
+  if (credit === "credited") {
     return {
-      bg: "bg-amber-50",
-      border: "border-amber-200",
-      text: "text-amber-800",
-      dot: "bg-amber-500",
+      bg: "bg-emerald-50", border: "border-emerald-200",
+      text: "text-emerald-800", dot: "bg-emerald-500",
+      icon: <CheckCircle size={16} className="text-emerald-600" />,
+      label: "Credited to Bank Account ✓",
+    };
+  }
+  if (credit === "pending_credit" || gateway === "processed") {
+    return {
+      bg: "bg-amber-50", border: "border-amber-200",
+      text: "text-amber-800", dot: "bg-amber-500",
       icon: <Clock size={16} className="text-amber-600" />,
-      label: "Pending Credit",
+      label: "Pending Bank Credit (5-7 days)",
     };
   }
-  if (status === "none" || !status) {
+  if (credit === "none" || gateway === "processing" || gateway === "") {
     return {
-      bg: "bg-blue-50",
-      border: "border-blue-200",
-      text: "text-blue-800",
-      dot: "bg-blue-500",
+      bg: "bg-blue-50", border: "border-blue-200",
+      text: "text-blue-800", dot: "bg-blue-500",
       icon: <Clock size={16} className="text-blue-600 animate-pulse" />,
       label: "Processing",
     };
   }
   return {
-    bg: "bg-gray-50",
-    border: "border-gray-200",
-    text: "text-gray-800",
-    dot: "bg-gray-400",
+    bg: "bg-gray-50", border: "border-gray-200",
+    text: "text-gray-800", dot: "bg-gray-400",
     icon: null,
-    label: String(creditStatus || "Unknown"),
+    label: String(refundCreditStatus || "Unknown"),
   };
 };
 
 /**
  * WalletPaymentSection
- * Props: order (the full order object from OrderDetail state)
+ * Shows two separate sub-sections for split orders:
+ *   1. 💜 Wallet Refund  — instant, credited immediately on cancel
+ *   2. 🏦 Bank Account Transfer — Razorpay refund, 5-7 working days
  */
 const WalletPaymentSection = ({ order }) => {
   const walletAmount = Number(order?.walletAmount || 0);
@@ -106,12 +121,15 @@ const WalletPaymentSection = ({ order }) => {
   const refundId = String(order?.refundId || "");
   const isWalletRefundId = refundId.startsWith("WALLET-");
   const refundCreditStatus = String(order?.refundCreditStatus || "none").toLowerCase();
-  const creditBadge = getCreditStatusBadge(refundCreditStatus, walletRefunded);
+  const refundGatewayStatus = String(order?.refundGatewayStatus || "").toLowerCase();
   const isCancelled = String(order?.status || "").toUpperCase() === "CANCELLED";
+
+  const walletBadge = getWalletBadge(walletRefunded);
+  const bankBadge = getBankBadge(refundCreditStatus, refundGatewayStatus);
 
   return (
     <div className="space-y-6">
-      {/* Wallet Payment Details */}
+      {/* ── Payment Summary Card ── */}
       <div className="bg-white rounded-lg border border-purple-200">
         <div className="px-6 py-4 border-b border-purple-100 flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center">
@@ -130,20 +148,11 @@ const WalletPaymentSection = ({ order }) => {
         </div>
 
         <div className="px-6">
-          <WalletField
-            label="Paid via Wallet"
-            value={formatAmount(walletAmount)}
-          />
+          <WalletField label="Paid via Wallet" value={formatAmount(walletAmount)} />
           {isSplit && (
-            <WalletField
-              label="Paid via UPI / Bank"
-              value={formatAmount(razorpayAmount)}
-            />
+            <WalletField label="Paid via UPI / Bank" value={formatAmount(razorpayAmount)} />
           )}
-          <WalletField
-            label="Total Order Amount"
-            value={formatAmount(order?.totalAmt ?? 0)}
-          />
+          <WalletField label="Total Order Amount" value={formatAmount(order?.totalAmt ?? 0)} />
           <WalletField
             label="User Wallet Balance (current)"
             value={formatAmount(order?.userWalletBalance ?? 0)}
@@ -151,108 +160,155 @@ const WalletPaymentSection = ({ order }) => {
         </div>
       </div>
 
-      {/* Wallet Refund Details — only if order is cancelled */}
+      {/* ── Refund Sections — only for CANCELLED orders ── */}
       {isCancelled && (
-        <div className="bg-white rounded-lg border border-gray-200">
-          <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${creditBadge.bg}`}>
-                {creditBadge.icon}
+        <>
+          {/* ── 💜 Wallet Refund Section ── */}
+          <div className="bg-white rounded-lg border border-purple-200">
+            <div className="px-6 py-4 border-b border-purple-100 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center ${walletBadge.bg}`}>
+                  {walletBadge.icon}
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">💜 Wallet Refund</h3>
+                  <p className="text-xs text-gray-500">Refunded instantly to customer's Kure Medi wallet</p>
+                </div>
               </div>
-              <h3 className="text-lg font-semibold text-gray-900">
-                Wallet Refund
-              </h3>
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${walletBadge.bg} ${walletBadge.text} ${walletBadge.border}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${walletBadge.dot}`} />
+                {walletBadge.label}
+              </span>
             </div>
-            {/* Status Badge */}
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${creditBadge.bg} ${creditBadge.text} ${creditBadge.border}`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${creditBadge.dot}`} />
-              {creditBadge.label}
-            </span>
-          </div>
 
-          <div className="px-6">
-            {/* Refund amount */}
-            <WalletField
-              label="Refund Amount (Wallet Portion)"
-              value={formatAmount(walletAmount)}
-            />
+            <div className="px-6">
+              <WalletField label="Refund Amount" value={formatAmount(walletAmount)} />
+              {(isWalletRefundId || refundId) && isSplit === false && (
+                <WalletField label="Refund ID" value={refundId || "—"} mono copyable={!!refundId} />
+              )}
+              {order?.refundCreditedAt && walletRefunded && (
+                <WalletField label="Credited At" value={formatDate(order.refundCreditedAt)} />
+              )}
+              {order?.refundRequestedAt && (
+                <WalletField label="Refund Initiated At" value={formatDate(order.refundRequestedAt)} />
+              )}
+            </div>
 
-            {/* Refund ID */}
-            {(isWalletRefundId || refundId) && (
-              <WalletField
-                label="Refund ID"
-                value={refundId || "—"}
-                mono
-                copyable={!!refundId}
-              />
-            )}
-
-            {/* Credit Status */}
-            <WalletField
-              label="Credit Status"
-              value={creditBadge.label}
-            />
-
-            {/* Credited at */}
-            {order?.refundCreditedAt && (
-              <WalletField
-                label="Credited At"
-                value={formatDate(order.refundCreditedAt)}
-              />
-            )}
-
-            {/* Requested at */}
-            {order?.refundRequestedAt && (
-              <WalletField
-                label="Refund Requested At"
-                value={formatDate(order.refundRequestedAt)}
-              />
-            )}
-
-            {/* Refund ETA */}
-            {order?.refundEstimatedCompletionDate && !walletRefunded && (
-              <WalletField
-                label="Estimated Completion"
-                value={formatDate(order.refundEstimatedCompletionDate)}
-              />
+            {/* Wallet Success Banner */}
+            {walletRefunded ? (
+              <div className="mx-6 mb-6 mt-2 rounded-lg bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
+                <CheckCircle size={18} className="text-emerald-600 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold text-emerald-900">Wallet Refund Successful</p>
+                  <p className="text-sm text-emerald-700 mt-1">
+                    {formatAmount(walletAmount)} has been credited back to the customer's wallet.
+                    {order?.refundCreditedAt ? ` Credited on ${formatDate(order.refundCreditedAt)}.` : ""}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="mx-6 mb-6 mt-2 rounded-lg bg-blue-50 border border-blue-200 p-4 flex items-start gap-3">
+                <Clock size={18} className="text-blue-600 mt-0.5 shrink-0 animate-pulse" />
+                <div>
+                  <p className="text-sm font-semibold text-blue-900">Wallet Refund In Progress</p>
+                  <p className="text-sm text-blue-700 mt-1">
+                    {formatAmount(walletAmount)} will be credited to the customer's wallet shortly.
+                  </p>
+                </div>
+              </div>
             )}
           </div>
 
-          {/* Success Banner */}
-          {walletRefunded && (
-            <div className="mx-6 mb-6 mt-2 rounded-lg bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
-              <CheckCircle size={18} className="text-emerald-600 mt-0.5 shrink-0" />
-              <div>
-                <p className="text-sm font-semibold text-emerald-900">
-                  Wallet Refund Successful
-                </p>
-                <p className="text-sm text-emerald-700 mt-1">
-                  {formatAmount(walletAmount)} has been credited back to the customer's wallet.
-                  {order?.refundCreditedAt
-                    ? ` Credited on ${formatDate(order.refundCreditedAt)}.`
-                    : ""}
-                </p>
+          {/* ── 🏦 Bank Account Transfer Section (split orders only) ── */}
+          {isSplit && (
+            <div className="bg-white rounded-lg border border-teal-200">
+              <div className="px-6 py-4 border-b border-teal-100 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${bankBadge.bg}`}>
+                    {bankBadge.icon ?? <Building2 size={16} className="text-teal-600" />}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900">🏦 Bank Account Transfer</h3>
+                    <p className="text-xs text-gray-500">UPI portion refunded via Razorpay gateway (5-7 working days)</p>
+                  </div>
+                </div>
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${bankBadge.bg} ${bankBadge.text} ${bankBadge.border}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${bankBadge.dot}`} />
+                  {bankBadge.label}
+                </span>
               </div>
-            </div>
-          )}
 
-          {/* Processing Banner */}
-          {!walletRefunded && isCancelled && (
-            <div className="mx-6 mb-6 mt-2 rounded-lg bg-blue-50 border border-blue-200 p-4 flex items-start gap-3">
-              <Clock size={18} className="text-blue-600 mt-0.5 shrink-0 animate-pulse" />
-              <div>
-                <p className="text-sm font-semibold text-blue-900">
-                  Wallet Refund In Progress
-                </p>
-                <p className="text-sm text-blue-700 mt-1">
-                  {formatAmount(walletAmount)} will be credited to the customer's wallet shortly.
-                </p>
+              <div className="px-6">
+                <WalletField label="Refund Amount" value={formatAmount(razorpayAmount)} />
+                {order?.razorpayPaymentId && (
+                  <WalletField label="Payment ID" value={order.razorpayPaymentId} mono copyable />
+                )}
+                {order?.razorpayRefundId && (
+                  <WalletField label="Refund ID" value={order.razorpayRefundId} mono copyable />
+                )}
+                {refundGatewayStatus && (
+                  <WalletField
+                    label="Gateway Status"
+                    value={refundGatewayStatus.charAt(0).toUpperCase() + refundGatewayStatus.slice(1)}
+                  />
+                )}
+                <WalletField
+                  label="Credit Status"
+                  value={
+                    refundCreditStatus === "credited"
+                      ? "Credited to Bank ✓"
+                      : refundCreditStatus === "pending_credit"
+                        ? "Pending Credit (5-7 days)"
+                        : "Processing"
+                  }
+                />
+                {order?.refundExpectedCreditStartDate && refundCreditStatus !== "credited" && (
+                  <WalletField
+                    label="Expected Credit Window"
+                    value={`${formatDate(order.refundExpectedCreditStartDate)} – ${formatDate(order.refundExpectedCreditEndDate)}`}
+                  />
+                )}
+                {order?.refundCreditedAt && refundCreditStatus === "credited" && (
+                  <WalletField label="Credited to Bank At" value={formatDate(order.refundCreditedAt)} />
+                )}
               </div>
+
+              {/* Bank Credit Banner */}
+              {refundCreditStatus === "credited" ? (
+                <div className="mx-6 mb-6 mt-2 rounded-lg bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
+                  <CheckCircle size={18} className="text-emerald-600 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-semibold text-emerald-900">Amount Credited to Bank Account ✓</p>
+                    <p className="text-sm text-emerald-700 mt-1">
+                      {formatAmount(razorpayAmount)} has been successfully credited to the customer's bank account.
+                      {order?.refundCreditedAt ? ` Credited on ${formatDate(order.refundCreditedAt)}.` : ""}
+                    </p>
+                  </div>
+                </div>
+              ) : refundGatewayStatus === "processed" || refundCreditStatus === "pending_credit" ? (
+                <div className="mx-6 mb-6 mt-2 rounded-lg bg-amber-50 border border-amber-200 p-4 flex items-start gap-3">
+                  <Clock size={18} className="text-amber-600 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-semibold text-amber-900">Bank Transfer In Progress</p>
+                    <p className="text-sm text-amber-700 mt-1">
+                      {formatAmount(razorpayAmount)} has been processed by Razorpay and will be credited to the customer's bank account within 5-7 working days.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="mx-6 mb-6 mt-2 rounded-lg bg-blue-50 border border-blue-200 p-4 flex items-start gap-3">
+                  <Clock size={18} className="text-blue-600 mt-0.5 shrink-0 animate-pulse" />
+                  <div>
+                    <p className="text-sm font-semibold text-blue-900">Gateway Refund Processing</p>
+                    <p className="text-sm text-blue-700 mt-1">
+                      Razorpay is processing the refund of {formatAmount(razorpayAmount)}. This typically takes 3-5 working days to process and a further 5-7 days to credit.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           )}
-        </div>
+        </>
       )}
     </div>
   );
