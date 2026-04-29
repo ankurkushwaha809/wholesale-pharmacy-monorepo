@@ -5,6 +5,7 @@ import { ArrowLeft, FileText, ExternalLink } from "lucide-react";
 import toast from "react-hot-toast";
 import { useContextApi } from "../../hooks/useContextApi";
 import RazorpayRefundSection from "./RazorpayRefundSection";
+import WalletPaymentSection from "./WalletPaymentSection";
 import { ADMIN_API_BASE_URL } from "../../lib/baseUrl";
 
 const STATUS_OPTIONS = [
@@ -416,7 +417,9 @@ const OrderDetail = () => {
                         value={
                             Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) > 0 
                                 ? "Wallet + UPI (Split)" 
-                                : order.paymentMethod
+                                : Number(order.walletAmount || 0) > 0
+                                    ? "Wallet"
+                                    : order.paymentMethod || "—"
                         } 
                     />
                     {Number(order.walletAmount || 0) > 0 && (
@@ -427,15 +430,17 @@ const OrderDetail = () => {
                     )}
                     <Info
                         label="Payment Status"
-                        value={
-                            normalizedPaymentStatus === "refund_pending"
-                                ? (walletDone ? "Wallet Refunded (Online Pending)" : "Refund Pending")
-                                : normalizedPaymentStatus === "refunded"
-                                    ? "Refunded"
-                                    : normalizedPaymentStatus === "paid"
-                                        ? "Paid"
-                                        : "Unpaid"
-                        }
+                        value={(() => {
+                            const walletCredited =
+                                Boolean(order.walletRefunded) ||
+                                (String(order.refundId || "").startsWith("WALLET-") &&
+                                    String(order.refundCreditStatus || "").toLowerCase() === "credited");
+                            if (normalizedPaymentStatus === "refund_pending")
+                                return walletCredited ? "Wallet Credited" : "Refund Pending";
+                            if (normalizedPaymentStatus === "refunded") return "Refunded";
+                            if (normalizedPaymentStatus === "paid") return "Paid";
+                            return "Unpaid";
+                        })()}
                     />
                     <Info label="Total Amount" value={`₹${order.totalAmt}`} />
                     <Info label="Status" value={(order.status || "PLACED").toUpperCase()} />
@@ -746,6 +751,13 @@ const OrderDetail = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Wallet Payment Section */}
+            {Number(order.walletAmount || 0) > 0 && (
+                <div className="mt-6">
+                    <WalletPaymentSection order={order} />
+                </div>
+            )}
 
             {/* Razorpay Refund Section */}
             <div className="mt-6">
