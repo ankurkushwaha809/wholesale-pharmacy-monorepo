@@ -15,17 +15,28 @@ const formatDate = (d) => {
   });
 };
 
-const paymentStatusLabel = (value) => {
-  const status = String(value || "unpaid").toLowerCase();
-  if (status === "refund_pending") return "Refund Pending";
+const isWalletCredited = (order) =>
+  Boolean(order?.walletRefunded) ||
+  (String(order?.refundId || "").startsWith("WALLET-") &&
+    String(order?.refundCreditStatus || "").toLowerCase() === "credited");
+
+const paymentStatusLabel = (order) => {
+  const status = String(order?.paymentStatus || "unpaid").toLowerCase();
+  if (status === "refund_pending") {
+    if (isWalletCredited(order)) return "Wallet Credited";
+    return "Refund Pending";
+  }
   if (status === "refunded") return "Refunded";
   if (status === "paid") return "Paid";
   return "Unpaid";
 };
 
-const paymentStatusClass = (value) => {
-  const status = String(value || "unpaid").toLowerCase();
-  if (status === "refund_pending") return "bg-orange-100 text-orange-800";
+const paymentStatusClass = (order) => {
+  const status = String(order?.paymentStatus || "unpaid").toLowerCase();
+  if (status === "refund_pending") {
+    if (isWalletCredited(order)) return "bg-green-100 text-green-800";
+    return "bg-orange-100 text-orange-800";
+  }
   if (status === "refunded") return "bg-green-100 text-green-800";
   if (status === "paid") return "bg-blue-100 text-blue-800";
   return "bg-gray-100 text-gray-700";
@@ -40,6 +51,14 @@ const getRefundStatusMeta = (order) => {
 
   if (refundStatus === "failed") {
     return { label: "Failed", className: "bg-red-100 text-red-800" };
+  }
+
+  // Wallet-only refund that has been credited to wallet
+  if (isWalletCredited(order)) {
+    return {
+      label: "Wallet Credited",
+      className: "bg-emerald-100 text-emerald-800",
+    };
   }
 
   if (creditStatus === "credited" || refundStatus === "completed") {
@@ -313,9 +332,9 @@ const CancelledOrders = () => {
                       </td>
                       <td className="p-3">
                         <span
-                          className={`px-2 py-0.5 rounded text-xs ${paymentStatusClass(paymentStatus)}`}
+                          className={`px-2 py-0.5 rounded text-xs ${paymentStatusClass(order)}`}
                         >
-                          {paymentStatusLabel(paymentStatus)}
+                          {paymentStatusLabel(order)}
                         </span>
                       </td>
                       <td className="p-3">
