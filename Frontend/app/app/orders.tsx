@@ -155,7 +155,7 @@ export default function OrdersScreen() {
   const fetchOrders = useCallback(() => {
     if (!isAuthenticated) return;
     setLoading(true);
-    getMyOrders()
+    getMyOrders({ limit: 100 })
       .then((data) => {
         const rawOrders = Array.isArray(data) ? data : (data as any)?.orders || [];
         setOrderedProducts(flattenOrderedProducts(rawOrders));
@@ -220,7 +220,7 @@ export default function OrdersScreen() {
         <Pressable onPress={() => router.back()} className="p-1">
           <Ionicons name="chevron-back" size={28} color="#1e293b" />
         </Pressable>
-        <Text className="flex-1 text-xl font-bold text-slate-900 ml-2">My Orders</Text>
+        <Text className="flex-1 text-xl font-bold text-slate-900 ml-2">My Orders ({orderedProducts.length})</Text>
         <Pressable onPress={fetchOrders} disabled={loading} className="p-1">
           <Ionicons name="refresh" size={24} color={loading ? "#cbd5e1" : "#2563eb"} />
         </Pressable>

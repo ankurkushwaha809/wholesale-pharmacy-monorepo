@@ -260,7 +260,7 @@ export default function Home() {
   const bestSelling = useMemo(() => {
     return [...featuredProducts]
       .sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0))
-      .slice(0, 10);
+      .slice(0, 20);
   }, [featuredProducts]);
 
   const newArrivals = useMemo(() => {
@@ -270,7 +270,7 @@ export default function Home() {
         const tB = new Date(b.createdAt ?? 0).getTime();
         return tB - tA;
       })
-      .slice(0, 10);
+      .slice(0, 20);
   }, [featuredProducts]);
 
   const renderHeader = () => (
@@ -392,7 +392,7 @@ export default function Home() {
 
       {/* Best Selling Slider */}
       <View className="px-5 pt-2 pb-4">
-        <Text className="text-xl font-black text-slate-900 tracking-tight">Best Selling</Text>
+        <Text className="text-xl font-black text-slate-900 tracking-tight">Best Selling ({bestSelling.length})</Text>
       </View>
       <FlatList
         horizontal
@@ -425,7 +425,7 @@ export default function Home() {
 
       {/* New Arrivals Slider */}
       <View className="px-5 pt-2 pb-4">
-        <Text className="text-xl font-black text-slate-900 tracking-tight">New added medicine</Text>
+        <Text className="text-xl font-black text-slate-900 tracking-tight">New added medicine ({newArrivals.length})</Text>
       </View>
       <FlatList
         horizontal
@@ -458,7 +458,7 @@ export default function Home() {
 
       {/* All Products Title */}
       <View className="px-5 pt-4 pb-2">
-        <Text className="text-xl font-black text-slate-900 tracking-tight">Explore All Products</Text>
+        <Text className="text-xl font-black text-slate-900 tracking-tight">Explore All Products ({allProducts.length})</Text>
         <Text className="text-xs font-medium text-slate-500">Discover our complete range of healthcare essentials</Text>
       </View>
     </View>

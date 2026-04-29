@@ -308,12 +308,12 @@ export const getMyOrders = async (req, res) => {
   try {
     const refundPolicyDays = await getRefundPolicyDays();
     // Pagination params
-    const limit = Math.max(1, Math.min(Number(req.query.limit) || 10, 100));
+    const limit = Math.max(1, Math.min(Number(req.query.limit) || 100, 1000));
     const skip = Math.max(0, Number(req.query.skip) || 0);
 
     // Get total count for pagination (exclude PENDING_PAYMENT and unpaid ONLINE orders in PLACED status)
     const query = { 
-      user: req.user._id, 
+      user: req.user._id,
       status: { $ne: "PENDING_PAYMENT" },
       $or: [
         { paymentMethod: "COD" },

@@ -72,7 +72,8 @@ const ORDER_STATUS_META: Record<string, { label: string; tone: string }> = {
 };
 
 export function normalizeOrderStatus(status: string) {
-  const normalized = String(status || "PLACED").toUpperCase();
+  let normalized = String(status || "PLACED").toUpperCase();
+  if (normalized === "PENDING_PAYMENT") normalized = "PENDING";
   return normalized;
 }
 
@@ -89,13 +90,7 @@ export function flattenOrderedProducts(orders: any[]): FlattenedOrderProduct[] {
     const paymentMethod = order?.paymentMethod || "COD";
     const paymentStatus = order?.paymentStatus || "unpaid";
     
-    // Logic: If status is PLACED but it's an online payment that is still unpaid, 
-    // it means the payment was likely cancelled or failed. Hide it completely.
-    const isUnpaidOnline = paymentMethod !== "COD" && paymentStatus === "unpaid";
-    if (rawStatus === "PLACED" && isUnpaidOnline) return [];
-    
-    const status = rawStatus; // No longer turning into PENDING, just hiding it.
-    
+    const status = rawStatus;
     const statusMeta = ORDER_STATUS_META[status] || ORDER_STATUS_META.PLACED;
 
     return items.map((item: any, index: number) => {

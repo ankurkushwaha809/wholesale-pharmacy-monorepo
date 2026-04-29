@@ -110,7 +110,8 @@ export async function submitKyc(
 }
 
 // Orders - GET /orders/my
-export const getMyOrders = () => api.get("/orders/my").then((res) => res.data);
+export const getMyOrders = (params?: { limit?: number; skip?: number }) => 
+  api.get("/orders/my", { params }).then((res) => res.data);
 
 // Order tracking - GET /orders/:orderId/tracking (live status + Shiprocket scans)
 export const getOrderTracking = (orderId: string) =>
