@@ -194,8 +194,8 @@ export default function OrdersScreen() {
 
     // Ensure we are using the correct domain and path as per the website
     router.push({
-      pathname: `/refund/${oId}`,
-      params: { lineItem: lId }
+      pathname: "/refund/[id]",
+      params: { id: oId, lineItem: lId }
     });
   };
 
@@ -319,16 +319,16 @@ export default function OrdersScreen() {
                         <Text className="text-sm font-black text-blue-600">₹{item.lineTotal}</Text>
                       </View>
 
-                      {item.walletAmount > 0 && (
+                      {(item.walletAmount ?? 0) > 0 && (
                         <View className="flex-row justify-between mb-2">
                           <Text className="text-[10px] text-slate-500 font-bold uppercase">Paid via Wallet</Text>
-                          <Text className="text-[10px] font-bold text-emerald-600">-₹{item.walletAmount.toFixed(2)}</Text>
+                          <Text className="text-[10px] font-bold text-emerald-600">-₹{(item.walletAmount ?? 0).toFixed(2)}</Text>
                         </View>
                       )}
-                      {item.razorpayAmount > 0 && (
+                      {(item.razorpayAmount ?? 0) > 0 && (
                         <View className="flex-row justify-between mb-2">
                           <Text className="text-[10px] text-slate-500 font-bold uppercase">Paid Online</Text>
-                          <Text className="text-[10px] font-bold text-blue-600">₹{item.razorpayAmount.toFixed(2)}</Text>
+                          <Text className="text-[10px] font-bold text-blue-600">₹{(item.razorpayAmount ?? 0).toFixed(2)}</Text>
                         </View>
                       )}
                       

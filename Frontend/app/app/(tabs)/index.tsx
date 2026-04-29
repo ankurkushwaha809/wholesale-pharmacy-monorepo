@@ -205,7 +205,20 @@ const HeroBanner = ({ bannerSlides }: { bannerSlides: BannerSlide[] }) => {
 };
 
 // Reusable horizontal product section
-const ProductSection = ({ title, products, handleAddToCart, updateItemQty, getQty, isInWishlist, toggleWishlist }: any) => {
+const ProductSection = ({ 
+  title, 
+  products, 
+  handleAddToCart, 
+  updateItemQty, 
+  getQty, 
+  isInWishlist, 
+  toggleWishlist,
+  onQtyFocus,
+  onQtyBlur,
+  isEditingQty,
+  editingQtyVal,
+  setEditingQtyVal
+}: any) => {
   return (
     <View>
       <View className="px-5 pt-2 pb-4">
@@ -227,6 +240,11 @@ const ProductSection = ({ title, products, handleAddToCart, updateItemQty, getQt
               onIncrease={() => updateItemQty(item._id, getQty(item._id) + 1)}
               onDecrease={() => updateItemQty(item._id, Math.max(0, getQty(item._id) - 1))}
               onToggleWishlist={() => toggleWishlist({ _id: item._id, name: item.name, price: item.price, image: item.image, unit: item.unit })}
+              onQtyFocus={() => onQtyFocus(item)}
+              onQtyBlur={(val: string) => onQtyBlur(item, val)}
+              isEditingQty={isEditingQty(item._id)}
+              editingQtyVal={editingQtyVal}
+              setEditingQtyVal={setEditingQtyVal}
             />
           </View>
         )}
@@ -477,6 +495,14 @@ export default function Home() {
         getQty={getQty}
         isInWishlist={isInWishlist}
         toggleWishlist={toggleWishlist}
+        onQtyFocus={(item: any) => {
+          setEditingQtyId(item._id);
+          setEditingQtyVal(String(getQty(item._id)));
+        }}
+        onQtyBlur={handleQtyBlur}
+        isEditingQty={(id: string) => editingQtyId === id}
+        editingQtyVal={editingQtyVal}
+        setEditingQtyVal={setEditingQtyVal}
       />
 
       <ProductSection 
@@ -487,6 +513,14 @@ export default function Home() {
         getQty={getQty}
         isInWishlist={isInWishlist}
         toggleWishlist={toggleWishlist}
+        onQtyFocus={(item: any) => {
+          setEditingQtyId(item._id);
+          setEditingQtyVal(String(getQty(item._id)));
+        }}
+        onQtyBlur={handleQtyBlur}
+        isEditingQty={(id: string) => editingQtyId === id}
+        editingQtyVal={editingQtyVal}
+        setEditingQtyVal={setEditingQtyVal}
       />
       <View className="px-5 pt-4 pb-2">
         <Text className="text-xl font-black text-slate-900 tracking-tight">Explore All Products ({allProducts.length})</Text>
