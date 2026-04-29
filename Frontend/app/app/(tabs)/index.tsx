@@ -14,6 +14,7 @@ import {
   ImageBackground,
   ActivityIndicator,
   RefreshControl,
+  TouchableOpacity,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -91,10 +92,153 @@ const getHeadingLines = (rawTitle: string) => {
   return [words.slice(0, mid).join(" "), words.slice(mid).join(" ")];
 };
 
+// Separate HeroBanner component to manage its own state independently
+const HeroBanner = ({ bannerSlides }: { bannerSlides: BannerSlide[] }) => {
+  const [bannerIndex, setBannerIndex] = useState(0);
+  const bannerFlatListRef = useRef<FlatList>(null);
+  const isDragging = useRef(false);
+
+  const infiniteBanners = useMemo(() => {
+    if (bannerSlides.length <= 1) return bannerSlides;
+    return Array(10).fill(bannerSlides).flat();
+  }, [bannerSlides]);
+
+  useEffect(() => {
+    if (infiniteBanners.length > bannerSlides.length) {
+      const mid = Math.floor(infiniteBanners.length / 2 / bannerSlides.length) * bannerSlides.length;
+      setTimeout(() => {
+        bannerFlatListRef.current?.scrollToIndex({ index: mid, animated: false });
+        setBannerIndex(mid);
+      }, 100);
+    }
+  }, [bannerSlides.length]);
+
+  useEffect(() => {
+    if (!infiniteBanners.length || bannerSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      if (isDragging.current) return;
+      setBannerIndex((prev) => {
+        const next = (prev + 1) % infiniteBanners.length;
+        bannerFlatListRef.current?.scrollToIndex({ index: next, animated: true });
+        return next;
+      });
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [infiniteBanners.length, bannerSlides.length]);
+
+  return (
+    <View className="mt-4 mx-4 rounded-3xl overflow-hidden shadow-lg bg-slate-200" style={{ height: 180 }}>
+      <FlatList
+        ref={bannerFlatListRef}
+        data={infiniteBanners}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        keyExtractor={(_, i) => `banner-${i}`}
+        onScrollBeginDrag={() => { isDragging.current = true; }}
+        onScrollEndDrag={() => { isDragging.current = false; }}
+        snapToInterval={BANNER_WIDTH}
+        snapToAlignment="center"
+        decelerationRate="fast"
+        onMomentumScrollEnd={(e) => {
+          const nextIndex = Math.round(e.nativeEvent.contentOffset.x / BANNER_WIDTH);
+          setBannerIndex(nextIndex);
+        }}
+        getItemLayout={(_, index) => ({
+          length: BANNER_WIDTH,
+          offset: BANNER_WIDTH * index,
+          index,
+        })}
+        renderItem={({ item }) => (
+          <ImageBackground source={item.image} className="justify-center" style={{ width: BANNER_WIDTH, height: 180 }}>
+            <View className="absolute inset-0 bg-black/20" />
+            <View className="px-8 w-[65%]">
+              {getHeadingLines(item.title).map((line, i) => (
+                <Text key={i} style={{ color: item.textColor }} className="text-2xl font-black leading-tight uppercase">
+                  {line}
+                </Text>
+              ))}
+              {!!item.subtitle && (
+                <Text style={{ color: item.subtitleColor }} className="text-[10px] font-bold mt-1 opacity-90" numberOfLines={2}>
+                  {item.subtitle}
+                </Text>
+              )}
+              <TouchableOpacity
+                activeOpacity={0.9}
+                onPress={() => {
+                  if (!item.redirectUrl) return;
+                  let target = item.redirectUrl;
+                  if (target === '/products') target = '/search';
+                  else if (target.startsWith('/products/')) {
+                    const parts = target.split('/');
+                    const id = parts[parts.length - 1];
+                    target = `/product/${id}`;
+                  }
+                  else if (target === '/categories') target = '/all-categories';
+                  else if (target === '/brands') target = '/all-brands';
+                  else if (target === '/orders') target = '/orders';
+                  
+                  try {
+                    router.push(target as any);
+                  } catch (e) {
+                    router.push('/search');
+                  }
+                }}
+                style={{ backgroundColor: item.buttonColor }}
+                className="mt-3 self-start px-4 py-1.5 rounded-lg"
+              >
+                <Text className="text-white text-[10px] font-black uppercase tracking-wider">{item.ctaText}</Text>
+              </TouchableOpacity>
+            </View>
+          </ImageBackground>
+        )}
+      />
+      {bannerSlides.length > 1 && (
+        <View className="absolute bottom-3 left-0 right-0 flex-row justify-center gap-1.5">
+          {bannerSlides.map((_, i) => (
+            <View key={i} className={`h-1 rounded-full ${bannerIndex % bannerSlides.length === i ? "w-6 bg-white" : "w-1.5 bg-white/50"}`} />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+};
+
+// Reusable horizontal product section
+const ProductSection = ({ title, products, handleAddToCart, updateItemQty, getQty, isInWishlist, toggleWishlist }: any) => {
+  return (
+    <View>
+      <View className="px-5 pt-2 pb-4">
+        <Text className="text-xl font-black text-slate-900 tracking-tight">{title} ({products.length})</Text>
+      </View>
+      <FlatList
+        horizontal
+        data={products}
+        keyExtractor={(p, idx) => `slider-${title}-${p._id}-${idx}`}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
+        renderItem={({ item }) => (
+          <View style={{ width: 160 }}>
+            <ProductCard
+              product={item}
+              qty={getQty(item._id)}
+              wished={isInWishlist(item._id)}
+              onAdd={() => handleAddToCart(item)}
+              onIncrease={() => updateItemQty(item._id, getQty(item._id) + 1)}
+              onDecrease={() => updateItemQty(item._id, Math.max(0, getQty(item._id) - 1))}
+              onToggleWishlist={() => toggleWishlist({ _id: item._id, name: item.name, price: item.price, image: item.image, unit: item.unit })}
+            />
+          </View>
+        )}
+      />
+    </View>
+  );
+};
+
 export default function Home() {
   const insets = useSafeAreaInsets();
   const { addItem, updateItemQty, items } = useCart();
-  const { toggleWishlist, isInWishlist } = useWishlist();
+  const { toggleWishlist, isInWishlist, items: wishlistItems } = useWishlist();
   const { user, isAuthenticated } = useAuth();
 
   // Data States
@@ -114,9 +258,6 @@ export default function Home() {
   // Qty Editing State
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
   const [editingQtyVal, setEditingQtyVal] = useState("");
-
-  const [bannerIndex, setBannerIndex] = useState(0);
-  const bannerFlatListRef = useRef<FlatList>(null);
 
   const getQty = (id: string) => items.find((i) => i._id === id)?.qty ?? 0;
 
@@ -244,19 +385,6 @@ export default function Home() {
     }
   }, [loadingMore, hasMore, page]);
 
-  // Banner Auto-slide
-  useEffect(() => {
-    if (!bannerSlides.length || bannerSlides.length <= 1) return;
-    const timer = setInterval(() => {
-      setBannerIndex((prev) => {
-        const next = (prev + 1) % bannerSlides.length;
-        bannerFlatListRef.current?.scrollToIndex({ index: next, animated: true });
-        return next;
-      });
-    }, 4000);
-    return () => clearInterval(timer);
-  }, [bannerSlides.length]);
-
   const bestSelling = useMemo(() => {
     return [...featuredProducts]
       .sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0))
@@ -273,67 +401,18 @@ export default function Home() {
       .slice(0, 20);
   }, [featuredProducts]);
 
-  const renderHeader = () => (
+  const headerComponent = useMemo(() => (
     <View>
-      {/* Hero Banner Section */}
-      <View className="mt-4 mx-4 rounded-3xl overflow-hidden shadow-lg bg-slate-200" style={{ height: 180 }}>
-        <FlatList
-          ref={bannerFlatListRef}
-          data={bannerSlides}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={(_, i) => `banner-${i}`}
-          onMomentumScrollEnd={(e) => {
-            setBannerIndex(Math.round(e.nativeEvent.contentOffset.x / BANNER_WIDTH));
-          }}
-          renderItem={({ item }) => (
-            <ImageBackground source={item.image} className="justify-center" style={{ width: BANNER_WIDTH + 32, height: 180 }}>
-               <View className="absolute inset-0 bg-black/20" />
-               <View className="px-8 w-[65%]">
-                  {getHeadingLines(item.title).map((line, i) => (
-                    <Text key={i} style={{ color: item.textColor }} className="text-2xl font-black leading-tight uppercase">
-                      {line}
-                    </Text>
-                  ))}
-                  {!!item.subtitle && (
-                    <Text style={{ color: item.subtitleColor }} className="text-[10px] font-bold mt-1 opacity-90" numberOfLines={2}>
-                      {item.subtitle}
-                    </Text>
-                  )}
-                  {!!item.ctaText && (
-                    <Pressable
-                      onPress={() => item.redirectUrl && router.push(item.redirectUrl as any)}
-                      style={{ backgroundColor: item.buttonColor }}
-                      className="mt-3 self-start px-4 py-1.5 rounded-lg"
-                    >
-                      <Text className="text-white text-[10px] font-black uppercase tracking-wider">{item.ctaText}</Text>
-                    </Pressable>
-                  )}
-               </View>
-            </ImageBackground>
-          )}
-        />
-        {bannerSlides.length > 1 && (
-          <View className="absolute bottom-3 left-0 right-0 flex-row justify-center gap-1.5">
-            {bannerSlides.map((_, i) => (
-              <View key={i} className={`h-1 rounded-full ${bannerIndex === i ? "w-6 bg-white" : "w-1.5 bg-white/50"}`} />
-            ))}
-          </View>
-        )}
-      </View>
+      <HeroBanner bannerSlides={bannerSlides} />
 
-      {/* Overlapping Search Bar */}
-      <View className="px-4 -mt-7 z-50">
-        <Pressable
+      {/* Enhanced Search Header */}
+      <View className="px-5 py-4">
+        <Pressable 
           onPress={() => router.push("/search")}
-          className="bg-white rounded-full flex-row items-center px-5 py-3.5 shadow-xl border border-slate-100"
+          className="flex-row items-center bg-white rounded-2xl px-4 py-3 shadow-md shadow-slate-100 border border-slate-100"
         >
-          <Ionicons name="search" size={20} color="#2563eb" />
-          <Text className="flex-1 ml-3 text-slate-400 font-medium">Search medicines, brands, health products...</Text>
-          <View className="bg-primary px-3 py-1.5 rounded-full">
-             <Text className="text-white text-xs font-bold">Find</Text>
-          </View>
+          <Ionicons name="search" size={20} color="#64748b" />
+          <Text className="ml-3 text-slate-400 font-medium text-sm">Search for medicines...</Text>
         </Pressable>
       </View>
 
@@ -347,9 +426,9 @@ export default function Home() {
         </Pressable>
       </View>
       <View className="flex-row flex-wrap px-4">
-        {categories.slice(0, 8).map((cat) => (
+        {categories.slice(0, 8).map((cat, idx) => (
           <Pressable
-            key={cat._id}
+            key={`cat-${cat._id}-${idx}`}
             onPress={() => router.push({ pathname: "/category/[name]", params: { name: cat.name } })}
             className="w-[25%] items-center mb-6"
           >
@@ -371,7 +450,7 @@ export default function Home() {
       <FlatList
         horizontal
         data={brands.filter(b => b.isActive)}
-        keyExtractor={b => b._id}
+        keyExtractor={(b, idx) => `brand-${b._id}-${idx}`}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         renderItem={({ item }) => (
@@ -390,79 +469,31 @@ export default function Home() {
         )}
       />
 
-      {/* Best Selling Slider */}
-      <View className="px-5 pt-2 pb-4">
-        <Text className="text-xl font-black text-slate-900 tracking-tight">Best Selling ({bestSelling.length})</Text>
-      </View>
-      <FlatList
-        horizontal
-        data={bestSelling}
-        keyExtractor={p => `best-${p._id}`}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
-        renderItem={({ item }) => (
-          <View style={{ width: 160 }} className="mr-3">
-            <ProductCard
-              product={item}
-              qty={getQty(item._id)}
-              wished={isInWishlist(item._id)}
-              onAdd={() => handleAddToCart(item)}
-              onIncrease={() => updateItemQty(item._id, getQty(item._id) + 1)}
-              onDecrease={() => updateItemQty(item._id, Math.max(0, getQty(item._id) - 1))}
-              onToggleWishlist={() => toggleWishlist({ _id: item._id, name: item.name, price: item.price, image: item.image, unit: item.unit })}
-              onQtyFocus={() => {
-                setEditingQtyId(item._id);
-                setEditingQtyVal(String(getQty(item._id)));
-              }}
-              onQtyBlur={(val) => handleQtyBlur(item, val)}
-              isEditingQty={editingQtyId === item._id}
-              editingQtyVal={editingQtyVal}
-              setEditingQtyVal={setEditingQtyVal}
-            />
-          </View>
-        )}
+      <ProductSection 
+        title="Best Selling" 
+        products={bestSelling}
+        handleAddToCart={handleAddToCart}
+        updateItemQty={updateItemQty}
+        getQty={getQty}
+        isInWishlist={isInWishlist}
+        toggleWishlist={toggleWishlist}
       />
 
-      {/* New Arrivals Slider */}
-      <View className="px-5 pt-2 pb-4">
-        <Text className="text-xl font-black text-slate-900 tracking-tight">New added medicine ({newArrivals.length})</Text>
-      </View>
-      <FlatList
-        horizontal
-        data={newArrivals}
-        keyExtractor={p => `new-${p._id}`}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
-        renderItem={({ item }) => (
-          <View style={{ width: 160 }} className="mr-3">
-            <ProductCard
-              product={item}
-              qty={getQty(item._id)}
-              wished={isInWishlist(item._id)}
-              onAdd={() => handleAddToCart(item)}
-              onIncrease={() => updateItemQty(item._id, getQty(item._id) + 1)}
-              onDecrease={() => updateItemQty(item._id, Math.max(0, getQty(item._id) - 1))}
-              onToggleWishlist={() => toggleWishlist({ _id: item._id, name: item.name, price: item.price, image: item.image, unit: item.unit })}
-              onQtyFocus={() => {
-                setEditingQtyId(item._id);
-                setEditingQtyVal(String(getQty(item._id)));
-              }}
-              onQtyBlur={(val) => handleQtyBlur(item, val)}
-              isEditingQty={editingQtyId === item._id}
-              editingQtyVal={editingQtyVal}
-              setEditingQtyVal={setEditingQtyVal}
-            />
-          </View>
-        )}
+      <ProductSection 
+        title="New added medicine" 
+        products={newArrivals}
+        handleAddToCart={handleAddToCart}
+        updateItemQty={updateItemQty}
+        getQty={getQty}
+        isInWishlist={isInWishlist}
+        toggleWishlist={toggleWishlist}
       />
-
-      {/* All Products Title */}
       <View className="px-5 pt-4 pb-2">
         <Text className="text-xl font-black text-slate-900 tracking-tight">Explore All Products ({allProducts.length})</Text>
         <Text className="text-xs font-medium text-slate-500">Discover our complete range of healthcare essentials</Text>
       </View>
     </View>
-  );
+  ), [bannerSlides, categories, featuredProducts, bestSelling, newArrivals, allProducts.length, user, isAuthenticated, items, wishlistItems]);
 
   if (loadingHome) {
     return (
@@ -488,8 +519,9 @@ export default function Home() {
       <FlatList
         data={allProducts}
         numColumns={2}
-        keyExtractor={(item) => `all-prod-${item._id}`}
-        ListHeaderComponent={renderHeader}
+        keyExtractor={(item, idx) => `all-prod-${item._id}-${idx}`}
+        ListHeaderComponent={headerComponent}
+        extraData={[items, wishlistItems]}
         columnWrapperStyle={{ paddingHorizontal: 12, gap: 8 }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
         showsVerticalScrollIndicator={false}
