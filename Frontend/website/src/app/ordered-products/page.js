@@ -46,7 +46,7 @@ export default function OrderedProductsPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [page, setPage] = useState(1);
-    const [pageSize] = useState(10);
+    const [pageSize] = useState(100);
     const [total, setTotal] = useState(0);
     const [cache, setCache] = useState({});
     const [trackingOrderId, setTrackingOrderId] = useState(null);
@@ -180,6 +180,9 @@ export default function OrderedProductsPage() {
                             <span>{orderedProducts.length} Items</span>
                             <span className="text-slate-200">/</span>
                             <span className="text-emerald-600">{deliveredCount} Arrived</span>
+                            {total > orderedProducts.length && (
+                                <span className="text-amber-500">{total} Total</span>
+                            )}
                         </div>
                     </div>
 
