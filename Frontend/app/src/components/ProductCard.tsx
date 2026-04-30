@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
-import { Image, Pressable, Text, View, TextInput, Keyboard } from "react-native";
+import React, { memo } from "react";
+import { Pressable, Text, View, TextInput, Keyboard, Image } from "react-native";
 import { AppProduct } from "../utils/product";
 
 type ProductCardProps = {
@@ -19,7 +19,7 @@ type ProductCardProps = {
   setEditingQtyVal: (val: string) => void;
 };
 
-export function ProductCard({
+export const ProductCard = memo(({
   product,
   qty,
   wished,
@@ -32,7 +32,7 @@ export function ProductCard({
   isEditingQty,
   editingQtyVal,
   setEditingQtyVal,
-}: ProductCardProps) {
+}: ProductCardProps) => {
   const discountPercent = product.discountPercent || 0;
 
   return (
@@ -144,4 +144,4 @@ export function ProductCard({
       </View>
     </View>
   );
-}
+});

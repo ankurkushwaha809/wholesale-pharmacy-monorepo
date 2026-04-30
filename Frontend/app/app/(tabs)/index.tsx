@@ -1,20 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback, memo } from "react";
 import {
   Alert,
   Dimensions,
   FlatList,
-  Image,
   Keyboard,
   Linking,
   Pressable,
   Text,
   View,
   ImageBackground,
-  ActivityIndicator,
-  RefreshControl,
   TouchableOpacity,
+  Image,
+  RefreshControl,
+  ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -93,7 +93,7 @@ const getHeadingLines = (rawTitle: string) => {
 };
 
 // Separate HeroBanner component to manage its own state independently
-const HeroBanner = ({ bannerSlides }: { bannerSlides: BannerSlide[] }) => {
+const HeroBanner = memo(({ bannerSlides }: { bannerSlides: BannerSlide[] }) => {
   const [bannerIndex, setBannerIndex] = useState(0);
   const bannerFlatListRef = useRef<FlatList>(null);
   const isDragging = useRef(false);
@@ -202,10 +202,10 @@ const HeroBanner = ({ bannerSlides }: { bannerSlides: BannerSlide[] }) => {
       )}
     </View>
   );
-};
+});
 
 // Reusable horizontal product section
-const ProductSection = ({ 
+const ProductSection = memo(({ 
   title, 
   products, 
   handleAddToCart, 
@@ -251,7 +251,7 @@ const ProductSection = ({
       />
     </View>
   );
-};
+});
 
 export default function Home() {
   const insets = useSafeAreaInsets();
@@ -277,9 +277,9 @@ export default function Home() {
   const [editingQtyId, setEditingQtyId] = useState<string | null>(null);
   const [editingQtyVal, setEditingQtyVal] = useState("");
 
-  const getQty = (id: string) => items.find((i) => i._id === id)?.qty ?? 0;
+  const getQty = useCallback((id: string) => items.find((i) => i._id === id)?.qty ?? 0, [items]);
 
-  const handleAddToCart = async (item: AppProduct) => {
+  const handleAddToCart = useCallback(async (item: AppProduct) => {
     if (!isAuthenticated) {
       router.push("/login");
       return;
@@ -301,9 +301,9 @@ export default function Home() {
     } catch {
       showToast("Could not add to cart", "error");
     }
-  };
+  }, [isAuthenticated, user, addItem]);
 
-  const handleQtyBlur = (item: AppProduct, val: string) => {
+  const handleQtyBlur = useCallback((item: AppProduct, val: string) => {
     setEditingQtyId(null);
     const n = parseInt(val.replace(/\D/g, ""), 10);
     if (isNaN(n) || n < 0) {
@@ -314,7 +314,7 @@ export default function Home() {
     const max = item.stockQuantity ?? 9999;
     const clamped = n === 0 ? 0 : Math.min(max, Math.max(minQty, n));
     updateItemQty(item._id, clamped);
-  };
+  }, [updateItemQty]);
 
   // Fetch All Data
   const fetchHomeData = useCallback(async (isRefreshing = false) => {
@@ -555,15 +555,19 @@ export default function Home() {
         numColumns={2}
         keyExtractor={(item, idx) => `all-prod-${item._id}-${idx}`}
         ListHeaderComponent={headerComponent}
-        extraData={[items, wishlistItems]}
+        extraData={[items, wishlistItems, editingQtyId, editingQtyVal]}
         columnWrapperStyle={{ paddingHorizontal: 12, gap: 8 }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
         showsVerticalScrollIndicator={false}
+        initialNumToRender={6}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+        removeClippedSubviews={true}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
         onEndReached={loadMoreProducts}
-        onEndReachedThreshold={0.5}
+        onEndReachedThreshold={0.3}
         renderItem={({ item }) => (
           <View style={{ flex: 1, marginBottom: 8 }}>
             <ProductCard

@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
-import { Alert, FlatList, Image, Pressable, RefreshControl, Text, TextInput, View } from "react-native";
+import { useRef, useState, useCallback, memo, useMemo } from "react";
+import { Alert, FlatList, Pressable, RefreshControl, Text, TextInput, View, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useWishlist } from "../../src/context/WishlistContext";
@@ -9,6 +9,99 @@ import { useCart } from "../../src/context/CartContext";
 import { useAuth } from "../../src/context/AuthContext";
 import type { WishlistItem } from "../../src/context/WishlistContext";
 import { showToast } from "../../src/utils/toast";
+
+const FavoriteItemComponent = memo(({ 
+  item, 
+  qty, 
+  isInWishlist, 
+  toggleWishlist, 
+  handleAddToCart, 
+  handleDecrease, 
+  handleIncrease, 
+  handleQtyFocus, 
+  handleQtyBlur, 
+  editingQtyId, 
+  editingQtyVal, 
+  setEditingQtyVal, 
+  editingQtyValRef 
+}: any) => {
+  return (
+    <View className="w-[48%] mb-4 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      {/* Image card */}
+      <View className="relative rounded-t-2xl overflow-hidden bg-gray-100">
+        <Pressable onPress={() => router.push(`/product/${item._id}`)}>
+          <Image
+            source={{ uri: item.image }}
+            className="w-full h-40"
+            resizeMode="cover"
+          />
+        </Pressable>
+
+        {/* heart */}
+        <Pressable
+          onPress={() => toggleWishlist(item)}
+          className="absolute top-2 right-2 bg-white/95 rounded-full p-1.5 shadow"
+        >
+          <Ionicons
+            name={isInWishlist(item._id) ? "heart" : "heart-outline"}
+            size={18}
+            color="#ec4899"
+          />
+        </Pressable>
+
+        {/* ADD / qty */}
+        {qty === 0 ? (
+          <Pressable
+            onPress={() => handleAddToCart(item)}
+            className="absolute bottom-2 right-2 bg-white border border-pink-600 rounded-xl px-5 py-2 shadow-sm"
+          >
+            <Text className="text-pink-600 text-xs font-bold">ADD</Text>
+          </Pressable>
+        ) : (
+          <View className="absolute bottom-2 right-2 flex-row items-center bg-pink-600 rounded-xl overflow-hidden shadow-md">
+            <Pressable
+              onPress={() => handleDecrease(item)}
+              hitSlop={8}
+              className="px-2.5 py-1.5"
+            >
+              <Ionicons name="remove" size={16} color="#fff" />
+            </Pressable>
+
+            <TextInput
+              value={editingQtyId === item._id ? editingQtyVal : String(qty)}
+              onChangeText={(t) => {
+                const v = t.replace(/\D/g, "").slice(0, 4);
+                editingQtyValRef.current = v;
+                setEditingQtyVal(v);
+              }}
+              onFocus={() => handleQtyFocus(item)}
+              onBlur={() => handleQtyBlur(item)}
+              keyboardType="number-pad"
+              selectTextOnFocus
+              className="text-white text-sm font-bold text-center min-w-[36px] py-1 px-0"
+              maxLength={4}
+            />
+
+            <Pressable
+              onPress={() => handleIncrease(item)}
+              hitSlop={8}
+              className="px-2.5 py-1.5"
+            >
+              <Ionicons name="add" size={16} color="#fff" />
+            </Pressable>
+          </View>
+        )}
+      </View>
+
+      <View className="p-3">
+        <Text className="text-green-700 font-bold text-base">₹{item.price}</Text>
+        <Text numberOfLines={2} className="text-sm font-semibold text-black mt-1">
+          {item.name}
+        </Text>
+      </View>
+    </View>
+  );
+});
 
 export default function Favorites() {
   const insets = useSafeAreaInsets();
@@ -21,15 +114,15 @@ export default function Favorites() {
   const { addItem, updateItemQty, items: cartItems } = useCart();
   const { user, isAuthenticated } = useAuth();
 
-  const getQty = (id: string) => cartItems.find((i) => i._id === id)?.qty ?? 0;
+  const getQty = useCallback((id: string) => cartItems.find((i) => i._id === id)?.qty ?? 0, [cartItems]);
 
-  const onRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await refreshWishlist();
     setRefreshing(false);
-  };
+  }, [refreshWishlist]);
 
-  const handleAddToCart = async (item: WishlistItem) => {
+  const handleAddToCart = useCallback(async (item: WishlistItem) => {
     if (!isAuthenticated) {
       router.push("/login");
       return;
@@ -50,32 +143,32 @@ export default function Favorites() {
     } catch {
       showToast("Could not add to cart.", "error");
     }
-  };
+  }, [isAuthenticated, user, addItem]);
 
-  const handleDecrease = (item: WishlistItem) => {
+  const handleDecrease = useCallback((item: WishlistItem) => {
     if (!isAuthenticated) return;
     if (editingQtyId === item._id) setEditingQtyId(null);
     const curr = getQty(item._id);
     const minQty = 1;
     const newQty = curr <= minQty ? 0 : curr - 1;
     updateItemQty(item._id, newQty);
-  };
+  }, [isAuthenticated, editingQtyId, getQty, updateItemQty]);
 
-  const handleIncrease = (item: WishlistItem) => {
+  const handleIncrease = useCallback((item: WishlistItem) => {
     if (!isAuthenticated) return;
     if (editingQtyId === item._id) setEditingQtyId(null);
     const curr = getQty(item._id);
     updateItemQty(item._id, Math.min(9999, curr + 1));
-  };
+  }, [isAuthenticated, editingQtyId, getQty, updateItemQty]);
 
-  const handleQtyFocus = (item: WishlistItem) => {
+  const handleQtyFocus = useCallback((item: WishlistItem) => {
     const val = String(getQty(item._id));
     setEditingQtyId(item._id);
     setEditingQtyVal(val);
     editingQtyValRef.current = val;
-  };
+  }, [getQty]);
 
-  const handleQtyBlur = (item: WishlistItem) => {
+  const handleQtyBlur = useCallback((item: WishlistItem) => {
     setEditingQtyId(null);
     const text = editingQtyValRef.current;
     const n = parseInt(text.replace(/\D/g, ""), 10);
@@ -86,9 +179,27 @@ export default function Favorites() {
     const minQty = 1;
     const clamped = n === 0 ? 0 : Math.min(9999, Math.max(minQty, n));
     updateItemQty(item._id, clamped);
-  };
+  }, [updateItemQty]);
 
-  const cartCount = cartItems.reduce((s, i) => s + i.qty, 0);
+  const cartCount = useMemo(() => cartItems.reduce((s, i) => s + i.qty, 0), [cartItems]);
+
+  const renderItem = useCallback(({ item }: { item: WishlistItem }) => (
+    <FavoriteItemComponent
+      item={item}
+      qty={getQty(item._id)}
+      isInWishlist={isInWishlist}
+      toggleWishlist={toggleWishlist}
+      handleAddToCart={handleAddToCart}
+      handleDecrease={handleDecrease}
+      handleIncrease={handleIncrease}
+      handleQtyFocus={handleQtyFocus}
+      handleQtyBlur={handleQtyBlur}
+      editingQtyId={editingQtyId}
+      editingQtyVal={editingQtyVal}
+      setEditingQtyVal={setEditingQtyVal}
+      editingQtyValRef={editingQtyValRef}
+    />
+  ), [getQty, isInWishlist, toggleWishlist, handleAddToCart, handleDecrease, handleIncrease, handleQtyFocus, handleQtyBlur, editingQtyId, editingQtyVal]);
 
   return (
     <View style={{ paddingTop: insets.top }} className="flex-1 bg-white">
@@ -130,95 +241,12 @@ export default function Favorites() {
               <Text className="mt-1 text-sm text-gray-500 text-center">Add products you like from the store</Text>
             </View>
           }
-          renderItem={({ item }) => {
-            const qty = getQty(item._id);
-
-            return (
-              <View className="w-[48%] mb-4 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                {/* Image card */}
-                <View className="relative rounded-t-2xl overflow-hidden bg-gray-100">
-                  <Pressable
-                    onPress={() => router.push(`/product/${item._id}`)}
-                  >
-                    <Image
-                      source={{ uri: item.image }}
-                      className="w-full h-40"
-                      resizeMode="cover"
-                    />
-                  </Pressable>
-
-                  {/* heart */}
-                  <Pressable
-                    onPress={() => toggleWishlist(item)}
-                    style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}
-                    className="absolute top-2 right-2 bg-white/95 rounded-full p-1.5 shadow"
-                  >
-                    <Ionicons
-                      name={isInWishlist(item._id) ? "heart" : "heart-outline"}
-                      size={18}
-                      color="#ec4899"
-                    />
-                  </Pressable>
-
-                  {/* ADD / qty */}
-                  {qty === 0 ? (
-                    <Pressable
-                      onPress={() => handleAddToCart(item)}
-                      style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}
-                      className="absolute bottom-2 right-2 bg-white border border-pink-600 rounded-xl px-5 py-2 shadow-sm"
-                    >
-                      <Text className="text-pink-600 text-xs font-bold">ADD</Text>
-                    </Pressable>
-                  ) : (
-                    <View className="absolute bottom-2 right-2 flex-row items-center bg-pink-600 rounded-xl overflow-hidden shadow-md">
-                      <Pressable
-                        onPress={() => handleDecrease(item)}
-                        style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }, { paddingHorizontal: 10, paddingVertical: 6 }]}
-                        hitSlop={8}
-                      >
-                        <Ionicons name="remove" size={16} color="#fff" />
-                      </Pressable>
-
-                      <TextInput
-                        value={editingQtyId === item._id ? editingQtyVal : String(qty)}
-                        onChangeText={(t) => {
-                          const v = t.replace(/\D/g, "").slice(0, 4);
-                          editingQtyValRef.current = v;
-                          setEditingQtyVal(v);
-                        }}
-                        onFocus={() => handleQtyFocus(item)}
-                        onBlur={() => handleQtyBlur(item)}
-                        keyboardType="number-pad"
-                        selectTextOnFocus
-                        className="text-white text-sm font-bold text-center min-w-[36px] py-1 px-0"
-                        maxLength={4}
-                      />
-
-                      <Pressable
-                        onPress={() => handleIncrease(item)}
-                        style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }, { paddingHorizontal: 10, paddingVertical: 6 }]}
-                        hitSlop={8}
-                      >
-                        <Ionicons name="add" size={16} color="#fff" />
-                      </Pressable>
-                    </View>
-                  )}
-                </View>
-
-                <View className="p-3">
-                  <Text className="text-green-700 font-bold text-base">
-                    ₹{item.price}
-                  </Text>
-                  <Text
-                    numberOfLines={2}
-                    className="text-sm font-semibold text-black mt-1"
-                  >
-                    {item.name}
-                  </Text>
-                </View>
-              </View>
-            );
-          }}
+          renderItem={renderItem}
+          extraData={[cartItems, editingQtyId, editingQtyVal]}
+          initialNumToRender={8}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews={true}
         />
 
       {/* Bottom cart bar */}

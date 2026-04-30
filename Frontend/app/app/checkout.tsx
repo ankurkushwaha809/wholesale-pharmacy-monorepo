@@ -1,16 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
   View,
+  Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import WebView from "react-native-webview";
@@ -114,11 +109,14 @@ export default function Checkout() {
     }
   }, [paymentMethod, walletBalance, items]);
 
-  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
-  const maxWalletUse = Math.min(walletBalance, total);
-  const razorpayAmount = Math.max(0, total - useWalletAmount);
+  const { total, maxWalletUse, razorpayAmount } = useMemo(() => {
+    const s = items.reduce((acc, i) => acc + i.price * i.qty, 0);
+    const m = Math.min(walletBalance, s);
+    const r = Math.max(0, s - useWalletAmount);
+    return { total: s, maxWalletUse: m, razorpayAmount: r };
+  }, [items, walletBalance, useWalletAmount]);
 
-  const handleAddAddress = async () => {
+  const handleAddAddress = useCallback(async () => {
     const cleanAddress = newAddr.address.trim();
     const cleanCity = newAddr.city.trim();
     const cleanState = newAddr.state.trim();
@@ -167,9 +165,9 @@ export default function Checkout() {
       const msg = (err as any)?.response?.data?.message || "Failed to add address";
       Alert.alert("Error", msg);
     }
-  };
+  }, [newAddr, user, addAddress]);
 
-  const handleDeleteAddress = (id: string) => {
+  const handleDeleteAddress = useCallback((id: string) => {
     Alert.alert(
       "Delete Address",
       "Are you sure you want to delete this address? This action cannot be undone.",
@@ -191,14 +189,14 @@ export default function Checkout() {
         },
       ]
     );
-  };
+  }, [selectedAddress?._id, deleteAddress]);
 
   const getErrorMessage = (err: unknown): string => {
     const e = err as any;
     return e?.response?.data?.message || e?.response?.data?.error || e?.message || "Failed to place order";
   };
 
-  const handlePaymentWebViewMessage = async (event: { nativeEvent: { data: string } }) => {
+  const handlePaymentWebViewMessage = useCallback(async (event: { nativeEvent: { data: string } }) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
       if (data.cancelled || data.error) {
@@ -225,8 +223,9 @@ export default function Checkout() {
       setPlacing(false);
       Alert.alert("Error", getErrorMessage(err));
     }
-  };
-  const handlePlaceOrder = async () => {
+  }, [paymentWebView, clearCart]);
+
+  const handlePlaceOrder = useCallback(async () => {
     if (!selectedAddress) {
       Alert.alert("Address", "Please select or add a shipping address");
       return;
@@ -295,7 +294,7 @@ export default function Checkout() {
     } else {
       await proceedWithOrder();
     }
-  };
+  }, [selectedAddress, items, useWalletAmount, maxWalletUse, notes, createPaymentOrder, razorpayAmount, clearCart]);
 
   if (!isAuthenticated) {
     router.replace("/login");
@@ -500,7 +499,7 @@ export default function Checkout() {
           <View className="bg-white rounded-[28px] p-5 shadow-sm border border-slate-100">
             {items.map((i, index) => (
               <View key={i._id} className={`flex-row items-center py-3 ${index !== items.length - 1 ? "border-b border-slate-50" : ""}`}>
-                <Image source={{ uri: i.image }} className="w-12 h-12 rounded-xl bg-slate-50" />
+                <Image source={{ uri: i.image }} className="w-12 h-12 rounded-xl bg-slate-50" resizeMode="contain" />
                 <View className="flex-1 ml-4">
                   <Text numberOfLines={1} className="font-bold text-slate-900 text-sm">{i.name}</Text>
                   <Text className="text-xs text-slate-400 mt-0.5">₹{i.price} x {i.qty}</Text>

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState, useMemo } from "react";
 import { API_UPLOAD_BASE } from "@/src/config";
 import {
   addToCart as apiAddToCart,
@@ -186,19 +186,22 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [isAuthenticated]);
 
+  const value = useMemo(
+    () => ({
+      items,
+      loading,
+      addItem,
+      decreaseItem,
+      updateItemQty,
+      removeItem,
+      clearCart,
+      refreshCart,
+    }),
+    [items, loading, addItem, decreaseItem, updateItemQty, removeItem, clearCart, refreshCart]
+  );
+
   return (
-    <CartContext.Provider
-      value={{
-        items,
-        loading,
-        addItem,
-        decreaseItem,
-        updateItemQty,
-        removeItem,
-        clearCart,
-        refreshCart,
-      }}
-    >
+    <CartContext.Provider value={value}>
       {children}
     </CartContext.Provider>
   );

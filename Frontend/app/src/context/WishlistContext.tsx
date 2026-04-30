@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { getWishlist, toggleWishlistApi, clearWishlistApi } from "../api";
 import { useAuth } from "./AuthContext";
 import { normalizeProduct, AppProduct } from "../utils/product";
@@ -63,7 +63,7 @@ export const WishlistProvider = ({
     refreshWishlist();
   }, [refreshWishlist]);
 
-  const toggleWishlist = async (item: WishlistItem) => {
+  const toggleWishlist = useCallback(async (item: WishlistItem) => {
     if (!isAuthenticated) return;
     
     // Optimistic UI update
@@ -76,20 +76,17 @@ export const WishlistProvider = ({
 
     try {
       await toggleWishlistApi(item._id);
-      // Optional: refresh from server to be sure
-      // refreshWishlist();
     } catch (err) {
       console.error("Wishlist toggle error:", err);
-      // Rollback on error
       refreshWishlist();
     }
-  };
+  }, [isAuthenticated, items, refreshWishlist]);
 
-  const isInWishlist = (id: string) => {
+  const isInWishlist = useCallback((id: string) => {
     return items.some((p) => p._id === id);
-  };
+  }, [items]);
 
-  const clearWishlist = async () => {
+  const clearWishlist = useCallback(async () => {
     if (!isAuthenticated) return;
     const previousItems = [...items];
     setItems([]);
@@ -99,12 +96,19 @@ export const WishlistProvider = ({
       console.error("Wishlist clear error:", err);
       setItems(previousItems);
     }
-  };
+  }, [isAuthenticated, items]);
+
+  const value = useMemo(() => ({
+    items,
+    toggleWishlist,
+    isInWishlist,
+    clearWishlist,
+    loading,
+    refreshWishlist
+  }), [items, toggleWishlist, isInWishlist, clearWishlist, loading, refreshWishlist]);
 
   return (
-    <WishlistContext.Provider
-      value={{ items, toggleWishlist, isInWishlist, clearWishlist, loading, refreshWishlist }}
-    >
+    <WishlistContext.Provider value={value}>
       {children}
     </WishlistContext.Provider>
   );

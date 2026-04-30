@@ -1,13 +1,74 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
-import { Alert, FlatList, Image, Pressable, RefreshControl, Text, TextInput, View } from "react-native";
+import { useRef, useState, useCallback, memo, useMemo } from "react";
+import { Alert, FlatList, Pressable, RefreshControl, Text, TextInput, View, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../src/context/AuthContext";
 import { useCart } from "../../src/context/CartContext";
 import type { CartItem } from "../../src/context/CartContext";
 import { SkeletonList } from "../../src/components/Skeleton";
 import { showToast } from "../../src/utils/toast";
+
+const CartItemComponent = memo(({ 
+  item, 
+  editingQtyId, 
+  editingQtyVal, 
+  handleDecrease, 
+  handleAdd, 
+  handleQtyFocus, 
+  handleQtyBlur, 
+  setEditingQtyVal, 
+  editingQtyValRef,
+  removeItem
+}: any) => {
+  return (
+    <View className="bg-white rounded-3xl p-4 mb-4 border border-slate-100 shadow-[0_4px_16px_rgba(0,0,0,0.03)] flex-row gap-4">
+      {/* Product Image */}
+      <View className="w-24 h-24 rounded-2xl bg-slate-50 items-center justify-center border border-slate-100 p-2">
+        <Image source={{ uri: item.image }} className="w-full h-full" resizeMode="contain" />
+      </View>
+
+      {/* Info & Controls */}
+      <View className="flex-1 justify-between py-1">
+        <View>
+          <View className="flex-row justify-between items-start">
+            <Text className="flex-1 text-[15px] font-bold text-slate-900 mr-2 leading-5" numberOfLines={2}>{item.name}</Text>
+            <Pressable onPress={() => removeItem(item._id)}>
+              <Ionicons name="close-circle" size={20} color="#cbd5e1" />
+            </Pressable>
+          </View>
+          <Text className="text-[11px] font-bold text-slate-400 mt-1 uppercase tracking-tighter">₹{item.price} per unit</Text>
+        </View>
+
+        <View className="flex-row items-center justify-between">
+          <Text className="text-lg font-black text-blue-600">₹{item.price * item.qty}</Text>
+          
+          <View className="flex-row items-center bg-slate-50 rounded-xl border border-slate-100 overflow-hidden">
+            <Pressable onPress={() => handleDecrease(item)} className="p-2 border-r border-slate-100">
+              <Ionicons name="remove" size={16} color="#3b82f6" />
+            </Pressable>
+            <TextInput
+              value={editingQtyId === item._id ? editingQtyVal : String(item.qty)}
+              onChangeText={(t) => {
+                const v = t.replace(/\D/g, "").slice(0, 4);
+                editingQtyValRef.current = v;
+                setEditingQtyVal(v);
+              }}
+              onFocus={() => handleQtyFocus(item)}
+              onBlur={() => handleQtyBlur(item)}
+              keyboardType="number-pad"
+              className="text-slate-900 text-sm font-black text-center min-w-[40px] px-1"
+              maxLength={4}
+            />
+            <Pressable onPress={() => handleAdd(item)} className="p-2 border-l border-slate-100">
+              <Ionicons name="add" size={16} color="#3b82f6" />
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+});
 
 export default function Cart() {
   const insets = useSafeAreaInsets();
@@ -19,11 +80,13 @@ export default function Cart() {
   const { items, updateItemQty, removeItem, clearCart, loading, refreshCart } = useCart();
   const { isAuthenticated, user } = useAuth();
 
-  const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-  const deliveryFee = subtotal > 0 ? (subtotal > 500 ? 0 : 40) : 0;
-  const total = subtotal + deliveryFee;
+  const { subtotal, deliveryFee, total } = useMemo(() => {
+    const s = items.reduce((acc, i) => acc + i.price * i.qty, 0);
+    const d = s > 0 ? (s > 500 ? 0 : 40) : 0;
+    return { subtotal: s, deliveryFee: d, total: s + d };
+  }, [items]);
 
-  const handleCheckout = () => {
+  const handleCheckout = useCallback(() => {
     if (!isAuthenticated) {
       Alert.alert("Login Required", "Please login to checkout.", [
         { text: "Cancel", style: "cancel" },
@@ -40,29 +103,29 @@ export default function Cart() {
       return;
     }
     router.push("/checkout");
-  };
+  }, [isAuthenticated, user, items.length]);
 
-  const onRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await refreshCart();
     setRefreshing(false);
-  };
+  }, [refreshCart]);
 
-  const confirmClearCart = () => {
+  const confirmClearCart = useCallback(() => {
     Alert.alert("Clear Cart", "Are you sure you want to remove all items?", [
       { text: "Cancel", style: "cancel" },
       { text: "Clear All", style: "destructive", onPress: clearCart },
     ]);
-  };
+  }, [clearCart]);
 
-  const handleDecrease = (item: CartItem) => {
+  const handleDecrease = useCallback((item: CartItem) => {
     if (editingQtyId === item._id) setEditingQtyId(null);
     const minQty = item.minOrderQty ?? 1;
     const newQty = item.qty <= minQty ? 0 : item.qty - 1;
     updateItemQty(item._id, newQty);
-  };
+  }, [editingQtyId, updateItemQty]);
 
-  const handleAdd = (item: CartItem) => {
+  const handleAdd = useCallback((item: CartItem) => {
     if (user?.kyc !== "APPROVED") {
       Alert.alert("KYC Required", "Complete KYC to modify cart.", [
         { text: "OK", onPress: () => router.push("/kyc") },
@@ -71,16 +134,16 @@ export default function Cart() {
     }
     if (editingQtyId === item._id) setEditingQtyId(null);
     updateItemQty(item._id, item.qty + 1);
-  };
+  }, [user, editingQtyId, updateItemQty]);
 
-  const handleQtyFocus = (item: CartItem) => {
+  const handleQtyFocus = useCallback((item: CartItem) => {
     const val = String(item.qty);
     setEditingQtyId(item._id);
     setEditingQtyVal(val);
     editingQtyValRef.current = val;
-  };
+  }, []);
 
-  const handleQtyBlur = (item: CartItem) => {
+  const handleQtyBlur = useCallback((item: CartItem) => {
     setEditingQtyId(null);
     const text = editingQtyValRef.current;
     const n = parseInt(text.replace(/\D/g, ""), 10);
@@ -91,7 +154,22 @@ export default function Cart() {
     const minQty = item.minOrderQty ?? 1;
     const clamped = n === 0 ? 0 : Math.min(9999, Math.max(minQty, n));
     updateItemQty(item._id, clamped);
-  };
+  }, [updateItemQty]);
+
+  const renderItem = useCallback(({ item }: { item: CartItem }) => (
+    <CartItemComponent
+      item={item}
+      editingQtyId={editingQtyId}
+      editingQtyVal={editingQtyVal}
+      handleDecrease={handleDecrease}
+      handleAdd={handleAdd}
+      handleQtyFocus={handleQtyFocus}
+      handleQtyBlur={handleQtyBlur}
+      setEditingQtyVal={setEditingQtyVal}
+      editingQtyValRef={editingQtyValRef}
+      removeItem={removeItem}
+    />
+  ), [editingQtyId, editingQtyVal, handleDecrease, handleAdd, handleQtyFocus, handleQtyBlur, removeItem]);
 
   return (
     <View style={{ paddingTop: insets.top }} className="flex-1 bg-slate-50">
@@ -141,53 +219,12 @@ export default function Cart() {
                 </Pressable>
               </View>
             }
-            renderItem={({ item }) => (
-              <View className="bg-white rounded-3xl p-4 mb-4 border border-slate-100 shadow-[0_4px_16px_rgba(0,0,0,0.03)] flex-row gap-4">
-                {/* Product Image */}
-                <View className="w-24 h-24 rounded-2xl bg-slate-50 items-center justify-center border border-slate-100 p-2">
-                  <Image source={{ uri: item.image }} className="w-full h-full" resizeMode="contain" />
-                </View>
-
-                {/* Info & Controls */}
-                <View className="flex-1 justify-between py-1">
-                  <View>
-                    <View className="flex-row justify-between items-start">
-                        <Text className="flex-1 text-[15px] font-bold text-slate-900 mr-2 leading-5" numberOfLines={2}>{item.name}</Text>
-                        <Pressable onPress={() => removeItem(item._id)}>
-                            <Ionicons name="close-circle" size={20} color="#cbd5e1" />
-                        </Pressable>
-                    </View>
-                    <Text className="text-[11px] font-bold text-slate-400 mt-1 uppercase tracking-tighter">₹{item.price} per unit</Text>
-                  </View>
-
-                  <View className="flex-row items-center justify-between">
-                    <Text className="text-lg font-black text-blue-600">₹{item.price * item.qty}</Text>
-                    
-                    <View className="flex-row items-center bg-slate-50 rounded-xl border border-slate-100 overflow-hidden">
-                      <Pressable onPress={() => handleDecrease(item)} className="p-2 border-r border-slate-100">
-                        <Ionicons name="remove" size={16} color="#3b82f6" />
-                      </Pressable>
-                      <TextInput
-                        value={editingQtyId === item._id ? editingQtyVal : String(item.qty)}
-                        onChangeText={(t) => {
-                          const v = t.replace(/\D/g, "").slice(0, 4);
-                          editingQtyValRef.current = v;
-                          setEditingQtyVal(v);
-                        }}
-                        onFocus={() => handleQtyFocus(item)}
-                        onBlur={() => handleQtyBlur(item)}
-                        keyboardType="number-pad"
-                        className="text-slate-900 text-sm font-black text-center min-w-[40px] px-1"
-                        maxLength={4}
-                      />
-                      <Pressable onPress={() => handleAdd(item)} className="p-2 border-l border-slate-100">
-                        <Ionicons name="add" size={16} color="#3b82f6" />
-                      </Pressable>
-                    </View>
-                  </View>
-                </View>
-              </View>
-            )}
+            renderItem={renderItem}
+            extraData={[editingQtyId, editingQtyVal]}
+            initialNumToRender={8}
+            maxToRenderPerBatch={10}
+            windowSize={5}
+            removeClippedSubviews={true}
             ListFooterComponent={<View className="h-10" />}
           />
           

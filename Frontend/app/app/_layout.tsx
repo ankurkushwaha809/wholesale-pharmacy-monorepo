@@ -84,10 +84,6 @@ export default function RootLayout() {
                       options={{ title: "Checkout", presentation: "card" }}
                     />
                     <Stack.Screen
-                      name="modal"
-                      options={{ presentation: "modal", title: "Modal" }}
-                    />
-                    <Stack.Screen
                       name="privacy-policy"
                       options={{ title: "Privacy Policy", presentation: "card" }}
                     />
