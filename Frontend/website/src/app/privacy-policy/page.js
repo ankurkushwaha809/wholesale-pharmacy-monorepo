@@ -11,9 +11,13 @@ export default function PrivacyPolicyPage() {
   const [activeId, setActiveId] = useState("");
   const [showTop, setShowTop] = useState(false);
   const [zenMode, setZenMode] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.getPolicies().then((d) => setPolicy(d?.privacy || null)).catch(() => {});
+    api.getPolicies()
+      .then((d) => setPolicy(d?.privacy || null))
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -54,25 +58,144 @@ export default function PrivacyPolicyPage() {
       .replace(/\s+/g, " ")
       .trim();
 
+  /* Normalised title for comparison — strip trailing digits added by Quill */
+  const cleanTitle = title.replace(/\d+$/, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+  /* Returns true if heading text "looks like" the policy title
+     (first 12 chars of either starts the other, case-insensitive) */
+  const isTitleHeading = (html) => {
+    if (!cleanTitle) return false;
+    const text = decodeLabel(html).toLowerCase();
+    return (
+      text.startsWith(cleanTitle.slice(0, 12)) ||
+      cleanTitle.startsWith(text.slice(0, 12))
+    );
+  };
+
   /* Inject IDs into ALL h1/h2/h3 — convert to pp-h2 styled headings.
-     Always skip the very first heading (title duplicate). */
+     Only skip the first heading if it is a title duplicate. */
   let si = 0;
-  let firstHeadingSkipped = false;
-  const processed = raw.replace(/<h([123])([^>]*)>(.*?)<\/h\1>/gi, (_, level, attrs, inner) => {
-    if (!firstHeadingSkipped) {
-      firstHeadingSkipped = true;
-      return "";
+  let firstChecked = false;
+  const processed = raw.replace(/<h([123])([^>]*)>([\s\S]*?)<\/h\1>/gi, (_, level, attrs, inner) => {
+    if (!firstChecked) {
+      firstChecked = true;
+      if (isTitleHeading(inner)) return ""; /* skip title duplicate */
     }
     const id = `pp-s${si++}`;
     return `<h2${attrs} id="${id}" class="pp-h2">${inner}</h2>`;
   });
 
-  /* Build TOC: drop the first heading (title), decode entities,
-     filter out accidentally-formatted paragraphs (label > 100 chars). */
-  const toc = [...raw.matchAll(/<h([123])[^>]*>(.*?)<\/h\1>/gi)]
-    .slice(1)
+  /* Build TOC: only skip the first heading if it's a title duplicate,
+     decode entities, filter out accidentally-formatted paragraphs. */
+  const allHeadings = [...raw.matchAll(/<h([123])[^>]*>([\s\S]*?)<\/h\1>/gi)];
+  const toc = allHeadings
+    .filter((m, i) => {
+      if (i === 0 && isTitleHeading(m[2])) return false; /* skip title heading */
+      return true;
+    })
     .map((m, i) => ({ id: `pp-s${i}`, label: decodeLabel(m[2]) }))
     .filter((item) => item.label.length > 0 && item.label.length <= 100);
+
+  /* ── Skeleton loading ── */
+  if (loading) return (
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        .sk-wrap { background: #f8fafc; min-height: 100vh; font-family: 'Inter', sans-serif; }
+        .sk-bar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 10px 28px; display: flex; align-items: center; justify-content: space-between; }
+        .sk-hero { background: linear-gradient(135deg, #0f172a, #1e293b); padding: 48px 28px 40px; }
+        .sk-hero-inner { max-width: 900px; margin: 0 auto; }
+        .sk-body { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; display: grid; grid-template-columns: 240px 1fr; gap: 32px; }
+        @media (max-width: 900px) { .sk-body { grid-template-columns: 1fr; } .sk-toc { display: none; } }
+        .sk-toc-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; }
+        .sk-content-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 36px 40px; }
+
+        /* shimmer */
+        @keyframes sk-shimmer {
+          0% { background-position: -600px 0; }
+          100% { background-position: 600px 0; }
+        }
+        .sk {
+          background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+          background-size: 600px 100%;
+          animation: sk-shimmer 1.4s ease-in-out infinite;
+          border-radius: 6px;
+        }
+        .sk-dark {
+          background: linear-gradient(90deg, rgba(255,255,255,0.06) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.06) 75%);
+          background-size: 600px 100%;
+          animation: sk-shimmer 1.4s ease-in-out infinite;
+          border-radius: 6px;
+        }
+      `}</style>
+
+      <div className="sk-wrap">
+        {/* Bar */}
+        <div className="sk-bar">
+          <div className="sk" style={{ width: 60, height: 20 }} />
+          <div style={{ display: "flex", gap: 8 }}>
+            <div className="sk" style={{ width: 72, height: 32, borderRadius: 8 }} />
+            <div className="sk" style={{ width: 110, height: 32, borderRadius: 8 }} />
+          </div>
+        </div>
+
+        {/* Hero */}
+        <div className="sk-hero">
+          <div className="sk-hero-inner">
+            <div className="sk-dark" style={{ width: 120, height: 22, marginBottom: 16 }} />
+            <div className="sk-dark" style={{ width: "55%", height: 40, marginBottom: 12 }} />
+            <div className="sk-dark" style={{ width: "40%", height: 16, marginBottom: 6 }} />
+            <div className="sk-dark" style={{ width: "30%", height: 16, marginBottom: 28 }} />
+            <div style={{ display: "flex", gap: 10 }}>
+              {[140, 110, 110, 130].map((w, i) => (
+                <div key={i} className="sk-dark" style={{ width: w, height: 54, borderRadius: 12 }} />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="sk-body">
+          {/* TOC sidebar */}
+          <div className="sk-toc">
+            <div className="sk-toc-card">
+              <div className="sk" style={{ width: 130, height: 14, marginBottom: 18 }} />
+              {[100, 130, 90, 115, 75, 120, 80, 100, 95, 110].map((w, i) => (
+                <div key={i} className="sk" style={{ width: w, height: 12, marginBottom: 14 }} />
+              ))}
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="sk-content-card">
+            {/* chips */}
+            <div style={{ display: "flex", gap: 8, marginBottom: 28, paddingBottom: 20, borderBottom: "1px solid #f1f5f9" }}>
+              {[140, 130, 110].map((w, i) => (
+                <div key={i} className="sk" style={{ width: w, height: 24, borderRadius: 99 }} />
+              ))}
+            </div>
+            {/* Repeated section blocks */}
+            {[1, 2, 3].map((s) => (
+              <div key={s} style={{ marginBottom: 36 }}>
+                <div className="sk" style={{ width: "45%", height: 22, marginBottom: 16 }} />
+                {[100, 95, 88, 92, 100, 78].map((p, i) => (
+                  <div key={i} className="sk" style={{ width: `${p}%`, height: 13, marginBottom: 10 }} />
+                ))}
+                <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+                  <div className="sk" style={{ width: 8, height: 8, borderRadius: "50%", marginTop: 3, flexShrink: 0 }} />
+                  <div className="sk" style={{ width: "80%", height: 13 }} />
+                </div>
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  <div className="sk" style={{ width: 8, height: 8, borderRadius: "50%", marginTop: 3, flexShrink: 0 }} />
+                  <div className="sk" style={{ width: "65%", height: 13 }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <>
@@ -169,7 +292,7 @@ export default function PrivacyPolicyPage() {
 
         /* rich content */
         .pp-rich { color: #475569; line-height: 1.85; word-break: break-word; overflow-wrap: anywhere; font-size: 15px; }
-        .pp-rich h1 { display: none; } /* hide only orphan h1 not converted — safety net */
+        .pp-rich h1 { font-size: 19px; font-weight: 800; color: #0f172a; margin: 40px 0 14px; }
         .pp-rich .pp-h2 {
           font-size: 19px; font-weight: 800; color: #0f172a;
           margin: 40px 0 14px; padding: 0 0 12px;
