@@ -1,103 +1,119 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
-
-export const metadata = {
-  title: "Terms & Conditions | KureMedi",
-  description:
-    "Read the KureMedi terms and conditions for app and website usage, payments, accounts, and refunds.",
-  alternates: {
-    canonical: "/terms-and-conditions",
-  },
-  openGraph: {
-    title: "Terms & Conditions | KureMedi",
-    description:
-      "Read the KureMedi terms and conditions for app and website usage, payments, accounts, and refunds.",
-    url: "https://www.kuremedi.com/terms-and-conditions",
-    type: "article",
-  },
-};
-
-const SECTIONS = [
-  {
-    title: "Acceptance of Terms",
-    content:
-      "By using the Kuremedi app and website, you agree to these Terms and Conditions. If you do not agree, please do not use our services. We reserve the right to modify these terms at any time.",
-  },
-  {
-    title: "Eligibility",
-    content:
-      "You must be at least 18 years of age to use our services. You must provide accurate information during registration and KYC verification. Use is limited to individuals who can legally enter into binding contracts.",
-  },
-  {
-    title: "Account & KYC",
-    content:
-      "You are responsible for maintaining the confidentiality of your account. KYC verification is required to access certain features. You agree to provide genuine identity and address proofs as required by applicable regulations.",
-  },
-  {
-    title: "Orders & Payments",
-    content:
-      "All orders are subject to availability. Prices and taxes are as displayed at checkout. Payment must be made through supported methods. We reserve the right to cancel orders in case of fraud or policy violations.",
-  },
-  {
-    title: "Returns & Refunds",
-    content:
-      "Returns and refunds are subject to our return policy and applicable regulations. Prescription medicines may have different return rules. Please refer to individual product and order details for eligibility.",
-  },
-  {
-    title: "Prohibited Use",
-    content:
-      "You must not misuse our services for illegal purposes, falsify prescriptions, resell products commercially without authorization, or attempt to circumvent security measures. Violations may result in account suspension.",
-  },
-  {
-    title: "Limitation of Liability",
-    content:
-      "Kuremedi shall not be liable for any indirect, incidental, or consequential damages arising from use of the app or services. Our liability is limited to the amount paid for the specific order in question.",
-  },
-];
+import { ChevronLeft, Scale, Loader2 } from "lucide-react";
+import * as api from "@/api";
 
 export default function TermsAndConditionsPage() {
+  const [policy, setPolicy] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.getPolicies()
+      .then((data) => {
+        setPolicy(data.terms);
+      })
+      .catch((err) => {
+        console.error("Failed to load terms and conditions", err);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 className="w-8 h-8 animate-spin text-teal-600" />
+      </div>
+    );
+  }
+
+  const title = policy?.title || "Terms & Conditions";
+  const content = policy?.content || "<p>Terms and conditions content is currently being updated. Please check back later.</p>";
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8 max-w-3xl">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1 text-teal-700 hover:text-teal-800 font-medium mb-6"
-        >
-          <ChevronLeft className="w-5 h-5" />
-          Back to Home
-        </Link>
-
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          Terms & Conditions
-        </h1>
-        <p className="text-sm text-gray-600 mb-8">
-          Please read these Terms and Conditions carefully before using the
-          Kuremedi app and website.
-        </p>
-
-        <div className="space-y-4">
-          {SECTIONS.map((section, index) => (
-            <div
-              key={index}
-              className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm"
+    <div className="min-h-screen bg-slate-50/50">
+      {/* Header Section */}
+      <div className="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div className="container mx-auto px-4 py-4 max-w-5xl flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link
+              href="/policy"
+              className="p-2 hover:bg-slate-100 rounded-full transition-colors"
+              title="Back to Policy Center"
             >
-              <h2 className="text-lg font-bold text-gray-900 mb-2">
-                {section.title}
-              </h2>
-              <p className="text-gray-600 leading-relaxed">{section.content}</p>
+              <ChevronLeft className="w-6 h-6 text-slate-600" />
+            </Link>
+            <div>
+              <h1 className="text-xl font-bold text-slate-900">{title}</h1>
+              <p className="text-xs text-slate-500 font-medium">Dynamic Content</p>
             </div>
-          ))}
+          </div>
+          <div className="hidden md:block">
+            <Link href="/support" className="text-sm font-semibold text-teal-700 hover:text-teal-800 transition-colors">
+              Need Help?
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-12 max-w-4xl">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-8 md:p-12">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="p-2 bg-teal-50 rounded-lg">
+                <Scale className="w-6 h-6 text-teal-600" />
+              </div>
+              <h2 className="text-3xl font-black text-slate-900 m-0 tracking-tight">
+                {title}
+              </h2>
+            </div>
+
+            <div 
+              className="prose prose-slate max-w-none text-slate-600 leading-relaxed space-y-6 rich-content"
+              dangerouslySetInnerHTML={{ __html: content }}
+            />
+          </div>
+
+          {/* Contact Footer */}
+          <div className="bg-slate-50 border-t border-slate-200 p-8 text-center">
+            <h3 className="text-lg font-bold text-slate-900 mb-2">Legal inquiries?</h3>
+            <p className="text-slate-600 mb-6 max-w-md mx-auto text-sm">
+              If you have any questions regarding these terms, please reach out to our legal support team.
+            </p>
+            <div className="flex flex-wrap justify-center gap-4">
+              <Link
+                href="/contact"
+                className="px-8 py-3 bg-teal-700 text-white font-bold rounded-xl hover:bg-teal-800 transition-all shadow-md hover:shadow-lg active:scale-95"
+              >
+                Contact Legal Support
+              </Link>
+            </div>
+          </div>
         </div>
 
-        <p className="text-sm text-gray-500 text-center mt-8">
-          For queries, reach us via{" "}
-          <Link href="/support" className="text-teal-700 hover:underline">
-            Support
-          </Link>
-          .
-        </p>
+        <div className="mt-8 flex justify-between items-center text-xs text-slate-400 px-4">
+          <p>© 2026 KureMedi Compliance</p>
+          <div className="flex gap-4">
+            <Link href="/privacy-policy" className="hover:text-teal-600 underline">Privacy Policy</Link>
+            <Link href="/policy" className="hover:text-teal-600 underline">Policy Center</Link>
+          </div>
+        </div>
       </div>
+
+      <style jsx global>{`
+        .rich-content h1 { font-size: 1.875rem; font-weight: 900; color: #0f172a; margin-top: 2rem; margin-bottom: 1rem; }
+        .rich-content h2 { font-size: 1.5rem; font-weight: 800; color: #1e293b; margin-top: 1.5rem; margin-bottom: 0.75rem; }
+        .rich-content h3 { font-size: 1.25rem; font-weight: 700; color: #334155; margin-top: 1.25rem; margin-bottom: 0.5rem; }
+        .rich-content p { margin-bottom: 1rem; }
+        .rich-content ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
+        .rich-content ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 1rem; }
+        .rich-content li { margin-bottom: 0.5rem; }
+        .rich-content strong { color: #0f172a; font-weight: 700; }
+        .rich-content a { color: #0d9488; text-decoration: underline; font-weight: 600; }
+      `}</style>
     </div>
   );
 }

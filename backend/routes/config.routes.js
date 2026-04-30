@@ -247,6 +247,65 @@ router.put("/refund-policy", protect, authorizeRoles("admin"), async (req, res) 
   }
 });
 
+const DEFAULT_POLICIES = {
+  privacy: { title: "Privacy Policy", content: "<h1>Privacy Policy</h1><p>Placeholder content. Please update in Admin Dashboard.</p>" },
+  terms: { title: "Terms & Conditions", content: "<h1>Terms & Conditions</h1><p>Placeholder content. Please update in Admin Dashboard.</p>" },
+  refund: { title: "Cancellation & Refund", content: "<h1>Cancellation & Refund</h1><p>Placeholder content. Please update in Admin Dashboard.</p>" },
+  faq: [
+    { q: "How do I place an order?", a: "Add items to cart and checkout." }
+  ],
+  contact: { 
+    email: "info@kuremedi.com", 
+    phone: "+91 85278 46863", 
+    address: "Sector 62, Noida, Uttar Pradesh", 
+    hours: "Mon-Sat: 9 AM - 7 PM" 
+  }
+};
+
+/**
+ * GET /api/config/policies
+ * Public: Get all policies (Privacy, Terms, Refund, FAQ, Contact)
+ */
+router.get("/policies", async (req, res) => {
+  try {
+    const cacheKey = "config:policies";
+    const cached = getCachedValue(cacheKey);
+    if (cached) return res.json(cached);
+
+    const doc = await Config.findOne({ key: "policies" }).lean();
+    const policies = doc?.value || DEFAULT_POLICIES;
+    
+    setCachedValue(cacheKey, policies, 30 * 60 * 1000); // 30 mins cache
+    res.json(policies);
+  } catch (err) {
+    res.status(500).json({ message: "Server error fetching policies" });
+  }
+});
+
+/**
+ * PUT /api/config/policies
+ * Admin: Update all policies
+ */
+router.put("/policies", protect, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const policies = req.body;
+    if (!policies || typeof policies !== 'object') {
+      return res.status(400).json({ message: "Invalid policies data" });
+    }
+
+    await Config.findOneAndUpdate(
+      { key: "policies" },
+      { value: policies },
+      { upsert: true, new: true }
+    );
+
+    invalidateCache("config:policies");
+    res.json({ message: "Policies updated successfully", policies });
+  } catch (err) {
+    res.status(500).json({ message: "Failed to update policies" });
+  }
+});
+
 export default router;
 
 export { getRefundPolicyDays };

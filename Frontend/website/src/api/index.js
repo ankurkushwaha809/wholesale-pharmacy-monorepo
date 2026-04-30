@@ -258,3 +258,5 @@ export const sendSupportMessage = (ticketId, body, attachment) =>
     body,
     ...(attachment && { attachment }),
   });
+
+export const getPolicies = () => apiGet("/config/policies");

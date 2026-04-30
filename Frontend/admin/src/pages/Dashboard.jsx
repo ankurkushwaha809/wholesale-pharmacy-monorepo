@@ -53,6 +53,7 @@ import AllAgents from "../components/AgentManagement/AllAgents";
 import ReferralTracking from "../components/AgentManagement/ReferralTracking";
 import LowStockAlerts from "../components/LowStockAlerts";
 import UserSessionManagement from "../components/UserSessions";
+import PolicyManagement from "../components/settings/PolicyManagement";
 
 const SIDEBAR_WIDTH = 288; // 18rem = 288px (w-72)
 
@@ -109,6 +110,7 @@ const VALID_DASHBOARD_TABS = new Set([
   "Admin Security",
   "Delivered Orders",
   "Order Detail",
+  "Policy Management",
 ]);
 
 const Dashboard = () => {
@@ -254,6 +256,8 @@ const Dashboard = () => {
         return <DeliveredOrders />;
       case "Order Detail":
         return <OrderDetail />;
+      case "Policy Management":
+        return <PolicyManagement />;
       default:
         return <PlaceholderPage title={activeTab || "Dashboard"} />;
     }

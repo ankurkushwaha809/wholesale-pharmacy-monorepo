@@ -24,6 +24,7 @@ export default function Footer() {
     { href: "/policy", label: "Policy Center" },
     { href: "/privacy-policy", label: "Privacy Policy" },
     { href: "/terms-and-conditions", label: "Terms & Conditions" },
+    { href: "/cancellation-and-refund", label: "Cancellation & Refund" },
     { href: "/contact", label: "Contact Us" },
   ];
 
@@ -147,6 +148,12 @@ export default function Footer() {
               className="transition-colors hover:text-slate-900"
             >
               Terms & Conditions
+            </Link>
+            <Link
+              href="/cancellation-and-refund"
+              className="transition-colors hover:text-slate-900"
+            >
+              Cancellation & Refund
             </Link>
             <Link
               href="/faq"

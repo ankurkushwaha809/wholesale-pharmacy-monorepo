@@ -1,94 +1,115 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { ChevronLeft, ChevronDown, ChevronUp } from 'lucide-react';
-
-const FAQ_ITEMS = [
-  {
-    q: 'How do I place an order?',
-    a: 'Browse products, add to cart, and proceed to checkout. Enter your delivery address and choose a payment method. For prescription medicines, upload a valid prescription when prompted.',
-  },
-  {
-    q: 'What payment methods are accepted?',
-    a: 'We accept UPI, debit/credit cards, net banking, and wallet payments. You can also use your Kuremedi wallet balance for orders.',
-  },
-  {
-    q: 'How long does delivery take?',
-    a: 'Delivery timelines vary by location. Standard delivery is typically 2–5 business days. Express delivery options may be available in select areas.',
-  },
-  {
-    q: 'Why is KYC required?',
-    a: 'KYC verification is mandatory for regulated products and to ensure secure transactions. It helps us comply with applicable laws and prevent misuse.',
-  },
-  {
-    q: 'How does the referral program work?',
-    a: 'Share your referral code with friends. When they sign up and complete their first qualifying order, both you and your friend earn wallet credits as per our current referral terms.',
-  },
-  {
-    q: 'Can I return or cancel an order?',
-    a: 'Yes. You can cancel before dispatch. For returns after delivery, our return policy applies—some items like prescription medicines may have restrictions. Check order details for eligibility.',
-  },
-  {
-    q: 'How do I contact support?',
-    a: 'Go to Profile → Support to start a chat. You can also use quick topics for order, payment, wallet, or KYC queries. Our team will respond as soon as possible.',
-  },
-  {
-    q: 'Is my data secure?',
-    a: 'Yes. We use encryption and secure protocols to protect your personal and payment information. Read our Privacy Policy for full details.',
-  },
-];
+import React, { useState, useEffect } from "react";
+import { Search, ChevronDown, HelpCircle, Loader2 } from "lucide-react";
+import * as api from "@/api";
 
 export default function FAQPage() {
-  const [expandedIndex, setExpandedIndex] = useState(0);
+  const [faqs, setFaqs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [openIndex, setOpenIndex] = useState(null);
+
+  useEffect(() => {
+    api.getPolicies()
+      .then((data) => {
+        setFaqs(data.faq || []);
+      })
+      .catch((err) => {
+        console.error("Failed to load FAQs", err);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  const filteredFaqs = faqs.filter(
+    (item) =>
+      item.q.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.a.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 className="w-8 h-8 animate-spin text-teal-600" />
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8 max-w-3xl">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1 text-teal-700 hover:text-teal-800 font-medium mb-6"
-        >
-          <ChevronLeft className="w-5 h-5" />
-          Back to Home
-        </Link>
-
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">FAQ</h1>
-        <p className="text-sm text-gray-600 mb-8">
-          Find answers to common questions about Kuremedi.
-        </p>
-
-        <div className="space-y-3">
-          {FAQ_ITEMS.map((item, index) => {
-            const isExpanded = expandedIndex === index;
-            return (
-              <button
-                key={index}
-                onClick={() => setExpandedIndex(isExpanded ? null : index)}
-                className="w-full text-left bg-white rounded-xl border border-gray-200 shadow-sm p-4 hover:border-teal-200 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <span className="font-semibold text-gray-900">{item.q}</span>
-                  {isExpanded ? (
-                    <ChevronUp className="w-5 h-5 text-teal-700 shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-5 h-5 text-teal-700 shrink-0" />
-                  )}
-                </div>
-                {isExpanded && (
-                  <p className="text-gray-600 mt-3 leading-relaxed">{item.a}</p>
-                )}
-              </button>
-            );
-          })}
+    <div className="min-h-screen bg-slate-50/50 py-16 px-4">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center mb-12">
+          <div className="inline-flex p-3 bg-teal-50 rounded-2xl mb-4">
+            <HelpCircle className="w-8 h-8 text-teal-600" />
+          </div>
+          <h1 className="text-4xl font-black text-slate-900 mb-4 tracking-tight">How can we help?</h1>
+          <p className="text-lg text-slate-600 max-w-lg mx-auto">
+            Search our frequently asked questions for instant answers.
+          </p>
         </div>
 
-        <p className="text-sm text-gray-500 text-center mt-8">
-          Still have questions?{' '}
-          <Link href="/support" className="text-teal-700 hover:underline">
-            Contact Support
-          </Link>
-        </p>
+        {/* Search Bar */}
+        <div className="relative mb-12">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+          <input
+            type="text"
+            placeholder="Search for answers..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-12 pr-6 py-4 bg-white border border-slate-200 rounded-2xl shadow-sm focus:ring-4 focus:ring-teal-500/10 focus:border-teal-500 outline-none transition-all text-lg font-medium"
+          />
+        </div>
+
+        {/* FAQ List */}
+        <div className="space-y-4">
+          {filteredFaqs.length > 0 ? (
+            filteredFaqs.map((item, index) => (
+              <div
+                key={index}
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden transition-all hover:shadow-md"
+              >
+                <button
+                  onClick={() => setOpenIndex(openIndex === index ? null : index)}
+                  className="w-full flex items-center justify-between p-6 text-left"
+                >
+                  <span className="text-lg font-bold text-slate-900">{item.q}</span>
+                  <ChevronDown
+                    className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${
+                      openIndex === index ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                <div
+                  className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                    openIndex === index ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
+                  }`}
+                >
+                  <div className="p-6 pt-0 text-slate-600 leading-relaxed">
+                    {item.a}
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-center py-12 bg-white rounded-3xl border border-slate-100">
+              <p className="text-slate-400 font-bold">No questions found matching "{searchQuery}"</p>
+            </div>
+          )}
+        </div>
+
+        {/* Contact CTA */}
+        <div className="mt-16 p-8 bg-gradient-to-br from-teal-700 to-emerald-800 rounded-[2.5rem] text-white text-center shadow-xl">
+          <h2 className="text-2xl font-black mb-2">Still have questions?</h2>
+          <p className="text-teal-50/80 mb-6 font-medium">We're here to help you every step of the way.</p>
+          <a
+            href="/contact"
+            className="inline-flex items-center justify-center px-8 py-3 bg-white text-teal-900 font-black rounded-xl hover:bg-teal-50 transition-all shadow-lg active:scale-95"
+          >
+            Get in Touch
+          </a>
+        </div>
       </div>
     </div>
   );

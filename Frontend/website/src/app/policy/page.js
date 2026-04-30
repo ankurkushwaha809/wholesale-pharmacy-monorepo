@@ -28,6 +28,11 @@ const policyLinks = [
     description: "Rules for using the KureMedi app and website.",
   },
   {
+    href: "/cancellation-and-refund",
+    title: "Cancellation & Refund",
+    description: "Policies regarding order cancellations, returns, and refunds.",
+  },
+  {
     href: "/faq",
     title: "FAQ",
     description: "Common questions about orders, payments, KYC, and support.",
