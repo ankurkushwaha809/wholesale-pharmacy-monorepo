@@ -42,28 +42,37 @@ export default function PrivacyPolicyPage() {
   const title = policy?.title || "Privacy Policy";
   const raw = policy?.content || "<p>Content is being updated. Please check back soon.</p>";
 
+  /* Helper: strip tags and decode HTML entities for clean TOC labels */
+  const decodeLabel = (html) =>
+    html
+      .replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/\s+/g, " ")
+      .trim();
+
+  /* Inject IDs into ALL h1/h2/h3 — convert to pp-h2 styled headings.
+     Always skip the very first heading (title duplicate). */
   let si = 0;
-  let h1Count = 0;
-  /* Process both h1 and h2 — skip the FIRST h1 (it's the duplicate title from Quill) */
-  const processed = raw.replace(/<h([12])([^>]*)>(.*?)<\/h\1>/gi, (match, level, attrs, inner) => {
-    if (level === "1") {
-      h1Count++;
-      if (h1Count === 1) return ""; /* skip first h1 = page title */
+  let firstHeadingSkipped = false;
+  const processed = raw.replace(/<h([123])([^>]*)>(.*?)<\/h\1>/gi, (_, level, attrs, inner) => {
+    if (!firstHeadingSkipped) {
+      firstHeadingSkipped = true;
+      return "";
     }
     const id = `pp-s${si++}`;
-    return `<h${level}${attrs} id="${id}" class="pp-h2">${inner}</h${level}>`;
+    return `<h2${attrs} id="${id}" class="pp-h2">${inner}</h2>`;
   });
-  /* Build TOC: detect both h1 and h2, skip the first h1 */
-  let tocH1 = 0;
-  const toc = [...raw.matchAll(/<h([12])[^>]*>(.*?)<\/h\1>/gi)]
-    .filter((m) => {
-      if (m[1] === "1") { tocH1++; return tocH1 > 1; }
-      return true;
-    })
-    .map((m, i) => ({
-      id: `pp-s${i}`,
-      label: m[2].replace(/<[^>]+>/g, "").trim(),
-    }));
+
+  /* Build TOC: drop the first heading (title), decode entities,
+     filter out accidentally-formatted paragraphs (label > 100 chars). */
+  const toc = [...raw.matchAll(/<h([123])[^>]*>(.*?)<\/h\1>/gi)]
+    .slice(1)
+    .map((m, i) => ({ id: `pp-s${i}`, label: decodeLabel(m[2]) }))
+    .filter((item) => item.label.length > 0 && item.label.length <= 100);
 
   return (
     <>
@@ -160,17 +169,7 @@ export default function PrivacyPolicyPage() {
 
         /* rich content */
         .pp-rich { color: #475569; line-height: 1.85; word-break: break-word; overflow-wrap: anywhere; font-size: 15px; }
-        .pp-rich h1 {
-          font-size: 19px; font-weight: 800; color: #0f172a;
-          margin: 40px 0 14px; padding: 0 0 12px;
-          border-bottom: 2px solid #f1f5f9;
-          scroll-margin-top: 110px; display: flex; align-items: center; gap: 10px;
-        }
-        .pp-rich h1::before {
-          content: ''; display: inline-block; width: 4px; height: 20px;
-          background: linear-gradient(to bottom, #3b82f6, #6366f1);
-          border-radius: 4px; flex-shrink: 0;
-        }
+        .pp-rich h1 { display: none; } /* hide only orphan h1 not converted — safety net */
         .pp-rich .pp-h2 {
           font-size: 19px; font-weight: 800; color: #0f172a;
           margin: 40px 0 14px; padding: 0 0 12px;
