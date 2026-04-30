@@ -35,48 +35,65 @@ function Field({ icon: Icon, error, className = "", ...props }) {
   );
 }
 
-function OtpInputs({ value, onChange, error }) {
-  const digits = String(value || "")
-    .padEnd(6, " ")
-    .slice(0, 6)
-    .split("");
+function OtpInputs({ value, onChange, error, idPrefix = "signup" }) {
+  const digits = String(value || "").padEnd(6, " ").slice(0, 6).split("");
 
   const handleChange = (nextValue, index) => {
-    const nextDigits = String(value || "")
-      .padEnd(6, " ")
-      .slice(0, 6)
-      .split("");
-    nextDigits[index] = nextValue;
-    onChange(nextDigits.join("").replace(/\s/g, ""));
-    if (nextValue && index < 5) {
-      const nextInput = document.getElementById(`signup-otp-${index + 1}`);
+    const val = nextValue.replace(/\D/g, "").slice(-1); // Only take the last digit if multiple (except paste)
+    const nextDigits = [...digits];
+    nextDigits[index] = val || " ";
+    onChange(nextDigits.join("").trim());
+
+    if (val && index < 5) {
+      const nextInput = document.getElementById(`${idPrefix}-otp-${index + 1}`);
       if (nextInput) nextInput.focus();
+    }
+  };
+
+  const handleKeyDown = (e, index) => {
+    if (e.key === "Backspace" && !digits[index].trim() && index > 0) {
+      const prevInput = document.getElementById(`${idPrefix}-otp-${index - 1}`);
+      if (prevInput) {
+        prevInput.focus();
+        const nextDigits = [...digits];
+        nextDigits[index - 1] = " ";
+        onChange(nextDigits.join("").trim());
+      }
+    }
+  };
+
+  const handlePaste = (e) => {
+    e.preventDefault();
+    const pasteData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (pasteData) {
+      onChange(pasteData);
+      const nextIndex = Math.min(pasteData.length, 5);
+      const targetInput = document.getElementById(`${idPrefix}-otp-${nextIndex}`);
+      if (targetInput) targetInput.focus();
     }
   };
 
   return (
     <div>
-      <div className="flex justify-between gap-2 sm:gap-3">
+      <div className="flex justify-between gap-2 sm:gap-3" onPaste={handlePaste}>
         {[0, 1, 2, 3, 4, 5].map((index) => (
           <input
             key={index}
-            id={`signup-otp-${index}`}
+            id={`${idPrefix}-otp-${index}`}
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={1}
             value={digits[index] === " " ? "" : digits[index]}
-            onChange={(event) =>
-              handleChange(
-                event.target.value.replace(/\D/g, "").slice(0, 1),
-                index,
-              )
-            }
-            className={`h-14 w-12 rounded-2xl border bg-white text-center text-lg font-bold text-slate-900 outline-none transition focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100 ${error ? "border-rose-400" : "border-slate-200"}`}
+            onKeyDown={(e) => handleKeyDown(e, index)}
+            onChange={(e) => handleChange(e.target.value, index)}
+            className={`h-14 w-12 rounded-2xl border bg-white text-center text-xl font-black shadow-sm outline-none transition-all focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100 ${
+              error ? "border-rose-400 bg-rose-50" : "border-slate-200"
+            } ${digits[index] !== " " ? "border-cyan-500 bg-cyan-50/30" : ""}`}
           />
         ))}
       </div>
-      {error ? <p className="mt-2 text-sm text-rose-600">{error}</p> : null}
+      {error ? <p className="mt-2.5 text-center text-sm font-semibold text-rose-600">{error}</p> : null}
     </div>
   );
 }
