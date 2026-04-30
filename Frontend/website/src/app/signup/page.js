@@ -111,6 +111,7 @@ export default function SignupPage() {
   const [resendRemaining, setResendRemaining] = useState(2);
   const [resendCooldownSeconds, setResendCooldownSeconds] = useState(30);
   const [cooldownLeft, setCooldownLeft] = useState(0);
+  const [devOtp, setDevOtp] = useState("");
   const [otpValidityMinutes, setOtpValidityMinutes] = useState(10);
   const [resendResetAtIst, setResendResetAtIst] = useState("");
   const [errors, setErrors] = useState({});
@@ -203,6 +204,7 @@ export default function SignupPage() {
       setForm((prev) => ({ ...prev, phone }));
       setTempToken("");
       setForm((prev) => ({ ...prev, otp: "" }));
+      setDevOtp(data?.devOtp || "");
       applyOtpMeta(data, { isResend: false });
       setStep(2);
       showToast(data?.message || "OTP sent to your phone", "success");
@@ -239,6 +241,7 @@ export default function SignupPage() {
         purpose: "signup",
       });
       setForm((prev) => ({ ...prev, otp: "" }));
+      setDevOtp(data?.devOtp || "");
       applyOtpMeta(data, { isResend: true });
       showToast(data?.message || "OTP resent successfully", "success");
     } catch (error) {
@@ -574,6 +577,15 @@ export default function SignupPage() {
             Login
           </Link>
         </p>
+
+        {devOtp ? (
+          <div className="mt-6 rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-center">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-800">Development Mode</p>
+            <p className="mt-1 text-sm font-semibold text-amber-900">
+              Use OTP: <span className="text-base tracking-[0.2em]">{devOtp}</span>
+            </p>
+          </div>
+        ) : null}
       </div>
     </div>
   );
