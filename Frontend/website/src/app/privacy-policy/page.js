@@ -29,7 +29,7 @@ export default function PrivacyPolicyPage() {
     const fn = () => {
       setShowTop(window.scrollY > 400);
       let cur = "";
-      document.querySelectorAll(".pp-h2").forEach((el) => {
+      document.querySelectorAll(".pp-h1, .pp-h2").forEach((el) => {
         if (el.getBoundingClientRect().top < 160) cur = el.id;
       });
       setActiveId(cur);
@@ -61,40 +61,55 @@ export default function PrivacyPolicyPage() {
   /* Normalised title for comparison — strip trailing digits added by Quill */
   const cleanTitle = title.replace(/\d+$/, "").replace(/\s+/g, " ").trim().toLowerCase();
 
-  /* Returns true if heading text "looks like" the policy title
-     (first 12 chars of either starts the other, case-insensitive) */
+  /* Skip a heading only if it genuinely looks like the policy title (20-char prefix match) */
   const isTitleHeading = (html) => {
-    if (!cleanTitle) return false;
+    if (!cleanTitle || cleanTitle.length < 5) return false;
     const text = decodeLabel(html).toLowerCase();
-    return (
-      text.startsWith(cleanTitle.slice(0, 12)) ||
-      cleanTitle.startsWith(text.slice(0, 12))
-    );
+    const checkLen = Math.min(20, cleanTitle.length, text.length);
+    if (checkLen < 5) return false;
+    return text.slice(0, checkLen) === cleanTitle.slice(0, checkLen);
   };
 
-  /* Inject IDs into ALL h1/h2/h3 — convert to pp-h2 styled headings.
-     Only skip the first heading if it is a title duplicate. */
+  /* Build TOC items while processing — collect h1 and h2 only (h3/h4 excluded from TOC) */
+  const tocItems = [];
   let si = 0;
   let firstChecked = false;
-  const processed = raw.replace(/<h([123])([^>]*)>([\s\S]*?)<\/h\1>/gi, (_, level, attrs, inner) => {
+
+  const processed = raw.replace(/<h([1234])([^>]*)>([\s\S]*?)<\/h\1>/gi, (_, level, attrs, inner) => {
+    /* Check first heading — skip only if it matches the title */
     if (!firstChecked) {
       firstChecked = true;
       if (isTitleHeading(inner)) return ""; /* skip title duplicate */
     }
     const id = `pp-s${si++}`;
-    return `<h2${attrs} id="${id}" class="pp-h2">${inner}</h2>`;
+    const lvl = parseInt(level);
+    /* h1 and h2 get IDs and go into TOC; h3/h4 just get class */
+    if (lvl <= 2) {
+      const label = decodeLabel(inner);
+      if (label.length > 0 && label.length <= 100) {
+        tocItems.push({ id, label, level: lvl });
+      }
+      return `<h${level}${attrs} id="${id}" class="pp-h pp-h${level}" style="scroll-margin-top:110px">${inner}</h${level}>`;
+    }
+    return `<h${level}${attrs} class="pp-h pp-h${level}">${inner}</h${level}>`;
   });
 
-  /* Build TOC: only skip the first heading if it's a title duplicate,
-     decode entities, filter out accidentally-formatted paragraphs. */
-  const allHeadings = [...raw.matchAll(/<h([123])[^>]*>([\s\S]*?)<\/h\1>/gi)];
-  const toc = allHeadings
-    .filter((m, i) => {
-      if (i === 0 && isTitleHeading(m[2])) return false; /* skip title heading */
-      return true;
-    })
-    .map((m, i) => ({ id: `pp-s${i}`, label: decodeLabel(m[2]) }))
-    .filter((item) => item.label.length > 0 && item.label.length <= 100);
+  /* Build hierarchical TOC: h1 = parent, h2 = indented children */
+  const toc = [];
+  let lastH1 = null;
+  tocItems.forEach((item) => {
+    if (item.level === 1) {
+      const entry = { ...item, children: [] };
+      toc.push(entry);
+      lastH1 = entry;
+    } else {
+      if (lastH1) {
+        lastH1.children.push(item);
+      } else {
+        toc.push({ ...item, children: [] }); /* orphan h2 */
+      }
+    }
+  });
 
   /* ── Skeleton loading ── */
   if (loading) return (
@@ -285,26 +300,50 @@ export default function PrivacyPolicyPage() {
         .pp-toc-btn:hover .pp-toc-lbl, .pp-toc-btn.active .pp-toc-lbl { color: #1e293b; font-weight: 600; }
         .pp-toc-divider { height: 1px; background: #f1f5f9; margin: 12px 0; }
         .pp-toc-foot { font-size: 11px; font-weight: 600; color: #94a3b8; display: flex; align-items: center; gap: 5px; background: none; border: none; cursor: pointer; padding: 0; transition: color 0.2s; }
-        .pp-toc-foot:hover { color: #3b82f6; }
+        /* ── TOC sub-items (h2 under h1) ── */
+        .pp-toc-sub {
+          display: flex; align-items: flex-start; gap: 6px; width: 100%;
+          background: none; border: none; cursor: pointer;
+          padding: 4px 8px 4px 24px; border-radius: 6px;
+          text-align: left; transition: all 0.15s;
+        }
+        .pp-toc-sub:hover { background: #f8fafc; }
+        .pp-toc-sub.active { background: #eff6ff; }
+        .pp-toc-sub-dot { font-size: 10px; color: #cbd5e1; flex-shrink: 0; margin-top: 2px; }
+        .pp-toc-sub .pp-toc-lbl { font-size: 11px; color: #94a3b8; }
+        .pp-toc-sub:hover .pp-toc-lbl, .pp-toc-sub.active .pp-toc-lbl { color: #3b82f6; font-weight: 600; }
 
         /* ── Content ── */
         .pp-content-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 36px 40px; box-shadow: 0 1px 8px rgba(0,0,0,0.04); }
 
         /* rich content */
         .pp-rich { color: #475569; line-height: 1.85; word-break: break-word; overflow-wrap: anywhere; font-size: 15px; }
-        .pp-rich h1 { font-size: 19px; font-weight: 800; color: #0f172a; margin: 40px 0 14px; }
-        .pp-rich .pp-h2 {
-          font-size: 19px; font-weight: 800; color: #0f172a;
-          margin: 40px 0 14px; padding: 0 0 12px;
+        /* ── Heading sizes (h1 largest → h4 smallest) ── */
+        .pp-rich .pp-h1 {
+          font-size: 24px; font-weight: 900; color: #0f172a;
+          margin: 48px 0 16px; padding: 0 0 12px;
           border-bottom: 2px solid #f1f5f9;
-          scroll-margin-top: 110px; display: flex; align-items: center; gap: 10px;
+          display: flex; align-items: center; gap: 10px;
         }
-        .pp-rich .pp-h2::before {
-          content: ''; display: inline-block; width: 4px; height: 20px;
+        .pp-rich .pp-h1::before {
+          content: ''; display: inline-block; width: 5px; height: 24px;
           background: linear-gradient(to bottom, #3b82f6, #6366f1);
           border-radius: 4px; flex-shrink: 0;
         }
-        .pp-rich h3 { font-size: 15px; font-weight: 700; color: #1e293b; margin: 24px 0 8px; }
+        .pp-rich .pp-h2 {
+          font-size: 19px; font-weight: 800; color: #1e293b;
+          margin: 32px 0 12px; padding: 0 0 10px;
+          border-bottom: 1px solid #f1f5f9;
+          display: flex; align-items: center; gap: 10px;
+        }
+        .pp-rich .pp-h2::before {
+          content: ''; display: inline-block; width: 3px; height: 18px;
+          background: linear-gradient(to bottom, #3b82f6, #6366f1);
+          border-radius: 4px; flex-shrink: 0;
+        }
+        .pp-rich .pp-h3 { font-size: 16px; font-weight: 700; color: #334155; margin: 22px 0 8px; padding-left: 12px; border-left: 3px solid #e2e8f0; }
+        .pp-rich .pp-h4 { font-size: 14px; font-weight: 700; color: #475569; margin: 16px 0 6px; font-style: italic; }
+        .pp-rich h1 { font-size: 22px; font-weight: 800; color: #0f172a; margin: 40px 0 14px; } /* fallback */
         .pp-rich p { margin-bottom: 14px; }
         .pp-rich ul { list-style: none; padding: 0; margin: 0 0 16px; }
         .pp-rich ul li { position: relative; padding: 4px 0 4px 22px; color: #475569; }
@@ -422,15 +461,28 @@ export default function PrivacyPolicyPage() {
               </div>
               {toc.length > 0 ? (
                 <nav>
-                  {toc.map((item, i) => (
-                    <button
-                      key={item.id}
-                      onClick={() => scrollTo(item.id)}
-                      className={`pp-toc-btn ${activeId === item.id ? "active" : ""}`}
-                    >
-                      <span className="pp-toc-num">{i + 1}.</span>
-                      <span className="pp-toc-lbl">{item.label}</span>
-                    </button>
+                  {toc.map((item, si) => (
+                    <div key={item.id}>
+                      {/* H1 — main TOC entry */}
+                      <button
+                        onClick={() => scrollTo(item.id)}
+                        className={`pp-toc-btn ${activeId === item.id ? "active" : ""}`}
+                      >
+                        <span className="pp-toc-num">{si + 1}.</span>
+                        <span className="pp-toc-lbl">{item.label}</span>
+                      </button>
+                      {/* H2 — indented sub-entries */}
+                      {item.children?.map((child) => (
+                        <button
+                          key={child.id}
+                          onClick={() => scrollTo(child.id)}
+                          className={`pp-toc-sub ${activeId === child.id ? "active" : ""}`}
+                        >
+                          <span className="pp-toc-sub-dot">›</span>
+                          <span className="pp-toc-lbl">{child.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   ))}
                 </nav>
               ) : (
