@@ -70,13 +70,14 @@ function isHtmlResponse(raw, contentType = "") {
   );
 }
 
-async function fetchWithFallback(path, init = {}) {
+export async function fetchWithFallback(path, init = {}) {
   const bases = Array.isArray(API_BASE_CANDIDATES) ? API_BASE_CANDIDATES : [];
   let lastError = null;
 
   for (const base of bases) {
     try {
-      const res = await fetch(`${base}${path}`, init);
+      const fullUrl = `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+      const res = await fetch(fullUrl, init);
       const contentType = String(res.headers.get("content-type") || "");
 
       // Retry another host when this candidate is unhealthy.
@@ -114,7 +115,7 @@ async function fetchWithFallback(path, init = {}) {
   throw new Error("No API base URL configured");
 }
 
-async function parseResponse(res) {
+export async function parseResponse(res) {
   const raw = await res.text();
   let data = null;
   const contentType = String(res.headers.get("content-type") || "");

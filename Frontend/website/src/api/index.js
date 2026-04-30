@@ -1,84 +1,12 @@
-/**
- * Website API - mirrors app API structure. Same endpoints as React Native app.
- */
 import { API_BASE_CANDIDATES } from "../config";
-import { apiGet, apiPost, apiPut, apiDelete } from "./client";
-
-const parseFetchResponse = async (res, fallbackLabel = "Request") => {
-  const raw = await res.text();
-  const contentType = String(
-    res.headers.get("content-type") || "",
-  ).toLowerCase();
-
-  if (
-    contentType.includes("text/html") ||
-    /^\s*<!doctype html|^\s*<html/i.test(String(raw || ""))
-  ) {
-    const error = new Error("Received HTML instead of JSON from API endpoint.");
-    error.status = res.status;
-    error.data = null;
-    throw error;
-  }
-
-  let data = null;
-  if (raw) {
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      data = { message: raw };
-    }
-  }
-  if (!res.ok) {
-    const error = new Error(
-      data?.message || `${fallbackLabel} failed with status ${res.status}`,
-    );
-    error.status = res.status;
-    error.data = data;
-    throw error;
-  }
-  return data;
-};
-
-const isNetworkFailure = (error) => {
-  const message = String(error?.message || "").toLowerCase();
-  return (
-    message.includes("network request failed") ||
-    message.includes("failed to fetch") ||
-    message.includes("fetch failed") ||
-    message.includes("networkerror")
-  );
-};
-
-const fetchWithFallback = async (path, init = {}) => {
-  const bases = Array.isArray(API_BASE_CANDIDATES) ? API_BASE_CANDIDATES : [];
-  let lastError = null;
-
-  for (const base of bases) {
-    try {
-      const res = await fetch(`${base}${path}`, init);
-      if (res.status >= 500) {
-        lastError = new Error(`API host ${base} returned ${res.status}`);
-        continue;
-      }
-      return res;
-    } catch (error) {
-      lastError = error;
-      if (!isNetworkFailure(error)) {
-        throw error;
-      }
-    }
-  }
-
-  if (lastError) {
-    const error = new Error(
-      `Network request failed after trying ${bases.length} API host(s). Check backend availability and NEXT_PUBLIC_API_URL.`,
-    );
-    error.cause = lastError;
-    throw error;
-  }
-
-  throw new Error("No API base URL configured");
-};
+import {
+  apiGet,
+  apiPost,
+  apiPut,
+  apiDelete,
+  fetchWithFallback,
+  parseResponse,
+} from "./client";
 
 export const getProducts = (params = {}) => {
   const clean = Object.fromEntries(
@@ -120,7 +48,7 @@ export const completePasswordReset = (tempToken, data) =>
       Authorization: `Bearer ${tempToken}`,
     },
     body: JSON.stringify(data),
-  }).then((r) => parseFetchResponse(r, "Password reset"));
+  }).then((r) => parseResponse(r));
 
 export const completeRegistration = (tempToken, data) =>
   fetchWithFallback(`/auth/complete-registration`, {
@@ -130,7 +58,7 @@ export const completeRegistration = (tempToken, data) =>
       Authorization: `Bearer ${tempToken}`,
     },
     body: JSON.stringify(data),
-  }).then((r) => parseFetchResponse(r, "Registration"));
+  }).then((r) => parseResponse(r));
 
 export const getMe = () => apiGet("/auth/me");
 
