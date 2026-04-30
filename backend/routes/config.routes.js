@@ -248,17 +248,77 @@ router.put("/refund-policy", protect, authorizeRoles("admin"), async (req, res) 
 });
 
 const DEFAULT_POLICIES = {
-  privacy: { title: "Privacy Policy", content: "<h1>Privacy Policy</h1><p>Placeholder content. Please update in Admin Dashboard.</p>" },
-  terms: { title: "Terms & Conditions", content: "<h1>Terms & Conditions</h1><p>Placeholder content. Please update in Admin Dashboard.</p>" },
-  refund: { title: "Cancellation & Refund", content: "<h1>Cancellation & Refund</h1><p>Placeholder content. Please update in Admin Dashboard.</p>" },
+  privacy: { 
+    title: "Privacy Policy", 
+    content: `
+      <h1>Privacy Policy for KureMedi Lucent Bio</h1>
+      <p>Last updated: April 30, 2026</p>
+      <p>At KureMedi, we take your privacy seriously. This policy outlines how we collect, use, and protect your personal and business data.</p>
+      
+      <h2>1. Information Collection</h2>
+      <p>We collect information necessary to provide our pharmaceutical distribution services, including:</p>
+      <ul>
+        <li><strong>Business Identifiers:</strong> Name, business registration numbers, and professional credentials.</li>
+        <li><strong>Contact Details:</strong> Email address, phone number, and delivery addresses.</li>
+        <li><strong>KYC Documentation:</strong> Identity proofs and drug licenses required for regulatory compliance.</li>
+      </ul>
+
+      <h2>2. How We Use Your Data</h2>
+      <p>Your data is used strictly for:</p>
+      <ul>
+        <li>Order processing and fulfillment.</li>
+        <li>Verifying regulatory compliance (KYC).</li>
+        <li>Improving our service and communicating order updates.</li>
+      </ul>
+
+      <h2>3. Data Security</h2>
+      <p>We implement industry-standard encryption and security measures to protect your sensitive information. We do not sell your data to third parties.</p>
+    ` 
+  },
+  terms: { 
+    title: "Terms & Conditions", 
+    content: `
+      <h1>Terms and Conditions</h1>
+      <p>Welcome to KureMedi. By using our platform, you agree to the following terms:</p>
+
+      <h2>1. Eligibility</h2>
+      <p>Our services are strictly for licensed healthcare professionals and retailers. You must provide valid drug licenses and GST information to trade on this platform.</p>
+
+      <h2>2. Ordering and Payments</h2>
+      <p>All orders are subject to availability and verification. Payments must be made through our authorized payment gateways or via wallet balance.</p>
+
+      <h2>3. Limitation of Liability</h2>
+      <p>KureMedi acts as a bridge between manufacturers and retailers. While we ensure quality, our liability is limited to the value of the products purchased.</p>
+    ` 
+  },
+  refund: { 
+    title: "Cancellation & Refund", 
+    content: `
+      <h1>Cancellation & Refund Policy</h1>
+      <p>We strive for customer satisfaction. Here is our policy regarding order changes:</p>
+
+      <h2>1. Cancellations</h2>
+      <p>Orders can be cancelled within 2 hours of placement or before they are dispatched, whichever is earlier. Once dispatched, cancellations are not accepted.</p>
+
+      <h2>2. Refunds</h2>
+      <p>Refunds for valid cancellations or returned items are processed within 5-7 business days. For split payments, the amount is returned to the original payment modes (Wallet and Bank).</p>
+
+      <h2>3. Damaged Items</h2>
+      <p>If you receive damaged or expired products, please report them within 24 hours of delivery with photographic evidence for a full replacement or refund.</p>
+    ` 
+  },
   faq: [
-    { q: "How do I place an order?", a: "Add items to cart and checkout." }
+    { q: "How do I verify my account?", a: "Upload your drug license and GST details in the Profile > KYC section. Our team will verify it within 24-48 hours." },
+    { q: "What is the minimum order amount?", a: "The minimum checkout amount varies by region but is generally ₹500 for most locations." },
+    { q: "How can I track my order?", a: "Go to 'My Orders' and click on 'Track Order' to see real-time updates from our delivery partners." },
+    { q: "Can I pay using my wallet?", a: "Yes, you can use your wallet balance for partial or full payment of any order." },
+    { q: "What if a product is out of stock?", a: "You can add it to your wishlist, and we will notify you as soon as it becomes available again." }
   ],
   contact: { 
-    email: "info@kuremedi.com", 
+    email: "support@kuremedi.com", 
     phone: "+91 85278 46863", 
-    address: "Sector 62, Noida, Uttar Pradesh", 
-    hours: "Mon-Sat: 9 AM - 7 PM" 
+    address: "KureMedi Lucent Bio, Sector 62, Noida, Uttar Pradesh, 201309", 
+    hours: "Mon-Sat: 10:00 AM - 07:00 PM (Closed on Sundays)" 
   }
 };
 
