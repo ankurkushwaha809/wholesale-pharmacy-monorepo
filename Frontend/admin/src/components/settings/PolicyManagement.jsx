@@ -6,9 +6,15 @@ import {
   Loader2, Eye, EyeOff, Calendar, Tag, Globe, Clock, Mail,
   CheckCircle, AlertCircle, RefreshCw, ExternalLink,
 } from "lucide-react";
-import ReactQuill from "react-quill-new";
+import ReactQuill, { Quill } from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import { ADMIN_API_BASE_URL } from "../../lib/baseUrl";
+
+/* ── Register numeric pixel font sizes with Quill ── */
+const SizeStyle = Quill.import("attributors/style/size");
+const FONT_SIZES = ["8px","9px","10px","11px","12px","13px","14px","16px","18px","20px","22px","24px","28px","32px","36px","48px","64px","72px"];
+SizeStyle.whitelist = FONT_SIZES;
+Quill.register(SizeStyle, true);
 
 const TABS = [
   { id: "privacy",  label: "Privacy Policy",        icon: Shield,      color: "#6366f1", bg: "#eef2ff" },
@@ -21,7 +27,7 @@ const TABS = [
 const quillModules = {
   toolbar: [
     [{ header: [1, 2, 3, 4, false] }],
-    [{ size: ["small", false, "large", "huge"] }],
+    [{ size: FONT_SIZES }],           /* numeric sizes: 8px → 72px */
     ["bold", "italic", "underline", "strike"],
     [{ color: [] }, { background: [] }],
     [{ align: [] }],
@@ -71,6 +77,27 @@ export default function PolicyManagement() {
     faq:     [],
     contact: { email: "", phone: "", address: "", hours: "", whatsapp: "", supportUrl: "" },
   });
+
+  /* Fix Quill size dropdown: inject CSS so each option shows its px number */
+  useEffect(() => {
+    const style = document.createElement("style");
+    style.id = "ql-size-fix";
+    style.textContent = `
+      .ql-snow .ql-picker.ql-size .ql-picker-label::before,
+      .ql-snow .ql-picker.ql-size .ql-picker-item::before {
+        content: attr(data-value) !important;
+      }
+      .ql-snow .ql-picker.ql-size .ql-picker-label:not([data-value])::before,
+      .ql-snow .ql-picker.ql-size .ql-picker-item:not([data-value])::before {
+        content: "Normal" !important;
+      }
+      .ql-snow .ql-picker.ql-size { min-width: 72px; }
+    `;
+    if (!document.getElementById("ql-size-fix")) {
+      document.head.appendChild(style);
+    }
+    return () => { const el = document.getElementById("ql-size-fix"); if (el) el.remove(); };
+  }, []);
 
   useEffect(() => { fetchPolicies(); }, []);
 
