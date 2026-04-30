@@ -43,14 +43,27 @@ export default function PrivacyPolicyPage() {
   const raw = policy?.content || "<p>Content is being updated. Please check back soon.</p>";
 
   let si = 0;
-  const processed = raw.replace(/<h2([^>]*)>(.*?)<\/h2>/gi, (_, a, inner) => {
+  let h1Count = 0;
+  /* Process both h1 and h2 — skip the FIRST h1 (it's the duplicate title from Quill) */
+  const processed = raw.replace(/<h([12])([^>]*)>(.*?)<\/h\1>/gi, (match, level, attrs, inner) => {
+    if (level === "1") {
+      h1Count++;
+      if (h1Count === 1) return ""; /* skip first h1 = page title */
+    }
     const id = `pp-s${si++}`;
-    return `<h2${a} id="${id}" class="pp-h2">${inner}</h2>`;
+    return `<h${level}${attrs} id="${id}" class="pp-h2">${inner}</h${level}>`;
   });
-  const toc = [...raw.matchAll(/<h2[^>]*>(.*?)<\/h2>/gi)].map((m, i) => ({
-    id: `pp-s${i}`,
-    label: m[1].replace(/<[^>]+>/g, "").trim(),
-  }));
+  /* Build TOC: detect both h1 and h2, skip the first h1 */
+  let tocH1 = 0;
+  const toc = [...raw.matchAll(/<h([12])[^>]*>(.*?)<\/h\1>/gi)]
+    .filter((m) => {
+      if (m[1] === "1") { tocH1++; return tocH1 > 1; }
+      return true;
+    })
+    .map((m, i) => ({
+      id: `pp-s${i}`,
+      label: m[2].replace(/<[^>]+>/g, "").trim(),
+    }));
 
   return (
     <>
@@ -147,7 +160,17 @@ export default function PrivacyPolicyPage() {
 
         /* rich content */
         .pp-rich { color: #475569; line-height: 1.85; word-break: break-word; overflow-wrap: anywhere; font-size: 15px; }
-        .pp-rich h1 { display: none; }
+        .pp-rich h1 {
+          font-size: 19px; font-weight: 800; color: #0f172a;
+          margin: 40px 0 14px; padding: 0 0 12px;
+          border-bottom: 2px solid #f1f5f9;
+          scroll-margin-top: 110px; display: flex; align-items: center; gap: 10px;
+        }
+        .pp-rich h1::before {
+          content: ''; display: inline-block; width: 4px; height: 20px;
+          background: linear-gradient(to bottom, #3b82f6, #6366f1);
+          border-radius: 4px; flex-shrink: 0;
+        }
         .pp-rich .pp-h2 {
           font-size: 19px; font-weight: 800; color: #0f172a;
           margin: 40px 0 14px; padding: 0 0 12px;
