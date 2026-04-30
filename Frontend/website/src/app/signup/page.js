@@ -337,7 +337,23 @@ export default function SignupPage() {
       throw new Error(data?.message || "Signup failed");
     } catch (error) {
       const message = getApiErrorMessage(error, "Signup failed");
-      setErrors({ password: message });
+      const lowerMessage = message.toLowerCase();
+
+      if (lowerMessage.includes("email")) {
+        setErrors({ email: message });
+      } else if (lowerMessage.includes("name")) {
+        setErrors({ name: message });
+      } else if (lowerMessage.includes("password")) {
+        setErrors({ password: message });
+      } else if (lowerMessage.includes("referral")) {
+        setErrors({ referralCode: message });
+      } else if (lowerMessage.includes("token") || lowerMessage.includes("session")) {
+        setErrors({ otp: message });
+        showToast(message, "error");
+        setStep(2); // Go back to OTP if session expired
+      } else {
+        setErrors({ password: message }); // Fallback
+      }
       showToast(message, "error");
     } finally {
       setLoading(false);
@@ -525,6 +541,7 @@ export default function SignupPage() {
                 icon={Hash}
                 placeholder="Referral code (optional)"
                 value={form.referralCode}
+                error={errors.referralCode}
                 onChange={(event) =>
                   setForm((prev) => ({
                     ...prev,

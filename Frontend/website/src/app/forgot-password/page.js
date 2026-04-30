@@ -108,6 +108,16 @@ export default function ForgotPasswordPage() {
     const normalizePhone = (value) => String(value || '').replace(/\D/g, '').slice(0, 10);
     const normalizeEmail = (value) => String(value || '').trim().toLowerCase();
 
+    const getApiErrorMessage = (error, fallback) => {
+        const message = String(
+            error?.data?.message ||
+            error?.response?.data?.message ||
+            error?.message ||
+            fallback
+        ).trim();
+        return message || fallback;
+    };
+
     const onSendOtp = async () => {
         const phone = normalizePhone(form.phone);
         if (phone.length !== 10) {
@@ -123,8 +133,9 @@ export default function ForgotPasswordPage() {
             setStep(2);
             showToast(data?.message || 'OTP sent to your number', 'success');
         } catch (error) {
-            setErrors({ phone: error.message || 'Could not send OTP' });
-            showToast(error.message || 'Could not send OTP', 'error');
+            const message = getApiErrorMessage(error, 'Could not send OTP');
+            setErrors({ phone: message });
+            showToast(message, 'error');
         } finally {
             setLoading(false);
         }
@@ -146,8 +157,9 @@ export default function ForgotPasswordPage() {
             setForm((prev) => ({ ...prev, email: data?.user?.email || prev.email || '' }));
             setStep(3);
         } catch (error) {
-            setErrors({ otp: error.message || 'OTP verification failed' });
-            showToast(error.message || 'OTP verification failed', 'error');
+            const message = getApiErrorMessage(error, 'OTP verification failed');
+            setErrors({ otp: message });
+            showToast(message, 'error');
         } finally {
             setLoading(false);
         }
@@ -183,8 +195,21 @@ export default function ForgotPasswordPage() {
             }
             throw new Error(data?.message || 'Update failed');
         } catch (error) {
-            setErrors({ password: error.message || 'Update failed' });
-            showToast(error.message || 'Update failed', 'error');
+            const message = getApiErrorMessage(error, 'Update failed');
+            const lowerMessage = message.toLowerCase();
+
+            if (lowerMessage.includes('email')) {
+                setErrors({ email: message });
+            } else if (lowerMessage.includes('password')) {
+                setErrors({ password: message });
+            } else if (lowerMessage.includes('token') || lowerMessage.includes('session')) {
+                setErrors({ otp: message });
+                showToast(message, 'error');
+                setStep(2); // Go back to OTP if session expired
+            } else {
+                setErrors({ password: message });
+            }
+            showToast(message, 'error');
         } finally {
             setLoading(false);
         }
