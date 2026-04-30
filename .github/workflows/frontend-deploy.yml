@@ -50,6 +50,7 @@ jobs:
             cd Frontend/admin
             export VITE_APP_BASE="${{ secrets.ADMIN_BASE_PATH || '/' }}"
             npm install
+            export NODE_OPTIONS="--max-old-space-size=1024"
             npm run build
 
             sudo npm install -g serve
