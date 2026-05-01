@@ -43,14 +43,8 @@ const isLocalHostBase = (value) => /localhost|127\.0\.0\.1/i.test(String(value |
 
 const apiCandidates = [
   API_BASE_URL,
-  isDevelopment ? LOCAL_API_BASE : REMOTE_API_BASE,
-  /localhost|127\.0\.0\.1/i.test(API_BASE_URL) ? REMOTE_API_BASE : LOCAL_API_BASE,
   REMOTE_API_BASE,
 ];
-
-if (!isDevelopment && BROWSER_SAME_ORIGIN_API_BASE) {
-  apiCandidates.push(BROWSER_SAME_ORIGIN_API_BASE);
-}
 
 export const API_BASE_CANDIDATES = Array.from(
   new Set(

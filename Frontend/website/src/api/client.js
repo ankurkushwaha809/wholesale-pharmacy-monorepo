@@ -50,13 +50,15 @@ function forceLogoutIfBlocked(status, data) {
 
 function isNetworkFailure(error) {
   const message = String(error?.message || "").toLowerCase();
+  const name = String(error?.name || "").toLowerCase();
   return (
     message.includes("network request failed") ||
     message.includes("failed to fetch") ||
     message.includes("fetch failed") ||
     message.includes("networkerror") ||
     message.includes("aborted") ||
-    error.name === "AbortError"
+    name === "aborterror" ||
+    name === "timeout"
   );
 }
 
@@ -77,8 +79,8 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function fetchWithFallback(path, init = {}) {
   const bases = Array.isArray(API_BASE_CANDIDATES) ? API_BASE_CANDIDATES : [];
   let lastError = null;
-  const MAX_RETRIES_PER_HOST = 2;
-  const TIMEOUT_MS = 15000; // 15 seconds timeout
+  const MAX_RETRIES_PER_HOST = 3; // Increased to 3
+  const TIMEOUT_MS = 20000; // Increased to 20 seconds for slower networks
 
   for (const base of bases) {
     for (let attempt = 0; attempt <= MAX_RETRIES_PER_HOST; attempt++) {
@@ -95,10 +97,9 @@ export async function fetchWithFallback(path, init = {}) {
 
         const contentType = String(res.headers.get("content-type") || "");
 
-        // Retry another host when this candidate is unhealthy.
+        // If server returns 5xx, it might be temporary load. Retry this host.
         if (res.status >= 500) {
-          lastError = new Error(`API host ${base} returned ${res.status}`);
-          break; // Move to next host
+           throw new Error(`Server returned ${res.status}`);
         }
 
         // If a candidate returns website HTML for an API call, try the next base.
@@ -115,14 +116,12 @@ export async function fetchWithFallback(path, init = {}) {
         clearTimeout(timeoutId);
         lastError = error;
         
-        console.warn(`[API] Fetch attempt ${attempt + 1} failed for ${path} on ${base}:`, error.message);
+        console.warn(`[API] Attempt ${attempt + 1} failed for ${path} on ${base}:`, error.message);
         
-        if (!isNetworkFailure(error)) {
-          throw error;
-        }
-        // If it's a network failure or timeout, wait and retry this host
+        // If it's a network failure, timeout, or 5xx, wait and retry this host
         if (attempt < MAX_RETRIES_PER_HOST) {
-          const delay = Math.pow(2, attempt) * 1000;
+          // Exponential backoff with jitter (0.5s - 1.5s, 1.5s - 2.5s, etc)
+          const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
           await wait(delay);
           continue;
         }
@@ -132,7 +131,7 @@ export async function fetchWithFallback(path, init = {}) {
 
   if (lastError) {
     const error = new Error(
-      `Network request failed after trying ${bases.length} API host(s) with retries. Check backend connectivity.`,
+      `Network request failed after trying ${bases.length} API host(s) and ${MAX_RETRIES_PER_HOST + 1} attempts each. Please check your internet or try again in a moment.`,
     );
     error.cause = lastError;
     throw error;
