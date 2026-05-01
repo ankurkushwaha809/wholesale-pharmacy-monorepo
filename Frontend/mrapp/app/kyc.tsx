@@ -56,6 +56,9 @@ export default function KycScreen() {
       
       if (status === 401) {
         setStatusMessage("Session expired. Please log out and login again to continue.");
+        Alert.alert("Session Expired", "Your session has expired. Please login again.", [
+          { text: "Logout", onPress: () => void logout() }
+        ]);
       } else {
         setStatusMessage(message || "Showing your last saved KYC status while we reconnect to the server.");
       }
@@ -173,7 +176,9 @@ export default function KycScreen() {
 
   const handleSubmit = async () => {
     if (!token) {
-      Alert.alert("Session expired", "Please log in again.");
+      Alert.alert("Session expired", "Please log out and login again.", [
+        { text: "Logout", onPress: () => void logout() }
+      ]);
       return;
     }
 
@@ -220,13 +225,19 @@ export default function KycScreen() {
         message?: string;
         code?: string;
       };
+      if (ax?.response?.status === 401) {
+        Alert.alert("Session Expired", "Your session has expired. Please login again.", [
+          { text: "Logout", onPress: () => void logout() }
+        ]);
+        return;
+      }
+
       const isNetworkError =
         !ax?.response &&
         (ax?.message === "Network Error" || ax?.code === "ECONNABORTED" || ax?.code === "ERR_NETWORK");
       const msg =
         ax?.response?.data?.message ||
         (ax?.response?.status === 413 ? "Files too large (max 5MB each)" : null) ||
-        (ax?.response?.status === 401 ? "Please log in again" : null) ||
         (ax?.response?.status ? `Request failed (${ax.response.status})` : null) ||
         (isNetworkError
           ? "Cannot reach server. Check Wi‑Fi, ensure the server is running, and try again."
