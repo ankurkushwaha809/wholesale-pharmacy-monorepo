@@ -271,9 +271,9 @@ export const placeOrder = async (req, res) => {
     try {
       order = await Order.create({
         user: req.user._id,
-        createdBy: user.createdBy || null,
+        createdBy: req.user.createdBy || null,
         items: orderItems,
-        customerName: String(user.name || "Customer").trim() || "Customer",
+        customerName: String(req.user.name || "Customer").trim() || "Customer",
         address: String(shippingAddress?.address || shippingAddress?.shopName || "").trim(),
         pincode: String(shippingAddress?.pincode || "").trim(),
         paymentMode: "COD",

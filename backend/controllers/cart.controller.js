@@ -72,7 +72,8 @@ export const addToCart = async (req, res) => {
       cart: cartPopulated || cart,
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: "Server error" });
+    console.error("Cart Add Error:", err);
+    res.status(500).json({ success: false, message: err.message || "Server error" });
   }
 };
 
@@ -156,7 +157,8 @@ export const getMyCart = async (req, res) => {
 
     res.json({ success: true, ...cartObj });
   } catch (err) {
-    res.status(500).json({ success: false, message: "Server error" });
+    console.error("Cart Get Error:", err);
+    res.status(500).json({ success: false, message: err.message || "Server error" });
   }
 };
 
@@ -185,14 +187,10 @@ export const updateCartQty = async (req, res) => {
 
     if (!cart) return res.status(404).json({ message: "Item not found in cart" });
 
-    // Warn if stock is low
-    const warning = product.stockQuantity <= product.minStockLevel
-      ? `Low stock warning: Only ${product.stockQuantity} items remaining`
-      : null;
-
-    res.json({ message: "Quantity updated", warning, cart });
+    res.json({ message: "Quantity updated", cart });
   } catch (err) {
-    res.status(500).json({ message: "Server error" });
+    console.error("Cart Update Error:", err);
+    res.status(500).json({ message: err.message || "Server error" });
   }
 };
 
