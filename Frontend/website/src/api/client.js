@@ -102,6 +102,7 @@ export async function fetchWithFallback(path, init = {}) {
         return res;
       } catch (error) {
         lastError = error;
+        console.warn(`[API] Fetch attempt ${attempt + 1} failed for ${path} on ${base}:`, error.message);
         if (!isNetworkFailure(error)) {
           throw error;
         }
