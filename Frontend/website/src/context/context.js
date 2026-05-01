@@ -100,25 +100,29 @@ export const AppProvider = ({ children }) => {
         return;
       }
 
-      const storedToken = localStorage.getItem("token");
-      const storedUser = localStorage.getItem("user");
+        const storedCart = localStorage.getItem("cart");
 
-      if (storedToken) {
-        setToken(storedToken);
-        if (storedUser && storedUser !== "undefined" && storedUser !== "null") {
-          try {
-            const parsedUser = JSON.parse(storedUser);
-            if (parsedUser && typeof parsedUser === "object") {
-              setUser(parsedUser);
+        if (storedToken) {
+          setToken(storedToken);
+          if (storedUser && storedUser !== "undefined" && storedUser !== "null") {
+            try {
+              const parsedUser = JSON.parse(storedUser);
+              if (parsedUser && typeof parsedUser === "object") {
+                setUser(parsedUser);
+              }
+            } catch (e) {
+              console.warn("Failed to parse cached user:", e);
             }
-          } catch (e) {
-            console.warn("Failed to parse cached user:", e);
           }
+          if (storedCart) {
+            try {
+              setCartItems(JSON.parse(storedCart));
+            } catch {}
+          }
+          setAuthLoading(false);
+        } else {
+          setAuthLoading(false);
         }
-        setAuthLoading(false);
-      } else {
-        setAuthLoading(false);
-      }
 
       if (!storedToken) return;
 
@@ -272,6 +276,7 @@ export const AppProvider = ({ children }) => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
+      localStorage.removeItem("cart");
     }
   }, []);
 
@@ -327,6 +332,7 @@ export const AppProvider = ({ children }) => {
     if (!token) {
       setCartItems([]);
       setCartUpdatedAt(0);
+      if (typeof window !== "undefined") localStorage.removeItem("cart");
       return;
     }
     try {
@@ -334,12 +340,15 @@ export const AppProvider = ({ children }) => {
       const raw = res?.items ?? [];
       const mapped = raw.map((i) => mapCartItem(i)).filter(Boolean);
       setCartItems(mapped);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("cart", JSON.stringify(mapped));
+      }
       setCartUpdatedAt(
         mapped.length > 0 ? normalizeNotificationTimestamp(res?.updatedAt) : 0,
       );
     } catch (error) {
-      setCartItems([]);
-      setCartUpdatedAt(0);
+      // Don't clear cart on transient network errors to avoid flicker
+      console.warn("Failed to refresh cart:", error);
     }
   }, [token]);
 
