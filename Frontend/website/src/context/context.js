@@ -39,6 +39,17 @@ function normalizeNotificationIds(ids) {
   );
 }
 
+function normalizeId(id) {
+  if (!id) return "";
+  if (typeof id === "string") return id.trim();
+  if (id.buffer && typeof id.buffer === "object") {
+    const buf = id.buffer;
+    const keys = Object.keys(buf).map(Number).sort((a,b)=>a-b);
+    return keys.map(k => ('0' + buf[k].toString(16)).slice(-2)).join('');
+  }
+  return String(id).trim();
+}
+
 function mapCartItem(item) {
   const p = item?.product;
   if (!p?._id) return null;
@@ -454,10 +465,13 @@ export const AppProvider = ({ children }) => {
         async () => {
           const res = await api.getProducts(params);
           if (res?.products) {
-            res.products = res.products.map((p) => ({
-              ...p,
-              _id: normalizeId(p._id),
-            }));
+            return {
+              ...res,
+              products: res.products.map((p) => ({
+                ...p,
+                _id: normalizeId(p._id),
+              })),
+            };
           } else if (Array.isArray(res)) {
             return res.map((p) => ({ ...p, _id: normalizeId(p._id) }));
           }
