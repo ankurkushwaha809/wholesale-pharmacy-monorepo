@@ -23,6 +23,7 @@ export default function RootLayout() {
           <Stack.Screen name="refer-earn" options={{ title: 'Refer & Earn', presentation: 'card' }} />
           <Stack.Screen name="commission" options={{ title: 'Commission', presentation: 'card' }} />
           <Stack.Screen name="supports" options={{ title: 'Support', presentation: 'card' }} />
+          <Stack.Screen name="policy" options={{ title: 'Privacy & Legal', presentation: 'card' }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
         </Stack>
         <StatusBar style="auto" />

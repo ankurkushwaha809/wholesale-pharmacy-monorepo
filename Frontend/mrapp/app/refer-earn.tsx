@@ -66,7 +66,7 @@ export default function ReferEarnScreen() {
     if (referralCode && referralCode !== '—') {
       try {
         await Share.share({
-          message: `Use my referral code ${referralCode} on ${APP_NAME} to get rewards!`,
+          message: `Join KureMedi as a retailer and use my referral code ${referralCode} to get rewards! Download now: https://kuremedi.com/app`,
           title: 'Referral Code',
         });
       } catch {
@@ -135,8 +135,8 @@ export default function ReferEarnScreen() {
           <Text style={styles.howTitle}>How it works</Text>
           {[
             { step: 1, title: 'Share your code', desc: 'Send your referral code to retailers' },
-            { step: 2, title: 'They sign up', desc: 'Retailers use your code when registering in the app' },
-            { step: 3, title: 'They complete KYC', desc: 'When their KYC is approved, you get 1 referral count and credit' },
+            { step: 2, title: 'They sign up', desc: 'Retailers use your code on the "KureMedi" app' },
+            { step: 3, title: 'They complete KYC', desc: 'When their KYC is approved in the KureMedi ecosystem, you get credit' },
           ].map(({ step, title, desc }) => (
             <View key={step} style={styles.howRow}>
               <View style={styles.howNum}>

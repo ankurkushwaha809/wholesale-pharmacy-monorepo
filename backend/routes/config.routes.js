@@ -251,105 +251,42 @@ const DEFAULT_POLICIES = {
   privacy: {
     title: "Privacy Policy",
     content: `
-      <h2>1. Who We Are</h2>
-      <p>KureMedi Lucent Bio ("we," "our," or "us") is a B2B pharmaceutical distribution platform operating at kuremedi.com. We connect licensed retailers, chemists, and Medical Representatives (MRs) with pharmaceutical brands across India. Our platform facilitates bulk ordering, KYC-based onboarding, referral programs, wallet payments, and product discovery.</p>
-      <p>Our platform is strictly B2B and is <strong>NOT</strong> intended for general consumers or the general public.</p>
+      <h2>1. Introduction & Scope</h2>
+      <p>KureMedi Lucent Bio ("we," "our," or "us") is a professional B2B pharmaceutical distribution platform. This Privacy Policy explains how we collect and use data specifically for our <strong>Medical Representative (MR) App</strong> and the broader KureMedi ecosystem. Our services are intended solely for licensed healthcare professionals, pharmaceutical representatives, and authorized retailers. We do <strong>NOT</strong> offer services to the general public or individuals for personal health tracking.</p>
 
-      <h2>2. What Information We Collect</h2>
-      <p>We collect the following types of information when you register and use our platform:</p>
+      <h2>2. Data Collection & Professional Purpose</h2>
+      <p>As a B2B platform, we collect information necessary for professional verification and business operations:</p>
       <ul>
-        <li><strong>Business &amp; Professional Information:</strong> Full name, business name, GST Identification Number (GSTIN), Drug License Number, and business registration details.</li>
-        <li><strong>KYC Documents:</strong> Government-issued identity proofs (Aadhaar, PAN, Passport), drug license certificates, GST certificates, and verification photographs.</li>
-        <li><strong>Contact Information:</strong> Mobile number, email address, delivery and billing addresses, and alternate contact details.</li>
-        <li><strong>Transaction Data:</strong> Order history, cart data, payment records, wallet balance, transaction logs, and refund records.</li>
-        <li><strong>Usage &amp; Device Data:</strong> IP address, device type, OS version, app version, session identifiers, pages visited, features used, and referral codes.</li>
+        <li><strong>Business Identity:</strong> Name, professional email, business address, and phone number.</li>
+        <li><strong>Professional Credentials:</strong> Drug License details, GSTIN, and professional ID proofs for KYC (Know Your Customer) compliance under Indian pharmaceutical regulations.</li>
+        <li><strong>Operational Data:</strong> Real-time location (when using specific delivery/visit features), transaction history, and referral records.</li>
       </ul>
 
-      <h2>3. How Do We Process Your Information?</h2>
-      <p>Your information is processed for the following purposes:</p>
+      <h2>3. Legal Basis for Processing</h2>
+      <p>We process your data to fulfill our contractual obligations as a distribution partner and to comply with the <strong>Drugs &amp; Cosmetics Act, 1940</strong> and other applicable Indian laws. Your data is used for:</p>
       <ul>
-        <li><strong>Account Verification:</strong> To verify professional credentials and onboard you as a licensed partner.</li>
-        <li><strong>KYC Compliance:</strong> To fulfill regulatory requirements under the Drugs &amp; Cosmetics Act, 1940.</li>
-        <li><strong>Order Fulfillment:</strong> To process, dispatch, and deliver pharmaceutical products to your registered address.</li>
-        <li><strong>Payment Processing:</strong> To handle payments via Razorpay, wallet credits, and to process refunds.</li>
-        <li><strong>Referral Program:</strong> To calculate and credit referral bonuses for referrers and referees.</li>
-        <li><strong>Customer Support:</strong> To resolve queries, complaints, and support tickets.</li>
-        <li><strong>Communication:</strong> To send order updates, alerts, and platform announcements via SMS, email, or push notifications.</li>
-        <li><strong>Legal Compliance:</strong> To comply with applicable laws, regulatory audits, and court orders.</li>
+        <li>Verifying your professional status and eligibility to handle pharmaceutical products.</li>
+        <li>Calculating business commissions and processing professional payouts.</li>
+        <li>Ensuring a secure and transparent B2B supply chain.</li>
       </ul>
 
-      <h2>4. When and With Whom Do We Share Your Personal Information?</h2>
-      <p>We do <strong>NOT</strong> sell, rent, or trade your personal data. We may share limited data with:</p>
+      <h2>4. Data Sharing & Disclosure</h2>
+      <p>We do not sell user data. Sharing is limited to essential business partners:</p>
       <ul>
-        <li><strong>Payment Partners:</strong> Razorpay, for payment processing and refunds.</li>
-        <li><strong>Delivery Partners:</strong> Third-party logistics providers for order fulfillment.</li>
-        <li><strong>Cloud Service Providers:</strong> For secure data storage (e.g., AWS, Google Cloud).</li>
-        <li><strong>Legal Authorities:</strong> If required by a court order, government regulation, or active investigation.</li>
-      </ul>
-      <p>All third-party partners are contractually bound to protect your data and use it only for the stated purpose.</p>
-
-      <h2>5. Do We Use Cookies and Other Tracking Technologies?</h2>
-      <p>Our website (kuremedi.com) uses the following cookies:</p>
-      <ul>
-        <li><strong>Essential Cookies:</strong> For session management and secure authentication.</li>
-        <li><strong>Analytics Cookies:</strong> To understand how users navigate and use our platform.</li>
-        <li><strong>Preference Cookies:</strong> To remember your display settings and preferences.</li>
-      </ul>
-      <p>You can disable non-essential cookies through your browser settings. Disabling essential cookies may affect platform functionality.</p>
-
-      <h2>6. How Long Do We Keep Your Information?</h2>
-      <p>We retain your information for as long as necessary to fulfill the purposes outlined in this policy:</p>
-      <ul>
-        <li><strong>Account Data:</strong> Retained while your account is active, plus 5 years after closure for regulatory compliance.</li>
-        <li><strong>KYC Documents:</strong> Retained for a minimum of 7 years as per pharmaceutical and financial regulations.</li>
-        <li><strong>Transaction Records:</strong> Retained for 7 years for GST and tax compliance.</li>
-        <li><strong>Usage Logs:</strong> Retained for up to 90 days.</li>
+        <li><strong>Logistics Partners:</strong> For fulfilling professional orders.</li>
+        <li><strong>Financial Institutions:</strong> Razorpay for secure B2B transaction processing.</li>
+        <li><strong>Regulatory Authorities:</strong> When required for compliance audits or legal mandates.</li>
       </ul>
 
-      <h2>7. How Do We Keep Your Information Safe?</h2>
-      <p>We implement industry-standard security measures including:</p>
+      <h2>5. Your Rights & Data Safety</h2>
+      <p>We employ industry-standard encryption (AES-256) to protect your professional data and KYC documents. You have the right to access, correct, or request deletion of your account data by contacting our compliance team. We retain professional records for the duration required by tax and pharmaceutical laws (typically 7 years).</p>
+
+      <h2>6. Contact & Compliance</h2>
+      <p>For any privacy-related queries, please contact our Data Protection Officer:</p>
       <ul>
-        <li>End-to-end encryption (SSL/TLS) for all data in transit.</li>
-        <li>Encrypted storage for all KYC documents and financial records.</li>
-        <li>Role-based access control — only authorized administrators can access user data.</li>
-        <li>Regular security audits and vulnerability assessments.</li>
-        <li>Secure token-based authentication (JWT) for all user sessions.</li>
-      </ul>
-      <p>Despite our best efforts, no online system is 100% secure. In the event of a data breach, we will notify affected users within 72 hours as required by applicable law.</p>
-
-      <h2>8. Do We Collect Information From Minors?</h2>
-      <p>Our platform is strictly for licensed business professionals and is <strong>NOT</strong> intended for individuals under 18 years of age. We do not knowingly collect data from minors. If you believe we have inadvertently collected data from a minor, please contact us immediately at support@kuremedi.com and we will delete it promptly.</p>
-
-      <h2>9. What Are Your Privacy Rights?</h2>
-      <p>As a registered user of our platform, you have the following rights:</p>
-      <ul>
-        <li><strong>Right to Access:</strong> Request a copy of all personal data we hold about you.</li>
-        <li><strong>Right to Correction:</strong> Request correction of inaccurate or incomplete information.</li>
-        <li><strong>Right to Erasure:</strong> Request deletion of your account and data (subject to regulatory retention requirements).</li>
-        <li><strong>Right to Portability:</strong> Request your data in a machine-readable format.</li>
-        <li><strong>Right to Object:</strong> Object to the processing of your data for marketing purposes.</li>
-      </ul>
-      <p>To exercise any of these rights, please contact us at: <a href="mailto:support@kuremedi.com">support@kuremedi.com</a></p>
-
-      <h2>10. Controls for Do-Not-Track Features</h2>
-      <p>Most web browsers and some mobile operating systems include a Do-Not-Track ("DNT") feature or setting you can activate to signal your privacy preference not to have data about your online browsing activities monitored and collected. At this stage, no uniform technology standard for recognizing and implementing DNT signals has been finalized. As such, we do not currently respond to DNT browser signals. If a standard is adopted in the future, we will update this policy accordingly.</p>
-
-      <h2>11. Do We Make Updates to This Notice?</h2>
-      <p>We may update this Privacy Policy from time to time to reflect changes in our practices, technology, legal requirements, or other factors. We will notify you of significant changes via:</p>
-      <ul>
-        <li>An in-app notification or banner on our platform.</li>
-        <li>An email to your registered address.</li>
-        <li>Updating the "Last Updated" date at the top of this page.</li>
-      </ul>
-      <p>Continued use of our platform after changes are posted constitutes your acceptance of the updated Privacy Policy.</p>
-
-      <h2>12. How Can You Contact Us About This Notice?</h2>
-      <p>If you have questions or comments about this policy, or wish to exercise your data rights, please contact our Privacy Team:</p>
-      <ul>
-        <li><strong>Email:</strong> <a href="mailto:support@kuremedi.com">support@kuremedi.com</a></li>
-        <li><strong>Phone:</strong> +91 85278 46863</li>
-        <li><strong>Address:</strong> KureMedi Lucent Bio, Sector 62, Noida, Uttar Pradesh – 201309, India</li>
-        <li><strong>Support Hours:</strong> Monday to Saturday, 10:00 AM – 7:00 PM IST</li>
+        <li><strong>Email:</strong> support@kuremedi.com</li>
+        <li><strong>Organization:</strong> KureMedi Lucent Bio</li>
+        <li><strong>Address:</strong> Sector 62, Noida, UP 201309, India</li>
       </ul>
     `
   },

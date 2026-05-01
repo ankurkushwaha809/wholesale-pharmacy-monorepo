@@ -129,6 +129,11 @@ export default function ProfileScreen() {
             <Text style={styles.menuText}>Support</Text>
             <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
           </Pressable>
+          <Pressable onPress={() => router.push('/policy')} style={styles.menuItem}>
+            <Ionicons name="document-text-outline" size={22} color="#6b7280" />
+            <Text style={styles.menuText}>Privacy & Legal</Text>
+            <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+          </Pressable>
         </View>
         <Pressable onPress={logout} style={styles.logoutBtn}>
           <Ionicons name="log-out-outline" size={22} color="#dc2626" />

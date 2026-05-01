@@ -1885,8 +1885,20 @@ router.get("/commission", protect, requireAgent, async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(100)
       .lean();
+
+    const fromEntries = entries
+      .filter((e) => e.status === "CREDITED" || e.status === "PAID_OUT")
+      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+
+    let totalEarned = Number(agent.totalEarned) || 0;
+    if (fromEntries > totalEarned) {
+      totalEarned = fromEntries;
+      agent.totalEarned = totalEarned;
+      await agent.save().catch(() => {});
+    }
+
     res.json({
-      totalEarned: agent.totalEarned ?? 0,
+      totalEarned,
       pending: agent.totalPending ?? 0,
       entries: entries.map((e) => ({
         _id: e._id,
@@ -1901,6 +1913,7 @@ router.get("/commission", protect, requireAgent, async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+
 
 // ----------------------
 // Get my profile (includes referralCode, referredBy)

@@ -33,7 +33,7 @@ type CommissionSummary = {
 
 async function fetchCommission(): Promise<CommissionSummary> {
   try {
-    const res = await api.get('/auth/commission');
+    const res = await api.get('/agents/me/commission');
     return res.data;
   } catch {
     return { totalEarned: 0, pending: 0, entries: [] };

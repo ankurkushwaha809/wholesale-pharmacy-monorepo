@@ -607,6 +607,10 @@ export const updateOrderStatus = async (req, res) => {
 
     await order.save();
 
+    if (normalized === "DELIVERED") {
+      processOrderCommission(order).catch(err => console.error("Commission trigger failed:", err));
+    }
+
     res.json({
       message: "Order status updated",
       order,
@@ -925,6 +929,8 @@ export const handleShiprocketDeliveredWebhook = async (req, res) => {
     order.orderStatus = "DELIVERED";
     await order.save();
 
+    processOrderCommission(order).catch(err => console.error("Commission trigger failed:", err));
+
     console.info(`[${eventLabel}] order marked delivered`, {
       orderId: String(order._id),
       shipmentId: order.shiprocketShipmentId || event.shipmentId || null,
@@ -947,3 +953,67 @@ export const handleShiprocketDeliveredWebhook = async (req, res) => {
     });
   }
 };
+
+/**
+ * Helper: Credit commission to MR when referred retailer's order is DELIVERED
+ */
+async function processOrderCommission(order) {
+  if (order.status !== "DELIVERED") return;
+  try {
+    const Commission = (await import("../model/Commission.js")).default;
+    const Agent = (await import("../model/Agent.js")).default;
+    const Wallet = (await import("../model/Wallet.js")).default;
+
+    // Check if commission already exists for this order to avoid double credit
+    const existing = await Commission.findOne({ order: order._id, type: "ORDER" });
+    if (existing) return;
+
+    // Find the customer (retailer)
+    const retailer = await User.findById(order.user);
+    if (!retailer || !retailer.referredBy) return;
+
+    // Find the referrer (MR)
+    const referrer = await User.findById(retailer.referredBy);
+    if (!referrer || referrer.role !== "agent") return;
+
+    const agent = await Agent.findOne({ user: referrer._id });
+    if (!agent) return;
+
+    // Calculate commission (default 2% of totalAmount)
+    const commissionRate = 0.02;
+    const amount = Math.round(order.totalAmount * commissionRate * 100) / 100;
+    if (amount <= 0) return;
+
+    // Create commission entry
+    await Commission.create({
+      agent: agent._id,
+      amount,
+      type: "ORDER",
+      description: `Commission for order ${order.orderId} from ${retailer.name || retailer.phone}`,
+      status: "CREDITED",
+      order: order._id,
+      reference: String(order._id),
+    });
+
+    // Update agent's totalEarned (denormalized)
+    agent.totalEarned = (Number(agent.totalEarned) || 0) + amount;
+    await agent.save();
+
+    // Update MR's wallet balance
+    let wallet = await Wallet.findOne({ user: referrer._id });
+    if (!wallet) wallet = await Wallet.create({ user: referrer._id, balance: 0 });
+    wallet.balance = (Number(wallet.balance) || 0) + amount;
+    wallet.transactions.push({
+      amount,
+      type: "CREDIT",
+      description: `Order commission: ${order.orderId}`,
+      reference: String(order._id),
+      balanceAfter: wallet.balance,
+    });
+    await wallet.save();
+
+    console.info(`[Commission] Credited ₹${amount} to MR ${referrer.name} for order ${order.orderId}`);
+  } catch (err) {
+    console.error("[Commission] Error processing order commission:", err);
+  }
+}

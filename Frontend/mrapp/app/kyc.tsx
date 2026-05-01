@@ -25,7 +25,7 @@ type PickedFile = { uri: string; name: string; mimeType: string } | null;
 
 export default function KycScreen() {
   const insets = useSafeAreaInsets();
-  const { user, isAuthenticated, refreshUser, token } = useAuth();
+  const { user, isAuthenticated, refreshUser, token, logout } = useAuth();
   const [loading, setLoading] = useState(false);
   const [profileLoading, setProfileLoading] = useState(true);
   const [backendUser, setBackendUser] = useState<User | null>(null);
@@ -51,8 +51,14 @@ export default function KycScreen() {
       }
     } catch (err: unknown) {
       setBackendUser(user);
+      const status = (err as { response?: { status?: number } })?.response?.status;
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setStatusMessage(message || "Showing your last saved KYC status while we reconnect to the server.");
+      
+      if (status === 401) {
+        setStatusMessage("Session expired. Please log out and login again to continue.");
+      } else {
+        setStatusMessage(message || "Showing your last saved KYC status while we reconnect to the server.");
+      }
     } finally {
       setProfileLoading(false);
     }
@@ -240,7 +246,9 @@ export default function KycScreen() {
           <Ionicons name="chevron-back" size={28} color="#111" />
         </Pressable>
         <Text style={styles.headerTitle}>{SCREEN_TITLE}</Text>
-        <View style={styles.headerSpacer} />
+        <Pressable onPress={() => void logout()} style={styles.headerLogout}>
+          <Ionicons name="log-out-outline" size={24} color="#ef4444" />
+        </Pressable>
       </View>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.keyboard}>
         <ScrollView
@@ -385,9 +393,9 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#000",
     textAlign: "center",
-    marginLeft: -36,
   },
   headerSpacer: { width: 36 },
+  headerLogout: { padding: 4 },
   backBtn: { paddingVertical: 8, paddingHorizontal: 16 },
   approvedWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   approvedIcon: {

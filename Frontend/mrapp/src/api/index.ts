@@ -196,3 +196,6 @@ export const sendSupportMessage = (ticketId: string, body: string) =>
 
 export const registerSupportPushToken = (token: string) =>
   api.post('/support/push-token', { token }).then((res) => res.data);
+
+export const getPolicies = () =>
+  api.get('/config/policies').then((res) => res.data);
