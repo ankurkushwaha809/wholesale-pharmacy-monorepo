@@ -1,6 +1,19 @@
 import express from "express";
 import { protect } from "../middleware/protect.js";
 import Wishlist from "../model/Wishlist.js";
+import mongoose from "mongoose";
+
+const normalizeId = (id) => {
+  if (!id) return null;
+  if (typeof id === "string") return id.trim();
+  if (id.buffer && typeof id.buffer === "object") {
+    const buf = id.buffer;
+    const keys = Object.keys(buf).map(Number).sort((a,b)=>a-b);
+    return keys.map(k => ('0' + buf[k].toString(16)).slice(-2)).join('');
+  }
+  if (id instanceof mongoose.Types.ObjectId) return id.toString();
+  return String(id).trim();
+};
 
 const router = express.Router();
 
@@ -29,7 +42,8 @@ router.get("/", protect, async (req, res) => {
 // @access  Private
 router.post("/toggle", protect, async (req, res) => {
   try {
-    const { productId } = req.body;
+    const { productId: rawId } = req.body;
+    const productId = normalizeId(rawId);
     if (!productId) {
       return res.status(400).json({ success: false, message: "Product ID required" });
     }

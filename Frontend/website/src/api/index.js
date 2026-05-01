@@ -8,6 +8,17 @@ import {
   parseResponse,
 } from "./client";
 
+const normalizeId = (id) => {
+  if (!id) return "";
+  if (typeof id === "string") return id.trim();
+  if (id.buffer && typeof id.buffer === "object") {
+    const buf = id.buffer;
+    const keys = Object.keys(buf).map(Number).sort((a,b)=>a-b);
+    return keys.map(k => ('0' + buf[k].toString(16)).slice(-2)).join('');
+  }
+  return String(id).trim();
+};
+
 export const getProducts = (params = {}) => {
   const clean = Object.fromEntries(
     Object.entries(params).filter(([, v]) => v != null && v !== ""),
@@ -65,20 +76,20 @@ export const getMe = () => apiGet("/auth/me");
 export const getCart = () => apiGet("/cart");
 
 export const addToCart = (productId, quantity = 1) =>
-  apiPost("/cart/add", { productId, quantity });
+  apiPost("/cart/add", { productId: normalizeId(productId), quantity });
 
 export const updateCartQty = (productId, quantity) =>
-  apiPut("/cart/update", { productId, quantity });
+  apiPut("/cart/update", { productId: normalizeId(productId), quantity });
 
 export const removeFromCart = (productId) =>
-  apiDelete(`/cart/remove/${productId}`);
+  apiDelete(`/cart/remove/${normalizeId(productId)}`);
 
 export const clearCart = () => apiDelete("/cart/clear");
 
 export const getWishlist = () => apiGet("/wishlist");
 
 export const toggleWishlistApi = (productId) =>
-  apiPost("/wishlist/toggle", { productId });
+  apiPost("/wishlist/toggle", { productId: normalizeId(productId) });
 
 export const clearWishlistApi = () => apiDelete("/wishlist/clear");
 

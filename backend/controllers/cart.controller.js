@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Cart from "../model/Cart.js";
 import Product from "../model/Product.js";
 import { calculateLinePricing } from "../utils/pricing.js";
@@ -12,6 +13,20 @@ const resolveItemWeight = (weight) => {
   return FALLBACK_ITEM_WEIGHT_KG;
 };
 
+/** Ensure ID is a valid string/hex */
+const normalizeId = (id) => {
+  if (!id) return null;
+  if (typeof id === "string") return id.trim();
+  if (id.buffer && typeof id.buffer === "object") {
+    // If it's a serialized Buffer object {buffer: {'0': ...}}
+    const buf = id.buffer;
+    const keys = Object.keys(buf).map(Number).sort((a,b)=>a-b);
+    return keys.map(k => ('0' + buf[k].toString(16)).slice(-2)).join('');
+  }
+  if (id instanceof mongoose.Types.ObjectId) return id.toString();
+  return String(id).trim();
+};
+
 /**
  * ADD TO CART
  * POST /api/cart/add
@@ -19,7 +34,8 @@ const resolveItemWeight = (weight) => {
  */
 export const addToCart = async (req, res) => {
   try {
-    const { productId, quantity } = req.body || {};
+    const { productId: rawId, quantity } = req.body || {};
+    const productId = normalizeId(rawId);
 
     if (!productId)
       return res.status(400).json({ success: false, message: "productId is required" });
@@ -168,7 +184,8 @@ export const getMyCart = async (req, res) => {
  */
 export const updateCartQty = async (req, res) => {
   try {
-    const { productId, quantity } = req.body;
+    const { productId: rawId, quantity } = req.body;
+    const productId = normalizeId(rawId);
     const qty = Number(quantity);
 
     if (!productId || Number.isNaN(qty))
@@ -200,7 +217,8 @@ export const updateCartQty = async (req, res) => {
  */
 export const removeFromCart = async (req, res) => {
   try {
-    const { productId } = req.params;
+    const { productId: rawId } = req.params;
+    const productId = normalizeId(rawId);
 
     if (!productId)
       return res.status(400).json({ success: false, message: "productId is required" });
