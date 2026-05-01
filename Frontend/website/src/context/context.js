@@ -100,7 +100,9 @@ export const AppProvider = ({ children }) => {
         return;
       }
 
-        const storedCart = localStorage.getItem("cart");
+      const storedToken = localStorage.getItem("token");
+      const storedUser = localStorage.getItem("user");
+      const storedCart = localStorage.getItem("cart");
 
         if (storedToken) {
           setToken(storedToken);
