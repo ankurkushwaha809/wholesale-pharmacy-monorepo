@@ -54,7 +54,9 @@ function isNetworkFailure(error) {
     message.includes("network request failed") ||
     message.includes("failed to fetch") ||
     message.includes("fetch failed") ||
-    message.includes("networkerror")
+    message.includes("networkerror") ||
+    message.includes("aborted") ||
+    error.name === "AbortError"
   );
 }
 
@@ -76,12 +78,21 @@ export async function fetchWithFallback(path, init = {}) {
   const bases = Array.isArray(API_BASE_CANDIDATES) ? API_BASE_CANDIDATES : [];
   let lastError = null;
   const MAX_RETRIES_PER_HOST = 2;
+  const TIMEOUT_MS = 15000; // 15 seconds timeout
 
   for (const base of bases) {
     for (let attempt = 0; attempt <= MAX_RETRIES_PER_HOST; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
       try {
         const fullUrl = `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
-        const res = await fetch(fullUrl, init);
+        const res = await fetch(fullUrl, {
+          ...init,
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+
         const contentType = String(res.headers.get("content-type") || "");
 
         // Retry another host when this candidate is unhealthy.
@@ -101,12 +112,15 @@ export async function fetchWithFallback(path, init = {}) {
 
         return res;
       } catch (error) {
+        clearTimeout(timeoutId);
         lastError = error;
+        
         console.warn(`[API] Fetch attempt ${attempt + 1} failed for ${path} on ${base}:`, error.message);
+        
         if (!isNetworkFailure(error)) {
           throw error;
         }
-        // If it's a network failure, wait and retry this host
+        // If it's a network failure or timeout, wait and retry this host
         if (attempt < MAX_RETRIES_PER_HOST) {
           const delay = Math.pow(2, attempt) * 1000;
           await wait(delay);
