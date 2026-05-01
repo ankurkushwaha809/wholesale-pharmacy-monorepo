@@ -449,7 +449,22 @@ export const AppProvider = ({ children }) => {
   const getProducts = useCallback(
     (params = {}) => {
       const cacheKey = `products:${serializeParams(params)}`;
-      return fetchWithCache(cacheKey, () => api.getProducts(params), 60 * 1000);
+      return fetchWithCache(
+        cacheKey,
+        async () => {
+          const res = await api.getProducts(params);
+          if (res?.products) {
+            res.products = res.products.map((p) => ({
+              ...p,
+              _id: normalizeId(p._id),
+            }));
+          } else if (Array.isArray(res)) {
+            return res.map((p) => ({ ...p, _id: normalizeId(p._id) }));
+          }
+          return res;
+        },
+        60 * 1000,
+      );
     },
     [fetchWithCache, serializeParams],
   );
@@ -457,7 +472,13 @@ export const AppProvider = ({ children }) => {
     (id) =>
       fetchWithCache(
         `product:${String(id || "").trim()}`,
-        () => api.getProductById(id),
+        async () => {
+          const res = await api.getProductById(id);
+          if (res && res._id) {
+            res._id = normalizeId(res._id);
+          }
+          return res;
+        },
         60 * 1000,
       ),
     [fetchWithCache],
@@ -471,12 +492,27 @@ export const AppProvider = ({ children }) => {
   const addToCart = useCallback(
     async (productId, quantity = 1) => {
       if (!token) return;
-      setCartLoading(true);
+      const normalizedId = normalizeId(productId);
+      
+      // Optimistic Update
+      setCartItems((prev) => {
+        const existing = prev.find((i) => i._id === normalizedId);
+        if (existing) {
+          return prev.map((i) =>
+            i._id === normalizedId ? { ...i, qty: i.qty + quantity } : i,
+          );
+        }
+        // We don't have full product data here, but refreshCart will fetch it.
+        // For now, just add a skeleton item so the button flips.
+        return [...prev, { _id: normalizedId, qty: quantity }];
+      });
+
       try {
-        await api.addToCart(productId, quantity);
+        await api.addToCart(normalizedId, quantity);
         await refreshCart();
-      } finally {
-        setCartLoading(false);
+      } catch (err) {
+        console.error("Add to cart error:", err);
+        refreshCart(); // Rollback/Sync
       }
     },
     [token, refreshCart],
@@ -485,13 +521,24 @@ export const AppProvider = ({ children }) => {
   const updateCartQty = useCallback(
     async (productId, quantity) => {
       if (!token) return;
-      setCartLoading(true);
+      const normalizedId = normalizeId(productId);
+      const targetQty = Math.max(0, Number(quantity) || 0);
+
+      // Optimistic Update
+      setCartItems((prev) => {
+        if (targetQty <= 0) return prev.filter((i) => i._id !== normalizedId);
+        return prev.map((i) =>
+          i._id === normalizedId ? { ...i, qty: targetQty } : i,
+        );
+      });
+
       try {
-        if (quantity <= 0) await api.removeFromCart(productId);
-        else await api.updateCartQty(productId, quantity);
+        if (targetQty <= 0) await api.removeFromCart(normalizedId);
+        else await api.updateCartQty(normalizedId, targetQty);
         await refreshCart();
-      } finally {
-        setCartLoading(false);
+      } catch (err) {
+        console.error("Update cart qty error:", err);
+        refreshCart(); // Rollback/Sync
       }
     },
     [token, refreshCart],
@@ -500,12 +547,17 @@ export const AppProvider = ({ children }) => {
   const removeFromCart = useCallback(
     async (productId) => {
       if (!token) return;
-      setCartLoading(true);
+      const normalizedId = normalizeId(productId);
+
+      // Optimistic Update
+      setCartItems((prev) => prev.filter((i) => i._id !== normalizedId));
+
       try {
-        await api.removeFromCart(productId);
+        await api.removeFromCart(normalizedId);
         await refreshCart();
-      } finally {
-        setCartLoading(false);
+      } catch (err) {
+        console.error("Remove from cart error:", err);
+        refreshCart(); // Rollback/Sync
       }
     },
     [token, refreshCart],
