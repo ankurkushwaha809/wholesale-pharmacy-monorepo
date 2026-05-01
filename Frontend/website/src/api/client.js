@@ -70,43 +70,54 @@ function isHtmlResponse(raw, contentType = "") {
   );
 }
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export async function fetchWithFallback(path, init = {}) {
   const bases = Array.isArray(API_BASE_CANDIDATES) ? API_BASE_CANDIDATES : [];
   let lastError = null;
+  const MAX_RETRIES_PER_HOST = 2;
 
   for (const base of bases) {
-    try {
-      const fullUrl = `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
-      const res = await fetch(fullUrl, init);
-      const contentType = String(res.headers.get("content-type") || "");
+    for (let attempt = 0; attempt <= MAX_RETRIES_PER_HOST; attempt++) {
+      try {
+        const fullUrl = `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+        const res = await fetch(fullUrl, init);
+        const contentType = String(res.headers.get("content-type") || "");
 
-      // Retry another host when this candidate is unhealthy.
-      if (res.status >= 500) {
-        lastError = new Error(`API host ${base} returned ${res.status}`);
-        continue;
-      }
+        // Retry another host when this candidate is unhealthy.
+        if (res.status >= 500) {
+          lastError = new Error(`API host ${base} returned ${res.status}`);
+          break; // Move to next host
+        }
 
-      // If a candidate returns website HTML for an API call, try the next base.
-      if (contentType.toLowerCase().includes("text/html")) {
-        const sample = await res.clone().text();
-        if (isHtmlResponse(sample, contentType)) {
-          lastError = new Error(`Non-API HTML response from ${base}`);
+        // If a candidate returns website HTML for an API call, try the next base.
+        if (contentType.toLowerCase().includes("text/html")) {
+          const sample = await res.clone().text();
+          if (isHtmlResponse(sample, contentType)) {
+            lastError = new Error(`Non-API HTML response from ${base}`);
+            break; // Move to next host
+          }
+        }
+
+        return res;
+      } catch (error) {
+        lastError = error;
+        if (!isNetworkFailure(error)) {
+          throw error;
+        }
+        // If it's a network failure, wait and retry this host
+        if (attempt < MAX_RETRIES_PER_HOST) {
+          const delay = Math.pow(2, attempt) * 1000;
+          await wait(delay);
           continue;
         }
-      }
-
-      return res;
-    } catch (error) {
-      lastError = error;
-      if (!isNetworkFailure(error)) {
-        throw error;
       }
     }
   }
 
   if (lastError) {
     const error = new Error(
-      `Network request failed after trying ${bases.length} API host(s). Check backend availability and NEXT_PUBLIC_API_URL.`,
+      `Network request failed after trying ${bases.length} API host(s) with retries. Check backend connectivity.`,
     );
     error.cause = lastError;
     throw error;

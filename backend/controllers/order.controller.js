@@ -238,38 +238,69 @@ export const placeOrder = async (req, res) => {
     // retailer who is ordering
     const user = await User.findById(req.user._id);
 
-    const order = await Order.create({
-      user: req.user._id,
-      createdBy: user.createdBy || null,
-      items: orderItems,
-      customerName: String(user.name || "Customer").trim() || "Customer",
-      address: String(shippingAddress?.address || shippingAddress?.shopName || "").trim(),
-      pincode: String(shippingAddress?.pincode || "").trim(),
-      paymentMode: "COD",
-      orderStatus: "PLACED",
-      status: "PLACED",
-      paymentStatus: "unpaid",
-      totalAmount,
-      totalGstAmount,
-      payableAmount,
-      totalWeight,
-      cartItems: orderItems.map((item) => ({
-        product: item.product,
-        quantity: item.quantity,
-        weight: item.weight,
-      })),
-      shippingAddress,
-      notes,
-    });
+    // 1. Atomic Stock Deduction with Rollback
+    const succeededStockDeductions = [];
+    try {
+      for (const item of cart.items) {
+        const product = item.product;
+        const qty = Number(item.quantity || 1);
 
-    // reduce stock
-    for (const item of cart.items) {
-      await Product.findByIdAndUpdate(item.product._id, {
-        $inc: { stockQuantity: -item.quantity },
+        const updated = await Product.findOneAndUpdate(
+          { _id: product._id, stockQuantity: { $gte: qty } },
+          { $inc: { stockQuantity: -qty } },
+          { new: true }
+        );
+
+        if (!updated) {
+          throw new Error(product.productName || "Product");
+        }
+        succeededStockDeductions.push({ id: product._id, qty });
+      }
+    } catch (stockError) {
+      // Rollback any stock already deducted
+      for (const s of succeededStockDeductions) {
+        await Product.findByIdAndUpdate(s.id, { $inc: { stockQuantity: s.qty } });
+      }
+      return res.status(400).json({
+        message: `Insufficient stock for ${stockError.message}. Please update your cart.`,
       });
     }
 
-    // clear cart
+    // 2. Create Order
+    let order;
+    try {
+      order = await Order.create({
+        user: req.user._id,
+        createdBy: user.createdBy || null,
+        items: orderItems,
+        customerName: String(user.name || "Customer").trim() || "Customer",
+        address: String(shippingAddress?.address || shippingAddress?.shopName || "").trim(),
+        pincode: String(shippingAddress?.pincode || "").trim(),
+        paymentMode: "COD",
+        orderStatus: "PLACED",
+        status: "PLACED",
+        paymentStatus: "unpaid",
+        totalAmount,
+        totalGstAmount,
+        payableAmount,
+        totalWeight,
+        cartItems: orderItems.map((item) => ({
+          product: item.product,
+          quantity: item.quantity,
+          weight: item.weight,
+        })),
+        shippingAddress,
+        notes,
+      });
+    } catch (orderError) {
+      // Rollback ALL stock deductions if order creation fails
+      for (const s of succeededStockDeductions) {
+        await Product.findByIdAndUpdate(s.id, { $inc: { stockQuantity: s.qty } });
+      }
+      throw orderError;
+    }
+
+    // 3. Clear cart
     cart.items = [];
     await cart.save();
 
@@ -278,7 +309,8 @@ export const placeOrder = async (req, res) => {
       order,
     });
   } catch (err) {
-    res.status(500).json({ message: "Server error" });
+    console.error("[Order] Placement failure:", err);
+    res.status(500).json({ message: "Server error during order placement" });
   }
 };
 

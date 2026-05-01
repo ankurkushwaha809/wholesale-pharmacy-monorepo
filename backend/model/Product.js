@@ -201,5 +201,10 @@ const productSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+productSchema.index({ productName: 1 });
+productSchema.index({ category: 1 });
+productSchema.index({ brand: 1 });
+productSchema.index({ isActive: 1 });
+
 const Product = mongoose.model("Product", productSchema);
 export default Product;

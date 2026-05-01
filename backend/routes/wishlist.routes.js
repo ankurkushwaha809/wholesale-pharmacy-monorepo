@@ -34,25 +34,25 @@ router.post("/toggle", protect, async (req, res) => {
       return res.status(400).json({ success: false, message: "Product ID required" });
     }
 
-    let wishlist = await Wishlist.findOne({ user: req.user._id });
-
-    if (!wishlist) {
-      wishlist = await Wishlist.create({ user: req.user._id, products: [productId] });
-      return res.json({ success: true, message: "Added to wishlist", isAdded: true });
-    }
-
-    const index = wishlist.products.indexOf(productId);
+    // Atomic Toggle Logic
+    const existing = await Wishlist.findOne({ user: req.user._id, products: productId });
     let isAdded = false;
 
-    if (index > -1) {
-      wishlist.products.splice(index, 1);
+    if (existing) {
+      await Wishlist.updateOne(
+        { user: req.user._id },
+        { $pull: { products: productId } }
+      );
       isAdded = false;
     } else {
-      wishlist.products.push(productId);
+      await Wishlist.updateOne(
+        { user: req.user._id },
+        { $addToSet: { products: productId } },
+        { upsert: true }
+      );
       isAdded = true;
     }
 
-    await wishlist.save();
     res.json({
       success: true,
       message: isAdded ? "Added to wishlist" : "Removed from wishlist",

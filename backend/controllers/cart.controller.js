@@ -35,49 +35,27 @@ export const addToCart = async (req, res) => {
     if (!product || !product.isActive)
       return res.status(404).json({ success: false, message: "Product not found" });
 
-    let cart = await Cart.findOne({ user: req.user._id });
+    // Atomic Add/Update Logic
+    let cart = await Cart.findOneAndUpdate(
+      { user: req.user._id, "items.product": productId },
+      { $inc: { "items.$.quantity": qty } },
+      { new: true }
+    );
 
     if (!cart) {
-      if (qty > product.stockQuantity) {
-        return res.status(400).json({
-          success: false,
-          message: `Only ${product.stockQuantity} stock quantity are present.`,
-        });
-      }
-      cart = await Cart.create({
-        user: req.user._id,
-        items: [{ product: productId, quantity: qty, weight: resolveItemWeight(product.weight) }],
-      });
-    } else {
-      const itemIndex = cart.items.findIndex(
-        (i) => i.product.toString() === productId,
+      cart = await Cart.findOneAndUpdate(
+        { user: req.user._id },
+        { 
+          $push: { 
+            items: { 
+              product: productId, 
+              quantity: qty, 
+              weight: resolveItemWeight(product.weight) 
+            } 
+          } 
+        },
+        { upsert: true, new: true }
       );
-
-      if (itemIndex > -1) {
-        const nextQty = cart.items[itemIndex].quantity + qty;
-        if (nextQty > product.stockQuantity) {
-          return res.status(400).json({
-            success: false,
-            message: `Only ${product.stockQuantity} stock quantity are present.`,
-          });
-        }
-        cart.items[itemIndex].quantity = nextQty;
-        cart.items[itemIndex].weight = resolveItemWeight(product.weight);
-      } else {
-        if (qty > product.stockQuantity) {
-          return res.status(400).json({
-            success: false,
-            message: `Only ${product.stockQuantity} stock quantity are present.`,
-          });
-        }
-        cart.items.push({
-          product: productId,
-          quantity: qty,
-          weight: resolveItemWeight(product.weight),
-        });
-      }
-
-      await cart.save();
     }
 
     const cartPopulated = await Cart.findById(cart._id).populate("items.product");
@@ -198,27 +176,14 @@ export const updateCartQty = async (req, res) => {
       return res.status(400).json({ message: "Quantity must be a positive integer" });
     }
 
-    const cart = await Cart.findOne({ user: req.user._id });
-    if (!cart) return res.status(404).json({ message: "Cart not found" });
+    // Atomic Update
+    const cart = await Cart.findOneAndUpdate(
+      { user: req.user._id, "items.product": productId },
+      { $set: { "items.$.quantity": qty } },
+      { new: true }
+    );
 
-    const item = cart.items.find((i) => i.product.toString() === productId);
-
-    if (!item)
-      return res.status(404).json({ message: "Item not found in cart" });
-
-    // Validate quantity against stock
-    const product = await Product.findById(productId);
-    if (!product) return res.status(404).json({ message: "Product not found" });
-
-    if (qty > product.stockQuantity) {
-      return res.status(400).json({
-        message: `Only ${product.stockQuantity} stock quantity are present.`,
-      });
-    }
-
-    item.quantity = qty;
-
-    await cart.save();
+    if (!cart) return res.status(404).json({ message: "Item not found in cart" });
 
     // Warn if stock is low
     const warning = product.stockQuantity <= product.minStockLevel

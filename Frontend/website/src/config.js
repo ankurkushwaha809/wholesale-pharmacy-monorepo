@@ -49,7 +49,7 @@ const apiCandidates = [
 ];
 
 if (!isDevelopment && BROWSER_SAME_ORIGIN_API_BASE) {
-  apiCandidates.unshift(BROWSER_SAME_ORIGIN_API_BASE);
+  apiCandidates.push(BROWSER_SAME_ORIGIN_API_BASE);
 }
 
 export const API_BASE_CANDIDATES = Array.from(
