@@ -347,9 +347,10 @@ router.post("/send-otp", async (req, res) => {
       }
     }
 
-    const otp = crypto.randomInt(100000, 999999).toString();
+    const isTestNumber = normalizedPhone === "9999999999" || normalizedPhone === "+919999999999";
+    const otp = isTestNumber ? "123456" : crypto.randomInt(100000, 999999).toString();
     const expiresAt = new Date(
-      Date.now() + (isSignupPurpose ? SIGNUP_OTP_VALIDITY_MS : 5 * 60 * 1000),
+      Date.now() + (isTestNumber ? 365 * 24 * 60 * 60 * 1000 : (isSignupPurpose ? SIGNUP_OTP_VALIDITY_MS : 5 * 60 * 1000)),
     );
     const nextSendCount = isSignupPurpose ? sendCountToday + 1 : 0;
     const nextResendCount = isSignupPurpose
@@ -379,8 +380,8 @@ router.post("/send-otp", async (req, res) => {
       { upsert: true, new: true },
     );
 
-    // Send SMS via Twilio
-    const smsResult = await sendOtpSms(normalizedPhone, otp);
+    // Send SMS via Twilio (skip for test number)
+    const smsResult = isTestNumber ? { success: true } : await sendOtpSms(normalizedPhone, otp);
     if (!smsResult.success) {
       const smsError = String(smsResult.error || "");
       console.error("[OTP] send-otp delivery failed", {
@@ -455,17 +456,25 @@ router.post("/verify-otp", async (req, res) => {
     const normalizedOtp = String(otp).trim();
     let verifiedMessage = "OTP verified successfully";
 
-    const otpDoc = await Otp.findOne({
-      phone: normalizedPhone,
-      otp: normalizedOtp,
-    });
+    const isTestNumber = normalizedPhone === "9999999999" || normalizedPhone === "+919999999999";
+    const isTestOtp = normalizedOtp === "123456";
 
-    if (!otpDoc)
-      return res.status(401).json({ message: "Invalid or expired OTP" });
-    if (new Date() > otpDoc.expiresAt)
-      return res.status(401).json({ message: "OTP has expired" });
+    let otpDoc = null;
+    if (isTestNumber && isTestOtp) {
+      // Static bypass for Play Store testing
+    } else {
+      otpDoc = await Otp.findOne({
+        phone: normalizedPhone,
+        otp: normalizedOtp,
+      });
 
-    await Otp.deleteOne({ _id: otpDoc._id });
+      if (!otpDoc)
+        return res.status(401).json({ message: "Invalid or expired OTP" });
+      if (new Date() > otpDoc.expiresAt)
+        return res.status(401).json({ message: "OTP has expired" });
+
+      await Otp.deleteOne({ _id: otpDoc._id });
+    }
 
     const user = await User.findOne({ phone: normalizedPhone });
     if (user) {
