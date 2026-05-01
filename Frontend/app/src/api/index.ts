@@ -325,3 +325,18 @@ export const deleteNotification = (id: string) =>
 
 export const deleteNotifications = (ids: string[]) => 
   api.post("/notifications/delete", { ids }).then((res) => res.data);
+
+// Sessions
+export const revokeMySessions = (reason?: string) =>
+  api.post("/sessions/revoke-all-mine", { reason }).then((res) => res.data);
+
+/** 
+ * Unified logout - revokes session on backend. 
+ * Can use "current" as sessionId if the backend supports it, or we can just use the token-based revocation.
+ */
+export const logoutSession = (sessionId?: string, reason?: string) => {
+  if (!sessionId || sessionId === "current") {
+    return api.post("/sessions/logout-current", { reason }).then((res) => res.data);
+  }
+  return api.post(`/sessions/logout/${sessionId}`, { reason }).then((res) => res.data);
+};

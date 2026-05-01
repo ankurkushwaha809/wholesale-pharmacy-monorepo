@@ -6,8 +6,9 @@ import React, {
   useCallback,
 } from "react";
 import * as SecureStore from "expo-secure-store";
-import { api } from "@/src/api/client";
-import { getMe } from "@/src/api";
+import { api, onUnauthorized } from "@/src/api/client";
+import { getMe, logoutSession } from "@/src/api";
+import { useRouter } from "expo-router";
 
 export type User = {
   _id: string;
@@ -63,13 +64,27 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const logout = useCallback(async () => {
     try {
+      // 1. Revoke session on backend (best effort)
+      await logoutSession().catch(() => {});
+
+      // 2. Clear local storage
       await SecureStore.deleteItemAsync(TOKEN_KEY);
       await SecureStore.deleteItemAsync(USER_KEY);
+
+      // 3. Reset local state
       setToken(null);
       setUser(null);
+
+      // 4. Clear API client headers
       delete api.defaults.headers.common["Authorization"];
     } catch (e) {
       console.warn("Failed to clear auth:", e);
+      // Even if API fails, we must clear local state
+      await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
+      await SecureStore.deleteItemAsync(USER_KEY).catch(() => {});
+      setToken(null);
+      setUser(null);
+      delete api.defaults.headers.common["Authorization"];
     }
   }, []);
 
@@ -103,10 +118,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const freshUser = await getMe();
       setUser(freshUser as User);
       await SecureStore.setItemAsync(USER_KEY, JSON.stringify(freshUser));
-    } catch (err) {
-      console.warn("Failed to refresh user:", err);
+    } catch (err: any) {
+      // Don't log 401s as they are handled globally
+      if (err?.response?.status !== 401) {
+        console.warn("Failed to refresh user:", err);
+      }
     }
   }, [token]);
+
+  const router = useRouter();
+
+  // Register global unauthorized handler early
+  onUnauthorized(() => {
+    logout();
+    router.replace("/login");
+  });
 
   useEffect(() => {
     loadStoredAuth();

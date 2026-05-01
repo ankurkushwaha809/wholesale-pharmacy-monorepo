@@ -160,6 +160,7 @@ export const protect = async (req, res, next) => {
       );
 
       // ✅ All checks passed - token and session are valid
+      req.session = session;
       next();
     } catch (error) {
       return res.status(401).json({ 

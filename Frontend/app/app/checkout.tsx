@@ -6,6 +6,11 @@ import {
   Alert,
   View,
   Image,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  Modal,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import WebView from "react-native-webview";

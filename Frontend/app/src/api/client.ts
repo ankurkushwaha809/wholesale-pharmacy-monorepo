@@ -32,10 +32,33 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+/** Global logout handler to be set by AuthContext */
+let logoutHandler: (() => void) | null = null;
+
+export const onUnauthorized = (handler: () => void) => {
+  logoutHandler = handler;
+};
+
 // Surface backend message on 4xx/5xx
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
+    // 1. Handle 401 Unauthorized (Session revoked/expired)
+    if (err.response?.status === 401) {
+      const code = err.response?.data?.code;
+      const isAuthError = [
+        "SESSION_REVOKED",
+        "SESSION_NOT_FOUND",
+        "TOKEN_EXPIRED_PASSWORD_CHANGE",
+        "TOKEN_VERIFICATION_FAILED"
+      ].includes(code) || err.response?.data?.message?.toLowerCase().includes("session");
+
+      if (isAuthError && logoutHandler) {
+        console.warn("[API] Unauthorized access detected, logging out...", { code });
+        logoutHandler();
+      }
+    }
+
     const config = err?.config as (Record<string, unknown> & { baseURL?: string }) | undefined;
     const hasResponse = !!err?.response;
     const isTimeout = err?.code === "ECONNABORTED";

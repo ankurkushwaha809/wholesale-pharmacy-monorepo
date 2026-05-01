@@ -358,6 +358,44 @@ router.post("/revoke-all-mine", protect, async (req, res) => {
 });
 
 /**
+ * POST /api/sessions/logout-current
+ * Logs out the current session based on the token provided.
+ * No sessionId required as it's extracted from req.session.
+ */
+router.post("/logout-current", protect, async (req, res) => {
+  try {
+    const session = req.session;
+    const userId = req.user._id || req.user.id;
+
+    if (!session) {
+      return res.status(404).json({
+        success: false,
+        message: "No active session found for this token",
+      });
+    }
+
+    // Revoke the session
+    await session.revoke(userId, "user_logout");
+
+    return res.status(200).json({
+      success: true,
+      message: "Logged out from current session successfully",
+      data: {
+        sessionId: session.sessionId,
+        revokedAt: session.revokedAt,
+      },
+    });
+  } catch (error) {
+    console.error("Error in logout-current:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to logout",
+      error: error.message,
+    });
+  }
+});
+
+/**
  * UNIFIED LOGOUT ENDPOINT
  * POST /api/sessions/logout/:sessionId
  * 

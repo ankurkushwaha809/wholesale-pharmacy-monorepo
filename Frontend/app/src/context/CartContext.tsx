@@ -76,7 +76,10 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         .map((i) => mapCartItem(i))
         .filter((x): x is CartItem => x != null);
       setItems(mapped);
-    } catch {
+    } catch (err: any) {
+      if (err?.response?.status !== 401) {
+        console.error("Cart fetch error:", err);
+      }
       setItems([]);
     }
   }, [isAuthenticated]);

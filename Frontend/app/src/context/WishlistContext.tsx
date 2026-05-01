@@ -52,8 +52,11 @@ export const WishlistProvider = ({
         }).filter(Boolean) as WishlistItem[];
         setItems(mapped);
       }
-    } catch (err) {
-      console.error("Wishlist fetch error:", err);
+    } catch (err: any) {
+      // Don't log 401s as they are handled globally by AuthContext
+      if (err?.response?.status !== 401) {
+        console.error("Wishlist fetch error:", err);
+      }
     } finally {
       setLoading(false);
     }
