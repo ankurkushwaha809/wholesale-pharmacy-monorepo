@@ -108,7 +108,7 @@ export const submitKyc = async (formData) => {
   } finally {
     clearTimeout(timeoutId);
   }
-  return parseFetchResponse(res, "KYC submission");
+  return parseResponse(res);
 };
 
 export const getWallet = () => apiGet("/wallet");
