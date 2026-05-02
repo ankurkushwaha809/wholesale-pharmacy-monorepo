@@ -20,7 +20,11 @@ const getBaseUrl = (): string => {
 export const API_BASE_URL = getBaseUrl();
 export const API_BASE_CANDIDATES = [
   API_BASE_URL,
-  ...FALLBACK_API_URLS.filter((url) => url !== API_BASE_URL),
+  ...FALLBACK_API_URLS.filter((url) => {
+    if (url === API_BASE_URL) return false;
+    if (!__DEV__ && url.includes('localhost')) return false;
+    return true;
+  }),
 ];
 export const API_UPLOAD_BASE =
   API_BASE_URL.replace(/\/api\/?$/, "") ||
