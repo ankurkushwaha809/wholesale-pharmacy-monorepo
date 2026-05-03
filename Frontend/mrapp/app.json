@@ -52,7 +52,7 @@
         "expo-build-properties",
         {
           "android": {
-            "kotlinVersion": "2.0.21",
+            "kotlinVersion": "2.1.20",
             "usesCleartextTraffic": true,
             "extraProguardRules": "-keep class com.swmansion.reanimated.** { *; } \n-keep class com.facebook.react.turbomodule.** { *; }"
           }
@@ -66,9 +66,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "5c56f6c1-1133-477f-9561-49f298b7a82a"
+        "projectId": "dd4b0ebd-7266-4f79-a87e-eaaf85370414"
       }
     },
-    "owner": "ankurkushwaha237"
+    "owner": "ankur237"
   }
 }
