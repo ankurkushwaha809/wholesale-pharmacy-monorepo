@@ -32,6 +32,9 @@ jobs:
       - name: Install dependencies
         run: |
           npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+          echo "Locating plugins..."
+          find . -name "expo-gradle-plugin" -type d
+          find . -name "@react-native/gradle-plugin" -type d
 
       - name: Build Android App Bundle (AAB)
         run: |
