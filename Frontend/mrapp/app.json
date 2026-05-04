@@ -8,7 +8,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "mrapp",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "ios": {
       "supportsTablet": true
     },
@@ -21,7 +21,6 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "versionCode": 20,
       "package": "com.kuremedi.mr",
       "permissions": [
         "INTERNET",
@@ -53,12 +52,12 @@
         "expo-build-properties",
         {
           "android": {
-            "kotlinVersion": "2.1.20",
-            "usesCleartextTraffic": true,
-            "extraProguardRules": "-keep class com.swmansion.reanimated.** { *; } \n-keep class com.facebook.react.turbomodule.** { *; }"
+            "kotlinVersion": "1.9.24",
+            "usesCleartextTraffic": true
           }
         }
-      ]
+      ],
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -67,9 +66,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "dd4b0ebd-7266-4f79-a87e-eaaf85370414"
+        "projectId": "ae396919-1cc4-4158-b194-51d8df8e1a4f"
       }
     },
-    "owner": "ankur237"
+    "owner": "ankur809"
   }
 }

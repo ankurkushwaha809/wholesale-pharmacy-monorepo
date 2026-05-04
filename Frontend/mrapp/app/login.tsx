@@ -32,7 +32,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [referralCode, setReferralCode] = useState('');
   const [loading, setLoading] = useState(false);
-  const [devOtp, setDevOtp] = useState<string | null>(null);
+
   const [tempToken, setTempToken] = useState<string | null>(null);
 
   const formatPhone = (val: string) => val.replace(/\D/g, '').slice(0, 10);
@@ -49,7 +49,7 @@ export default function LoginScreen() {
       setPhone(cleaned);
       setStep('otp');
       setOtp('');
-      setDevOtp(res?.devOtp ?? null);
+
       setTempToken(null);
     } catch (err: unknown) {
       const msg =
@@ -135,7 +135,7 @@ export default function LoginScreen() {
     if (step === 'otp') {
       setStep('mobile');
       setOtp('');
-      setDevOtp(null);
+
     } else if (step === 'register') {
       setStep('otp');
       setTempToken(null);
@@ -245,7 +245,7 @@ export default function LoginScreen() {
                     autoFocus
                   />
                 </View>
-                {devOtp ? <Text style={styles.devOtp}>Dev OTP: {devOtp}</Text> : null}
+
                 <PrimaryButton
                   onPress={handleVerifyOTP}
                   disabled={loading}
