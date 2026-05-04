@@ -9,15 +9,20 @@ def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 react {
-    entryFile = file("../../../node_modules/expo/scripts/resolveAppEntry").absolutePath // Fallback if node fails, but we'll try to keep the command for entry
-    reactNativeDir = file("../../../node_modules/react-native")
-    hermesCommand = file("../../../node_modules/react-native/sdks/hermesc/%OS-BIN%/hermesc")
-    codegenDir = file("../../../node_modules/@react-native/codegen")
+    def rootNodeModules = new File(rootDir, "../../../node_modules")
+    def localNodeModules = new File(rootDir, "../node_modules")
+    
+    def nodeModulesDir = rootNodeModules.exists() ? rootNodeModules : localNodeModules
+    
+    entryFile = new File(nodeModulesDir, "expo/scripts/resolveAppEntry").absolutePath
+    reactNativeDir = new File(nodeModulesDir, "react-native")
+    hermesCommand = new File(nodeModulesDir, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
+    codegenDir = new File(nodeModulesDir, "@react-native/codegen")
 
     enableBundleCompression = (findProperty('android.enableBundleCompression') ?: false).toBoolean()
     // Use Expo CLI to bundle the app, this ensures the Metro config
     // works correctly with Expo projects.
-    cliFile = file("../../../node_modules/expo/bin/cli")
+    cliFile = new File(nodeModulesDir, "expo/bin/cli")
     bundleCommand = "export:embed"
 
     /* Folders */
