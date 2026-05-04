@@ -1,29 +1,31 @@
 pluginManagement {
-  def findPluginPath(String relPath) {
-    def currentDir = settingsDir
-    while (currentDir != null) {
-      def potentialPath = new File(currentDir, "node_modules/" + relPath)
-      println "Searching for plugin at: ${potentialPath.absolutePath} (Exists: ${potentialPath.exists()})"
-      if (potentialPath.exists()) {
-        return potentialPath.absolutePath
-      }
-      currentDir = currentDir.getParentFile()
+  def rnPath = null
+  def expoPath = null
+  
+  def currentDir = settingsDir
+  while (currentDir != null) {
+    if (rnPath == null) {
+      def p = new File(currentDir, "node_modules/@react-native/gradle-plugin")
+      if (p.exists()) rnPath = p.absolutePath
     }
-    return null
+    if (expoPath == null) {
+      def p = new File(currentDir, "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
+      if (p.exists()) expoPath = p.absolutePath
+    }
+    if (rnPath != null && expoPath != null) break
+    currentDir = currentDir.getParentFile()
   }
 
-  def rnPath = findPluginPath("@react-native/gradle-plugin")
   if (rnPath != null) {
     includeBuild(rnPath)
   } else {
-    println "CRITICAL: @react-native/gradle-plugin NOT FOUND ANYWHERE!"
+    println "CRITICAL: @react-native/gradle-plugin NOT FOUND!"
   }
   
-  def expoPath = findPluginPath("expo-modules-autolinking/android/expo-gradle-plugin")
   if (expoPath != null) {
     includeBuild(expoPath)
   } else {
-    println "CRITICAL: expo-gradle-plugin NOT FOUND ANYWHERE!"
+    println "CRITICAL: expo-gradle-plugin NOT FOUND!"
   }
 }
 
