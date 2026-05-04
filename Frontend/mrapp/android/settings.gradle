@@ -1,17 +1,23 @@
 pluginManagement {
-  def rootNodeModules = new File(rootDir, "../../../node_modules")
-  def localNodeModules = new File(rootDir, "../node_modules")
+  def rootNodeModules = new File(settingsDir, "../../../node_modules")
+  def localNodeModules = new File(settingsDir, "../node_modules")
+
+  println "Checking for plugins..."
+  println "Root node_modules: ${rootNodeModules.absolutePath} (Exists: ${rootNodeModules.exists()})"
+  println "Local node_modules: ${localNodeModules.absolutePath} (Exists: ${localNodeModules.exists()})"
 
   def reactNativeGradlePlugin = new File(rootNodeModules, "@react-native/gradle-plugin")
   if (!reactNativeGradlePlugin.exists()) {
     reactNativeGradlePlugin = new File(localNodeModules, "@react-native/gradle-plugin")
   }
+  println "Using reactNativeGradlePlugin: ${reactNativeGradlePlugin.absolutePath}"
   includeBuild(reactNativeGradlePlugin.absolutePath)
   
   def expoPluginsPath = new File(rootNodeModules, "expo-modules-autolinking/android/expo-gradle-plugin")
   if (!expoPluginsPath.exists()) {
     expoPluginsPath = new File(localNodeModules, "expo-modules-autolinking/android/expo-gradle-plugin")
   }
+  println "Using expoPluginsPath: ${expoPluginsPath.absolutePath}"
   includeBuild(expoPluginsPath.absolutePath)
 }
 
