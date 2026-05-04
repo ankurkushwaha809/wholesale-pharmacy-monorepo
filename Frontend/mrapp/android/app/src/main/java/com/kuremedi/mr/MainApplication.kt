@@ -41,6 +41,12 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     SoLoader.init(this, false)
+    // Manually load react_featureflags before anything else touches it
+    try {
+        SoLoader.loadLibrary("react_featureflags")
+    } catch (e: Throwable) {
+        // Fallback or ignore
+    }
     super.onCreate()
     if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
       DefaultNewArchitectureEntryPoint.load()

@@ -27,6 +27,10 @@
 -keep class com.razorpay.** {*;}
 -dontwarn com.razorpay.**
 
+# React Native Feature Flags
+-keep class com.facebook.react.internal.featureflags.** { *; }
+-keep class com.facebook.react.internal.featureflags.ReactNativeFeatureFlagsCxxInterop { *; }
+
 # Sentry rules
 -keepattributes LineNumberTable,SourceFile
 -keep class io.sentry.** { *; }
