@@ -3,7 +3,7 @@
     "name": "KureMedi MR",
     "slug": "mrapp",
     "description": "Professional Business Management Tool for KureMedi Medical Representatives.",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mrapp",
@@ -13,6 +13,7 @@
       "supportsTablet": true
     },
     "android": {
+      "versionCode": 55,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -52,12 +53,20 @@
         "expo-build-properties",
         {
           "android": {
-            "kotlinVersion": "1.9.24",
+            "kotlinVersion": "2.1.20",
             "usesCleartextTraffic": true
           }
         }
       ],
-      "@sentry/react-native"
+      "@sentry/react-native",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "project": "react-native",
+          "organization": "ankur-organization"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
