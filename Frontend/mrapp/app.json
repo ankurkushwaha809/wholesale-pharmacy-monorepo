@@ -13,7 +13,7 @@
       "supportsTablet": true
     },
     "android": {
-      "versionCode": 61,
+      "versionCode": 65,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -56,15 +56,6 @@
             "kotlinVersion": "2.1.20",
             "usesCleartextTraffic": true
           }
-        }
-      ],
-      "@sentry/react-native",
-      [
-        "@sentry/react-native/expo",
-        {
-          "url": "https://sentry.io/",
-          "project": "react-native",
-          "organization": "ankur-organization"
         }
       ]
     ],
