@@ -40,14 +40,8 @@ class MainApplication : Application(), ReactApplication {
     get() = ReactNativeHostWrapper.createReactHost(applicationContext, reactNativeHost)
 
   override fun onCreate() {
-    SoLoader.init(this, false)
-    // Manually load react_featureflags before anything else touches it
-    try {
-        SoLoader.loadLibrary("react_featureflags")
-    } catch (e: Throwable) {
-        // Fallback or ignore
-    }
     super.onCreate()
+    SoLoader.init(this, false)
     if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
       DefaultNewArchitectureEntryPoint.load()
     }
