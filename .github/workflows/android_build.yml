@@ -38,7 +38,7 @@ jobs:
         run: |
           cd Frontend/mrapp/android
           chmod +x gradlew
-          ./gradlew bundleRelease
+          ./gradlew bundleRelease -Psentry.enabled=false
 
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
