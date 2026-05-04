@@ -42,8 +42,13 @@ class MainApplication : Application(), ReactApplication {
   override fun onCreate() {
     SoLoader.init(this, false)
     super.onCreate()
+    // Explicitly load react-native-flags to prevent FeatureFlags crash
+    try {
+      SoLoader.loadLibrary("react_featureflags")
+    } catch (e: Exception) {
+      // Ignore if not found, it might be loaded later
+    }
     if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
-      // If you opted-in for the New Architecture, we load the native entry point for this app.
       DefaultNewArchitectureEntryPoint.load()
     }
     ApplicationLifecycleDispatcher.onApplicationCreate(this)

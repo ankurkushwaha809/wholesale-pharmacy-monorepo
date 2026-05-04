@@ -9,3 +9,28 @@
 
 
 # Add any project specific keep options here:
+
+# React Native rules
+-keep class com.facebook.react.bridge.CatalystInstanceImpl { *; }
+-keep class com.facebook.react.bridge.JavaScriptExecutor { *; }
+-keep class com.facebook.react.bridge.ReactBridge { *; }
+-keep class com.facebook.react.bridge.ReadableNativeArray { *; }
+-keep class com.facebook.react.bridge.ReadableNativeMap { *; }
+-keep class com.facebook.react.bridge.WritableNativeArray { *; }
+-keep class com.facebook.react.bridge.WritableNativeMap { *; }
+-keep class com.facebook.react.module.annotations.ReactModule { *; }
+-keep class com.facebook.react.turbomodule.** { *; }
+-keep class com.facebook.soloader.SoLoader { *; }
+-keep class com.facebook.soloader.NativeLoader { *; }
+
+# Razorpay rules
+-keep class com.razorpay.** {*;}
+-dontwarn com.razorpay.**
+
+# Sentry rules
+-keepattributes LineNumberTable,SourceFile
+-keep class io.sentry.** { *; }
+-dontwarn io.sentry.**
+
+# Maintain line numbers for better crash reports
+-keepattributes SourceFile,LineNumberTable
