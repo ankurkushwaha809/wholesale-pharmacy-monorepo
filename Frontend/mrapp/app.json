@@ -13,7 +13,7 @@
       "supportsTablet": true
     },
     "android": {
-      "versionCode": 70,
+      "versionCode": 71,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -65,9 +65,8 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "ae396919-1cc4-4158-b194-51d8df8e1a4f"
       }
     },
-    "owner": "ankur809"
+    "owner": "helloiam809"
   }
 }
