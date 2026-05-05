@@ -1,4 +1,4 @@
-name: Android Production Build (v4 - Hybrid Isolation)
+name: Android Production Build (v5 - Expo 52 Toolchain)
 
 on:
   push:
@@ -28,19 +28,26 @@ jobs:
 
       - name: Install mrapp Dependencies (Prefix Strategy)
         run: |
-          echo "=== Installing mrapp dependencies using prefix strategy ==="
-          # This installs ONLY mrapp dependencies into Frontend/mrapp/node_modules
+          echo "=== Installing mrapp dependencies ==="
           npm install --prefix Frontend/mrapp --legacy-peer-deps
-          
-          echo "=== Verifying local installation ==="
-          ls Frontend/mrapp/node_modules/expo/bin/cli || exit 1
+
+      - name: Setup Gradle (Downgrade to 8.10.2)
+        working-directory: Frontend/mrapp/android
+        run: |
+          # Force the use of Gradle 8.10.2 for Expo 52 compatibility
+          wget -q https://services.gradle.org/distributions/gradle-8.10.2-bin.zip
+          unzip -q gradle-8.10.2-bin.zip
+          export PATH=$PWD/gradle-8.10.2/bin:$PATH
+          gradle -v
 
       - name: Generate AAB Bundle
         working-directory: Frontend/mrapp/android
         run: |
           chmod +x gradlew
           export NODE_OPTIONS="--max-old-space-size=4096"
-          ./gradlew bundleRelease -Psentry.enabled=false
+          # Use the system gradle we just installed
+          export PATH=$PWD/gradle-8.10.2/bin:$PATH
+          gradle bundleRelease -Psentry.enabled=false
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4

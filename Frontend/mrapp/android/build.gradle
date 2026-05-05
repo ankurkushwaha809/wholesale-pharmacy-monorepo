@@ -5,14 +5,16 @@ buildscript {
         compileSdkVersion = (findProperty('android.compileSdkVersion') ?: '35').toInteger()
         targetSdkVersion = (findProperty('android.targetSdkVersion') ?: '34').toInteger()
         ndkVersion = findProperty('android.ndkVersion') ?: '26.1.10909125'
-        kotlinVersion = findProperty('android.kotlinVersion') ?: '2.0.21'
+        // Downgrade Kotlin to 1.9.24 (Expo 52 standard)
+        kotlinVersion = findProperty('android.kotlinVersion') ?: '1.9.24'
     }
     repositories {
         google()
         mavenCentral()
     }
     dependencies {
-        classpath('com.android.tools.build:gradle:8.7.2')
+        // Downgrade AGP to 8.2.2 (Expo 52 standard)
+        classpath('com.android.tools.build:gradle:8.2.2')
         classpath('com.facebook.react:react-native-gradle-plugin')
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
     }
