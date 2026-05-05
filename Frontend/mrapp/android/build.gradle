@@ -13,7 +13,6 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        // Upgrade AGP back to 8.7.2 for Kotlin 2.0 compatibility
         classpath('com.android.tools.build:gradle:8.7.2')
         classpath('com.facebook.react:react-native-gradle-plugin')
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
@@ -31,12 +30,25 @@ allprojects {
         mavenCentral()
         maven { url 'https://www.jitpack.io' }
     }
-    afterEvaluate { project ->
-        if (project.hasProperty('android')) {
-            project.android {
-                if (it.hasProperty('compileSdkVersion')) {
-                    compileSdkVersion rootProject.ext.compileSdkVersion
-                }
+}
+
+// Safe version injection for subprojects
+subprojects { project ->
+    if (project.name != "app") { // Skip app as it has its own config
+        project.configurations.all {
+            resolutionStrategy.force "com.facebook.react:react-android:0.76.7"
+        }
+    }
+    
+    // Use the plugins.withType to safely inject versions into android projects
+    project.plugins.withType(com.android.build.gradle.BasePlugin) {
+        project.android {
+            compileSdkVersion rootProject.ext.compileSdkVersion
+            buildToolsVersion rootProject.ext.buildToolsVersion
+            
+            defaultConfig {
+                minSdkVersion rootProject.ext.minSdkVersion
+                targetSdkVersion rootProject.ext.targetSdkVersion
             }
         }
     }
