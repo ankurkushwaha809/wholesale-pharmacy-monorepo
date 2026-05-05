@@ -3,18 +3,26 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 react {
-    // In a standard monorepo, everything is hoisted to the root
-    def nodeModulesDir = new File(rootDir, "../../../node_modules")
+    def rootNodeModules = new File(rootDir, "../../../node_modules")
+    def localNodeModules = new File(rootDir, "../node_modules")
     
+    // Find react-native
+    def rnDir = new File(localNodeModules, "react-native")
+    if (!rnDir.exists()) rnDir = new File(rootNodeModules, "react-native")
+    
+    // Find expo
+    def expoDir = new File(localNodeModules, "expo")
+    if (!expoDir.exists()) expoDir = new File(rootNodeModules, "expo")
+
     root = file("../../")
-    reactNativeDir = file(new File(nodeModulesDir, "react-native"))
-    codegenDir = file(new File(nodeModulesDir, "@react-native/codegen"))
+    reactNativeDir = file(rnDir)
+    codegenDir = file(new File(rnDir.parentFile, "@react-native/codegen"))
     
-    entryFile = file(new File(nodeModulesDir, "expo/scripts/resolveAppEntry.js"))
-    cliFile = file(new File(nodeModulesDir, "expo/bin/cli"))
+    entryFile = file(new File(expoDir, "scripts/resolveAppEntry.js"))
+    cliFile = file(new File(expoDir, "bin/cli"))
     bundleCommand = "export:embed"
 
-    hermesCommand = new File(nodeModulesDir, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
+    hermesCommand = new File(rnDir, "sdks/hermesc/%OS-BIN%/hermesc").absolutePath
 
     autolinkLibrariesWithApp()
 }
