@@ -25,6 +25,8 @@ ext {
     kotlinVersion = findProperty('android.kotlinVersion') ?: '2.0.21'
 }
 
+println "ROOT EXT: compileSdk=${ext.compileSdk} minSdk=${ext.minSdk}"
+
 allprojects {
     repositories {
         google()
