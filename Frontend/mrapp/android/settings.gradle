@@ -1,13 +1,15 @@
 pluginManagement {
     def nodeModules = new File(settingsDir, "../node_modules")
-    
-    // Correct way: Include the plugin as a build project
     includeBuild(new File(nodeModules, "@react-native/gradle-plugin").absolutePath)
+}
+
+plugins {
+    id("com.facebook.react.settings")
 }
 
 rootProject.name = 'KureMedi MR'
 
-// Manual Autolinking
+// Manual Expo Autolinking (Stable)
 def expoAutolinking = new File(["node", "--print", "require.resolve('expo/package.json')"].execute(null, settingsDir).text.trim(), "../scripts/autolinking.gradle")
 apply from: expoAutolinking
 useExpoModules()
