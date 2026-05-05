@@ -93,7 +93,7 @@ export default function LoginScreen() {
       } else if (res.user && res.token) {
         await login(res.token, res.user as User);
         const u = res.user as User;
-        if (u.kyc !== 'APPROVED') router.replace('/kyc');
+        if (u.role === 'agent' && u.kyc !== 'APPROVED') router.replace('/kyc');
         else router.replace('/(tabs)');
       } else {
         Alert.alert('Error', 'Invalid response from server');

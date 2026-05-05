@@ -491,31 +491,17 @@ router.post("/verify-otp", async (req, res) => {
             : "Your account is blocked. Please contact support.",
         });
       }
+      // Allow all roles to login to the MR app as requested
+      /*
       const isMrApp = String(req.headers["x-app"] || "").toLowerCase() === "mr";
-      if (isMrApp && user.role !== "agent" && !isTestNumber) {
+      if (isMrApp && user.role !== "agent") {
         return res.status(403).json({
           message:
             "This app is for agents only. Your number is registered as a customer.",
           code: "NOT_AGENT",
         });
       }
-
-      // Ensure Agent profile exists for test number in MR app
-      if (isTestNumber && isMrApp) {
-        const existingAgent = await Agent.findOne({ user: user._id });
-        if (!existingAgent) {
-          await Agent.create({
-            user: user._id,
-            name: user.name || "Test Agent",
-            email: user.email || "testagent@kuremedi.com",
-            phone: normalizedPhone,
-            referralCode: `MR${normalizedPhone.slice(-6).toUpperCase()}`,
-            kycStatus: "APPROVED",
-          });
-          user.role = "agent";
-          await user.save();
-        }
-      }
+      */
 
       // Generate token
       const token = generateToken({ id: user._id });
