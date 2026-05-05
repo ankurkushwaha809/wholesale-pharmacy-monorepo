@@ -7,6 +7,8 @@ buildscript {
         ndkVersion = findProperty('android.ndkVersion') ?: '26.1.10909125'
         kotlinVersion = findProperty('android.kotlinVersion') ?: '2.0.21'
         kspVersion = findProperty('android.kspVersion') ?: '2.0.21-1.0.28'
+        // Track React Native version explicitly
+        reactNativeVersion = '0.76.7'
     }
     repositories {
         google()
@@ -14,12 +16,11 @@ buildscript {
     }
     dependencies {
         classpath('com.android.tools.build:gradle:8.7.2')
-        classpath('com.facebook.react:react-native-gradle-plugin')
+        // Hardcode the version to fix "Could not find ... gradle-plugin:."
+        classpath("com.facebook.react:react-native-gradle-plugin:${reactNativeVersion}")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
     }
 }
-
-// NO plugins here to avoid "already evaluated" and "late compileSdk" errors
 
 allprojects {
     repositories {
@@ -29,7 +30,6 @@ allprojects {
     }
 }
 
-// Manual version injection that works regardless of plugins
 subprojects { project ->
     project.plugins.withType(com.android.build.gradle.BasePlugin) {
         project.android {
