@@ -19,6 +19,7 @@ react {
 }
 
 android {
+    // Explicitly using rootProject.ext for absolute safety
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion

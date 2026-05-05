@@ -19,9 +19,7 @@ buildscript {
     }
 }
 
-plugins {
-    id "com.facebook.react.rootproject"
-}
+// NO plugins here to avoid "already evaluated" and "late compileSdk" errors
 
 allprojects {
     repositories {
@@ -31,7 +29,7 @@ allprojects {
     }
 }
 
-// Ensure all projects (including :expo) get the correct SDK versions
+// Manual version injection that works regardless of plugins
 subprojects { project ->
     project.plugins.withType(com.android.build.gradle.BasePlugin) {
         project.android {
