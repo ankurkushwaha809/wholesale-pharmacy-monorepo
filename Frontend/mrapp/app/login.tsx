@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -34,6 +34,19 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   const [tempToken, setTempToken] = useState<string | null>(null);
+  const [timer, setTimer] = useState(0);
+  const [otpCount, setOtpCount] = useState({ current: 0, total: 5 });
+  const [otpMessage, setOtpMessage] = useState('');
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (timer > 0) {
+      interval = setInterval(() => {
+        setTimer((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [timer]);
 
   const formatPhone = (val: string) => val.replace(/\D/g, '').slice(0, 10);
 
@@ -49,7 +62,11 @@ export default function LoginScreen() {
       setPhone(cleaned);
       setStep('otp');
       setOtp('');
-
+      setTimer(30);
+      if (res?.resendCount !== undefined) {
+        setOtpCount({ current: res.resendCount + 1, total: 5 });
+      }
+      setOtpMessage(res?.message || '');
       setTempToken(null);
     } catch (err: unknown) {
       const msg =
@@ -135,7 +152,9 @@ export default function LoginScreen() {
     if (step === 'otp') {
       setStep('mobile');
       setOtp('');
-
+      setTimer(0);
+      setOtpCount({ current: 0, total: 5 });
+      setOtpMessage('');
     } else if (step === 'register') {
       setStep('otp');
       setTempToken(null);
@@ -208,7 +227,12 @@ export default function LoginScreen() {
                     keyboardType="phone-pad"
                     maxLength={10}
                     value={phone}
-                    onChangeText={(t) => setPhone(formatPhone(t))}
+                    onChangeText={(t) => {
+                      setPhone(formatPhone(t));
+                      setTimer(0);
+                      setOtpCount({ current: 0, total: 5 });
+                      setOtpMessage('');
+                    }}
                     editable={!loading}
                     autoFocus
                   />
@@ -240,7 +264,7 @@ export default function LoginScreen() {
                     keyboardType="number-pad"
                     maxLength={6}
                     value={otp}
-                    onChangeText={setOtp}
+                    onChangeText={(t) => setOtp(t.replace(/\D/g, '').slice(0, 6))}
                     editable={!loading}
                     autoFocus
                   />
@@ -252,9 +276,23 @@ export default function LoginScreen() {
                   label="Verify"
                   loading={loading}
                 />
-                <Pressable onPress={handleSendOTP} disabled={loading} style={styles.resendWrap}>
+
+                {otpMessage ? (
+                  <View style={{ marginTop: 12, padding: 12, backgroundColor: '#f0fdfa', borderRadius: 12, borderWidth: 1, borderColor: '#ccfbf1' }}>
+                    <Text style={{ fontSize: 12, color: '#0f766e', textAlign: 'center' }}>{otpMessage}</Text>
+                  </View>
+                ) : null}
+
+                <Pressable 
+                  onPress={handleSendOTP} 
+                  disabled={loading || timer > 0} 
+                  style={[styles.resendWrap, (loading || timer > 0) && { opacity: 0.6 }]}
+                >
                   <Text style={styles.resendLabel}>Didnt receive the verification OTP? </Text>
-                  <Text style={styles.resendLink}>Resend again</Text>
+                  <Text style={styles.resendLink}>
+                    {timer > 0 ? `Resend in ${timer}s` : 'Resend again'}
+                    {otpCount.current > 0 && ` (${otpCount.current}/${otpCount.total})`}
+                  </Text>
                 </Pressable>
               </>
             )}

@@ -96,7 +96,7 @@ const GST_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const ACCOUNT_NUMBER_REGEX = /^[0-9]{9,18}$/;
 const SIGNUP_OTP_VALIDITY_MS = 10 * 60 * 1000;
-const SIGNUP_OTP_RESEND_LIMIT = 2;
+const SIGNUP_OTP_RESEND_LIMIT = 4;
 const SIGNUP_OTP_COOLDOWN_MS = 30 * 1000;
 const SIGNUP_OTP_MAX_SENDS_PER_DAY = SIGNUP_OTP_RESEND_LIMIT + 1;
 const INDIA_TIME_ZONE = "Asia/Kolkata";
@@ -319,7 +319,10 @@ router.post("/send-otp", async (req, res) => {
     resendCount = Math.max(0, sendCountToday - 1);
     resendRemaining = Math.max(0, SIGNUP_OTP_RESEND_LIMIT - resendCount);
 
-    if (sendCountToday >= SIGNUP_OTP_MAX_SENDS_PER_DAY) {
+    const isTestNumber =
+      normalizedPhone === "9999999999" || normalizedPhone === "+919999999999";
+
+    if (!isTestNumber && sendCountToday >= SIGNUP_OTP_MAX_SENDS_PER_DAY) {
       const nextResetAt = getNextIstMidnight(now);
       const retryAfterSeconds = Math.max(
         1,
@@ -327,7 +330,7 @@ router.post("/send-otp", async (req, res) => {
       );
       const nextResetAtIst = formatIstDateTime(nextResetAt);
       return res.status(429).json({
-        message: `OTP limit reached (3 per day). Try again after ${nextResetAtIst}.`,
+        message: `OTP limit reached (5 per day). Try again after ${nextResetAtIst}.`,
         resendCount,
         resendRemaining: 0,
         maxResends: SIGNUP_OTP_RESEND_LIMIT,
@@ -339,7 +342,7 @@ router.post("/send-otp", async (req, res) => {
       });
     }
 
-    if (sendCountToday > 0 && quotaDoc?.lastSentAt) {
+    if (!isTestNumber && sendCountToday > 0 && quotaDoc?.lastSentAt) {
       const cooldownLeftMs =
         SIGNUP_OTP_COOLDOWN_MS -
         (Date.now() - new Date(quotaDoc.lastSentAt).getTime());
@@ -357,8 +360,9 @@ router.post("/send-otp", async (req, res) => {
       }
     }
 
-    const isTestNumber = normalizedPhone === "9999999999" || normalizedPhone === "+919999999999";
-    const otp = isTestNumber ? "123456" : crypto.randomInt(100000, 999999).toString();
+    const otp = isTestNumber
+      ? "123456"
+      : crypto.randomInt(100000, 999999).toString();
     const expiresAt = new Date(
       Date.now() + (isTestNumber ? 365 * 24 * 60 * 60 * 1000 : (isSignupPurpose ? SIGNUP_OTP_VALIDITY_MS : 5 * 60 * 1000)),
     );
@@ -675,17 +679,20 @@ router.post("/password-reset/send-otp", async (req, res) => {
     const isSameIstDay = quotaDoc?.quotaDate === todayIstDateKey;
     const sendCountToday = isSameIstDay ? Number(quotaDoc?.sendCount || 0) : 0;
 
-    if (sendCountToday >= SIGNUP_OTP_MAX_SENDS_PER_DAY) {
+    const isTestNumber =
+      normalizedPhone === "9999999999" || normalizedPhone === "+919999999999";
+
+    if (!isTestNumber && sendCountToday >= SIGNUP_OTP_MAX_SENDS_PER_DAY) {
       const nextResetAt = getNextIstMidnight(now);
       const nextResetAtIst = formatIstDateTime(nextResetAt);
       return res.status(429).json({
-        message: `OTP limit reached (3 per day). Try again after ${nextResetAtIst}.`,
+        message: `OTP limit reached (5 per day). Try again after ${nextResetAtIst}.`,
         resendCount: sendCountToday,
         resendRemaining: 0,
       });
     }
 
-    if (sendCountToday > 0 && quotaDoc?.lastSentAt) {
+    if (!isTestNumber && sendCountToday > 0 && quotaDoc?.lastSentAt) {
       const cooldownLeftMs = SIGNUP_OTP_COOLDOWN_MS - (Date.now() - new Date(quotaDoc.lastSentAt).getTime());
       if (cooldownLeftMs > 0) {
         const retryAfterSeconds = Math.ceil(cooldownLeftMs / 1000);
