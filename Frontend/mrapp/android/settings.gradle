@@ -25,10 +25,12 @@ extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
   }
 }
 
+// Ensure modules are included
 expoAutolinking.useExpoModules()
 
 rootProject.name = 'KureMedi MR'
 
+// The catalog is important for version alignment
 expoAutolinking.useExpoVersionCatalog()
 
 include ':app'
