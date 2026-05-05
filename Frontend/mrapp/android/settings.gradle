@@ -25,13 +25,8 @@ expoAutolinking.useExpoModules()
 
 rootProject.name = 'KureMedi MR'
 
-dependencyResolutionManagement {
-    versionCatalogs {
-        create("expo") {
-            from(files(new File(settingsDir, "../node_modules/expo/gradle/libs.versions.toml")))
-        }
-    }
-}
+// Automatic version catalog setup from Expo plugin
+expoAutolinking.useExpoVersionCatalog()
 
 include ':app'
 includeBuild(expoAutolinking.reactNativeGradlePlugin)
