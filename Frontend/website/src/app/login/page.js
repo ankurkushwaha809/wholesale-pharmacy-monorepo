@@ -91,7 +91,7 @@ export default function LoginPage() {
             setErrors({});
             const data = await sendOtp(phone, { purpose: 'login' });
             setIsOtpSent(true);
-            showToast('OTP sent successfully. Enter it below.', 'success');
+            showToast(data?.message || 'OTP sent successfully. Enter it below.', 'success');
         } catch (error) {
             const msg = error?.data?.message || error?.message || 'Failed to send OTP';
             setErrors({ identifier: msg });

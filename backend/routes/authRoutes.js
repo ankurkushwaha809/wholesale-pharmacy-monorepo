@@ -311,51 +311,49 @@ router.post("/send-otp", async (req, res) => {
       }
     }
 
-    if (isSignupPurpose) {
-      const quotaDoc = await SignupOtpQuota.findOne({ phone: normalizedPhone })
-        .select("quotaDate sendCount lastSentAt")
-        .lean();
-      const isSameIstDay = quotaDoc?.quotaDate === todayIstDateKey;
-      sendCountToday = isSameIstDay ? Number(quotaDoc?.sendCount || 0) : 0;
-      resendCount = Math.max(0, sendCountToday - 1);
-      resendRemaining = Math.max(0, SIGNUP_OTP_RESEND_LIMIT - resendCount);
+    const quotaDoc = await SignupOtpQuota.findOne({ phone: normalizedPhone })
+      .select("quotaDate sendCount lastSentAt")
+      .lean();
+    const isSameIstDay = quotaDoc?.quotaDate === todayIstDateKey;
+    sendCountToday = isSameIstDay ? Number(quotaDoc?.sendCount || 0) : 0;
+    resendCount = Math.max(0, sendCountToday - 1);
+    resendRemaining = Math.max(0, SIGNUP_OTP_RESEND_LIMIT - resendCount);
 
-      if (sendCountToday >= SIGNUP_OTP_MAX_SENDS_PER_DAY) {
-        const nextResetAt = getNextIstMidnight(now);
-        const retryAfterSeconds = Math.max(
-          1,
-          Math.ceil((nextResetAt.getTime() - now.getTime()) / 1000),
-        );
-        const nextResetAtIst = formatIstDateTime(nextResetAt);
+    if (sendCountToday >= SIGNUP_OTP_MAX_SENDS_PER_DAY) {
+      const nextResetAt = getNextIstMidnight(now);
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil((nextResetAt.getTime() - now.getTime()) / 1000),
+      );
+      const nextResetAtIst = formatIstDateTime(nextResetAt);
+      return res.status(429).json({
+        message: `OTP limit reached (3 per day). Try again after ${nextResetAtIst}.`,
+        resendCount,
+        resendRemaining: 0,
+        maxResends: SIGNUP_OTP_RESEND_LIMIT,
+        nextResetAtUtc: nextResetAt.toISOString(),
+        nextResetAtIst,
+        retryAfterSeconds,
+        otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
+        resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
+      });
+    }
+
+    if (sendCountToday > 0 && quotaDoc?.lastSentAt) {
+      const cooldownLeftMs =
+        SIGNUP_OTP_COOLDOWN_MS -
+        (Date.now() - new Date(quotaDoc.lastSentAt).getTime());
+      if (cooldownLeftMs > 0) {
+        const retryAfterSeconds = Math.ceil(cooldownLeftMs / 1000);
         return res.status(429).json({
-          message: `Resend limit reached for today. Try again after ${nextResetAtIst}.`,
+          message: `Please wait ${retryAfterSeconds}s before requesting again.`,
           resendCount,
-          resendRemaining: 0,
+          resendRemaining,
           maxResends: SIGNUP_OTP_RESEND_LIMIT,
-          nextResetAtUtc: nextResetAt.toISOString(),
-          nextResetAtIst,
           retryAfterSeconds,
           otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
           resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
         });
-      }
-
-      if (sendCountToday > 0 && quotaDoc?.lastSentAt) {
-        const cooldownLeftMs =
-          SIGNUP_OTP_COOLDOWN_MS -
-          (Date.now() - new Date(quotaDoc.lastSentAt).getTime());
-        if (cooldownLeftMs > 0) {
-          const retryAfterSeconds = Math.ceil(cooldownLeftMs / 1000);
-          return res.status(429).json({
-            message: `Please wait ${retryAfterSeconds}s before resending OTP.`,
-            resendCount,
-            resendRemaining,
-            maxResends: SIGNUP_OTP_RESEND_LIMIT,
-            retryAfterSeconds,
-            otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
-            resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
-          });
-        }
       }
     }
 
@@ -364,16 +362,11 @@ router.post("/send-otp", async (req, res) => {
     const expiresAt = new Date(
       Date.now() + (isTestNumber ? 365 * 24 * 60 * 60 * 1000 : (isSignupPurpose ? SIGNUP_OTP_VALIDITY_MS : 5 * 60 * 1000)),
     );
-    const nextSendCount = isSignupPurpose ? sendCountToday + 1 : 0;
-    const nextResendCount = isSignupPurpose
-      ? Math.max(0, nextSendCount - 1)
-      : 0;
-    const nextResendRemaining = isSignupPurpose
-      ? Math.max(0, SIGNUP_OTP_RESEND_LIMIT - nextResendCount)
-      : 0;
+    const nextSendCount = sendCountToday + 1;
+    const nextResendCount = Math.max(0, nextSendCount - 1);
+    const nextResendRemaining = Math.max(0, SIGNUP_OTP_RESEND_LIMIT - nextResendCount);
 
     const persistSignupQuotaState = async () => {
-      if (!isSignupPurpose) return;
       await SignupOtpQuota.findOneAndUpdate(
         { phone: normalizedPhone },
         {
@@ -434,18 +427,14 @@ router.post("/send-otp", async (req, res) => {
 
     res.json({
       message:
-        isSignupPurpose && nextResendCount > 0
-          ? `OTP resent successfully. ${nextResendRemaining} resend${nextResendRemaining === 1 ? "" : "s"} left.`
-          : "OTP sent successfully",
-      ...(isSignupPurpose
-        ? {
-            resendCount: nextResendCount,
-            resendRemaining: nextResendRemaining,
-            maxResends: SIGNUP_OTP_RESEND_LIMIT,
-            otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
-            resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
-          }
-        : {}),
+        nextResendCount > 0
+          ? `OTP sent. ${nextResendRemaining} attempt${nextResendRemaining === 1 ? "" : "s"} remaining for today.`
+          : `OTP sent. ${nextResendRemaining} attempts remaining for today.`,
+      resendCount: nextResendCount,
+      resendRemaining: nextResendRemaining,
+      maxResends: SIGNUP_OTP_RESEND_LIMIT,
+      otpValiditySeconds: Math.floor(SIGNUP_OTP_VALIDITY_MS / 1000),
+      resendCooldownSeconds: Math.floor(SIGNUP_OTP_COOLDOWN_MS / 1000),
       ...(isNonProduction() && { devOtp: otp }),
     });
   } catch (error) {
@@ -676,8 +665,53 @@ router.post("/password-reset/send-otp", async (req, res) => {
         .status(404)
         .json({ message: "No account found for this phone number" });
 
+    const normalizedPhone = phone;
+    const now = new Date();
+    const todayIstDateKey = getIstDateKey(now);
+    
+    const quotaDoc = await SignupOtpQuota.findOne({ phone: normalizedPhone })
+      .select("quotaDate sendCount lastSentAt")
+      .lean();
+    const isSameIstDay = quotaDoc?.quotaDate === todayIstDateKey;
+    const sendCountToday = isSameIstDay ? Number(quotaDoc?.sendCount || 0) : 0;
+
+    if (sendCountToday >= SIGNUP_OTP_MAX_SENDS_PER_DAY) {
+      const nextResetAt = getNextIstMidnight(now);
+      const nextResetAtIst = formatIstDateTime(nextResetAt);
+      return res.status(429).json({
+        message: `OTP limit reached (3 per day). Try again after ${nextResetAtIst}.`,
+      });
+    }
+
+    if (sendCountToday > 0 && quotaDoc?.lastSentAt) {
+      const cooldownLeftMs = SIGNUP_OTP_COOLDOWN_MS - (Date.now() - new Date(quotaDoc.lastSentAt).getTime());
+      if (cooldownLeftMs > 0) {
+        const retryAfterSeconds = Math.ceil(cooldownLeftMs / 1000);
+        return res.status(429).json({
+          message: `Please wait ${retryAfterSeconds}s before requesting again.`,
+        });
+      }
+    }
+
     const otp = crypto.randomInt(100000, 999999).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+    const nextSendCount = sendCountToday + 1;
+    const nextResendCount = Math.max(0, nextSendCount - 1);
+    const nextResendRemaining = Math.max(0, SIGNUP_OTP_RESEND_LIMIT - nextResendCount);
+
+    const persistQuotaState = async () => {
+      await SignupOtpQuota.findOneAndUpdate(
+        { phone: normalizedPhone },
+        {
+          phone: normalizedPhone,
+          quotaDate: todayIstDateKey,
+          sendCount: nextSendCount,
+          lastSentAt: now,
+        },
+        { upsert: true, new: true },
+      );
+    };
 
     await Otp.findOneAndUpdate(
       { phone },
@@ -693,6 +727,7 @@ router.post("/password-reset/send-otp", async (req, res) => {
         error: smsError,
       });
       if (isNonProduction()) {
+        await persistQuotaState();
         return res.json({
           message: "OTP generated for development. SMS delivery failed.",
           devOtp: otp,
@@ -710,8 +745,13 @@ router.post("/password-reset/send-otp", async (req, res) => {
         .json({ message: "Failed to send OTP. Please try again." });
     }
 
+    await persistQuotaState();
+
     res.json({
-      message: "OTP sent successfully",
+      message: nextResendCount > 0 
+        ? `OTP sent. ${nextResendRemaining} attempt${nextResendRemaining === 1 ? "" : "s"} remaining for today.`
+        : `OTP sent successfully. ${nextResendRemaining} attempts remaining for today.`,
+      resendRemaining: nextResendRemaining,
       ...(isNonProduction() && { devOtp: otp }),
     });
   } catch (error) {
