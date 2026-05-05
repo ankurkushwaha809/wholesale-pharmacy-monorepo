@@ -27,15 +27,16 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: Frontend/mrapp/package-lock.json
 
-      - name: Install dependencies
+      - name: Install mrapp dependencies
+        working-directory: Frontend/mrapp
         run: |
           npm ci --legacy-peer-deps || npm install --legacy-peer-deps
 
       - name: Build Android App Bundle (AAB)
+        working-directory: Frontend/mrapp/android
         run: |
-          cd Frontend/mrapp/android
           chmod +x gradlew
           ./gradlew bundleRelease -Psentry.enabled=false
 
