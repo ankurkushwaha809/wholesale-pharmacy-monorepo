@@ -26,13 +26,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: Frontend/mrapp/package-lock.json
 
       - name: Install mrapp dependencies
         working-directory: Frontend/mrapp
         run: |
-          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+          echo "=== Installing dependencies in Frontend/mrapp ==="
+          npm install --legacy-peer-deps
+          echo "=== Verifying key packages exist ==="
+          ls node_modules/react-native/ReactAndroid/gradle.properties
+          ls node_modules/expo-modules-autolinking/android/expo-gradle-plugin
+          ls node_modules/@react-native/gradle-plugin
+          echo "=== All packages verified OK ==="
 
       - name: Build Android App Bundle (AAB)
         working-directory: Frontend/mrapp/android

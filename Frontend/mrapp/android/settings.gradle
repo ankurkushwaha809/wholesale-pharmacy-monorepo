@@ -1,24 +1,34 @@
 pluginManagement {
-  // Primary: local node_modules (Frontend/mrapp/node_modules)
-  def rnPath = new File(settingsDir, "../node_modules/@react-native/gradle-plugin").absolutePath
-  def expoPath = new File(settingsDir, "../node_modules/expo-modules-autolinking/android/expo-gradle-plugin").absolutePath
+  // node_modules is at Frontend/mrapp/node_modules (one level up from android/)
+  // settingsDir = .../Frontend/mrapp/android
+  // ../node_modules = .../Frontend/mrapp/node_modules  <-- correct after local npm install
+  def rnDir = new File(settingsDir.parentFile, "node_modules/@react-native/gradle-plugin")
+  def expoDir = new File(settingsDir.parentFile, "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
 
-  if (new File(rnPath).exists()) {
-    includeBuild(rnPath)
+  println "Looking for @react-native/gradle-plugin at: ${rnDir.absolutePath}"
+  println "Looking for expo-gradle-plugin at: ${expoDir.absolutePath}"
+  println "Exists: rnDir=${rnDir.exists()}, expoDir=${expoDir.exists()}"
+
+  if (rnDir.exists()) {
+    includeBuild(rnDir.absolutePath)
+    println "OK: included @react-native/gradle-plugin"
   } else {
-    // Fallback: hoisted monorepo root node_modules
-    rnPath = new File(settingsDir, "../../../node_modules/@react-native/gradle-plugin").absolutePath
-    if (new File(rnPath).exists()) includeBuild(rnPath)
-    else println "CRITICAL: @react-native/gradle-plugin NOT FOUND!"
+    // Fallback: hoisted to repo root
+    def fallback = new File(settingsDir.parentFile.parentFile.parentFile, "node_modules/@react-native/gradle-plugin")
+    println "Fallback: ${fallback.absolutePath} exists=${fallback.exists()}"
+    if (fallback.exists()) includeBuild(fallback.absolutePath)
+    else throw new GradleException("FATAL: @react-native/gradle-plugin NOT FOUND in any node_modules!")
   }
   
-  if (new File(expoPath).exists()) {
-    includeBuild(expoPath)
+  if (expoDir.exists()) {
+    includeBuild(expoDir.absolutePath)
+    println "OK: included expo-gradle-plugin"
   } else {
-    // Fallback: hoisted monorepo root node_modules
-    expoPath = new File(settingsDir, "../../../node_modules/expo-modules-autolinking/android/expo-gradle-plugin").absolutePath
-    if (new File(expoPath).exists()) includeBuild(expoPath)
-    else println "CRITICAL: expo-gradle-plugin NOT FOUND!"
+    // Fallback: hoisted to repo root
+    def fallback = new File(settingsDir.parentFile.parentFile.parentFile, "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
+    println "Fallback: ${fallback.absolutePath} exists=${fallback.exists()}"
+    if (fallback.exists()) includeBuild(fallback.absolutePath)
+    else throw new GradleException("FATAL: expo-gradle-plugin NOT FOUND in any node_modules!")
   }
 }
 
