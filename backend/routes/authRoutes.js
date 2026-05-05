@@ -299,7 +299,19 @@ router.post("/send-otp", async (req, res) => {
       if (existingPhoneUser) {
         return res.status(400).json({ message: "Phone already exists" });
       }
+    }
 
+    if (normalizedPurpose === "login") {
+      const existingUser = await User.findOne({ phone: normalizedPhone });
+      if (!existingUser) {
+        return res.status(404).json({
+          message: "Number not registered. Please sign up.",
+          code: "NOT_REGISTERED",
+        });
+      }
+    }
+
+    if (isSignupPurpose) {
       const quotaDoc = await SignupOtpQuota.findOne({ phone: normalizedPhone })
         .select("quotaDate sendCount lastSentAt")
         .lean();

@@ -198,7 +198,10 @@ export default function LoginPage() {
         } catch (error) {
             const msg = error?.data?.message || error?.message || 'Failed to send OTP';
             setErrors({ phone: msg });
-            showToast(msg, 'error');
+            // If user is not found, don't just show a toast, keep them on step 1 with the error message
+            if (error?.status !== 404) {
+                showToast(msg, 'error');
+            }
         } finally {
             setLoading(false);
         }
@@ -217,12 +220,6 @@ export default function LoginPage() {
             setLoading(true);
             setErrors({});
             const data = await verifyOtp(phone, otp);
-
-            if (data?.needsRegistration) {
-                showToast('Number not registered. Please sign up.', 'info');
-                // Could potentially redirect to signup with tempToken
-                return;
-            }
 
             if (data?.token && data?.user) {
                 login(data.token, data.user);
