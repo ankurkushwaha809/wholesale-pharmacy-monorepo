@@ -1,11 +1,11 @@
 buildscript {
     ext {
+        // Use properties from gradle.properties or fall back to SDK 52 defaults
         buildToolsVersion = findProperty('android.buildToolsVersion') ?: '35.0.0'
         minSdkVersion = (findProperty('android.minSdkVersion') ?: '24').toInteger()
         compileSdkVersion = (findProperty('android.compileSdkVersion') ?: '35').toInteger()
         targetSdkVersion = (findProperty('android.targetSdkVersion') ?: '34').toInteger()
         ndkVersion = findProperty('android.ndkVersion') ?: '26.1.10909125'
-        // Downgrade Kotlin to 1.9.24 (Expo 52 standard)
         kotlinVersion = findProperty('android.kotlinVersion') ?: '1.9.24'
     }
     repositories {
@@ -13,7 +13,6 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        // Downgrade AGP to 8.2.2 (Expo 52 standard)
         classpath('com.android.tools.build:gradle:8.2.2')
         classpath('com.facebook.react:react-native-gradle-plugin')
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
@@ -30,5 +29,15 @@ allprojects {
         google()
         mavenCentral()
         maven { url 'https://www.jitpack.io' }
+    }
+    // Force compileSdkVersion for all projects (fixes :expo and other module errors)
+    afterEvaluate { project ->
+        if (project.hasProperty('android')) {
+            project.android {
+                if (it.hasProperty('compileSdkVersion')) {
+                    compileSdkVersion rootProject.ext.compileSdkVersion
+                }
+            }
+        }
     }
 }
