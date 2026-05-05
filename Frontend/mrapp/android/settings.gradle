@@ -1,12 +1,12 @@
 pluginManagement {
-  def rootNodeModules  = settingsDir.parentFile.parentFile.parentFile  // repo root
-  def localNodeModules = settingsDir.parentFile                         // Frontend/mrapp
+  // EVERYTHING is hoisted to repo root node_modules
+  def rootNodeModules = settingsDir.parentFile.parentFile.parentFile
+  
+  def rnPluginDir   = new File(rootNodeModules, "node_modules/@react-native/gradle-plugin")
+  def expoPluginDir = new File(rootNodeModules, "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
 
-  def rnPluginDir   = new File(rootNodeModules,  "node_modules/@react-native/gradle-plugin")
-  def expoPluginDir = new File(rootNodeModules,  "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
-
-  if (!rnPluginDir.exists())   rnPluginDir   = new File(localNodeModules, "node_modules/@react-native/gradle-plugin")
-  if (!expoPluginDir.exists()) expoPluginDir = new File(localNodeModules, "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
+  println "RN plugin:   ${rnPluginDir.absolutePath} exists=${rnPluginDir.exists()}"
+  println "Expo plugin: ${expoPluginDir.absolutePath} exists=${expoPluginDir.exists()}"
 
   if (rnPluginDir.exists())   includeBuild(rnPluginDir.absolutePath)
   if (expoPluginDir.exists()) includeBuild(expoPluginDir.absolutePath)
@@ -25,12 +25,10 @@ extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
   }
 }
 
-// Ensure modules are included
 expoAutolinking.useExpoModules()
 
 rootProject.name = 'KureMedi MR'
 
-// The catalog is important for version alignment
 expoAutolinking.useExpoVersionCatalog()
 
 include ':app'

@@ -9,27 +9,17 @@ def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 react {
-    // After two-step install:
-    //   rootNodeModules = repo root (has expo, expo-modules-autolinking, @react-native/codegen)
-    //   localNodeModules = Frontend/mrapp/node_modules (has react-native)
-    def localNodeModules = new File(rootDir, "../node_modules")
-    def rootNodeModules  = new File(rootDir, "../../../node_modules")
-
-    root = file("../../")
-    // expo is usually local to mrapp
-    def expoDir = new File(localNodeModules, "expo")
-    if (!expoDir.exists()) expoDir = new File(rootNodeModules, "expo")
-
-    entryFile    = file(new File(expoDir,  "scripts/resolveAppEntry.js"))
-    reactNativeDir = file(new File(localNodeModules, "react-native"))
-    hermesCommand  = new File(localNodeModules, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
+    // EVERYTHING is hoisted to repo root node_modules
+    def nodeModulesDir = new File(rootDir, "../../../node_modules")
     
-    def codegenDirObj = new File(localNodeModules, "@react-native/codegen")
-    if (!codegenDirObj.exists()) codegenDirObj = new File(rootNodeModules, "@react-native/codegen")
-    codegenDir   = file(codegenDirObj)
+    root = file("../../")
+    entryFile = file(new File(nodeModulesDir, "expo/scripts/resolveAppEntry.js"))
+    reactNativeDir = file(new File(nodeModulesDir, "react-native"))
+    hermesCommand = new File(nodeModulesDir, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
+    codegenDir = file(new File(nodeModulesDir, "@react-native/codegen"))
 
-    def cliFileObj = new File(expoDir, "bin/cli")
-    cliFile      = file(cliFileObj)
+    // Use Expo CLI to bundle the app
+    cliFile = file(new File(nodeModulesDir, "expo/bin/cli"))
     bundleCommand = "export:embed"
 
     /* Autolinking */
@@ -37,31 +27,27 @@ react {
 }
 
 /**
- * Set this to true in release builds to optimize the app using [R8](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization).
+ * Architectures to build native code for.
  */
-def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBuilds') ?: false).toBoolean()
-
-/**
- * The preferred build flavor of JavaScriptCore (JSC)
- */
-def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
+def reactNativeArchitectures() {
+    def value = project.getProperties().get("reactNativeArchitectures")
+    return value ? value.split(",") : ["armeabi-v7a", "x86", "arm64-v8a", "x86_64"]
+}
 
 android {
-    ndkVersion = rootProject.ext.has('ndkVersion') ? rootProject.ext.ndkVersion.toString() : '26.1.10909125'
+    ndkVersion rootProject.ext.ndkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    compileSdk rootProject.ext.compileSdk
 
-    buildToolsVersion = rootProject.ext.has('buildToolsVersion') ? rootProject.ext.buildToolsVersion.toString() : '35.0.0'
-    compileSdk = rootProject.ext.has('compileSdkVersion') ? rootProject.ext.compileSdkVersion.toInteger() : 35
-
-    namespace 'com.kuremedi.mr'
+    namespace "com.kuremedi.mr"
     defaultConfig {
-        applicationId 'com.kuremedi.mr'
-        minSdkVersion = rootProject.ext.has('minSdkVersion') ? rootProject.ext.minSdkVersion.toInteger() : 24
-        targetSdkVersion = rootProject.ext.has('targetSdkVersion') ? rootProject.ext.targetSdkVersion.toInteger() : 34
-        versionCode 70
-        versionName "1.0.1"
-
-        buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
+        applicationId "com.kuremedi.mr"
+        minSdk rootProject.ext.minSdk
+        targetSdk rootProject.ext.targetSdk
+        versionCode 1
+        versionName "1.0"
     }
+
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -70,81 +56,35 @@ android {
             keyPassword 'android'
         }
         release {
-            storeFile file('@ankurkushwaha237__mrapp.jks')
-            storePassword 'b759eb7f0100aa6bbd856c0109f3376b'
-            keyAlias '2d7d9227eda8720deb2ce1396d58d98e'
-            keyPassword '94aeb80850eb2268662bd89196241ab5'
+            if (project.hasProperty('MYAPP_RELEASE_STORE_FILE')) {
+                storeFile file(MYAPP_RELEASE_STORE_FILE)
+                storePassword MYAPP_RELEASE_STORE_PASSWORD
+                keyAlias MYAPP_RELEASE_KEY_ALIAS
+                keyPassword MYAPP_RELEASE_KEY_PASSWORD
+            }
         }
     }
+
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
             signingConfig signingConfigs.release
-            def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
-            shrinkResources enableShrinkResources.toBoolean()
-            minifyEnabled enableMinifyInReleaseBuilds
+            minifyEnabled false
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
-            def enablePngCrunchInRelease = findProperty('android.enablePngCrunchInReleaseBuilds') ?: 'true'
-            crunchPngs enablePngCrunchInRelease.toBoolean()
         }
     }
+
     packagingOptions {
-        jniLibs {
-            def enableLegacyPackaging = findProperty('expo.useLegacyPackaging') ?: 'false'
-            useLegacyPackaging enableLegacyPackaging.toBoolean()
-        }
-    }
-    androidResources {
-        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
-    }
-
-    lintOptions {
-        checkReleaseBuilds false
-        abortOnError false
-    }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = '17'
-    }
-}
-
-// Apply static values from `gradle.properties` to the `android.packagingOptions`
-["pickFirsts", "excludes", "merges", "doNotStrip"].each { prop ->
-    def options = (findProperty("android.packagingOptions.$prop") ?: "").split(",");
-    for (i in 0..<options.size()) options[i] = options[i].trim();
-    options -= ""
-
-    if (options.length > 0) {
-        options.each {
-            android.packagingOptions[prop] += it
-        }
+        pickFirst "**/libjsc.so"
+        pickFirst "**/libc++_shared.so"
     }
 }
 
 dependencies {
+    // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
-
-    def isGifEnabled = (findProperty('expo.gif.enabled') ?: "") == "true";
-    def isWebpEnabled = (findProperty('expo.webp.enabled') ?: "") == "true";
-    def isWebpAnimatedEnabled = (findProperty('expo.webp.animated') ?: "") == "true";
-
-    if (isGifEnabled) {
-        implementation("com.facebook.fresco:animated-gif:${expoLibs.versions.fresco.get()}")
-    }
-
-    if (isWebpEnabled) {
-        implementation("com.facebook.fresco:webpsupport:${expoLibs.versions.fresco.get()}")
-        if (isWebpAnimatedEnabled) {
-            implementation("com.facebook.fresco:animated-webp:${expoLibs.versions.fresco.get()}")
-        }
-    }
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
