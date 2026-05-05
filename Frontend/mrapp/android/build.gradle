@@ -29,10 +29,8 @@ plugins {
  * Fallback: repo root node_modules (hoisted monorepo)
  */
 react {
-    def localNodeModules = new File(rootDir, "../node_modules")
-    def rootNodeModules = new File(rootDir, "../../../node_modules")
-    // npm workspaces hoists packages to repo root, so check there first
-    def nodeModulesDir = rootNodeModules.exists() ? rootNodeModules : localNodeModules
+    // node_modules is at Frontend/mrapp/node_modules (local npm install)
+    def nodeModulesDir = new File(rootDir, "../node_modules")
 
     reactNativeDir = file(new File(nodeModulesDir, "react-native"))
 }

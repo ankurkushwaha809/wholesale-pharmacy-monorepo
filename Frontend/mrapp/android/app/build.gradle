@@ -9,10 +9,8 @@ def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 react {
-    def localNodeModules = new File(rootDir, "../node_modules")
-    def rootNodeModules = new File(rootDir, "../../../node_modules")
-    // npm workspaces hoists packages to repo root, so check there first
-    def nodeModulesDir = rootNodeModules.exists() ? rootNodeModules : localNodeModules
+    // node_modules is at Frontend/mrapp/node_modules (local npm install)
+    def nodeModulesDir = new File(rootDir, "../node_modules")
     
     root = file("../../")
     entryFile = file(new File(nodeModulesDir, "expo/scripts/resolveAppEntry"))

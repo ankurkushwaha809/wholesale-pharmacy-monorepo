@@ -27,15 +27,16 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install all workspace dependencies (from repo root)
+      - name: Install mrapp dependencies
+        working-directory: Frontend/mrapp
         run: |
-          echo "=== Installing all npm workspace packages from repo root ==="
+          echo "=== Installing dependencies ==="
           npm install --legacy-peer-deps
-          echo "=== Verifying key packages exist in hoisted node_modules ==="
+          echo "=== Verifying critical Android build packages ==="
           ls node_modules/react-native/ReactAndroid/gradle.properties
           ls node_modules/expo-modules-autolinking/android/expo-gradle-plugin
           ls node_modules/@react-native/gradle-plugin
-          echo "=== All required packages verified OK ==="
+          echo "=== All packages verified OK ==="
 
       - name: Build Android App Bundle (AAB)
         working-directory: Frontend/mrapp/android

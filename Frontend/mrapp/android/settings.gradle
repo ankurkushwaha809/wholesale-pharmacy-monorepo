@@ -1,29 +1,24 @@
 pluginManagement {
-  // node_modules is hoisted to repo root by npm workspaces:
-  //   settingsDir = .../Frontend/mrapp/android
-  //   ../../../node_modules = repo root node_modules  <-- correct
-  def rnDir = new File(settingsDir.parentFile.parentFile.parentFile, "node_modules/@react-native/gradle-plugin")
-  def expoDir = new File(settingsDir.parentFile.parentFile.parentFile, "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
+  // node_modules is at Frontend/mrapp/node_modules (local npm install)
+  // settingsDir = .../Frontend/mrapp/android
+  // settingsDir.parentFile = .../Frontend/mrapp
+  // settingsDir.parentFile/node_modules = .../Frontend/mrapp/node_modules  <-- correct
+  def rnDir = new File(settingsDir.parentFile, "node_modules/@react-native/gradle-plugin")
+  def expoDir = new File(settingsDir.parentFile, "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
 
-  println "RN plugin path: ${rnDir.absolutePath} (exists=${rnDir.exists()})"
-  println "Expo plugin path: ${expoDir.absolutePath} (exists=${expoDir.exists()})"
+  println "RN plugin: ${rnDir.absolutePath} exists=${rnDir.exists()}"
+  println "Expo plugin: ${expoDir.absolutePath} exists=${expoDir.exists()}"
 
   if (rnDir.exists()) {
     includeBuild(rnDir.absolutePath)
   } else {
-    // Fallback: local node_modules (if not using workspaces)
-    def fallback = new File(settingsDir.parentFile, "node_modules/@react-native/gradle-plugin")
-    if (fallback.exists()) includeBuild(fallback.absolutePath)
-    else throw new GradleException("FATAL: @react-native/gradle-plugin NOT FOUND!")
+    throw new GradleException("FATAL: @react-native/gradle-plugin not found at ${rnDir.absolutePath}")
   }
   
   if (expoDir.exists()) {
     includeBuild(expoDir.absolutePath)
   } else {
-    // Fallback: local node_modules (if not using workspaces)
-    def fallback = new File(settingsDir.parentFile, "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
-    if (fallback.exists()) includeBuild(fallback.absolutePath)
-    else throw new GradleException("FATAL: expo-gradle-plugin NOT FOUND!")
+    throw new GradleException("FATAL: expo-gradle-plugin not found at ${expoDir.absolutePath}")
   }
 }
 
