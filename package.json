@@ -1,30 +1,35 @@
 {
   "name": "lucent-app",
   "version": "1.0.0",
-  "main": "Frontend/app/index.js",
+  "main": "Frontend/mrapp/index.js",
   "description": "E-commerce application with mobile app, admin dashboard, marketing app, and website",
   "private": true,
   "workspaces": [
     "backend",
-    "Frontend/app",
     "Frontend/admin",
     "Frontend/mrapp",
     "Frontend/website"
   ],
   "scripts": {
     "backend": "cd backend && npm run dev",
-    "app": "cd Frontend/app && npm start",
     "admin": "cd Frontend/admin && npm run dev",
     "mrapp": "cd Frontend/mrapp && npm start",
     "website": "cd Frontend/website && npm run dev"
   },
   "dependencies": {
+    "expo": "~52.0.28",
+    "react": "18.3.1",
+    "react-native": "0.76.7",
     "@react-native/gradle-plugin": "0.76.7",
     "expo-modules-autolinking": "3.0.25",
     "ajv": "^8.12.0",
-    "ajv-keywords": "^5.1.0"
+    "ajv-keywords": "^5.1.0",
+    "metro": "0.80.12",
+    "metro-config": "0.80.12"
   },
   "overrides": {
+    "expo": "~52.0.28",
+    "react-native": "0.76.7",
     "@react-native/gradle-plugin": "0.76.7",
     "expo-modules-autolinking": "3.0.25",
     "ajv": "^8.12.0",

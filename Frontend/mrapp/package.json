@@ -45,8 +45,7 @@
     "react-native-screens": "~4.1.0",
     "react-native-web": "~0.19.13",
     "expo-modules-autolinking": "3.0.25",
-    "@react-native/gradle-plugin": "0.76.7",
-    "metro-core": "0.80.12"
+    "@react-native/gradle-plugin": "0.76.7"
   },
   "overrides": {
     "ajv": "^8.12.0",
