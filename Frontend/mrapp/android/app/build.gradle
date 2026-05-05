@@ -9,7 +9,7 @@ def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 react {
-    // node_modules is at Frontend/mrapp/node_modules (local npm install)
+    // react-native lives in Frontend/mrapp/node_modules (local npm install step)
     def nodeModulesDir = new File(rootDir, "../node_modules")
     
     root = file("../../")

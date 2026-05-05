@@ -27,16 +27,21 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install root workspace dependencies
+        run: |
+          echo "=== Step 1: Install from repo root (gets expo-modules-autolinking@3.0.25 with android/) ==="
+          npm install --legacy-peer-deps
+          ls node_modules/expo-modules-autolinking/android/expo-gradle-plugin
+          ls node_modules/@react-native/gradle-plugin
+          echo "=== Root install OK ==="
+
       - name: Install mrapp dependencies
         working-directory: Frontend/mrapp
         run: |
-          echo "=== Installing dependencies ==="
+          echo "=== Step 2: Install from Frontend/mrapp (gets react-native) ==="
           npm install --legacy-peer-deps
-          echo "=== Verifying critical Android build packages ==="
           ls node_modules/react-native/ReactAndroid/gradle.properties
-          ls node_modules/expo-modules-autolinking/android/expo-gradle-plugin
-          ls node_modules/@react-native/gradle-plugin
-          echo "=== All packages verified OK ==="
+          echo "=== mrapp install OK ==="
 
       - name: Build Android App Bundle (AAB)
         working-directory: Frontend/mrapp/android

@@ -29,8 +29,10 @@ plugins {
  * Fallback: repo root node_modules (hoisted monorepo)
  */
 react {
-    // node_modules is at Frontend/mrapp/node_modules (local npm install)
+    // react-native lives in Frontend/mrapp/node_modules (local npm install step)
+    // expo-modules-autolinking lives in repo root node_modules (root npm install step)
     def nodeModulesDir = new File(rootDir, "../node_modules")
+    def rootNodeModulesDir = new File(rootDir, "../../../node_modules")
 
     reactNativeDir = file(new File(nodeModulesDir, "react-native"))
 }
