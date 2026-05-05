@@ -14,10 +14,8 @@ extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
     ex.autolinkLibrariesFromCommand(expoAutolinking.rnConfigCommand)
 }
 
-// Explicitly set the project root for autolinking
-expoAutolinking.useExpoModules([
-    searchPaths: [new File(settingsDir, "..").absolutePath]
-])
+// Standard SDK 52 usage (no arguments)
+expoAutolinking.useExpoModules()
 
 rootProject.name = 'KureMedi MR'
 
