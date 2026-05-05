@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, Link } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -138,6 +138,19 @@ export default function Signup() {
   const [tempToken, setTempToken] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showPassword, setShowPassword] = useState(false);
+  const [timer, setTimer] = useState(0);
+  const [otpCount, setOtpCount] = useState({ current: 0, total: 3 });
+  const [otpMessage, setOtpMessage] = useState("");
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (timer > 0) {
+      interval = setInterval(() => {
+        setTimer((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [timer]);
 
   const normalizePhone = (value: string) => value.replace(/\D/g, "").slice(0, 10);
   const normalizeEmail = (value: string) => value.trim().toLowerCase();
@@ -161,15 +174,19 @@ export default function Signup() {
     try {
       setLoading(true);
       setErrors({});
-      await sendOtp(cleanedPhone);
+      const data = await sendOtp(cleanedPhone, "signup");
+      setTimer(30);
+      if (data?.resendCount !== undefined) {
+        setOtpCount({ current: data.resendCount + 1, total: 3 });
+      }
+      setOtpMessage(data?.message || `OTP sent to +91 ${cleanedPhone}`);
       setPhone(cleanedPhone);
       setOtp("");
       setTempToken(null);
       setStep(2);
-    } catch (error) {
+    } catch (error: any) {
       const message =
-        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "Failed to send OTP";
+        error?.response?.data?.message || error?.message || "Failed to send OTP";
       setErrors({ phone: message });
       Alert.alert("Error", message);
     } finally {
@@ -272,6 +289,9 @@ export default function Signup() {
     if (step === 2) {
       setStep(1);
       setOtp("");
+      setTimer(0);
+      setOtpCount({ current: 0, total: 3 });
+      setOtpMessage("");
       return;
     }
 
@@ -363,7 +383,12 @@ export default function Signup() {
                       value={phone}
                       error={errors.phone}
                       editable={!loading}
-                      onChangeText={(text) => setPhone(normalizePhone(text))}
+                      onChangeText={(text) => {
+                        setPhone(normalizePhone(text));
+                        setTimer(0);
+                        setOtpCount({ current: 0, total: 3 });
+                        setOtpMessage("");
+                      }}
                     />
 
                     <Pressable
@@ -384,7 +409,7 @@ export default function Signup() {
                 {step === 2 ? (
                   <View className="gap-5">
                     <View className="rounded-2xl border border-cyan-100 bg-cyan-50/70 px-4 py-3">
-                      <Text className="text-sm text-cyan-900">OTP sent to +91 {phone}</Text>
+                      <Text className="text-sm text-cyan-900">{otpMessage || `OTP sent to +91 ${phone}`}</Text>
                     </View>
 
                     <OtpInputs
@@ -394,6 +419,19 @@ export default function Signup() {
                       disabled={loading}
                     />
 
+                    <View className="flex-row items-center justify-between px-1">
+                      <Text className="text-xs text-slate-500">Didn't receive code?</Text>
+                      <Pressable
+                        onPress={handleSendOtp}
+                        disabled={loading || timer > 0}
+                      >
+                        <Text className={`text-xs font-bold ${timer > 0 || loading ? 'text-slate-400' : 'text-cyan-700'}`}>
+                          {timer > 0 ? `Resend in ${timer}s` : "Resend OTP"}
+                          {otpCount.current > 0 && ` (${otpCount.current}/${otpCount.total})`}
+                        </Text>
+                      </Pressable>
+                    </View>
+
                     <View className="flex-row gap-3">
                       <Pressable
                         onPress={() => {
@@ -401,18 +439,18 @@ export default function Signup() {
                           setOtp("");
                         }}
                         disabled={loading}
-                        className="w-1/2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5"
+                        className="w-[45%] rounded-2xl border border-slate-200 bg-white px-5 py-3.5"
                         style={{ minHeight: 54 }}
                       >
                         <Text className="text-center text-sm font-semibold text-slate-700">
-                          Change number
+                          Back
                         </Text>
                       </Pressable>
 
                       <Pressable
                         onPress={handleVerifyOtp}
                         disabled={loading}
-                        className="w-1/2 rounded-2xl bg-slate-950 px-5 py-3.5"
+                        className="w-[52%] rounded-2xl bg-slate-950 px-5 py-3.5"
                         style={{ minHeight: 54 }}
                       >
                         {loading ? (

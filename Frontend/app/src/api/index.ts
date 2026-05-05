@@ -32,14 +32,26 @@ export const getMarketingBanners = () =>
   api.get("/marketing/banners").then((res) => res.data);
 
 // Auth - mobile OTP flow (backend uses "phone")
-export const sendOtp = (phone: string) =>
-  api.post("/auth/send-otp", { phone }).then((res) => res.data);
+export const sendOtp = (phone: string, purpose?: string) =>
+  api.post("/auth/send-otp", { phone, purpose }).then((res) => res.data);
 
 export const verifyOtp = (phone: string, otp: string) =>
   api.post("/auth/verify-otp", { phone, otp }).then((res) => res.data);
 
-export const loginWithPassword = (email: string, password: string) =>
-  api.post("/auth/login", { email, password }).then((res) => res.data);
+export const loginWithPassword = (email?: string, password?: string, phone?: string) =>
+  api.post("/auth/login", { email, password, phone }).then((res) => res.data);
+
+// Password Reset Flow
+export const sendForgotPasswordOtp = (phone: string) =>
+  api.post("/auth/password-reset/send-otp", { phone }).then((res) => res.data);
+
+export const verifyForgotPasswordOtp = (phone: string, otp: string) =>
+  api.post("/auth/password-reset/verify-otp", { phone, otp }).then((res) => res.data);
+
+export const resetPassword = (tempToken: string, password: string) =>
+  api.post("/auth/password-reset/reset", { password }, {
+    headers: { Authorization: `Bearer ${tempToken}` }
+  }).then((res) => res.data);
 
 export const completeRegistration = (
   tempToken: string,

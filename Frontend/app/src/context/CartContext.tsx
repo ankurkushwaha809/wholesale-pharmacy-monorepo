@@ -58,12 +58,12 @@ type CartContextType = {
 const CartContext = createContext<CartContextType | null>(null);
 
 export const CartProvider = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [items, setItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(false);
 
   const refreshCart = useCallback(async () => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || user?.kyc !== "APPROVED") {
       setItems([]);
       return;
     }
@@ -77,12 +77,14 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         .filter((x): x is CartItem => x != null);
       setItems(mapped);
     } catch (err: any) {
-      if (err?.response?.status !== 401) {
+      const status = err?.response?.status;
+      // Don't log 401 (unauthorized) or 403 (KYC required) as they are handled or expected
+      if (status !== 401 && status !== 403) {
         console.error("Cart fetch error:", err);
       }
       setItems([]);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.kyc]);
 
   useEffect(() => {
     refreshCart();
