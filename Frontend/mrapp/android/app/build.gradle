@@ -3,28 +3,18 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 react {
-    def localNodeModules = new File(rootDir, "../node_modules")
-    def rootNodeModules  = new File(rootDir, "../../../node_modules")
+    // With --no-workspaces, everything is local
+    def nodeModulesDir = new File(rootDir, "../node_modules")
     
-    // Resolve expo and react-native locations
-    def rnDir = new File(localNodeModules, "react-native")
-    if (!rnDir.exists()) rnDir = new File(rootNodeModules, "react-native")
-    
-    def expoDir = new File(localNodeModules, "expo")
-    if (!expoDir.exists()) expoDir = new File(rootNodeModules, "expo")
-
     root = file("../../")
-    reactNativeDir = file(rnDir)
-    codegenDir = file(new File(rnDir.parentFile, "@react-native/codegen"))
+    reactNativeDir = file(new File(nodeModulesDir, "react-native"))
+    codegenDir = file(new File(nodeModulesDir, "@react-native/codegen"))
     
-    // Entry file for Expo
-    entryFile = file(new File(expoDir, "scripts/resolveAppEntry.js"))
-    
-    // CLI for Expo
-    cliFile = file(new File(expoDir, "bin/cli"))
+    entryFile = file(new File(nodeModulesDir, "expo/scripts/resolveAppEntry.js"))
+    cliFile = file(new File(nodeModulesDir, "expo/bin/cli"))
     bundleCommand = "export:embed"
 
-    hermesCommand = new File(rnDir, "sdks/hermesc/%OS-BIN%/hermesc").absolutePath
+    hermesCommand = new File(nodeModulesDir, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
 
     autolinkLibrariesWithApp()
 }

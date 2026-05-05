@@ -1,12 +1,9 @@
 pluginManagement {
-    def rootNodeModules = new File(settingsDir, "../../../node_modules")
-    def localNodeModules = new File(settingsDir, "../node_modules")
-
-    def rnPluginDir = new File(rootNodeModules, "@react-native/gradle-plugin")
-    if (!rnPluginDir.exists()) rnPluginDir = new File(localNodeModules, "@react-native/gradle-plugin")
-
-    def expoPluginDir = new File(rootNodeModules, "expo-modules-autolinking/android/expo-gradle-plugin")
-    if (!expoPluginDir.exists()) expoPluginDir = new File(localNodeModules, "expo-modules-autolinking/android/expo-gradle-plugin")
+    def nodeModulesDir = new File(settingsDir, "../node_modules")
+    
+    // With --no-workspaces, everything is local
+    def rnPluginDir = new File(nodeModulesDir, "@react-native/gradle-plugin")
+    def expoPluginDir = new File(nodeModulesDir, "expo-modules-autolinking/android/expo-gradle-plugin")
 
     includeBuild(rnPluginDir.absolutePath)
     includeBuild(expoPluginDir.absolutePath)
@@ -25,7 +22,6 @@ expoAutolinking.useExpoModules()
 
 rootProject.name = 'KureMedi MR'
 
-// Automatic version catalog setup from Expo plugin
 expoAutolinking.useExpoVersionCatalog()
 
 include ':app'

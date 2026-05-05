@@ -26,14 +26,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install Dependencies
+      - name: Install Dependencies (Flat)
         run: |
-          echo "=== 1. Root Workspace Install ==="
-          npm install --legacy-peer-deps
-          
-          echo "=== 2. Local mrapp Install ==="
+          echo "=== Installing dependencies locally in mrapp (Ignoring monorepo hoisting) ==="
           cd Frontend/mrapp
-          npm install --legacy-peer-deps
+          # --no-workspaces forces npm to install all dependencies locally in this folder
+          npm install --no-workspaces --legacy-peer-deps
+          
+          echo "=== Verifying local installation ==="
+          ls node_modules/expo/scripts/resolveAppEntry.js
+          ls node_modules/@react-native/gradle-plugin
+          ls node_modules/expo-modules-autolinking/android/expo-gradle-plugin
 
       - name: Generate AAB Bundle
         working-directory: Frontend/mrapp/android
