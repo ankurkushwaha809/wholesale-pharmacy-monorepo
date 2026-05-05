@@ -1,5 +1,10 @@
 buildscript {
     ext {
+        buildToolsVersion = findProperty('android.buildToolsVersion') ?: '35.0.0'
+        minSdkVersion = findProperty('android.minSdkVersion') ?: '24'
+        compileSdkVersion = findProperty('android.compileSdkVersion') ?: '35'
+        targetSdkVersion = findProperty('android.targetSdkVersion') ?: '34'
+        ndkVersion = findProperty('android.ndkVersion') ?: '26.1.10909125'
         kotlinVersion = findProperty('android.kotlinVersion') ?: '2.0.21'
     }
     repositories {
@@ -9,7 +14,7 @@ buildscript {
     dependencies {
         classpath('com.android.tools.build:gradle:8.7.2')
         classpath('com.facebook.react:react-native-gradle-plugin')
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${ext.kotlinVersion}")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
     }
 }
 
@@ -19,14 +24,6 @@ plugins {
 }
 
 allprojects {
-    ext {
-        buildToolsVersion = findProperty('android.buildToolsVersion') ?: '35.0.0'
-        minSdkVersion = findProperty('android.minSdkVersion') ?: '24'
-        compileSdkVersion = findProperty('android.compileSdkVersion') ?: '35'
-        targetSdkVersion = findProperty('android.targetSdkVersion') ?: '34'
-        ndkVersion = findProperty('android.ndkVersion') ?: '26.1.10909125'
-        kotlinVersion = findProperty('android.kotlinVersion') ?: '2.0.21'
-    }
     repositories {
         google()
         mavenCentral()
