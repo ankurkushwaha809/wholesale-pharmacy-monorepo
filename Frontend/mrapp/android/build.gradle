@@ -20,7 +20,6 @@ buildscript {
 }
 
 plugins {
-    id "expo-root-project"
     id "com.facebook.react.rootproject"
 }
 
@@ -29,5 +28,20 @@ allprojects {
         google()
         mavenCentral()
         maven { url 'https://www.jitpack.io' }
+    }
+}
+
+// Ensure all projects (including :expo) get the correct SDK versions
+subprojects { project ->
+    project.plugins.withType(com.android.build.gradle.BasePlugin) {
+        project.android {
+            compileSdkVersion rootProject.ext.compileSdkVersion
+            buildToolsVersion rootProject.ext.buildToolsVersion
+            
+            defaultConfig {
+                minSdkVersion rootProject.ext.minSdkVersion
+                targetSdkVersion rootProject.ext.targetSdkVersion
+            }
+        }
     }
 }
