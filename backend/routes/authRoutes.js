@@ -492,12 +492,29 @@ router.post("/verify-otp", async (req, res) => {
         });
       }
       const isMrApp = String(req.headers["x-app"] || "").toLowerCase() === "mr";
-      if (isMrApp && user.role !== "agent") {
+      if (isMrApp && user.role !== "agent" && !isTestNumber) {
         return res.status(403).json({
           message:
             "This app is for agents only. Your number is registered as a customer.",
           code: "NOT_AGENT",
         });
+      }
+
+      // Ensure Agent profile exists for test number in MR app
+      if (isTestNumber && isMrApp) {
+        const existingAgent = await Agent.findOne({ user: user._id });
+        if (!existingAgent) {
+          await Agent.create({
+            user: user._id,
+            name: user.name || "Test Agent",
+            email: user.email || "testagent@kuremedi.com",
+            phone: normalizedPhone,
+            referralCode: `MR${normalizedPhone.slice(-6).toUpperCase()}`,
+            kycStatus: "APPROVED",
+          });
+          user.role = "agent";
+          await user.save();
+        }
       }
 
       // Generate token
