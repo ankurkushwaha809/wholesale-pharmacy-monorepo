@@ -9,18 +9,18 @@ def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 react {
-    // react-native lives in Frontend/mrapp/node_modules (local npm install step)
-    def nodeModulesDir = new File(rootDir, "../node_modules")
-    
-    root = file("../../")
-    entryFile = file(new File(nodeModulesDir, "expo/scripts/resolveAppEntry"))
-    reactNativeDir = file(new File(nodeModulesDir, "react-native"))
-    hermesCommand = new File(nodeModulesDir, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
-    codegenDir = file(new File(nodeModulesDir, "@react-native/codegen"))
+    // After two-step install:
+    //   rootNodeModules = repo root (has expo, expo-modules-autolinking, @react-native/codegen)
+    //   localNodeModules = Frontend/mrapp/node_modules (has react-native)
+    def localNodeModules = new File(rootDir, "../node_modules")
+    def rootNodeModules  = new File(rootDir, "../../../node_modules")
 
-    // Use Expo CLI to bundle the app, this ensures the Metro config
-    // works correctly with Expo projects.
-    cliFile = file(new File(nodeModulesDir, "expo/bin/cli"))
+    root = file("../../")
+    entryFile    = file(new File(rootNodeModules,  "expo/scripts/resolveAppEntry"))
+    reactNativeDir = file(new File(localNodeModules, "react-native"))
+    hermesCommand  = new File(localNodeModules, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
+    codegenDir   = file(new File(rootNodeModules,  "@react-native/codegen"))
+    cliFile      = file(new File(rootNodeModules,  "expo/bin/cli"))
     bundleCommand = "export:embed"
 
     /* Autolinking */
