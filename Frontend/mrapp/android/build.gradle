@@ -7,16 +7,18 @@ buildscript {
         ndkVersion = findProperty('android.ndkVersion') ?: '26.1.10909125'
         kotlinVersion = findProperty('android.kotlinVersion') ?: '2.0.21'
         kspVersion = findProperty('android.kspVersion') ?: '2.0.21-1.0.28'
-        // Track React Native version explicitly
         reactNativeVersion = '0.76.7'
     }
     repositories {
         google()
         mavenCentral()
+        // Essential: Point to the local react-native android folder for the plugin
+        maven {
+            url(new File(["node", "--print", "require.resolve('react-native/package.json')"].execute(null, projectDir).text.trim(), "../android"))
+        }
     }
     dependencies {
         classpath('com.android.tools.build:gradle:8.7.2')
-        // Hardcode the version to fix "Could not find ... gradle-plugin:."
         classpath("com.facebook.react:react-native-gradle-plugin:${reactNativeVersion}")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
     }
@@ -26,6 +28,10 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Essential: Also point to local react-native android folder for dependencies
+        maven {
+            url(new File(["node", "--print", "require.resolve('react-native/package.json')"].execute(null, projectDir).text.trim(), "../android"))
+        }
         maven { url 'https://www.jitpack.io' }
     }
 }
