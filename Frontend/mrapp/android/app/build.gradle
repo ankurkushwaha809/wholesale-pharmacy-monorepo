@@ -16,11 +16,20 @@ react {
     def rootNodeModules  = new File(rootDir, "../../../node_modules")
 
     root = file("../../")
-    entryFile    = file(new File(rootNodeModules,  "expo/scripts/resolveAppEntry.js"))
+    // expo is usually local to mrapp
+    def expoDir = new File(localNodeModules, "expo")
+    if (!expoDir.exists()) expoDir = new File(rootNodeModules, "expo")
+
+    entryFile    = file(new File(expoDir,  "scripts/resolveAppEntry.js"))
     reactNativeDir = file(new File(localNodeModules, "react-native"))
     hermesCommand  = new File(localNodeModules, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
-    codegenDir   = file(new File(rootNodeModules,  "@react-native/codegen"))
-    cliFile      = file(new File(rootNodeModules,  "expo/bin/cli"))
+    
+    def codegenDirObj = new File(localNodeModules, "@react-native/codegen")
+    if (!codegenDirObj.exists()) codegenDirObj = new File(rootNodeModules, "@react-native/codegen")
+    codegenDir   = file(codegenDirObj)
+
+    def cliFileObj = new File(expoDir, "bin/cli")
+    cliFile      = file(cliFileObj)
     bundleCommand = "export:embed"
 
     /* Autolinking */

@@ -1,25 +1,15 @@
 pluginManagement {
-  // Two node_modules locations after two-step npm install:
-  //   rootNodeModules = repo root (has expo, expo-modules-autolinking, @react-native/codegen)
-  //   localNodeModules = Frontend/mrapp/node_modules (has react-native)
   def rootNodeModules  = settingsDir.parentFile.parentFile.parentFile  // repo root
   def localNodeModules = settingsDir.parentFile                         // Frontend/mrapp
 
   def rnPluginDir   = new File(rootNodeModules,  "node_modules/@react-native/gradle-plugin")
   def expoPluginDir = new File(rootNodeModules,  "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
 
-  // Fallbacks to local in case root doesn't have them
   if (!rnPluginDir.exists())   rnPluginDir   = new File(localNodeModules, "node_modules/@react-native/gradle-plugin")
   if (!expoPluginDir.exists()) expoPluginDir = new File(localNodeModules, "node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
 
-  println "RN plugin:   ${rnPluginDir.absolutePath} exists=${rnPluginDir.exists()}"
-  println "Expo plugin: ${expoPluginDir.absolutePath} exists=${expoPluginDir.exists()}"
-
   if (rnPluginDir.exists())   includeBuild(rnPluginDir.absolutePath)
-  else throw new GradleException("FATAL: @react-native/gradle-plugin NOT FOUND")
-
   if (expoPluginDir.exists()) includeBuild(expoPluginDir.absolutePath)
-  else throw new GradleException("FATAL: expo-gradle-plugin NOT FOUND")
 }
 
 plugins {
@@ -28,6 +18,16 @@ plugins {
 }
 
 extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
+  // EXPLICIT PATHS
+  def localNodeModules = settingsDir.parentFile
+  def rootNodeModules  = settingsDir.parentFile.parentFile.parentFile
+  
+  def rnDir = new File(localNodeModules, "node_modules/react-native")
+  if (!rnDir.exists()) rnDir = new File(rootNodeModules, "node_modules/react-native")
+  
+  ex.reactNativeDir = rnDir
+  ex.codegenDir = new File(rnDir.parentFile, "@react-native/codegen")
+
   if (System.getenv('EXPO_USE_COMMUNITY_AUTOLINKING') == '1') {
     ex.autolinkLibrariesFromCommand()
   } else {
@@ -35,7 +35,6 @@ extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
   }
 }
 
-// FIX: Ensure expo modules are initialized before including projects
 expoAutolinking.useExpoModules()
 
 rootProject.name = 'KureMedi MR'
