@@ -28,17 +28,17 @@ jobs:
 
       - name: Install Monorepo Dependencies
         run: |
-          echo "=== Installing dependencies at repository root (Standard Monorepo) ==="
+          echo "=== Installing dependencies at repository root ==="
+          # Use higher memory limit for npm
+          export NODE_OPTIONS="--max-old-space-size=4096"
           npm install --legacy-peer-deps
-          
-          echo "=== Verifying essential plugins ==="
-          ls node_modules/@react-native/gradle-plugin || echo "WARN: Plugin not at root"
-          ls node_modules/expo-modules-autolinking/android/expo-gradle-plugin || echo "WARN: Expo plugin not at root"
 
       - name: Generate AAB Bundle
         working-directory: Frontend/mrapp/android
         run: |
           chmod +x gradlew
+          # Increase memory for the JS bundling process
+          export NODE_OPTIONS="--max-old-space-size=4096"
           ./gradlew bundleRelease -Psentry.enabled=false
 
       - name: Upload Artifact
