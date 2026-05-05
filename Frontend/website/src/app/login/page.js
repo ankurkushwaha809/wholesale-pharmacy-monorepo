@@ -32,6 +32,7 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [isOtpSent, setIsOtpSent] = useState(false);
+    const [devOtp, setDevOtp] = useState('');
     const [blockedMessage, setBlockedMessage] = useState('');
     const [isBlocked, setIsBlocked] = useState(false);
 
@@ -187,6 +188,7 @@ export default function LoginPage() {
                                     onChange={(event) => {
                                         setForm((prev) => ({ ...prev, identifier: event.target.value }));
                                         setIsOtpSent(false); // Reset OTP state if identifier changes
+                                        setDevOtp('');
                                     }}
                                 />
                                 {isPhone(form.identifier) && (
@@ -249,6 +251,15 @@ export default function LoginPage() {
                                 {isOtpSent ? 'Verify & Login' : 'Login'}
                                 <ArrowRight className="h-4.5 w-4.5" />
                             </button>
+
+                            {devOtp ? (
+                                <div className="mt-4 rounded-2xl border border-cyan-100 bg-cyan-50 px-4 py-3 text-center shadow-sm">
+                                    <p className="text-xs font-bold uppercase tracking-wider text-cyan-800">Development Mode</p>
+                                    <p className="mt-1 text-sm font-semibold text-cyan-900">
+                                        Use OTP: <span className="text-base tracking-[0.2em] font-black">{devOtp}</span>
+                                    </p>
+                                </div>
+                            ) : null}
                         </div>
                     </div>
                 </section>
