@@ -3,8 +3,8 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 react {
-    // With --no-workspaces, everything is local
-    def nodeModulesDir = new File(rootDir, "../node_modules")
+    // In a standard monorepo, everything is hoisted to the root
+    def nodeModulesDir = new File(rootDir, "../../../node_modules")
     
     root = file("../../")
     reactNativeDir = file(new File(nodeModulesDir, "react-native"))

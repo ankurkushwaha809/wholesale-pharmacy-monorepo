@@ -26,16 +26,14 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Dependencies (Flat)
+      - name: Install Monorepo Dependencies
         run: |
-          echo "=== Installing dependencies locally in mrapp (Ignoring monorepo hoisting) ==="
-          cd Frontend/mrapp
-          # Clean install with local overrides in package.json
-          npm install --no-workspaces --legacy-peer-deps
+          echo "=== Installing dependencies at repository root (Standard Monorepo) ==="
+          npm install --legacy-peer-deps
           
-          echo "=== Verifying local installation ==="
-          ls node_modules/expo/scripts/resolveAppEntry.js
-          ls node_modules/ajv/dist/compile/codegen.js || echo "AJV CODEGEN NOT FOUND"
+          echo "=== Verifying essential plugins ==="
+          ls node_modules/@react-native/gradle-plugin || echo "WARN: Plugin not at root"
+          ls node_modules/expo-modules-autolinking/android/expo-gradle-plugin || echo "WARN: Expo plugin not at root"
 
       - name: Generate AAB Bundle
         working-directory: Frontend/mrapp/android

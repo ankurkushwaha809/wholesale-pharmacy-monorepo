@@ -1,12 +1,9 @@
 pluginManagement {
-    def nodeModulesDir = new File(settingsDir, "../node_modules")
+    def rootNodeModules = new File(settingsDir, "../../../node_modules")
     
-    // With --no-workspaces, everything is local
-    def rnPluginDir = new File(nodeModulesDir, "@react-native/gradle-plugin")
-    def expoPluginDir = new File(nodeModulesDir, "expo-modules-autolinking/android/expo-gradle-plugin")
-
-    includeBuild(rnPluginDir.absolutePath)
-    includeBuild(expoPluginDir.absolutePath)
+    // Standard Monorepo: Plugins are hoisted to root
+    includeBuild(new File(rootNodeModules, "@react-native/gradle-plugin").absolutePath)
+    includeBuild(new File(rootNodeModules, "expo-modules-autolinking/android/expo-gradle-plugin").absolutePath)
 }
 
 plugins {
@@ -22,6 +19,7 @@ expoAutolinking.useExpoModules()
 
 rootProject.name = 'KureMedi MR'
 
+// Use the built-in Expo version catalog
 expoAutolinking.useExpoVersionCatalog()
 
 include ':app'
