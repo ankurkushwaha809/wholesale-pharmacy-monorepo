@@ -1,4 +1,4 @@
-name: Android Production Build (v2 - Smart Monorepo)
+name: Android Production Build (v3 - Isolated Monorepo)
 
 on:
   push:
@@ -26,18 +26,21 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Monorepo Dependencies
+      - name: Install Local Dependencies (Isolated)
         run: |
-          echo "=== Installing dependencies at repository root ==="
-          # Use higher memory limit for npm
-          export NODE_OPTIONS="--max-old-space-size=4096"
-          npm install --legacy-peer-deps
+          echo "=== Installing dependencies locally in mrapp (No Hoisting) ==="
+          cd Frontend/mrapp
+          npm install --no-workspaces --legacy-peer-deps
+          
+          # Create a dummy root node_modules to satisfy Metro's internal checks
+          cd ../..
+          mkdir -p node_modules
+          echo "=== Root node_modules created to satisfy Metro ==="
 
       - name: Generate AAB Bundle
         working-directory: Frontend/mrapp/android
         run: |
           chmod +x gradlew
-          # Increase memory for the JS bundling process
           export NODE_OPTIONS="--max-old-space-size=4096"
           ./gradlew bundleRelease -Psentry.enabled=false
 

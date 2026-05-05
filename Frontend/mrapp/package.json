@@ -4,13 +4,9 @@
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
-    "start:go:lan": "expo start --clear --go --lan",
-    "start:go:tunnel": "expo start --clear --go --tunnel",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web",
-    "lint": "expo lint"
+    "web": "expo start --web"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -45,7 +41,11 @@
     "react-native-screens": "~4.1.0",
     "react-native-web": "~0.19.13",
     "expo-modules-autolinking": "3.0.25",
-    "@react-native/gradle-plugin": "0.76.7"
+    "@react-native/gradle-plugin": "0.76.7",
+    "metro": "0.80.12",
+    "metro-config": "0.80.12",
+    "ajv": "^8.12.0",
+    "ajv-keywords": "^5.1.0"
   },
   "overrides": {
     "ajv": "^8.12.0",
