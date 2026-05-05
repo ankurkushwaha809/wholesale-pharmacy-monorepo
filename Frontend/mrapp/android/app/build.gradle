@@ -11,8 +11,8 @@ def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
 react {
     def localNodeModules = new File(rootDir, "../node_modules")
     def rootNodeModules = new File(rootDir, "../../../node_modules")
-    
-    def nodeModulesDir = localNodeModules.exists() ? localNodeModules : rootNodeModules
+    // npm workspaces hoists packages to repo root, so check there first
+    def nodeModulesDir = rootNodeModules.exists() ? rootNodeModules : localNodeModules
     
     root = file("../../")
     entryFile = file(new File(nodeModulesDir, "expo/scripts/resolveAppEntry"))
