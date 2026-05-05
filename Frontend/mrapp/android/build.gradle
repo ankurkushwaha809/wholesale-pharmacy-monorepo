@@ -12,14 +12,11 @@ buildscript {
     repositories {
         google()
         mavenCentral()
-        // Essential: Point to the local react-native android folder for the plugin
-        maven {
-            url(new File(["node", "--print", "require.resolve('react-native/package.json')"].execute(null, projectDir).text.trim(), "../android"))
-        }
     }
     dependencies {
         classpath('com.android.tools.build:gradle:8.7.2')
-        classpath("com.facebook.react:react-native-gradle-plugin:${reactNativeVersion}")
+        // This will now be resolved by includeBuild in settings.gradle
+        classpath("com.facebook.react:react-native-gradle-plugin")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
     }
 }
@@ -28,7 +25,7 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        // Essential: Also point to local react-native android folder for dependencies
+        // Standard React Native dependencies repo
         maven {
             url(new File(["node", "--print", "require.resolve('react-native/package.json')"].execute(null, projectDir).text.trim(), "../android"))
         }
