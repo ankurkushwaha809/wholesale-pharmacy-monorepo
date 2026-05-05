@@ -2,54 +2,43 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
-/**
- * This is the configuration block to customize your React Native Android app.
- * By default you don't need to apply any configuration, just uncomment the lines you need.
- */
 react {
-    // Two-step install layout:
-    //   localNodeModules = Frontend/mrapp/node_modules (has expo, react-native)
-    //   rootNodeModules  = repo root node_modules (has @react-native/gradle-plugin)
     def localNodeModules = new File(rootDir, "../node_modules")
     def rootNodeModules  = new File(rootDir, "../../../node_modules")
     
+    // Resolve expo and react-native locations
+    def rnDir = new File(localNodeModules, "react-native")
+    if (!rnDir.exists()) rnDir = new File(rootNodeModules, "react-native")
+    
+    def expoDir = new File(localNodeModules, "expo")
+    if (!expoDir.exists()) expoDir = new File(rootNodeModules, "expo")
+
     root = file("../../")
+    reactNativeDir = file(rnDir)
+    codegenDir = file(new File(rnDir.parentFile, "@react-native/codegen"))
     
-    // Check existence BEFORE assignment to avoid Gradle Property errors
-    def entryFileObj = new File(localNodeModules, "expo/scripts/resolveAppEntry.js")
-    if (!entryFileObj.exists()) entryFileObj = new File(rootNodeModules, "expo/scripts/resolveAppEntry.js")
-    entryFile = file(entryFileObj)
-
-    def rnDirObj = new File(localNodeModules, "react-native")
-    if (!rnDirObj.exists()) rnDirObj = new File(rootNodeModules, "react-native")
-    reactNativeDir = file(rnDirObj)
-
-    hermesCommand = new File(rnDirObj, "sdks/hermesc/%OS-BIN%/hermesc").absolutePath
+    // Entry file for Expo
+    entryFile = file(new File(expoDir, "scripts/resolveAppEntry.js"))
     
-    def codegenDirObj = new File(localNodeModules, "@react-native/codegen")
-    if (!codegenDirObj.exists()) codegenDirObj = new File(rootNodeModules, "@react-native/codegen")
-    codegenDir = file(codegenDirObj)
-
-    def cliFileObj = new File(localNodeModules, "expo/bin/cli")
-    if (!cliFileObj.exists()) cliFileObj = new File(rootNodeModules, "expo/bin/cli")
-    cliFile = file(cliFileObj)
-
+    // CLI for Expo
+    cliFile = file(new File(expoDir, "bin/cli"))
     bundleCommand = "export:embed"
 
-    /* Autolinking */
+    hermesCommand = new File(rnDir, "sdks/hermesc/%OS-BIN%/hermesc").absolutePath
+
     autolinkLibrariesWithApp()
 }
 
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
-    compileSdk rootProject.ext.compileSdk
+    compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.kuremedi.mr"
     defaultConfig {
         applicationId "com.kuremedi.mr"
-        minSdk rootProject.ext.minSdk
-        targetSdk rootProject.ext.targetSdk
+        minSdk rootProject.ext.minSdkVersion
+        targetSdk rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
     }
@@ -89,7 +78,6 @@ android {
 }
 
 dependencies {
-    // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
     if (hermesEnabled.toBoolean()) {

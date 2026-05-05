@@ -13,7 +13,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-          submodules: false
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -27,30 +26,22 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install root workspace dependencies
+      - name: Install Dependencies
         run: |
-          echo "=== Step 1: Install from repo root (gets hoisted Gradle plugins) ==="
+          echo "=== 1. Root Workspace Install ==="
           npm install --legacy-peer-deps
-          ls node_modules/expo-modules-autolinking/android/expo-gradle-plugin
-          ls node_modules/@react-native/gradle-plugin
-          echo "=== Root install OK ==="
-
-      - name: Install mrapp dependencies
-        working-directory: Frontend/mrapp
-        run: |
-          echo "=== Step 2: Install from Frontend/mrapp (gets mrapp-specific expo/react-native) ==="
+          
+          echo "=== 2. Local mrapp Install ==="
+          cd Frontend/mrapp
           npm install --legacy-peer-deps
-          ls node_modules/react-native/ReactAndroid/gradle.properties
-          ls node_modules/expo/scripts/resolveAppEntry.js
-          echo "=== mrapp install OK ==="
 
-      - name: Build Android App Bundle (AAB)
+      - name: Generate AAB Bundle
         working-directory: Frontend/mrapp/android
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease -Psentry.enabled=false
 
-      - name: Upload AAB Artifact
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release
