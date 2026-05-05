@@ -867,11 +867,19 @@ router.post("/signup", async (req, res) => {
 // ----------------------
 router.post("/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
-    const normalizedEmail = normalizeEmail(email);
-    const user = await User.findOne({ email: normalizedEmail });
+    const { email, phone, password } = req.body;
+    let user;
+
+    if (email) {
+      const normalizedEmail = normalizeEmail(email);
+      user = await User.findOne({ email: normalizedEmail });
+    } else if (phone) {
+      const normalizedPhone = normalizePhone(phone);
+      user = await User.findOne({ phone: normalizedPhone });
+    }
+
     if (!user)
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(401).json({ message: "Invalid email/phone or password" });
     if (!user.password)
       return res.status(401).json({
         message: "This account uses OTP login. Use phone + OTP.",
