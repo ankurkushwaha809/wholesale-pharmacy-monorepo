@@ -21,7 +21,7 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Setup Node.js (Node 20 LTS for better stability)
+      - name: Setup Node.js (Node 20 LTS)
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -30,8 +30,12 @@ jobs:
         run: |
           echo "=== Installing dependencies locally in mrapp (Ignoring monorepo hoisting) ==="
           cd Frontend/mrapp
-          # Use Node 20 and flat install to avoid resolution errors
+          # Clean install with local overrides in package.json
           npm install --no-workspaces --legacy-peer-deps
+          
+          echo "=== Verifying local installation ==="
+          ls node_modules/expo/scripts/resolveAppEntry.js
+          ls node_modules/ajv/dist/compile/codegen.js || echo "AJV CODEGEN NOT FOUND"
 
       - name: Generate AAB Bundle
         working-directory: Frontend/mrapp/android
