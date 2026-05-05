@@ -18,16 +18,6 @@ plugins {
 }
 
 extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
-  // EXPLICIT PATHS
-  def localNodeModules = settingsDir.parentFile
-  def rootNodeModules  = settingsDir.parentFile.parentFile.parentFile
-  
-  def rnDir = new File(localNodeModules, "node_modules/react-native")
-  if (!rnDir.exists()) rnDir = new File(rootNodeModules, "node_modules/react-native")
-  
-  ex.reactNativeDir = rnDir
-  ex.codegenDir = new File(rnDir.parentFile, "@react-native/codegen")
-
   if (System.getenv('EXPO_USE_COMMUNITY_AUTOLINKING') == '1') {
     ex.autolinkLibrariesFromCommand()
   } else {
