@@ -93,6 +93,8 @@ export default function ForgotPasswordPage() {
     const [tempToken, setTempToken] = useState('');
     const [errors, setErrors] = useState({});
     const [recovered, setRecovered] = useState(null);
+    const [timer, setTimer] = useState(0);
+    const [otpCount, setOtpCount] = useState({ current: 0, total: 3 });
     const [form, setForm] = useState({
         phone: '',
         otp: '',
@@ -104,6 +106,16 @@ export default function ForgotPasswordPage() {
     useEffect(() => {
         if (token) router.replace('/');
     }, [router, token]);
+
+    useEffect(() => {
+        let interval;
+        if (timer > 0) {
+            interval = setInterval(() => {
+                setTimer((prev) => prev - 1);
+            }, 1000);
+        }
+        return () => clearInterval(interval);
+    }, [timer]);
 
     const normalizePhone = (value) => String(value || '').replace(/\D/g, '').slice(0, 10);
     const normalizeEmail = (value) => String(value || '').trim().toLowerCase();
@@ -131,6 +143,10 @@ export default function ForgotPasswordPage() {
             const data = await sendPasswordResetOtp(phone);
             setForm((prev) => ({ ...prev, phone }));
             setStep(2);
+            setTimer(30); // 30 seconds cooldown
+            if (data?.resendCount !== undefined) {
+                setOtpCount({ current: data.resendCount + 1, total: 3 });
+            }
             showToast(data?.message || 'OTP sent to your number', 'success');
         } catch (error) {
             const message = getApiErrorMessage(error, 'Could not send OTP');
@@ -236,9 +252,10 @@ export default function ForgotPasswordPage() {
                     {step === 1 ? (
                         <>
                             <Field icon={Phone} type="tel" inputMode="numeric" maxLength={10} placeholder="Registered mobile number" value={form.phone} error={errors.phone} onChange={(event) => setForm((prev) => ({ ...prev, phone: normalizePhone(event.target.value) }))} />
-                            <button onClick={onSendOtp} disabled={loading} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-900 disabled:opacity-70">
+                            <button onClick={onSendOtp} disabled={loading || timer > 0} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-900 disabled:opacity-70">
                                 {loading ? <Loader2 className="h-4.5 w-4.5 animate-spin" /> : null}
-                                Send OTP
+                                {timer > 0 ? `Resend OTP in ${timer}s` : 'Send OTP'}
+                                {otpCount.current > 0 && ` (${otpCount.current}/${otpCount.total})`}
                                 <ArrowRight className="h-4.5 w-4.5" />
                             </button>
                         </>

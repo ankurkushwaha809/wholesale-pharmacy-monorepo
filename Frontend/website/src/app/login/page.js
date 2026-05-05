@@ -32,6 +32,8 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [isOtpSent, setIsOtpSent] = useState(false);
+    const [timer, setTimer] = useState(0);
+    const [otpCount, setOtpCount] = useState({ current: 0, total: 3 });
     const [blockedMessage, setBlockedMessage] = useState('');
     const [isBlocked, setIsBlocked] = useState(false);
 
@@ -64,6 +66,16 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    useEffect(() => {
+        let interval;
+        if (timer > 0) {
+            interval = setInterval(() => {
+                setTimer((prev) => prev - 1);
+            }, 1000);
+        }
+        return () => clearInterval(interval);
+    }, [timer]);
+
     // Prevent showing the login form if we are already logged in or still checking
     // Must be after all hooks to follow Rules of Hooks
     if (authLoading || token) {
@@ -91,6 +103,10 @@ export default function LoginPage() {
             setErrors({});
             const data = await sendOtp(phone, { purpose: 'login' });
             setIsOtpSent(true);
+            setTimer(30); // 30 seconds cooldown
+            if (data?.resendCount !== undefined) {
+                setOtpCount({ current: data.resendCount + 1, total: 3 });
+            }
             showToast(data?.message || 'OTP sent successfully. Enter it below.', 'success');
         } catch (error) {
             const msg = error?.data?.message || error?.message || 'Failed to send OTP';
@@ -192,10 +208,11 @@ export default function LoginPage() {
                                     <button
                                         type="button"
                                         onClick={handleSendOtp}
-                                        disabled={loading}
+                                        disabled={loading || timer > 0}
                                         className="absolute right-3 top-[10px] rounded-xl bg-cyan-50 px-3 py-1.5 text-xs font-bold text-cyan-700 hover:bg-cyan-100 disabled:opacity-50"
                                     >
-                                        {isOtpSent ? 'Resend OTP' : 'Get OTP'}
+                                        {timer > 0 ? `Resend in ${timer}s` : (isOtpSent ? 'Resend OTP' : 'Get OTP')}
+                                        {otpCount.current > 0 && ` (${otpCount.current}/${otpCount.total})`}
                                     </button>
                                 )}
                             </div>

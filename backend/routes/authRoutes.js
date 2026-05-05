@@ -680,6 +680,8 @@ router.post("/password-reset/send-otp", async (req, res) => {
       const nextResetAtIst = formatIstDateTime(nextResetAt);
       return res.status(429).json({
         message: `OTP limit reached (3 per day). Try again after ${nextResetAtIst}.`,
+        resendCount: sendCountToday,
+        resendRemaining: 0,
       });
     }
 
@@ -751,6 +753,7 @@ router.post("/password-reset/send-otp", async (req, res) => {
       message: nextResendCount > 0 
         ? `OTP sent. ${nextResendRemaining} attempt${nextResendRemaining === 1 ? "" : "s"} remaining for today.`
         : `OTP sent successfully. ${nextResendRemaining} attempts remaining for today.`,
+      resendCount: nextResendCount,
       resendRemaining: nextResendRemaining,
       ...(isNonProduction() && { devOtp: otp }),
     });
