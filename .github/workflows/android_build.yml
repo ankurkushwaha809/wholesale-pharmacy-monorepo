@@ -1,4 +1,4 @@
-name: Android Production Build
+name: Android Production Build (v2 - Smart Monorepo)
 
 on:
   push:
