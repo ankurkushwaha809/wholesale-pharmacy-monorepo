@@ -40,16 +40,16 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
 android {
-    ndkVersion = rootProject.ext.has('ndkVersion') ? rootProject.ext.ndkVersion : '26.1.10909125'
+    ndkVersion = rootProject.ext.has('ndkVersion') ? rootProject.ext.ndkVersion.toString() : '26.1.10909125'
 
-    buildToolsVersion = rootProject.ext.has('buildToolsVersion') ? rootProject.ext.buildToolsVersion : '35.0.0'
-    compileSdk = rootProject.ext.has('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 35
+    buildToolsVersion = rootProject.ext.has('buildToolsVersion') ? rootProject.ext.buildToolsVersion.toString() : '35.0.0'
+    compileSdk = rootProject.ext.has('compileSdkVersion') ? rootProject.ext.compileSdkVersion.toInteger() : 35
 
     namespace 'com.kuremedi.mr'
     defaultConfig {
         applicationId 'com.kuremedi.mr'
-        minSdkVersion = rootProject.ext.has('minSdkVersion') ? rootProject.ext.minSdkVersion : 24
-        targetSdkVersion = rootProject.ext.has('targetSdkVersion') ? rootProject.ext.targetSdkVersion : 34
+        minSdkVersion = rootProject.ext.has('minSdkVersion') ? rootProject.ext.minSdkVersion.toInteger() : 24
+        targetSdkVersion = rootProject.ext.has('targetSdkVersion') ? rootProject.ext.targetSdkVersion.toInteger() : 34
         versionCode 70
         versionName "1.0.1"
 

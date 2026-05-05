@@ -1,9 +1,9 @@
 buildscript {
     ext {
         buildToolsVersion = findProperty('android.buildToolsVersion') ?: '35.0.0'
-        minSdkVersion = findProperty('android.minSdkVersion') ?: '24'
-        compileSdkVersion = findProperty('android.compileSdkVersion') ?: '35'
-        targetSdkVersion = findProperty('android.targetSdkVersion') ?: '34'
+        minSdkVersion = (findProperty('android.minSdkVersion') ?: '24').toInteger()
+        compileSdkVersion = (findProperty('android.compileSdkVersion') ?: '35').toInteger()
+        targetSdkVersion = (findProperty('android.targetSdkVersion') ?: '34').toInteger()
         ndkVersion = findProperty('android.ndkVersion') ?: '26.1.10909125'
         kotlinVersion = findProperty('android.kotlinVersion') ?: '2.0.21'
     }
