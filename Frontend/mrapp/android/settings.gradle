@@ -1,8 +1,8 @@
 pluginManagement {
-    def localNodeModules = new File(settingsDir, "../node_modules")
+    def nodeModules = new File(settingsDir, "../node_modules")
     
-    includeBuild(new File(localNodeModules, "@react-native/gradle-plugin").absolutePath)
-    includeBuild(new File(localNodeModules, "expo-modules-autolinking/android/expo-gradle-plugin").absolutePath)
+    includeBuild(new File(nodeModules, "@react-native/gradle-plugin").absolutePath)
+    includeBuild(new File(nodeModules, "expo-modules-autolinking/android/expo-gradle-plugin").absolutePath)
 }
 
 plugins {
@@ -14,7 +14,6 @@ extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
     ex.autolinkLibrariesFromCommand(expoAutolinking.rnConfigCommand)
 }
 
-// Standard SDK 52 usage (no arguments)
 expoAutolinking.useExpoModules()
 
 rootProject.name = 'KureMedi MR'

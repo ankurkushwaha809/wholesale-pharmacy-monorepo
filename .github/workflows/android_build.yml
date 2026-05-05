@@ -1,4 +1,4 @@
-name: Android Production Build (v5 - Expo 52 Toolchain)
+name: Android Production Build (v6 - Final Standalone Strategy)
 
 on:
   push:
@@ -26,26 +26,33 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install mrapp Dependencies (Prefix Strategy)
+      - name: Prepare Standalone Build Folder
         run: |
-          echo "=== Installing mrapp dependencies ==="
-          npm install --prefix Frontend/mrapp --legacy-peer-deps
+          echo "=== Moving mrapp to root for standalone build ==="
+          # Move mrapp contents to a temp folder, then to root
+          mv Frontend/mrapp standalone_build
+          # Clean up other folders to prevent conflicts
+          rm -rf Frontend backend
+          # Move standalone contents back to root
+          cp -r standalone_build/* .
+          rm -rf standalone_build
+          
+          echo "=== Installing dependencies in standalone root ==="
+          npm install --legacy-peer-deps
 
-      - name: Setup Gradle (Downgrade to 8.10.2)
-        working-directory: Frontend/mrapp/android
+      - name: Setup Gradle (Expo 52 standard)
+        working-directory: android
         run: |
-          # Force the use of Gradle 8.10.2 for Expo 52 compatibility
           wget -q https://services.gradle.org/distributions/gradle-8.10.2-bin.zip
           unzip -q gradle-8.10.2-bin.zip
           export PATH=$PWD/gradle-8.10.2/bin:$PATH
           gradle -v
 
       - name: Generate AAB Bundle
-        working-directory: Frontend/mrapp/android
+        working-directory: android
         run: |
           chmod +x gradlew
           export NODE_OPTIONS="--max-old-space-size=4096"
-          # Use the system gradle we just installed
           export PATH=$PWD/gradle-8.10.2/bin:$PATH
           gradle bundleRelease -Psentry.enabled=false
 
@@ -53,4 +60,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: Frontend/mrapp/android/app/build/outputs/bundle/release/app-release.aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
