@@ -25,11 +25,13 @@ plugins {
 
 /**
  * Configure the React Native CLI to find the correct node_modules in a monorepo.
+ * Primary: Frontend/mrapp/node_modules (local install)
+ * Fallback: repo root node_modules (hoisted monorepo)
  */
 react {
-    def rootNodeModules = new File(rootDir, "../../../node_modules")
     def localNodeModules = new File(rootDir, "../node_modules")
-    def nodeModulesDir = rootNodeModules.exists() ? rootNodeModules : localNodeModules
+    def rootNodeModules = new File(rootDir, "../../../node_modules")
+    def nodeModulesDir = localNodeModules.exists() ? localNodeModules : rootNodeModules
 
     reactNativeDir = file(new File(nodeModulesDir, "react-native"))
 }

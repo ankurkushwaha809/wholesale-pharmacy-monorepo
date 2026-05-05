@@ -9,10 +9,10 @@ def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 react {
-    def rootNodeModules = new File(rootDir, "../../../node_modules")
     def localNodeModules = new File(rootDir, "../node_modules")
+    def rootNodeModules = new File(rootDir, "../../../node_modules")
     
-    def nodeModulesDir = rootNodeModules.exists() ? rootNodeModules : localNodeModules
+    def nodeModulesDir = localNodeModules.exists() ? localNodeModules : rootNodeModules
     
     root = file("../../")
     entryFile = file(new File(nodeModulesDir, "expo/scripts/resolveAppEntry"))
