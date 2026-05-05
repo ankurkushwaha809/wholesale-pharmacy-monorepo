@@ -92,7 +92,6 @@ export default function ForgotPasswordPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [tempToken, setTempToken] = useState('');
     const [errors, setErrors] = useState({});
-    const [devOtp, setDevOtp] = useState('');
     const [recovered, setRecovered] = useState(null);
     const [form, setForm] = useState({
         phone: '',
@@ -131,7 +130,6 @@ export default function ForgotPasswordPage() {
             setErrors({});
             const data = await sendPasswordResetOtp(phone);
             setForm((prev) => ({ ...prev, phone }));
-            setDevOtp(data?.devOtp || '');
             setStep(2);
             showToast(data?.message || 'OTP sent to your number', 'success');
         } catch (error) {
@@ -299,15 +297,6 @@ export default function ForgotPasswordPage() {
                     {' '}or{' '}
                     <Link href="/signup" className="font-semibold text-cyan-700 hover:text-cyan-800">Signup</Link>
                 </p>
-
-                {devOtp ? (
-                    <div className="mt-6 rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-center">
-                        <p className="text-xs font-bold uppercase tracking-wider text-amber-800">Development Mode</p>
-                        <p className="mt-1 text-sm font-semibold text-amber-900">
-                            Use OTP: <span className="text-base tracking-[0.2em]">{devOtp}</span>
-                        </p>
-                    </div>
-                ) : null}
             </div>
         </div>
     );
