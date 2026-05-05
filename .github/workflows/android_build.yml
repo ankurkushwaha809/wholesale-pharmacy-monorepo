@@ -29,16 +29,16 @@ jobs:
       - name: Prepare Standalone Build Folder
         run: |
           echo "=== Moving mrapp to root for standalone build ==="
-          # Move mrapp contents to a temp folder, then to root
           mv Frontend/mrapp standalone_build
-          # Clean up other folders to prevent conflicts
           rm -rf Frontend backend
-          # Move standalone contents back to root
           cp -r standalone_build/* .
           rm -rf standalone_build
           
-          echo "=== Installing dependencies in standalone root ==="
+          echo "=== Installing dependencies ==="
           npm install --legacy-peer-deps
+          
+          echo "=== Verifying plugin location ==="
+          ls -d node_modules/@react-native/gradle-plugin || echo "Plugin not found at root"
 
       - name: Setup Gradle (Expo 52 standard)
         working-directory: android
