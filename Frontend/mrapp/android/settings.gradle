@@ -1,6 +1,6 @@
 pluginManagement {
   // Two node_modules locations after two-step npm install:
-  //   rootNodeModules = repo root (has expo-modules-autolinking@3.0.25 with android/)
+  //   rootNodeModules = repo root (has expo, expo-modules-autolinking, @react-native/codegen)
   //   localNodeModules = Frontend/mrapp/node_modules (has react-native)
   def rootNodeModules  = settingsDir.parentFile.parentFile.parentFile  // repo root
   def localNodeModules = settingsDir.parentFile                         // Frontend/mrapp
@@ -34,6 +34,8 @@ extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
     ex.autolinkLibrariesFromCommand(expoAutolinking.rnConfigCommand)
   }
 }
+
+// FIX: Ensure expo modules are initialized before including projects
 expoAutolinking.useExpoModules()
 
 rootProject.name = 'KureMedi MR'
