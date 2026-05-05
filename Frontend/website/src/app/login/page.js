@@ -34,7 +34,6 @@ export default function LoginPage() {
     const [isOtpSent, setIsOtpSent] = useState(false);
     const [blockedMessage, setBlockedMessage] = useState('');
     const [isBlocked, setIsBlocked] = useState(false);
-    const [devOtp, setDevOtp] = useState('');
 
     useEffect(() => {
         if (token) {
@@ -250,15 +249,6 @@ export default function LoginPage() {
                                 {isOtpSent ? 'Verify & Login' : 'Login'}
                                 <ArrowRight className="h-4.5 w-4.5" />
                             </button>
-
-                            {devOtp && (
-                                <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-center">
-                                    <p className="text-xs font-bold uppercase tracking-wider text-amber-800">Development Mode</p>
-                                    <p className="mt-1 text-sm font-semibold text-amber-900">
-                                        Use OTP: <span className="text-base tracking-[0.2em]">{devOtp}</span>
-                                    </p>
-                                </div>
-                            )}
                         </div>
                     </div>
                 </section>
