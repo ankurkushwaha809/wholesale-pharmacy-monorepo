@@ -16,7 +16,7 @@ react {
     def rootNodeModules  = new File(rootDir, "../../../node_modules")
 
     root = file("../../")
-    entryFile    = file(new File(rootNodeModules,  "expo/scripts/resolveAppEntry"))
+    entryFile    = file(new File(rootNodeModules,  "expo/scripts/resolveAppEntry.js"))
     reactNativeDir = file(new File(localNodeModules, "react-native"))
     hermesCommand  = new File(localNodeModules, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
     codegenDir   = file(new File(rootNodeModules,  "@react-native/codegen"))
