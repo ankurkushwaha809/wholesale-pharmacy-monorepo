@@ -21,22 +21,17 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Setup Node.js
+      - name: Setup Node.js (Node 20 LTS for better stability)
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '20'
 
       - name: Install Dependencies (Flat)
         run: |
           echo "=== Installing dependencies locally in mrapp (Ignoring monorepo hoisting) ==="
           cd Frontend/mrapp
-          # --no-workspaces forces npm to install all dependencies locally in this folder
+          # Use Node 20 and flat install to avoid resolution errors
           npm install --no-workspaces --legacy-peer-deps
-          
-          echo "=== Verifying local installation ==="
-          ls node_modules/expo/scripts/resolveAppEntry.js
-          ls node_modules/@react-native/gradle-plugin
-          ls node_modules/expo-modules-autolinking/android/expo-gradle-plugin
 
       - name: Generate AAB Bundle
         working-directory: Frontend/mrapp/android

@@ -20,10 +20,14 @@
   },
   "dependencies": {
     "@react-native/gradle-plugin": "0.76.7",
-    "expo-modules-autolinking": "3.0.25"
+    "expo-modules-autolinking": "3.0.25",
+    "ajv": "^8.12.0",
+    "ajv-keywords": "^5.1.0"
   },
   "overrides": {
     "@react-native/gradle-plugin": "0.76.7",
-    "expo-modules-autolinking": "3.0.25"
+    "expo-modules-autolinking": "3.0.25",
+    "ajv": "^8.12.0",
+    "ajv-keywords": "^5.1.0"
   }
 }
