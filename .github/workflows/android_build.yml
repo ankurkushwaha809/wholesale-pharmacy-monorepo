@@ -1,4 +1,4 @@
-name: Android Production Build (v3 - Isolated Monorepo)
+name: Android Production Build (v4 - Hybrid Isolation)
 
 on:
   push:
@@ -26,16 +26,14 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Local Dependencies (Isolated)
+      - name: Install mrapp Dependencies (Prefix Strategy)
         run: |
-          echo "=== Installing dependencies locally in mrapp (No Hoisting) ==="
-          cd Frontend/mrapp
-          npm install --no-workspaces --legacy-peer-deps
+          echo "=== Installing mrapp dependencies using prefix strategy ==="
+          # This installs ONLY mrapp dependencies into Frontend/mrapp/node_modules
+          npm install --prefix Frontend/mrapp --legacy-peer-deps
           
-          # Create a dummy root node_modules to satisfy Metro's internal checks
-          cd ../..
-          mkdir -p node_modules
-          echo "=== Root node_modules created to satisfy Metro ==="
+          echo "=== Verifying local installation ==="
+          ls Frontend/mrapp/node_modules/expo/bin/cli || exit 1
 
       - name: Generate AAB Bundle
         working-directory: Frontend/mrapp/android
