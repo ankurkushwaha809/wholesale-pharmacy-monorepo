@@ -23,6 +23,17 @@ plugins {
     id "com.facebook.react.rootproject"
 }
 
+/**
+ * Configure the React Native CLI to find the correct node_modules in a monorepo.
+ */
+react {
+    def rootNodeModules = new File(rootDir, "../../../node_modules")
+    def localNodeModules = new File(rootDir, "../node_modules")
+    def nodeModulesDir = rootNodeModules.exists() ? rootNodeModules : localNodeModules
+
+    reactNativeDir = file(new File(nodeModulesDir, "react-native"))
+}
+
 allprojects {
     repositories {
         google()
