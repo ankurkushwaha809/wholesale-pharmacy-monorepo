@@ -14,15 +14,15 @@ react {
     
     def nodeModulesDir = rootNodeModules.exists() ? rootNodeModules : localNodeModules
     
-    entryFile = new File(nodeModulesDir, "expo/scripts/resolveAppEntry").absolutePath
-    reactNativeDir = new File(nodeModulesDir, "react-native")
+    entryFile = file(new File(nodeModulesDir, "expo/scripts/resolveAppEntry"))
+    reactNativeDir = file(new File(nodeModulesDir, "react-native"))
     hermesCommand = new File(nodeModulesDir, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
-    codegenDir = new File(nodeModulesDir, "@react-native/codegen")
+    codegenDir = file(new File(nodeModulesDir, "@react-native/codegen"))
 
     enableBundleCompression = (findProperty('android.enableBundleCompression') ?: false).toBoolean()
     // Use Expo CLI to bundle the app, this ensures the Metro config
     // works correctly with Expo projects.
-    cliFile = new File(nodeModulesDir, "expo/bin/cli")
+    cliFile = file(new File(nodeModulesDir, "expo/bin/cli"))
     bundleCommand = "export:embed"
 
     /* Folders */
