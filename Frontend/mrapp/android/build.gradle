@@ -15,7 +15,6 @@ buildscript {
     }
     dependencies {
         classpath('com.android.tools.build:gradle:8.7.2')
-        // This will now be resolved by includeBuild in settings.gradle
         classpath("com.facebook.react:react-native-gradle-plugin")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
     }
@@ -25,7 +24,6 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        // Standard React Native dependencies repo
         maven {
             url(new File(["node", "--print", "require.resolve('react-native/package.json')"].execute(null, projectDir).text.trim(), "../android"))
         }

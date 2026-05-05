@@ -7,14 +7,14 @@ plugins {
     id("com.facebook.react.settings")
 }
 
+rootProject.name = 'KureMedi MR'
+
+// 1. Trigger React Native Autolinking
 extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
-    // This is the trigger that generates autolinking.json
     ex.autolinkLibrariesFromCommand()
 }
 
-rootProject.name = 'KureMedi MR'
-
-// Manual Expo Autolinking (Stable)
+// 2. Trigger Expo Autolinking (Explicitly pointing to node_modules)
 def expoAutolinking = new File(["node", "--print", "require.resolve('expo/package.json')"].execute(null, settingsDir).text.trim(), "../scripts/autolinking.gradle")
 apply from: expoAutolinking
 useExpoModules()
