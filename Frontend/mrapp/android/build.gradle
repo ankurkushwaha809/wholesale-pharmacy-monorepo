@@ -15,20 +15,20 @@ plugins {
     id "com.facebook.react.rootproject"
 }
 
+// Project-level extra properties
+ext {
+    buildToolsVersion = findProperty('android.buildToolsVersion') ?: '35.0.0'
+    minSdk = (findProperty('android.minSdkVersion') ?: '24').toInteger()
+    compileSdk = (findProperty('android.compileSdkVersion') ?: '35').toInteger()
+    targetSdk = (findProperty('android.targetSdkVersion') ?: '34').toInteger()
+    ndkVersion = findProperty('android.ndkVersion') ?: '26.1.10909125'
+    kotlinVersion = findProperty('android.kotlinVersion') ?: '2.0.21'
+}
+
 allprojects {
     repositories {
         google()
         mavenCentral()
         maven { url 'https://www.jitpack.io' }
-    }
-    
-    // Top-level configuration options common to all sub-projects/modules.
-    ext {
-        buildToolsVersion = findProperty('android.buildToolsVersion') ?: '35.0.0'
-        minSdk = (findProperty('android.minSdkVersion') ?: '24').toInteger()
-        compileSdk = (findProperty('android.compileSdkVersion') ?: '35').toInteger()
-        targetSdk = (findProperty('android.targetSdkVersion') ?: '34').toInteger()
-        ndkVersion = findProperty('android.ndkVersion') ?: '26.1.10909125'
-        kotlinVersion = findProperty('android.kotlinVersion') ?: '2.0.21'
     }
 }

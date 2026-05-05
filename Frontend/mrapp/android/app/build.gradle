@@ -9,17 +9,22 @@ def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 react {
-    // EVERYTHING is hoisted to repo root node_modules
-    def nodeModulesDir = new File(rootDir, "../../../node_modules")
+    // Two-step install layout:
+    //   localNodeModules = Frontend/mrapp/node_modules (has expo, react-native)
+    //   rootNodeModules  = repo root node_modules (has @react-native/gradle-plugin)
+    def localNodeModules = new File(rootDir, "../node_modules")
+    def rootNodeModules  = new File(rootDir, "../../../node_modules")
     
     root = file("../../")
-    entryFile = file(new File(nodeModulesDir, "expo/scripts/resolveAppEntry.js"))
-    reactNativeDir = file(new File(nodeModulesDir, "react-native"))
-    hermesCommand = new File(nodeModulesDir, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
-    codegenDir = file(new File(nodeModulesDir, "@react-native/codegen"))
+    entryFile = file(new File(localNodeModules, "expo/scripts/resolveAppEntry.js"))
+    reactNativeDir = file(new File(localNodeModules, "react-native"))
+    hermesCommand = new File(localNodeModules, "react-native/sdks/hermesc/%OS-BIN%/hermesc").absolutePath
+    
+    // codegen and cli usually follow expo/react-native
+    codegenDir = file(new File(localNodeModules, "@react-native/codegen"))
+    if (!codegenDir.exists()) codegenDir = file(new File(rootNodeModules, "@react-native/codegen"))
 
-    // Use Expo CLI to bundle the app
-    cliFile = file(new File(nodeModulesDir, "expo/bin/cli"))
+    cliFile = file(new File(localNodeModules, "expo/bin/cli"))
     bundleCommand = "export:embed"
 
     /* Autolinking */
