@@ -1,4 +1,4 @@
-name: Android Production Build (v6 - Final Standalone Strategy)
+name: Android Production Build (v7 - Native Monorepo Strategy)
 
 on:
   push:
@@ -26,22 +26,13 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Prepare Standalone Build Folder
+      - name: Install All Dependencies (Root)
         run: |
-          echo "=== Moving mrapp to root for standalone build ==="
-          mv Frontend/mrapp standalone_build
-          rm -rf Frontend backend
-          cp -r standalone_build/* .
-          rm -rf standalone_build
-          
-          echo "=== Installing dependencies ==="
+          echo "=== Installing dependencies at root ==="
           npm install --legacy-peer-deps
-          
-          echo "=== Verifying plugin location ==="
-          ls -d node_modules/@react-native/gradle-plugin || echo "Plugin not found at root"
 
       - name: Setup Gradle (Expo 52 standard)
-        working-directory: android
+        working-directory: Frontend/mrapp/android
         run: |
           wget -q https://services.gradle.org/distributions/gradle-8.10.2-bin.zip
           unzip -q gradle-8.10.2-bin.zip
@@ -49,15 +40,16 @@ jobs:
           gradle -v
 
       - name: Generate AAB Bundle
-        working-directory: android
+        working-directory: Frontend/mrapp/android
         run: |
           chmod +x gradlew
           export NODE_OPTIONS="--max-old-space-size=4096"
           export PATH=$PWD/gradle-8.10.2/bin:$PATH
+          # Run build from within the mrapp android folder
           gradle bundleRelease -Psentry.enabled=false
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          path: Frontend/mrapp/android/app/build/outputs/bundle/release/app-release.aab

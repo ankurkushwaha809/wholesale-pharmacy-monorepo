@@ -1,15 +1,9 @@
 pluginManagement {
-    // Try multiple possible paths to find the react-native gradle plugin
-    def nodeModules = new File(settingsDir, "../node_modules")
-    def pluginPath = new File(nodeModules, "@react-native/gradle-plugin")
+    // Standard Monorepo path: 3 levels up from mrapp/android
+    def nodeModules = new File(settingsDir, "../../../node_modules")
     
-    if (!pluginPath.exists()) {
-        // Try monorepo hoisted path just in case
-        pluginPath = new File(settingsDir, "../../../node_modules/@react-native/gradle-plugin")
-    }
-    
-    if (pluginPath.exists()) {
-        includeBuild(pluginPath.absolutePath)
+    if (nodeModules.exists()) {
+        includeBuild(new File(nodeModules, "@react-native/gradle-plugin").absolutePath)
     }
 }
 
@@ -23,16 +17,14 @@ extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
 
 rootProject.name = 'KureMedi MR'
 
-// Robust Expo Autolinking
-def expoPkg = new File(settingsDir, "../node_modules/expo/package.json")
-if (!expoPkg.exists()) {
-    expoPkg = new File(settingsDir, "../../../node_modules/expo/package.json")
-}
+// Native Monorepo Expo Autolinking
+def nodeModules = new File(settingsDir, "../../../node_modules")
+def expoAutolinking = new File(nodeModules, "expo/scripts/autolinking.gradle")
 
-if (expoPkg.exists()) {
-    def expoAutolinking = new File(expoPkg.parentFile, "scripts/autolinking.gradle")
+if (expoAutolinking.exists()) {
     apply from: expoAutolinking
     useExpoModules()
 }
 
 include ':app'
+includeBuild(new File(nodeModules, "@react-native/gradle-plugin"))
