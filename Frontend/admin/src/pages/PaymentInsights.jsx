@@ -4,17 +4,16 @@ import axios from 'axios';
 import { 
     Wallet, 
     ArrowUpRight, 
-    ArrowDownRight, 
     TrendingUp, 
     RefreshCcw, 
-    CreditCard,
     CheckCircle2,
     XCircle,
-    Clock
+    Clock,
+    ArrowRightLeft,
+    Banknote,
+    HelpCircle
 } from 'lucide-react';
 import { 
-    LineChart, 
-    Line, 
     XAxis, 
     YAxis, 
     CartesianGrid, 
@@ -49,7 +48,7 @@ const PaymentInsights = () => {
             setStats(statsRes.data.data);
         } catch (error) {
             console.error('Error fetching insights:', error);
-            toast.error('Failed to load payment insights');
+            toast.error('Data load nahi ho paya. Ek baar internet check karein.');
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -67,147 +66,174 @@ const PaymentInsights = () => {
 
     if (loading && !refreshing) {
         return (
-            <div className="flex items-center justify-center min-h-[400px]">
+            <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                <p className="text-gray-500 animate-pulse font-medium">Jankari load ho rahi hai...</p>
             </div>
         );
     }
 
     return (
-        <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
-            <div className="flex justify-between items-center">
+        <div className="p-4 sm:p-6 space-y-8 bg-[#f8fafc] min-h-screen">
+            {/* Header Section */}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Payment Insights</h1>
-                    <p className="text-gray-500 text-sm">Real-time monitoring of your Razorpay account</p>
+                    <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                        Paisa & Kamai (Payment Insights) 📈
+                    </h1>
+                    <p className="text-slate-500 text-sm mt-1">Apne Razorpay account ki puri jankari yahan dekhein</p>
                 </div>
-                <button 
-                    onClick={handleRefresh}
-                    disabled={refreshing}
-                    className="flex items-center gap-2 bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-200 hover:bg-gray-50 transition-all"
-                >
-                    <RefreshCcw size={16} className={refreshing ? 'animate-spin' : ''} />
-                    {refreshing ? 'Refreshing...' : 'Refresh Data'}
-                </button>
+                <div className="flex items-center gap-3 w-full md:w-auto">
+                    <button 
+                        onClick={handleRefresh}
+                        disabled={refreshing}
+                        className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95 disabled:opacity-50"
+                    >
+                        <RefreshCcw size={18} className={refreshing ? 'animate-spin' : ''} />
+                        <span className="font-semibold">{refreshing ? 'Naya data aa raha hai...' : 'Data Refresh Karein'}</span>
+                    </button>
+                </div>
             </div>
 
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <Card 
-                    title="Available Balance" 
-                    value={summary?.balance === 'N/A' ? 'N/A' : `₹${Number(summary?.balance).toLocaleString('en-IN')}`}
+            {/* Quick Status Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <StatusCard 
+                    title="Galle mein paisa" 
+                    subtitle="Abhi nikalne ke liye"
+                    value={summary?.balance === 'N/A' ? 'Check Dashboard' : `₹${Number(summary?.balance).toLocaleString('en-IN')}`}
                     icon={<Wallet className="text-blue-600" />}
-                    trend="+12% from last week"
-                    color="blue"
+                    bg="bg-blue-50"
+                    footer="Razorpay ke pass hai"
                 />
-                <Card 
-                    title="Last Settlement" 
-                    value={summary?.lastSettlement ? `₹${(summary.lastSettlement.amount / 100).toLocaleString('en-IN')}` : '—'}
-                    icon={<ArrowUpRight className="text-green-600" />}
-                    trend={summary?.lastSettlement ? new Date(summary.lastSettlement.created_at * 1000).toLocaleDateString() : 'No recent settlements'}
-                    color="green"
+                <StatusCard 
+                    title="Aakhri Transfer" 
+                    subtitle="Bank mein gaya paisa"
+                    value={summary?.lastSettlement ? `₹${(summary.lastSettlement.amount / 100).toLocaleString('en-IN')}` : 'N/A'}
+                    icon={<Banknote className="text-emerald-600" />}
+                    bg="bg-emerald-50"
+                    footer={summary?.lastSettlement ? new Date(summary.lastSettlement.created_at * 1000).toLocaleDateString('en-IN') : 'Koi transfer nahi hua'}
                 />
-                <Card 
-                    title="Total Revenue (7d)" 
+                <StatusCard 
+                    title="7 Din ki Kamai" 
+                    subtitle="Pichle ek hafte ka"
                     value={`₹${stats.reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('en-IN')}`}
-                    icon={<TrendingUp className="text-purple-600" />}
-                    trend={`${stats.length} successful payments`}
-                    color="purple"
+                    icon={<TrendingUp className="text-indigo-600" />}
+                    bg="bg-indigo-50"
+                    footer={`${stats.length} Safal payments`}
                 />
-                <Card 
-                    title="Settlement Status" 
-                    value={summary?.lastSettlement?.status?.toUpperCase() || 'STABLE'}
+                <StatusCard 
+                    title="Transfer Status" 
+                    subtitle="Bank mein paisa gaya?"
+                    value={summary?.lastSettlement?.status?.toUpperCase() === 'PROCESSED' ? 'Pahunch Gaya ✅' : 'Process ho raha ⏳'}
                     icon={<CheckCircle2 className="text-teal-600" />}
-                    trend="UTR: Available in details"
-                    color="teal"
+                    bg="bg-teal-50"
+                    footer="UTR: Dashboard mein dekhein"
                 />
             </div>
 
-            {/* Analytics Chart */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                {/* Sales Graph */}
+                <div className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
                     <div className="flex justify-between items-center mb-6">
-                        <h3 className="font-semibold text-gray-800">Sales Volume (Last 7 Days)</h3>
-                        <div className="flex items-center gap-2 text-xs text-gray-500">
-                            <span className="w-3 h-3 bg-blue-500 rounded-full"></span> Revenue (INR)
+                        <div>
+                            <h3 className="font-bold text-slate-800 text-lg">Kamai ka Graph</h3>
+                            <p className="text-xs text-slate-400">Pichle 7 dino ki sale trend</p>
+                        </div>
+                        <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-bold">
+                            Total Rupee (₹)
                         </div>
                     </div>
-                    <div className="h-[300px]">
+                    <div className="h-[320px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={stats}>
                                 <defs>
                                     <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1}/>
+                                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2}/>
                                         <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
                                     </linearGradient>
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{fontSize: 12, fill: '#64748b'}} />
-                                <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fill: '#64748b'}} />
+                                <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{fontSize: 11, fill: '#94a3b8'}} />
+                                <YAxis axisLine={false} tickLine={false} tick={{fontSize: 11, fill: '#94a3b8'}} />
                                 <Tooltip 
-                                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                                    contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
+                                    formatter={(value) => [`₹${value}`, 'Amount']}
                                 />
-                                <Area type="monotone" dataKey="amount" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorAmount)" />
+                                <Area type="monotone" dataKey="amount" stroke="#3b82f6" strokeWidth={4} fillOpacity={1} fill="url(#colorAmount)" dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6, strokeWidth: 0 }} />
                             </AreaChart>
                         </ResponsiveContainer>
                     </div>
                 </div>
 
-                {/* Recent Payments Feed */}
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                    <h3 className="font-semibold text-gray-800 mb-6">Live Payment Feed</h3>
-                    <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                        {summary?.recentPayments.map((payment, idx) => (
-                            <div key={idx} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 border border-gray-100 hover:border-blue-200 transition-colors">
-                                <div className="flex items-center gap-3">
-                                    <div className={`p-2 rounded-full ${payment.status === 'captured' ? 'bg-green-100' : 'bg-red-100'}`}>
-                                        {payment.status === 'captured' ? <ArrowDownRight size={16} className="text-green-600" /> : <XCircle size={16} className="text-red-600" />}
+                {/* Feed and Legend */}
+                <div className="space-y-6">
+                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <h3 className="font-bold text-slate-800 mb-5 flex items-center gap-2">
+                            Abhi aaye hue payments 🔔
+                        </h3>
+                        <div className="space-y-3 overflow-y-auto max-h-[350px] pr-1 custom-scrollbar">
+                            {summary?.recentPayments.map((payment, idx) => (
+                                <div key={idx} className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100 group">
+                                    <div className="flex items-center gap-3">
+                                        <div className={`p-2 rounded-lg ${payment.status === 'captured' ? 'bg-emerald-100' : 'bg-red-100'}`}>
+                                            {payment.status === 'captured' ? <ArrowUpRight size={18} className="text-emerald-600" /> : <XCircle size={18} className="text-red-600" />}
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-bold text-slate-800">₹{(payment.amount / 100).toLocaleString('en-IN')}</p>
+                                            <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">{payment.method} • {new Date(payment.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <p className="text-sm font-medium text-gray-800">₹{(payment.amount / 100).toLocaleString('en-IN')}</p>
-                                        <p className="text-xs text-gray-500 uppercase">{payment.method}</p>
+                                    <div className={`text-[9px] font-bold px-2 py-1 rounded-md ${payment.status === 'captured' ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white'}`}>
+                                        {payment.status === 'captured' ? 'SUCCESS' : payment.status.toUpperCase()}
                                     </div>
                                 </div>
-                                <div className="text-right">
-                                    <p className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${payment.status === 'captured' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-                                        {payment.status.toUpperCase()}
-                                    </p>
-                                    <p className="text-[10px] text-gray-400 mt-1">
-                                        {new Date(payment.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                    </p>
-                                </div>
-                            </div>
-                        ))}
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Help Section */}
+                    <div className="bg-indigo-600 p-5 rounded-2xl text-white shadow-xl shadow-indigo-100 relative overflow-hidden group">
+                        <HelpCircle className="absolute -right-2 -top-2 w-20 h-20 text-indigo-500 opacity-20 group-hover:scale-110 transition-transform" />
+                        <h4 className="font-bold mb-2 flex items-center gap-2">Jaruri Jankari 💡</h4>
+                        <p className="text-xs text-indigo-100 leading-relaxed">
+                            Aapki sale hone ke baad paisa 1-2 din mein bank account mein bhej diya jata hai. Bank transfer hone par aapko status 'Pahunch Gaya' dikhayega.
+                        </p>
                     </div>
                 </div>
             </div>
 
-            {/* Settlements Table */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                <div className="p-6 border-b border-gray-50 flex justify-between items-center">
-                    <h3 className="font-semibold text-gray-800">Bank Settlements</h3>
-                    <span className="text-xs text-blue-600 font-medium">Last 5 cycles</span>
+            {/* Detailed Table */}
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div className="p-6 border-b border-slate-50 flex justify-between items-center bg-slate-50/30">
+                    <div>
+                        <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
+                            <ArrowRightLeft size={20} className="text-blue-500" />
+                            Paisa kab kab bank gaya
+                        </h3>
+                        <p className="text-xs text-slate-400 mt-0.5">Aapke bank account mein gaye transfer ki list</p>
+                    </div>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
-                        <thead className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
-                            <tr>
-                                <th className="px-6 py-4 font-semibold">Settlement ID</th>
-                                <th className="px-6 py-4 font-semibold">Amount</th>
-                                <th className="px-6 py-4 font-semibold">UTR Number</th>
-                                <th className="px-6 py-4 font-semibold">Date</th>
-                                <th className="px-6 py-4 font-semibold">Status</th>
+                        <thead>
+                            <tr className="bg-slate-50/50 text-slate-500 text-[10px] uppercase tracking-[0.1em]">
+                                <th className="px-6 py-4 font-bold">Transfer ID</th>
+                                <th className="px-6 py-4 font-bold">Kitna Paisa</th>
+                                <th className="px-6 py-4 font-bold">Tarikh</th>
+                                <th className="px-6 py-4 font-bold">Status</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-50">
+                        <tbody className="divide-y divide-slate-100">
                             {summary?.recentSettlements.map((s, idx) => (
-                                <tr key={idx} className="hover:bg-gray-50/50 transition-colors text-sm">
-                                    <td className="px-6 py-4 font-medium text-gray-700">{s.id}</td>
-                                    <td className="px-6 py-4 font-bold text-gray-800">₹{(s.amount / 100).toLocaleString('en-IN')}</td>
-                                    <td className="px-6 py-4 font-mono text-xs text-gray-500">{s.utr || 'PENDING'}</td>
-                                    <td className="px-6 py-4 text-gray-600">{new Date(s.created_at * 1000).toLocaleDateString()}</td>
+                                <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                                    <td className="px-6 py-4 text-xs font-mono text-slate-500">{s.id}</td>
                                     <td className="px-6 py-4">
-                                        <span className={`px-2 py-1 rounded-md text-[10px] font-bold ${s.status === 'processed' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
-                                            {s.status.toUpperCase()}
+                                        <span className="text-sm font-black text-slate-800">₹{(s.amount / 100).toLocaleString('en-IN')}</span>
+                                    </td>
+                                    <td className="px-6 py-4 text-xs text-slate-600 font-medium">{new Date(s.created_at * 1000).toLocaleDateString('en-IN')}</td>
+                                    <td className="px-6 py-4">
+                                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${s.status === 'processed' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-blue-100 text-blue-700 border border-blue-200'}`}>
+                                            {s.status === 'processed' ? 'Bank Gaya ✅' : 'Process ho raha...'}
                                         </span>
                                     </td>
                                 </tr>
@@ -220,19 +246,25 @@ const PaymentInsights = () => {
     );
 };
 
-const Card = ({ title, value, icon, trend, color }) => (
-    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
-        <div className="flex justify-between items-start mb-4">
-            <div className={`p-3 rounded-xl bg-${color}-50`}>
+const StatusCard = ({ title, subtitle, value, icon, bg, footer }) => (
+    <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg hover:shadow-slate-200/50 transition-all group overflow-hidden relative">
+        <div className="flex justify-between items-start relative z-10">
+            <div className={`p-3 rounded-xl ${bg} group-hover:scale-110 transition-transform`}>
                 {icon}
             </div>
-            <span className="text-xs text-gray-400">Razorpay</span>
+            <div className="text-right">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{title}</p>
+                <p className="text-[10px] text-slate-300 font-medium">{subtitle}</p>
+            </div>
         </div>
-        <h4 className="text-gray-500 text-sm mb-1">{title}</h4>
-        <div className="text-2xl font-bold text-gray-800 mb-2">{value}</div>
-        <p className="text-xs text-gray-400 flex items-center gap-1">
-            <Clock size={12} /> {trend}
-        </p>
+        <div className="mt-5 relative z-10">
+            <div className="text-2xl font-black text-slate-800 tracking-tight">{value}</div>
+            <div className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold text-slate-400 bg-slate-50 w-fit px-2 py-1 rounded-md">
+                <Clock size={10} /> {footer}
+            </div>
+        </div>
+        {/* Subtle background decoration */}
+        <div className={`absolute -right-4 -bottom-4 w-24 h-24 ${bg} rounded-full opacity-0 group-hover:opacity-20 transition-opacity blur-2xl`}></div>
     </div>
 );
 
