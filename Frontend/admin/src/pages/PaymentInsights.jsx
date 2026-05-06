@@ -5,7 +5,7 @@ import {
     Wallet, 
     ArrowUpRight, 
     TrendingUp, 
-    RefreshCcw, 
+    RefreshCw, 
     CheckCircle2,
     XCircle,
     Clock,
@@ -230,7 +230,7 @@ const PaymentInsights = () => {
             <div className="p-6 border-b border-slate-50 flex justify-between items-center bg-slate-50/30">
                 <div>
                     <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                        <RefreshCcw size={20} className="text-red-500" />
+                        <RefreshCw size={20} className="text-red-500" />
                         Refund History
                     </h3>
                     <p className="text-xs text-slate-400 mt-0.5">List of payments returned to customers</p>
@@ -333,7 +333,7 @@ const PaymentInsights = () => {
                     disabled={refreshing}
                     className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl shadow-lg hover:bg-blue-700 transition-all active:scale-95 disabled:opacity-50"
                 >
-                    <RefreshCcw size={18} className={refreshing ? 'animate-spin' : ''} />
+                    <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />
                     <span className="font-semibold">{refreshing ? 'Refreshing...' : 'Refresh Now'}</span>
                 </button>
             </div>
