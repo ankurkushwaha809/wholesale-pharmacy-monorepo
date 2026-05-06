@@ -684,7 +684,7 @@ const OrderDetail = () => {
                                                     <div className="text-red-600 font-bold text-xl mt-0.5">⚠</div>
                                                     <div>
                                                         <p className="font-semibold text-red-900">Bank Refund Failed</p>
-                                                        <p className="text-sm text-red-700 mt-1">{order.refundFailureReason || "Unable to process bank refund."}</p>
+                                                        <p className="text-sm text-red-700 mt-1 font-medium">{order.refundFailureReason || (typeof order.refundError === 'string' ? order.refundError : null) || "Unable to process bank refund."}</p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -766,7 +766,7 @@ const OrderDetail = () => {
                                                 <div className="text-red-600 font-bold text-xl mt-0.5">⚠</div>
                                                 <div>
                                                     <p className="font-semibold text-red-900">Refund Failed</p>
-                                                    <p className="text-sm text-red-700 mt-1">{order.refundFailureReason || "Unable to process refund"}</p>
+                                                    <p className="text-sm text-red-700 mt-1 font-medium">{order.refundFailureReason || (typeof order.refundError === 'string' ? order.refundError : null) || "Unable to process refund"}</p>
                                                     {order.refundRetryCount > 0 && <p className="text-xs text-red-600 mt-2">Retry count: {order.refundRetryCount}</p>}
                                                 </div>
                                             </div>
@@ -834,7 +834,7 @@ const OrderDetail = () => {
                                                     : "Process Bank Refund"}
                                             </button>
                                         </div>
-                                        {refundFailed && order.refundFailureReason && <p className="text-xs text-rose-600 mt-2">Error: {order.refundFailureReason}</p>}
+                                        {refundFailed && (order.refundFailureReason || order.refundError) && <p className="text-xs text-rose-600 mt-2 font-medium">Error: {order.refundFailureReason || (typeof order.refundError === 'string' ? order.refundError : null)}</p>}
                                     </div>
                                 </div>
                             );

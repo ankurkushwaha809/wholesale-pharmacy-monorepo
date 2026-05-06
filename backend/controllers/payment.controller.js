@@ -2894,10 +2894,10 @@ export const processOrderRefund = async (req, res) => {
         });
 
         order.paymentStatus = "refund_pending";
-        order.refundError = refundErr.message || "Failed to process gateway refund.";
+        order.refundError = refundErr.error?.description || refundErr.message || "Failed to process gateway refund.";
         order.refundStatus = "failed";
         order.refundCreditStatus = "none";
-        order.refundFailureReason = refundErr.message || "Gateway refund failed";
+        order.refundFailureReason = refundErr.error?.description || refundErr.message || "Gateway refund failed";
         order.refundRetryCount = (order.refundRetryCount || 0) + 1;
         order.refundInProgress = false;
         await order.save();
