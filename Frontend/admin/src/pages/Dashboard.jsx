@@ -153,12 +153,18 @@ const Dashboard = () => {
       setSelectedOrderId(idFromUrl);
     }
 
-    if (!tabFromUrl) return;
+    if (!tabFromUrl) {
+      if (activeTab !== "Home") setActiveTab("Home");
+      return;
+    }
 
     const normalizedTab = LEGACY_TAB_REDIRECTS[tabFromUrl] || tabFromUrl;
     const finalTab = VALID_DASHBOARD_TABS.has(normalizedTab) ? normalizedTab : "Home";
-    setActiveTab(finalTab);
-  }, [searchParams, setActiveTab, setSelectedOrderId, selectedOrderId]);
+    
+    if (finalTab !== activeTab) {
+      setActiveTab(finalTab);
+    }
+  }, [searchParams, setActiveTab, setSelectedOrderId, selectedOrderId, activeTab]);
 
   // Keep URL in sync with activeTab whenever activeTab changes
   useEffect(() => {
@@ -166,13 +172,14 @@ const Dashboard = () => {
     const idFromUrl = searchParams.get("id");
 
     if (activeTab && activeTab !== "Home") {
-      const newParams = { tab: activeTab };
-      if (activeTab === "Order Detail" && selectedOrderId) {
-        newParams.id = selectedOrderId;
-      }
-      
-      // Only update if different from current URL to avoid infinite loops
-      if (activeTab !== tabFromUrl || (activeTab === "Order Detail" && selectedOrderId !== idFromUrl)) {
+      const isTabDifferent = activeTab !== tabFromUrl;
+      const isIdDifferent = activeTab === "Order Detail" && selectedOrderId !== idFromUrl;
+
+      if (isTabDifferent || isIdDifferent) {
+        const newParams = { tab: activeTab };
+        if (activeTab === "Order Detail" && selectedOrderId) {
+          newParams.id = selectedOrderId;
+        }
         setSearchParams(newParams);
       }
     } else if (activeTab === "Home" && tabFromUrl) {
