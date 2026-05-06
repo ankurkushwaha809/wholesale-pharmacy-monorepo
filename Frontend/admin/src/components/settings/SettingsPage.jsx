@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { KeyRound, Shield, UserPlus, UserMinus, Loader2, RefreshCcw } from "lucide-react";
+import { KeyRound, Shield, UserPlus, UserMinus, Loader2, RefreshCw } from "lucide-react";
 import { useContextApi } from "../../hooks/useContextApi";
 import { clearAdminSession } from "../../utils/adminAuthToken";
 import {
@@ -606,7 +606,7 @@ export default function SettingsPage() {
             onClick={loadAdmins}
             className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
           >
-            <RefreshCcw size={14} /> Refresh
+            <RefreshCw size={14} /> Refresh
           </button>
         </div>
 

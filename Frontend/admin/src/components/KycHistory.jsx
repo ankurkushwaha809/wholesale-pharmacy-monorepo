@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ExternalLink, Eye, RefreshCcw, Trash2 } from "lucide-react";
+import { ExternalLink, Eye, RefreshCw, Trash2 } from "lucide-react";
 import { useContextApi } from "../hooks/useContextApi";
 
 const STATUS_BADGE_CLASSES = {
@@ -102,7 +102,7 @@ function KycHistory() {
           onClick={loadHistory}
           className="inline-flex items-center gap-2 bg-white border border-gray-200 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-50"
         >
-          <RefreshCcw size={16} />
+          <RefreshCw size={16} />
           Refresh
         </button>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, RefreshCcw } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import { useContextApi } from "../../hooks/useContextApi";
 
@@ -283,7 +283,7 @@ const CancelledOrders = () => {
           {loading ? (
             <Loader2 size={16} className="animate-spin" />
           ) : (
-            <RefreshCcw size={16} />
+            <RefreshCw size={16} />
           )}
           Refresh
         </button>
