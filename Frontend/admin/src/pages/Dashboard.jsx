@@ -46,9 +46,8 @@ import ReferralSettings from "../components/WalletandFinance/ReferralSettings";
 import Withdrawals from "../components/WalletandFinance/Withdrawals";
 import PaymentInsights from "./PaymentInsights";
 import ProcessingOrders from "../components/OrderManagement/ProcessingOrders";
-
-import ProcessingOrders from "../components/OrderManagement/ProcessingOrders";
 import DeliveredOrders from "../components/OrderManagement/DeliveredOrders";
+
 import Returns from "../components/OrderManagement/Returns";
 import OrderDetail from "../components/OrderManagement/OrderDetail";
 import CancelledOrders from "../components/OrderManagement/CancelledOrders";
