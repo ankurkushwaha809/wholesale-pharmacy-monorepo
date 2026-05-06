@@ -2337,8 +2337,8 @@ export const updateOrderStatus = async (req, res) => {
             order.paymentStatus = "refund_pending";
             order.refundStatus = "failed";
             order.refundCreditStatus = "none";
-            order.refundError = refundErr?.message || "Refund initiation failed";
-            order.refundFailureReason = refundErr?.message || "Failed to process refund";
+            order.refundError = refundErr.error?.description || refundErr.message || "Refund initiation failed";
+            order.refundFailureReason = refundErr.error?.description || refundErr.message || "Failed to process refund";
           }
         } else {
           order.paymentStatus = "unpaid";
@@ -2651,10 +2651,10 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
         });
 
         lockedOrder.paymentStatus = "refund_pending";
-        lockedOrder.refundError = refundErr.message || "Failed to process gateway refund.";
+        lockedOrder.refundError = refundErr.error?.description || refundErr.message || "Failed to process gateway refund.";
         lockedOrder.refundStatus = "failed";
         lockedOrder.refundCreditStatus = "none";
-        lockedOrder.refundFailureReason = refundErr.message || "Gateway refund failed";
+        lockedOrder.refundFailureReason = refundErr.error?.description || refundErr.message || "Gateway refund failed";
         lockedOrder.refundRetryCount = (lockedOrder.refundRetryCount || 0) + 1;
         lockedOrder.refundInProgress = false;
         await lockedOrder.save();
