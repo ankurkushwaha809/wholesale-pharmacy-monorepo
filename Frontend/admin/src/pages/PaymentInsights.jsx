@@ -255,9 +255,16 @@ const PaymentInsights = () => {
                                 <td className="px-6 py-4 text-xs text-slate-400">{r.payment_id}</td>
                                 <td className="px-6 py-4 text-xs text-slate-600 font-medium">{new Date(r.created_at * 1000).toLocaleDateString('en-IN')}</td>
                                 <td className="px-6 py-4">
-                                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${r.status === 'processed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                                        {r.status.toUpperCase()}
-                                    </span>
+                                    <div className="flex flex-col gap-1">
+                                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold w-fit ${r.status === 'processed' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-amber-100 text-amber-700 border border-amber-200'}`}>
+                                            {r.status.toUpperCase()}
+                                        </span>
+                                        {r.status === 'failed' && (
+                                            <span className="text-[9px] text-red-500 font-medium italic max-w-[150px] truncate" title={r.error_description}>
+                                                {r.error_description || "Reason unknown"}
+                                            </span>
+                                        )}
+                                    </div>
                                 </td>
                             </tr>
                         ))}
