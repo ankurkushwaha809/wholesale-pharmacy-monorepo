@@ -117,6 +117,8 @@ const VALID_DASHBOARD_TABS = new Set([
   "Payment Insights",
   "Transactions",
   "Bank Settlements",
+  "Refunds History",
+  "Payment Links",
 ]);
 
 const Dashboard = () => {
@@ -250,6 +252,8 @@ const Dashboard = () => {
         return <Payments />;
       case "Payment Insights":
       case "Bank Settlements":
+      case "Refunds History":
+      case "Payment Links":
         return <PaymentInsights />;
 
       case "Commissions":

@@ -44,6 +44,8 @@ router.get("/summary", protect, authorizeRoles("admin"), async (req, res) => {
 
         const settlements = await rzp.settlements.all({ count: 5 });
         const payments = await rzp.payments.all({ count: 10 });
+        const refunds = await rzp.refunds.all({ count: 10 });
+        const paymentLinks = await rzp.paymentLink.all({ count: 10 });
 
         res.json({
             success: true,
@@ -52,6 +54,8 @@ router.get("/summary", protect, authorizeRoles("admin"), async (req, res) => {
                 lastSettlement: settlements.items?.[0] || null,
                 recentSettlements: settlements.items || [],
                 recentPayments: payments.items || [],
+                recentRefunds: refunds.items || [],
+                recentPaymentLinks: paymentLinks.items || [],
                 currency: "INR"
             }
         });

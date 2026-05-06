@@ -126,6 +126,8 @@ const items = [
       { title: "Payment Insights", icon: TrendingUp },
       { title: "Transactions", icon: FileText },
       { title: "Bank Settlements", icon: ArrowRightLeft },
+      { title: "Refunds History", icon: RefreshCcw },
+      { title: "Payment Links", icon: Globe },
     ],
   },
   {
