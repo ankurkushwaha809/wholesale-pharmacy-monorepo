@@ -35,7 +35,7 @@ const PaymentInsights = () => {
     const fetchData = async () => {
         try {
             setLoading(true);
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('adminToken');
             const [summaryRes, statsRes] = await Promise.all([
                 axios.get(`${ADMIN_API_BASE_URL}/payment-insights/summary`, {
                     headers: { Authorization: `Bearer ${token}` }
