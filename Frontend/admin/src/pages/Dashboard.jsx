@@ -115,6 +115,8 @@ const VALID_DASHBOARD_TABS = new Set([
   "Policy Management",
   "System Configuration",
   "Payment Insights",
+  "Transactions",
+  "Bank Settlements",
 ]);
 
 const Dashboard = () => {
@@ -247,6 +249,7 @@ const Dashboard = () => {
       case "Transactions":
         return <Payments />;
       case "Payment Insights":
+      case "Bank Settlements":
         return <PaymentInsights />;
 
       case "Commissions":
