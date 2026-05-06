@@ -123,4 +123,4 @@ router.get("/payments", protect, authorizeRoles("admin"), async (req, res) => {
     }
 });
 
-module.exports = router;
+export default router;
