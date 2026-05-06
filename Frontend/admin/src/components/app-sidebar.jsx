@@ -26,6 +26,8 @@ import {
   Globe,
   ChevronDown,
   ChevronRight,
+  CreditCard,
+  ArrowRightLeft,
 } from "lucide-react";
 
 import { useContextApi } from "../hooks/useContextApi";
@@ -118,13 +120,20 @@ const items = [
     ],
   },
   {
+    title: "Razorpay Control",
+    icon: CreditCard,
+    children: [
+      { title: "Payment Insights", icon: TrendingUp },
+      { title: "Transactions", icon: FileText },
+      { title: "Bank Settlements", icon: ArrowRightLeft },
+    ],
+  },
+  {
     title: "Wallet & Finance",
     icon: DollarSign,
     children: [
       { title: "Wallet Overview", icon: DollarSign },
-      { title: "Payment Insights", icon: TrendingUp },
       { title: "Referral Settings", icon: Settings },
-      { title: "Transactions", icon: FileText },
       { title: "Withdrawals", icon: Send },
     ],
   },
@@ -143,7 +152,6 @@ const items = [
     icon: BarChart3,
     children: [
       { title: "Sales Analytics", icon: TrendingUp },
-      { title: "Payment Insights", icon: TrendingUp },
       { title: "User Analytics", icon: BarChart3 },
       { title: "Traffic Reports", icon: Globe },
     ],
