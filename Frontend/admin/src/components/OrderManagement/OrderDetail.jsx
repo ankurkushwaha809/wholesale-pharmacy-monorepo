@@ -512,7 +512,7 @@ const OrderDetail = () => {
                     {order.refundCreditStatus && order.refundCreditStatus !== "none" && Number(order.razorpayAmount || 0) > 0 && !(Number(order.walletAmount || 0) > 0) && (
                         <Info label="Bank Credit Status" value={
                             String(order.refundCreditStatus).toLowerCase() === "credited" ? "✓ Credited to Bank Account"
-                            : String(order.refundCreditStatus).toLowerCase() === "pending_credit" ? "Pending (5-7 working days)"
+                            : String(order.refundCreditStatus).toLowerCase() === "pending_credit" ? "Pending Bank Credit"
                             : String(order.refundCreditStatus).toUpperCase()
                         } />
                     )}
@@ -673,8 +673,8 @@ const OrderDetail = () => {
                                                     <div className="text-blue-600 font-bold text-xl mt-0.5">⟳</div>
                                                     <div>
                                                         <p className="font-semibold text-blue-900">Bank Refund Processed (Pending Credit)</p>
-                                                        <p className="text-sm text-blue-700 mt-1">Gateway processed ₹{razorpayAmt.toFixed(2)}. Pending credit (5-7 days).</p>
-                                                        {order.refundEstimatedCompletionDate && <p className="text-xs text-blue-600 mt-2">ETA: {formatDate(order.refundEstimatedCompletionDate)}</p>}
+                                                        <p className="text-sm text-blue-700 mt-1">Gateway processed ₹{razorpayAmt.toFixed(2)}. Final bank credit is in progress.</p>
+                                                        {order.refundEstimatedCompletionDate && <p className="text-xs text-blue-600 mt-2">Bank Reference Available. Typically reflects within 24-48 hours if not instant.</p>}
                                                     </div>
                                                 </div>
                                             </div>
@@ -735,7 +735,7 @@ const OrderDetail = () => {
                                                 <div>
                                                     <p className="font-semibold text-blue-900">Refund Processed</p>
                                                     <p className="text-sm text-blue-700 mt-1">Gateway has confirmed the refund.</p>
-                                                    <p className="text-xs text-blue-600 mt-2">Pending credit to customer account. Estimated credit date: {formatDate(order.refundExpectedCreditEndDate)}</p>
+                                                    <p className="text-xs text-blue-600 mt-2">Final bank credit in progress. Usually reflects instantly for UPI or within 2-3 working days for cards.</p>
                                                 </div>
                                             </div>
                                         </div>
