@@ -16,15 +16,30 @@ router.get("/summary", protect, authorizeRoles("admin"), async (req, res) => {
         const { keyId, keySecret } = getValidatedRazorpayConfig();
         const rzp = new Razorpay({ key_id: keyId, key_secret: keySecret });
 
-        let balance = "N/A";
+        let balance = "0.00";
         try {
-            // Some accounts support rzp.balance.all()
+            // First attempt: Standard balance API
             const balanceData = await rzp.balance.all();
             if (balanceData.items && balanceData.items.length > 0) {
                 balance = balanceData.items[0].balance / 100;
+            } else {
+                // Second attempt: Get balance from the latest transaction
+                const transactions = await rzp.transactions.all({ count: 1 });
+                if (transactions.items && transactions.items.length > 0) {
+                    balance = transactions.items[0].balance / 100;
+                } else {
+                    balance = 0; 
+                }
             }
         } catch (e) {
-            console.warn("Balance API not accessible for this account type.");
+            try {
+                const transactions = await rzp.transactions.all({ count: 1 });
+                if (transactions.items && transactions.items.length > 0) {
+                    balance = transactions.items[0].balance / 100;
+                }
+            } catch (innerError) {
+                balance = "0.00";
+            }
         }
 
         const settlements = await rzp.settlements.all({ count: 5 });

@@ -100,7 +100,7 @@ const PaymentInsights = () => {
                 <StatusCard 
                     title="Money in Wallet" 
                     subtitle="Ready to be sent to bank"
-                    value={summary?.balance === 'N/A' ? 'Check Razorpay' : `₹${Number(summary?.balance).toLocaleString('en-IN')}`}
+                    value={summary?.balance && summary.balance !== 'N/A' ? `₹${Number(summary.balance).toLocaleString('en-IN')}` : '₹0.00'}
                     icon={<Wallet className="text-blue-600" />}
                     bg="bg-blue-50"
                     footer="Waiting in your account"
