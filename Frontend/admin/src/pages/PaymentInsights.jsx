@@ -24,6 +24,7 @@ import {
 } from 'recharts';
 import { ADMIN_API_BASE_URL } from '../lib/baseUrl';
 import toast from 'react-hot-toast';
+import { useContextApi } from '../hooks/useContextApi';
 
 const PaymentInsights = () => {
     const [loading, setLoading] = useState(true);
