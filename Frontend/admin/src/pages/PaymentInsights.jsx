@@ -48,7 +48,7 @@ const PaymentInsights = () => {
             setStats(statsRes.data.data);
         } catch (error) {
             console.error('Error fetching insights:', error);
-            toast.error('Data load nahi ho paya. Ek baar internet check karein.');
+            toast.error('Could not load data. Please check your internet.');
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -68,7 +68,7 @@ const PaymentInsights = () => {
         return (
             <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-                <p className="text-gray-500 animate-pulse font-medium">Jankari load ho rahi hai...</p>
+                <p className="text-gray-500 animate-pulse font-medium">Loading your dashboard...</p>
             </div>
         );
     }
@@ -79,9 +79,9 @@ const PaymentInsights = () => {
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                        Paisa & Kamai (Payment Insights) 📈
+                        Earnings & Payments Dashboard 📈
                     </h1>
-                    <p className="text-slate-500 text-sm mt-1">Apne Razorpay account ki puri jankari yahan dekhein</p>
+                    <p className="text-slate-500 text-sm mt-1">See your Razorpay money and transfers here</p>
                 </div>
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <button 
@@ -90,54 +90,54 @@ const PaymentInsights = () => {
                         className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95 disabled:opacity-50"
                     >
                         <RefreshCcw size={18} className={refreshing ? 'animate-spin' : ''} />
-                        <span className="font-semibold">{refreshing ? 'Naya data aa raha hai...' : 'Data Refresh Karein'}</span>
+                        <span className="font-semibold">{refreshing ? 'Refreshing data...' : 'Refresh Now'}</span>
                     </button>
                 </div>
             </div>
 
-            {/* Quick Status Cards */}
+            {/* Simple Status Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 <StatusCard 
-                    title="Galle mein paisa" 
-                    subtitle="Abhi nikalne ke liye"
-                    value={summary?.balance === 'N/A' ? 'Check Dashboard' : `₹${Number(summary?.balance).toLocaleString('en-IN')}`}
+                    title="Money in Wallet" 
+                    subtitle="Ready to be sent to bank"
+                    value={summary?.balance === 'N/A' ? 'Check Razorpay' : `₹${Number(summary?.balance).toLocaleString('en-IN')}`}
                     icon={<Wallet className="text-blue-600" />}
                     bg="bg-blue-50"
-                    footer="Razorpay ke pass hai"
+                    footer="Waiting in your account"
                 />
                 <StatusCard 
-                    title="Aakhri Transfer" 
-                    subtitle="Bank mein gaya paisa"
+                    title="Last Bank Transfer" 
+                    subtitle="Money sent to your bank"
                     value={summary?.lastSettlement ? `₹${(summary.lastSettlement.amount / 100).toLocaleString('en-IN')}` : 'N/A'}
                     icon={<Banknote className="text-emerald-600" />}
                     bg="bg-emerald-50"
-                    footer={summary?.lastSettlement ? new Date(summary.lastSettlement.created_at * 1000).toLocaleDateString('en-IN') : 'Koi transfer nahi hua'}
+                    footer={summary?.lastSettlement ? new Date(summary.lastSettlement.created_at * 1000).toLocaleDateString('en-IN') : 'No transfers yet'}
                 />
                 <StatusCard 
-                    title="7 Din ki Kamai" 
-                    subtitle="Pichle ek hafte ka"
+                    title="7-Day Earnings" 
+                    subtitle="Total money made this week"
                     value={`₹${stats.reduce((acc, curr) => acc + curr.amount, 0).toLocaleString('en-IN')}`}
                     icon={<TrendingUp className="text-indigo-600" />}
                     bg="bg-indigo-50"
-                    footer={`${stats.length} Safal payments`}
+                    footer={`${stats.length} successful payments`}
                 />
                 <StatusCard 
                     title="Transfer Status" 
-                    subtitle="Bank mein paisa gaya?"
-                    value={summary?.lastSettlement?.status?.toUpperCase() === 'PROCESSED' ? 'Pahunch Gaya ✅' : 'Process ho raha ⏳'}
+                    subtitle="Is the money in bank?"
+                    value={summary?.lastSettlement?.status?.toUpperCase() === 'PROCESSED' ? 'Reached Bank ✅' : 'In Progress ⏳'}
                     icon={<CheckCircle2 className="text-teal-600" />}
                     bg="bg-teal-50"
-                    footer="UTR: Dashboard mein dekhein"
+                    footer="Check your bank statement"
                 />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Sales Graph */}
+                {/* Earnings Chart */}
                 <div className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
                     <div className="flex justify-between items-center mb-6">
                         <div>
-                            <h3 className="font-bold text-slate-800 text-lg">Kamai ka Graph</h3>
-                            <p className="text-xs text-slate-400">Pichle 7 dino ki sale trend</p>
+                            <h3 className="font-bold text-slate-800 text-lg">Earnings History</h3>
+                            <p className="text-xs text-slate-400">Daily sales for the last 7 days</p>
                         </div>
                         <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-bold">
                             Total Rupee (₹)
@@ -157,7 +157,7 @@ const PaymentInsights = () => {
                                 <YAxis axisLine={false} tickLine={false} tick={{fontSize: 11, fill: '#94a3b8'}} />
                                 <Tooltip 
                                     contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
-                                    formatter={(value) => [`₹${value}`, 'Amount']}
+                                    formatter={(value) => [`₹${value}`, 'Earned']}
                                 />
                                 <Area type="monotone" dataKey="amount" stroke="#3b82f6" strokeWidth={4} fillOpacity={1} fill="url(#colorAmount)" dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6, strokeWidth: 0 }} />
                             </AreaChart>
@@ -165,11 +165,11 @@ const PaymentInsights = () => {
                     </div>
                 </div>
 
-                {/* Feed and Legend */}
+                {/* Recent Payments */}
                 <div className="space-y-6">
                     <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
                         <h3 className="font-bold text-slate-800 mb-5 flex items-center gap-2">
-                            Abhi aaye hue payments 🔔
+                            Recent Payments Received 🔔
                         </h3>
                         <div className="space-y-3 overflow-y-auto max-h-[350px] pr-1 custom-scrollbar">
                             {summary?.recentPayments.map((payment, idx) => (
@@ -191,26 +191,26 @@ const PaymentInsights = () => {
                         </div>
                     </div>
 
-                    {/* Help Section */}
+                    {/* Simple Help */}
                     <div className="bg-indigo-600 p-5 rounded-2xl text-white shadow-xl shadow-indigo-100 relative overflow-hidden group">
                         <HelpCircle className="absolute -right-2 -top-2 w-20 h-20 text-indigo-500 opacity-20 group-hover:scale-110 transition-transform" />
-                        <h4 className="font-bold mb-2 flex items-center gap-2">Jaruri Jankari 💡</h4>
+                        <h4 className="font-bold mb-2 flex items-center gap-2">How it works 💡</h4>
                         <p className="text-xs text-indigo-100 leading-relaxed">
-                            Aapki sale hone ke baad paisa 1-2 din mein bank account mein bhej diya jata hai. Bank transfer hone par aapko status 'Pahunch Gaya' dikhayega.
+                            Once you make a sale, the money is usually sent to your bank account within 1-2 days. You can track all transfers here.
                         </p>
                     </div>
                 </div>
             </div>
 
-            {/* Detailed Table */}
+            {/* Bank History Table */}
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                 <div className="p-6 border-b border-slate-50 flex justify-between items-center bg-slate-50/30">
                     <div>
                         <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
                             <ArrowRightLeft size={20} className="text-blue-500" />
-                            Paisa kab kab bank gaya
+                            Previous Bank Transfers
                         </h3>
-                        <p className="text-xs text-slate-400 mt-0.5">Aapke bank account mein gaye transfer ki list</p>
+                        <p className="text-xs text-slate-400 mt-0.5">List of money sent to your bank account</p>
                     </div>
                 </div>
                 <div className="overflow-x-auto">
@@ -218,8 +218,8 @@ const PaymentInsights = () => {
                         <thead>
                             <tr className="bg-slate-50/50 text-slate-500 text-[10px] uppercase tracking-[0.1em]">
                                 <th className="px-6 py-4 font-bold">Transfer ID</th>
-                                <th className="px-6 py-4 font-bold">Kitna Paisa</th>
-                                <th className="px-6 py-4 font-bold">Tarikh</th>
+                                <th className="px-6 py-4 font-bold">Amount</th>
+                                <th className="px-6 py-4 font-bold">Date</th>
                                 <th className="px-6 py-4 font-bold">Status</th>
                             </tr>
                         </thead>
@@ -233,7 +233,7 @@ const PaymentInsights = () => {
                                     <td className="px-6 py-4 text-xs text-slate-600 font-medium">{new Date(s.created_at * 1000).toLocaleDateString('en-IN')}</td>
                                     <td className="px-6 py-4">
                                         <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${s.status === 'processed' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-blue-100 text-blue-700 border border-blue-200'}`}>
-                                            {s.status === 'processed' ? 'Bank Gaya ✅' : 'Process ho raha...'}
+                                            {s.status === 'processed' ? 'Sent to Bank ✅' : 'In Progress...'}
                                         </span>
                                     </td>
                                 </tr>
