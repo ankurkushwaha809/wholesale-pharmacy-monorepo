@@ -143,6 +143,7 @@ const items = [
     icon: BarChart3,
     children: [
       { title: "Sales Analytics", icon: TrendingUp },
+      { title: "Payment Insights", icon: TrendingUp },
       { title: "User Analytics", icon: BarChart3 },
       { title: "Traffic Reports", icon: Globe },
     ],
