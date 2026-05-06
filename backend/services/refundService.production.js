@@ -395,9 +395,7 @@ export const createRefundWithProduction = async ({
           const thresholdDoc = await Config.findOne({ key: "instantRefundThreshold" }).lean();
           const threshold = thresholdDoc ? Number(thresholdDoc.value) : 2000;
           
-          // Safety: Razorpay often rejects instant speed for amounts below 200 INR.
-          // We ensure speed is 'instant' ONLY if it meets user threshold AND is at least 200 INR.
-          const speed = (refundAmount >= threshold && refundAmount >= 200) ? "instant" : "normal";
+          const speed = (refundAmount >= threshold) ? "optimum" : "normal";
 
           const refundPayload = {
             amount: Math.round(refundAmount * 100),
