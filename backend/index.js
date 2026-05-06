@@ -30,6 +30,8 @@ import refundMonitoringRoutes from "./routes/refund-monitoring.routes.js";
 import sessionRoutes from "./routes/session.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
 import wishlistRoutes from "./routes/wishlist.routes.js";
+import paymentInsightsRoutes from "./routes/payment-insights.routes.js";
+
 
 connectDB();
 
@@ -124,6 +126,8 @@ app.use("/api/refund-monitoring", refundMonitoringRoutes);
 app.use("/api/sessions", sessionRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/payment-insights", paymentInsightsRoutes);
+
 
 // Error handler – must have 4 args
 app.use((err, req, res, next) => {

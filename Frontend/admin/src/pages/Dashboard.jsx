@@ -44,6 +44,9 @@ import Payments from "../components/WalletandFinance/Payments";
 import WalletOverview from "../components/WalletandFinance/WalletOverview";
 import ReferralSettings from "../components/WalletandFinance/ReferralSettings";
 import Withdrawals from "../components/WalletandFinance/Withdrawals";
+import PaymentInsights from "./PaymentInsights";
+import ProcessingOrders from "../components/OrderManagement/ProcessingOrders";
+
 import ProcessingOrders from "../components/OrderManagement/ProcessingOrders";
 import DeliveredOrders from "../components/OrderManagement/DeliveredOrders";
 import Returns from "../components/OrderManagement/Returns";
@@ -243,6 +246,9 @@ const Dashboard = () => {
         return <Withdrawals />;
       case "Transactions":
         return <Payments />;
+      case "Payment Insights":
+        return <PaymentInsights />;
+
       case "Commissions":
         return <Commissons />;
       case "Sales Analytics":

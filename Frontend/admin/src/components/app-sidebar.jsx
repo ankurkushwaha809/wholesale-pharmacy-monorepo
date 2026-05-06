@@ -122,6 +122,7 @@ const items = [
     icon: DollarSign,
     children: [
       { title: "Wallet Overview", icon: DollarSign },
+      { title: "Payment Insights", icon: TrendingUp },
       { title: "Referral Settings", icon: Settings },
       { title: "Transactions", icon: FileText },
       { title: "Withdrawals", icon: Send },
