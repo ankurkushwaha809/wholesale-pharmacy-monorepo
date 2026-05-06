@@ -331,14 +331,12 @@ export const handleRazorpayWebhook = async (req, res) => {
           refundOrder.refundInProgress = false;
         } else if (String(refundEntity?.status || "").toLowerCase() === "processed" || eventName === "refund.processed") {
           const processedOn = refundProcessedAt || new Date();
-          const creditWindow = calculateExpectedRefundCreditWindow(processedOn);
-          refundOrder.refundStatus = "processing";
-          refundOrder.refundProcessed = false;
-          refundOrder.refundCreditStatus = "pending_credit";
-          refundOrder.refundAt = refundOrder.refundAt || processedOn;
-          refundOrder.refundExpectedCreditStartDate = creditWindow.startDate;
-          refundOrder.refundExpectedCreditEndDate = creditWindow.endDate;
-          refundOrder.paymentStatus = "refund_pending";
+          refundOrder.refundStatus = "completed";
+          refundOrder.refundProcessed = true;
+          refundOrder.refundCreditStatus = "credited";
+          refundOrder.paymentStatus = "refunded";
+          refundOrder.refundCreditedAt = processedOn;
+          refundOrder.refundAt = processedOn;
           refundOrder.refundError = null;
           refundOrder.refundFailureReason = null;
           refundOrder.refundInProgress = false;
@@ -348,19 +346,6 @@ export const handleRazorpayWebhook = async (req, res) => {
           refundOrder.refundCreditStatus = refundOrder.refundCreditStatus || "none";
           refundOrder.paymentStatus = "refund_pending";
           refundOrder.refundInProgress = false;
-        }
-
-        if (
-          String(refundOrder.refundGatewayStatus || "").toLowerCase() === "processed" &&
-          refundOrder.refundExpectedCreditEndDate &&
-          new Date(refundOrder.refundExpectedCreditEndDate).getTime() <= Date.now()
-        ) {
-          refundOrder.refundStatus = "completed";
-          refundOrder.refundProcessed = true;
-          refundOrder.refundCreditStatus = "credited";
-          refundOrder.paymentStatus = "refunded";
-          refundOrder.refundCreditedAt = refundOrder.refundCreditedAt || new Date();
-          refundOrder.refundAt = refundOrder.refundAt || refundOrder.refundCreditedAt;
         }
 
         await refundOrder.save();
