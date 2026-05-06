@@ -168,8 +168,9 @@ const Dashboard = () => {
 
   // Keep URL in sync with activeTab whenever activeTab changes
   useEffect(() => {
-    const tabFromUrl = searchParams.get("tab");
-    const idFromUrl = searchParams.get("id");
+    const params = new URLSearchParams(window.location.search);
+    const tabFromUrl = params.get("tab");
+    const idFromUrl = params.get("id");
 
     if (activeTab && activeTab !== "Home") {
       const isTabDifferent = activeTab !== tabFromUrl;
@@ -180,12 +181,12 @@ const Dashboard = () => {
         if (activeTab === "Order Detail" && selectedOrderId) {
           newParams.id = selectedOrderId;
         }
-        setSearchParams(newParams);
+        setSearchParams(newParams, { replace: true });
       }
     } else if (activeTab === "Home" && tabFromUrl) {
-      setSearchParams({});
+      setSearchParams({}, { replace: true });
     }
-  }, [activeTab, selectedOrderId, setSearchParams, searchParams]);
+  }, [activeTab, selectedOrderId, setSearchParams]); // Removed searchParams from dependencies
 
   const renderPage = () => {
     switch (activeTab) {
