@@ -416,16 +416,6 @@ router.get("/policies", async (req, res) => {
  * PUT /api/config/policies
  * Admin: Update all policies
  */
-router.get("/debug-keys", protect, authorizeRoles("admin"), (req, res) => {
-  const keyId = process.env.RAZORPAY_KEY_ID || "NOT_SET";
-  const maskedKey = keyId !== "NOT_SET" ? keyId.substring(0, 8) + "..." : "NOT_SET";
-  res.json({
-    keyId: maskedKey,
-    mode: process.env.RAZORPAY_MODE || "NOT_SET",
-    nodeEnv: process.env.NODE_ENV || "NOT_SET"
-  });
-});
-
 router.put("/policies", protect, authorizeRoles("admin"), async (req, res) => {
   try {
     const policies = req.body;

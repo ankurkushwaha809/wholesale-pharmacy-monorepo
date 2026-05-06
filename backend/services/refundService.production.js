@@ -381,37 +381,34 @@ export const createRefundWithProduction = async ({
     let refundResponse = null;
     let lastError = null;
 
+    // 4. RETRY STRATEGY (Still active for transient network issues)
     await refundRetryStrategy.execute(
       async (attemptNumber) => {
         try {
-          refundResponse = await refundCircuitBreaker.execute(async () => {
-            const razorpay = getValidatedRazorpayConfig();
-            const client = new Razorpay({
-              key_id: razorpay.keyId,
-              key_secret: razorpay.keySecret,
-            });
-
-            const amountPaise = Math.round(refundAmount * 100);
-
-            // Fetch dynamic threshold from Config (Default to 2000 if not set)
-            const thresholdDoc = await Config.findOne({ key: "instantRefundThreshold" }).lean();
-            const threshold = thresholdDoc ? Number(thresholdDoc.value) : 2000;
-
-            const speed = refundAmount >= threshold ? "instant" : "normal";
-
-            return await client.payments.refund(paymentId, {
-              amount: amountPaise,
-              speed: speed,
-              notes: {
-                orderId: String(orderId),
-                source: "admin-cancel",
-                operationId,
-                attemptNumber: attemptNumber + 1,
-              },
-            });
+          const razorpay = getValidatedRazorpayConfig();
+          const rzp = new Razorpay({
+            key_id: razorpay.keyId,
+            key_secret: razorpay.keySecret,
           });
 
-          return refundResponse;
+          // Fetch dynamic threshold from Config (Default to 2000 if not set)
+          const thresholdDoc = await Config.findOne({ key: "instantRefundThreshold" }).lean();
+          const threshold = thresholdDoc ? Number(thresholdDoc.value) : 2000;
+          
+          const speed = (refundAmount >= threshold) ? "instant" : "normal";
+
+          const refundPayload = {
+            amount: Math.round(refundAmount * 100),
+            speed: speed,
+            notes: {
+              orderId,
+              source: "admin-cancel",
+              attemptNumber: attemptNumber + 1,
+              operationId: `refund_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+            },
+          };
+
+          refundResponse = await rzp.payments.refund(paymentId, refundPayload);
         } catch (error) {
           lastError = error;
           throw error;
