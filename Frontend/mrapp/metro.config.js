@@ -16,7 +16,14 @@ config.resolver.nodeModulesPaths = [
   path.resolve(workspaceRoot, 'node_modules'),
 ];
 
-// 3. Force Metro to resolve (and compile) JS and JSON from the monorepo root
+// 3. Ignore other projects in the monorepo to prevent cross-bundling errors
+config.resolver.blockList = [
+  /.*\/Frontend\/app\/.*/,
+  /.*\/Frontend\/website\/.*/,
+  /.*\/Frontend\/admin\/.*/,
+];
+
+// 4. Force Metro to resolve (and compile) JS and JSON from the monorepo root
 config.resolver.disableHierarchicalLookup = true;
 
 module.exports = config;
