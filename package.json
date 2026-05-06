@@ -15,6 +15,5 @@
     "mrapp": "cd Frontend/mrapp && npm start",
     "website": "cd Frontend/website && npm run dev"
   },
-  "dependencies": {},
-  "overrides": {}
+  "devDependencies": {}
 }

@@ -76,39 +76,43 @@ export default function PolicyScreen() {
           }}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.policyTitle}>{content?.title}</Text>
-          <RenderHTML
-            contentWidth={width - 40}
-            source={{ html: content?.content || '<p>No content available.</p>' }}
-            tagsStyles={{
-              h2: {
-                fontSize: 18,
-                fontWeight: '700',
-                color: '#111',
-                marginTop: 20,
-                marginBottom: 10,
-              },
-              p: {
-                fontSize: 14,
-                lineHeight: 22,
-                color: '#374151',
-                marginBottom: 12,
-              },
-              ul: {
-                marginBottom: 12,
-              },
-              li: {
-                fontSize: 14,
-                lineHeight: 22,
-                color: '#374151',
-                marginBottom: 4,
-              },
-              strong: {
-                fontWeight: '700',
-                color: '#111',
-              },
-            }}
-          />
+          <Text style={styles.policyTitle}>{content?.title || 'Policy'}</Text>
+          {content?.content ? (
+            <RenderHTML
+              contentWidth={width - 40}
+              source={{ html: String(content.content) }}
+              tagsStyles={{
+                h2: {
+                  fontSize: 18,
+                  fontWeight: '700',
+                  color: '#111',
+                  marginTop: 20,
+                  marginBottom: 10,
+                },
+                p: {
+                  fontSize: 14,
+                  lineHeight: 22,
+                  color: '#374151',
+                  marginBottom: 12,
+                },
+                ul: {
+                  marginBottom: 12,
+                },
+                li: {
+                  fontSize: 14,
+                  lineHeight: 22,
+                  color: '#374151',
+                  marginBottom: 4,
+                },
+                strong: {
+                  fontWeight: '700',
+                  color: '#111',
+                },
+              }}
+            />
+          ) : (
+            <Text style={styles.noContent}>No content available.</Text>
+          )}
         </ScrollView>
       )}
     </View>
@@ -158,5 +162,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#111',
     marginBottom: 20,
+  },
+  noContent: {
+    fontSize: 14,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginTop: 40,
   },
 });

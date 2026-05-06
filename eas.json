@@ -12,7 +12,11 @@
       "distribution": "internal"
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "node": "20.18.1",
+      "env": {
+        "NPM_CONFIG_LEGACY_PEER_DEPS": "1"
+      }
     }
   },
   "submit": {
