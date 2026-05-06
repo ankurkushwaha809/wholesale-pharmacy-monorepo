@@ -101,4 +101,26 @@ router.get("/stats", protect, authorizeRoles("admin"), async (req, res) => {
     }
 });
 
-export default router;
+/**
+ * GET /api/payment-insights/payments
+ * Fetch a larger list of payments
+ */
+router.get("/payments", protect, authorizeRoles("admin"), async (req, res) => {
+    try {
+        const { keyId, keySecret } = getValidatedRazorpayConfig();
+        const rzp = new Razorpay({ key_id: keyId, key_secret: keySecret });
+
+        const count = req.query.count || 50;
+        const payments = await rzp.payments.all({ count });
+
+        res.json({
+            success: true,
+            data: payments.items || []
+        });
+    } catch (error) {
+        console.error("Error fetching all payments:", error);
+        res.status(500).json({ success: false, message: "Could not fetch payments" });
+    }
+});
+
+module.exports = router;
