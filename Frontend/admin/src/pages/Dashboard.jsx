@@ -164,7 +164,7 @@ const Dashboard = () => {
     if (finalTab !== activeTab) {
       setActiveTab(finalTab);
     }
-  }, [searchParams, setActiveTab, setSelectedOrderId, selectedOrderId, activeTab]);
+  }, [searchParams, setActiveTab, setSelectedOrderId]); // Removed selectedOrderId and activeTab from dependencies
 
   // Keep URL in sync with activeTab whenever activeTab changes
   useEffect(() => {

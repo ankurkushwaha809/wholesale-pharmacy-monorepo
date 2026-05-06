@@ -3,6 +3,7 @@
 import { Download, Loader2 } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { useContextApi } from "../../hooks/useContextApi";
+import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 
 const TABS = [
@@ -111,11 +112,12 @@ const Orders = () => {
     message: "",
   });
   const [walletLoading, setWalletLoading] = useState(false);
-
+  const [, setSearchParams] = useSearchParams();
   const handleViewOrder = (orderId) => {
     console.log("Clicked Order ID:", orderId);
     setSelectedOrderId(orderId);
     setGlobalActiveTab("Order Detail");
+    setSearchParams({ tab: "Order Detail", id: orderId });
   };
 
   const fetchOrderById = async (orderId) => {
