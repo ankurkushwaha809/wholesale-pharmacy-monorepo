@@ -2337,8 +2337,12 @@ export const updateOrderStatus = async (req, res) => {
             order.paymentStatus = "refund_pending";
             order.refundStatus = "failed";
             order.refundCreditStatus = "none";
-            order.refundError = refundErr.error?.description || refundErr.message || "Refund initiation failed";
-            order.refundFailureReason = refundErr.error?.description || refundErr.message || "Failed to process refund";
+            const rawError = refundErr.error?.description || refundErr.message || "Refund initiation failed";
+            const detailedError = rawError.toLowerCase().includes("speed is invalid") 
+              ? "Instant refund not supported for this amount. Try increasing threshold to > 200 INR."
+              : rawError;
+            order.refundError = detailedError;
+            order.refundFailureReason = detailedError;
           }
         } else {
           order.paymentStatus = "unpaid";
@@ -2651,10 +2655,14 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
         });
 
         lockedOrder.paymentStatus = "refund_pending";
-        lockedOrder.refundError = refundErr.error?.description || refundErr.message || "Failed to process gateway refund.";
+        const rawError = refundErr.error?.description || refundErr.message || "Failed to process gateway refund.";
+        const detailedError = rawError.toLowerCase().includes("speed is invalid") 
+          ? "Instant refund not supported for this amount. Try increasing threshold to > 200 INR."
+          : rawError;
+        lockedOrder.refundError = detailedError;
         lockedOrder.refundStatus = "failed";
         lockedOrder.refundCreditStatus = "none";
-        lockedOrder.refundFailureReason = refundErr.error?.description || refundErr.message || "Gateway refund failed";
+        lockedOrder.refundFailureReason = detailedError;
         lockedOrder.refundRetryCount = (lockedOrder.refundRetryCount || 0) + 1;
         lockedOrder.refundInProgress = false;
         await lockedOrder.save();
@@ -2894,10 +2902,14 @@ export const processOrderRefund = async (req, res) => {
         });
 
         order.paymentStatus = "refund_pending";
-        order.refundError = refundErr.error?.description || refundErr.message || "Failed to process gateway refund.";
+        const rawError = refundErr.error?.description || refundErr.message || "Failed to process gateway refund.";
+        const detailedError = rawError.toLowerCase().includes("speed is invalid") 
+          ? "Instant refund not supported for this amount. Try increasing threshold to > 200 INR."
+          : rawError;
+        order.refundError = detailedError;
         order.refundStatus = "failed";
         order.refundCreditStatus = "none";
-        order.refundFailureReason = refundErr.error?.description || refundErr.message || "Gateway refund failed";
+        order.refundFailureReason = detailedError;
         order.refundRetryCount = (order.refundRetryCount || 0) + 1;
         order.refundInProgress = false;
         await order.save();
