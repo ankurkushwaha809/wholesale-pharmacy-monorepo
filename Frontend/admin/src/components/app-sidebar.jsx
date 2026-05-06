@@ -28,6 +28,7 @@ import {
   ChevronRight,
   CreditCard,
   ArrowRightLeft,
+  RefreshCw,
 } from "lucide-react";
 
 import { useContextApi } from "../hooks/useContextApi";
@@ -126,7 +127,7 @@ const items = [
       { title: "Payment Insights", icon: TrendingUp },
       { title: "Transactions", icon: FileText },
       { title: "Bank Settlements", icon: ArrowRightLeft },
-      { title: "Refunds History", icon: RefreshCcw },
+      { title: "Refunds History", icon: RefreshCw },
       { title: "Payment Links", icon: Globe },
     ],
   },
