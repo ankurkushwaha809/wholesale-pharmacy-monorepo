@@ -16,27 +16,24 @@ router.get("/summary", protect, authorizeRoles("admin"), async (req, res) => {
         const { keyId, keySecret } = getValidatedRazorpayConfig();
         const rzp = new Razorpay({ key_id: keyId, key_secret: keySecret });
 
-        // 1. Fetch Balance (Note: Razorpay API for balance might vary by account type)
-        // We use a fallback if the balance API is not enabled for the specific key
-        let balance = 0;
+        let balance = "N/A";
         try {
+            // Some accounts support rzp.balance.all()
             const balanceData = await rzp.balance.all();
-            balance = balanceData.items?.[0]?.balance || 0;
+            if (balanceData.items && balanceData.items.length > 0) {
+                balance = balanceData.items[0].balance / 100;
+            }
         } catch (e) {
-            console.warn("Balance API not accessible, likely insufficient permissions on API key");
-            balance = "N/A"; 
+            console.warn("Balance API not accessible for this account type.");
         }
 
-        // 2. Fetch Settlements (Last 5)
         const settlements = await rzp.settlements.all({ count: 5 });
-
-        // 3. Fetch Recent Payments (Last 10)
         const payments = await rzp.payments.all({ count: 10 });
 
         res.json({
             success: true,
             data: {
-                balance: balance !== "N/A" ? balance / 100 : "N/A", // Convert paise to INR
+                balance,
                 lastSettlement: settlements.items?.[0] || null,
                 recentSettlements: settlements.items || [],
                 recentPayments: payments.items || [],
@@ -44,56 +41,44 @@ router.get("/summary", protect, authorizeRoles("admin"), async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+        res.status(500).json({ success: false, message: error.message });
     }
 });
 
-/**
- * GET /api/payment-insights/stats
- * Fetch analytics for the last 7 days
- */
 router.get("/stats", protect, authorizeRoles("admin"), async (req, res) => {
     try {
         const { keyId, keySecret } = getValidatedRazorpayConfig();
         const rzp = new Razorpay({ key_id: keyId, key_secret: keySecret });
 
         const sevenDaysAgo = Math.floor((Date.now() - 7 * 24 * 60 * 60 * 1000) / 1000);
-        
-        // Fetch payments for the last 7 days
-        const payments = await rzp.payments.all({
-            from: sevenDaysAgo,
-            count: 100 // Adjust based on volume
-        });
+        const payments = await rzp.payments.all({ from: sevenDaysAgo, count: 100 });
 
-        // Simple aggregation logic
+        // Initialize last 7 days with 0
         const dailyStats = {};
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const dateStr = d.toLocaleDateString("en-IN");
+            dailyStats[dateStr] = { date: dateStr, amount: 0, count: 0 };
+        }
+
         payments.items.forEach(p => {
             const date = new Date(p.created_at * 1000).toLocaleDateString("en-IN");
-            if (!dailyStats[date]) {
-                dailyStats[date] = { date, amount: 0, count: 0, failed: 0 };
-            }
-            if (p.status === "captured") {
+            if (dailyStats[date] && p.status === "captured") {
                 dailyStats[date].amount += p.amount / 100;
                 dailyStats[date].count += 1;
-            } else if (p.status === "failed") {
-                dailyStats[date].failed += 1;
             }
         });
 
-        const statsArray = Object.values(dailyStats).reverse();
+        const statsArray = Object.values(dailyStats).sort((a, b) => {
+            const [da, ma, ya] = a.date.split('/');
+            const [db, mb, yb] = b.date.split('/');
+            return new Date(ya, ma-1, da) - new Date(yb, mb-1, db);
+        });
 
-        res.json({
-            success: true,
-            data: statsArray
-        });
+        res.json({ success: true, data: statsArray });
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+        res.status(500).json({ success: false, message: error.message });
     }
 });
 
