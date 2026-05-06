@@ -111,6 +111,7 @@ const VALID_DASHBOARD_TABS = new Set([
   "Delivered Orders",
   "Order Detail",
   "Policy Management",
+  "System Configuration",
 ]);
 
 const Dashboard = () => {
@@ -258,6 +259,8 @@ const Dashboard = () => {
         return <OrderDetail />;
       case "Policy Management":
         return <PolicyManagement />;
+      case "System Configuration":
+        return <SystemConfig />;
       default:
         return <PlaceholderPage title={activeTab || "Dashboard"} />;
     }

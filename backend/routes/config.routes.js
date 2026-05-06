@@ -10,7 +10,9 @@ const REFERRAL_AMOUNT_KEY = "referralBonusAmount";
 const REFERRAL_REWARDS_KEY = "referralRewards";
 const MIN_CHECKOUT_AMOUNT_KEY = "minimumCheckoutAmount";
 const REFUND_POLICY_KEY = "refundPolicyDays";
+const INSTANT_REFUND_THRESHOLD_KEY = "instantRefundThreshold";
 const DEFAULT_REFUND_POLICY_DAYS = 7;
+const DEFAULT_INSTANT_THRESHOLD = 2000;
 
 const DEFAULT_REWARDS = {
   retailerReferrer: 50,       // Retailer → Retailer: referrer gets ₹50
@@ -54,6 +56,18 @@ async function getRefundPolicyDays() {
   const doc = await Config.findOne({ key: REFUND_POLICY_KEY }).lean();
   const value = Number(doc?.value);
   const result = !Number.isFinite(value) || value < 1 ? DEFAULT_REFUND_POLICY_DAYS : Math.max(1, Math.round(value));
+  setCachedValue(cacheKey, result, 10 * 60 * 1000);
+  return result;
+}
+
+async function getInstantRefundThreshold() {
+  const cacheKey = "config:instantRefundThreshold";
+  const cached = getCachedValue(cacheKey);
+  if (cached != null) return cached;
+
+  const doc = await Config.findOne({ key: INSTANT_REFUND_THRESHOLD_KEY }).lean();
+  const value = Number(doc?.value);
+  const result = !Number.isFinite(value) || value < 0 ? DEFAULT_INSTANT_THRESHOLD : Math.round(value);
   setCachedValue(cacheKey, result, 10 * 60 * 1000);
   return result;
 }
@@ -244,6 +258,47 @@ router.put("/refund-policy", protect, authorizeRoles("admin"), async (req, res) 
     res.json({ message: "Refund policy updated", days });
   } catch (err) {
     res.status(500).json({ message: "Failed to update refund policy" });
+  }
+});
+
+/**
+ * GET /api/config/instant-refund-threshold
+ * Public: Get instant refund threshold in INR.
+ */
+router.get("/instant-refund-threshold", async (req, res) => {
+  try {
+    const threshold = await getInstantRefundThreshold();
+    res.json({ threshold });
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+/**
+ * PUT /api/config/instant-refund-threshold
+ * Admin: Set instant refund threshold in INR.
+ * Body: { threshold }
+ */
+router.put("/instant-refund-threshold", protect, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const threshold = Math.round(Number(req.body.threshold) || DEFAULT_INSTANT_THRESHOLD);
+    if (threshold < 0 || threshold > 1000000) {
+      return res.status(400).json({
+        message: "Threshold must be between 0 and ₹10,00,000",
+      });
+    }
+
+    await Config.findOneAndUpdate(
+      { key: INSTANT_REFUND_THRESHOLD_KEY },
+      { value: threshold },
+      { upsert: true, new: true }
+    );
+
+    invalidateCache("config:");
+
+    res.json({ message: "Instant refund threshold updated", threshold });
+  } catch (err) {
+    res.status(500).json({ message: "Failed to update instant refund threshold" });
   }
 });
 

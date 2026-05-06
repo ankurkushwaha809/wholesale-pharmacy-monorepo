@@ -159,6 +159,7 @@ const items = [
     icon: Settings,
     children: [
       { title: "Admin Security", icon: Settings },
+      { title: "System Configuration", icon: Settings },
       { title: "Policy Management", icon: FileText },
     ],
   },

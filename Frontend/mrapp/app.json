@@ -3,7 +3,7 @@
     "name": "KureMedi MR",
     "slug": "mrapp",
     "description": "Professional Business Management Tool for KureMedi Medical Representatives.",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mrapp",
@@ -13,12 +13,10 @@
       "supportsTablet": true
     },
     "android": {
-      "versionCode": 80,
+      "versionCode": 85,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,

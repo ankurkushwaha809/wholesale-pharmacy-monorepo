@@ -15,7 +15,8 @@
       "autoIncrement": true,
       "node": "20.18.1",
       "env": {
-        "NPM_CONFIG_LEGACY_PEER_DEPS": "1"
+        "NPM_CONFIG_LEGACY_PEER_DEPS": "1",
+        "EAS_BUILD_NO_EXPO_GO_WARNING": "1"
       }
     }
   },

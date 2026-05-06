@@ -9,6 +9,7 @@ export default function SystemConfig() {
 
   const [config, setConfig] = useState({
     minimumCheckoutAmount: 0,
+    instantRefundThreshold: 2000,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -16,10 +17,17 @@ export default function SystemConfig() {
   useEffect(() => {
     const fetchConfig = async () => {
       try {
-        const res = await axios.get(`${BASE_URL}/config/minimum-checkout-amount`);
-        const amount = Number(res?.data?.amount || 0);
+        const [checkoutRes, thresholdRes] = await Promise.all([
+          axios.get(`${BASE_URL}/config/minimum-checkout-amount`),
+          axios.get(`${BASE_URL}/config/instant-refund-threshold`),
+        ]);
+
+        const amount = Number(checkoutRes?.data?.amount || 0);
+        const threshold = Number(thresholdRes?.data?.threshold || 2000);
+
         setConfig({
           minimumCheckoutAmount: Number.isFinite(amount) ? Math.max(0, amount) : 0,
+          instantRefundThreshold: Number.isFinite(threshold) ? Math.max(0, threshold) : 2000,
         });
       } catch (err) {
         toast.error(err?.response?.data?.message || "Failed to load minimum checkout value");
@@ -43,14 +51,20 @@ export default function SystemConfig() {
     const amount = Math.max(0, Number(config.minimumCheckoutAmount) || 0);
     setSaving(true);
     try {
-      const res = await axios.put(`${BASE_URL}/config/minimum-checkout-amount`, {
-        amount,
+      const [checkoutRes, thresholdRes] = await Promise.all([
+        axios.put(`${BASE_URL}/config/minimum-checkout-amount`, {
+          amount: Math.max(0, Number(config.minimumCheckoutAmount) || 0),
+        }),
+        axios.put(`${BASE_URL}/config/instant-refund-threshold`, {
+          threshold: Math.max(0, Number(config.instantRefundThreshold) || 0),
+        }),
+      ]);
+
+      setConfig({
+        minimumCheckoutAmount: Number(checkoutRes?.data?.amount || 0),
+        instantRefundThreshold: Number(thresholdRes?.data?.threshold || 0),
       });
-      setConfig((prev) => ({
-        ...prev,
-        minimumCheckoutAmount: Number(res?.data?.amount ?? amount),
-      }));
-      toast.success("Minimum checkout value saved");
+      toast.success("System configuration saved");
     } catch (err) {
       toast.error(err?.response?.data?.message || "Failed to save minimum checkout value");
     } finally {
@@ -85,6 +99,28 @@ export default function SystemConfig() {
           />
           <p className="text-xs text-gray-500 mt-2">
             If checkout total is below this amount, users will see a message and cannot place the order.
+          </p>
+        </div>
+
+        <hr />
+
+        <div>
+          <label className="text-gray-700 mb-1 flex items-center gap-2">
+            <Settings size={16} /> Instant Refund Threshold (INR)
+          </label>
+          <input
+            type="number"
+            min="0"
+            name="instantRefundThreshold"
+            value={config.instantRefundThreshold}
+            onChange={handleChange}
+            placeholder="e.g. 2000"
+            className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-400"
+            disabled={loading || saving}
+          />
+          <p className="text-xs text-gray-500 mt-2">
+            Orders above this amount will be refunded using <strong>Razorpay Instant</strong> (extra fee apply).
+            Lower amounts will use <strong>Normal</strong> refund (5-7 days).
           </p>
         </div>
 

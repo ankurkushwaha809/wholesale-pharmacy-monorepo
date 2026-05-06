@@ -21,6 +21,8 @@ import {
 import RefundAuditLog from "../models/RefundAuditLog.js";
 import IdempotencyCache from "../models/IdempotencyCache.js";
 import WebhookEvent from "../models/WebhookEvent.js";
+import Order from "../models/order.model.js";
+import Config from "../model/Config.js";
 
 /**
  * Initialize circuit breaker and rate limiter (singleton)
@@ -391,9 +393,15 @@ export const createRefundWithProduction = async ({
 
             const amountPaise = Math.round(refundAmount * 100);
 
+            // Fetch dynamic threshold from Config (Default to 2000 if not set)
+            const thresholdDoc = await Config.findOne({ key: "instantRefundThreshold" }).lean();
+            const threshold = thresholdDoc ? Number(thresholdDoc.value) : 2000;
+
+            const speed = refundAmount >= threshold ? "instant" : "normal";
+
             return await client.payments.refund(paymentId, {
               amount: amountPaise,
-              speed: "normal",
+              speed: speed,
               notes: {
                 orderId: String(orderId),
                 source: "admin-cancel",
@@ -575,6 +583,68 @@ export const processWebhookEventWithProduction = async (
       tags: ["webhook", eventType],
       metadata: { webhookEventId: eventId, ipAddress },
     });
+
+    // 5. DASHBOARD SYNC: Update Order Status
+    if (eventType === "refund.processed" || eventType === "refund.created") {
+      const order = await Order.findOne({
+        $or: [{ razorpayPaymentId: paymentId }, { razorpayRefundId: refundId }],
+      });
+
+      if (order) {
+        order.refundStatus = "completed";
+        order.paymentStatus = "refunded";
+        order.refundProcessed = true;
+        order.refundAt = new Date();
+        
+        // If it's processed, mark as credited to bank for UI timeline
+        if (eventType === "refund.processed") {
+          order.refundCreditStatus = "credited";
+          order.refundCreditedAt = new Date();
+          order.refundGatewayStatus = "processed";
+        }
+        
+        await order.save();
+        console.log(`[DASHBOARD_SYNC] Order ${order.orderId} updated to ${order.refundStatus}`);
+      }
+    }
+
+    // 5. DASHBOARD SYNC: Update Order Status
+    if (eventType === "refund.processed" || eventType === "refund.created") {
+      const order = await Order.findOne({
+        $or: [{ razorpayPaymentId: paymentId }, { razorpayRefundId: refundId }],
+      });
+
+      if (order) {
+        order.refundStatus = "completed";
+        order.paymentStatus = "refunded";
+        order.refundProcessed = true;
+        order.refundAt = new Date();
+        
+        // If it's processed, mark as credited to bank for UI timeline
+        if (eventType === "refund.processed") {
+          order.refundCreditStatus = "credited";
+          order.refundCreditedAt = new Date();
+          order.refundGatewayStatus = "processed";
+        }
+        
+        await order.save();
+        console.log(`[DASHBOARD_SYNC] Order ${order.orderId} updated to SUCCESS`);
+      }
+    } else if (eventType === "refund.failed") {
+      // CORNER CASE: Handle Bank/Gateway failure
+      const order = await Order.findOne({
+        $or: [{ razorpayPaymentId: paymentId }, { razorpayRefundId: refundId }],
+      });
+
+      if (order) {
+        order.refundStatus = "failed";
+        order.refundFailureReason = refundEntity.error_description || "Refund rejected by bank/gateway";
+        order.refundProcessed = false;
+        await order.save();
+        
+        console.error(`[REFUND_FAILED] Order ${order.orderId} failed: ${order.refundFailureReason}`);
+      }
+    }
 
     // Mark as processed
     if (webhookId) {
