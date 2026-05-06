@@ -114,6 +114,7 @@ const VALID_DASHBOARD_TABS = new Set([
   "Order Detail",
   "Policy Management",
   "System Configuration",
+  "Payment Insights",
 ]);
 
 const Dashboard = () => {
