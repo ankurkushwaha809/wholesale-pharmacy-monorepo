@@ -122,7 +122,7 @@ const VALID_DASHBOARD_TABS = new Set([
 ]);
 
 const Dashboard = () => {
-  const { activeTab, setActiveTab, getMyProfile } = useContextApi();
+  const { activeTab, setActiveTab, getMyProfile, setSelectedOrderId, selectedOrderId } = useContextApi();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
   const [isPrimaryAdmin, setIsPrimaryAdmin] = useState(false);
@@ -147,23 +147,38 @@ const Dashboard = () => {
   // Sync URL -> activeTab on mount and when URL changes
   useEffect(() => {
     const tabFromUrl = searchParams.get("tab");
+    const idFromUrl = searchParams.get("id");
+
+    if (idFromUrl && idFromUrl !== selectedOrderId) {
+      setSelectedOrderId(idFromUrl);
+    }
+
     if (!tabFromUrl) return;
 
     const normalizedTab = LEGACY_TAB_REDIRECTS[tabFromUrl] || tabFromUrl;
     const finalTab = VALID_DASHBOARD_TABS.has(normalizedTab) ? normalizedTab : "Home";
     setActiveTab(finalTab);
-  }, [searchParams, setActiveTab]);
+  }, [searchParams, setActiveTab, setSelectedOrderId, selectedOrderId]);
 
   // Keep URL in sync with activeTab whenever activeTab changes
   useEffect(() => {
     const tabFromUrl = searchParams.get("tab");
-    if (activeTab && activeTab !== "Home" && activeTab !== tabFromUrl) {
-      setSearchParams({ tab: activeTab });
+    const idFromUrl = searchParams.get("id");
+
+    if (activeTab && activeTab !== "Home") {
+      const newParams = { tab: activeTab };
+      if (activeTab === "Order Detail" && selectedOrderId) {
+        newParams.id = selectedOrderId;
+      }
+      
+      // Only update if different from current URL to avoid infinite loops
+      if (activeTab !== tabFromUrl || (activeTab === "Order Detail" && selectedOrderId !== idFromUrl)) {
+        setSearchParams(newParams);
+      }
     } else if (activeTab === "Home" && tabFromUrl) {
-      // Clear search params if tab is Home (default)
       setSearchParams({});
     }
-  }, [activeTab, setSearchParams, searchParams]);
+  }, [activeTab, selectedOrderId, setSearchParams, searchParams]);
 
   const renderPage = () => {
     switch (activeTab) {
