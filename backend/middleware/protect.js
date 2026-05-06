@@ -163,11 +163,13 @@ export const protect = async (req, res, next) => {
       req.session = session;
       next();
     } catch (error) {
+      console.error("[AUTH] Token Verification Error:", error.message, "Token:", token?.substring(0, 10) + "...");
       return res.status(401).json({ 
         message: "Not authorized, token failed",
         code: "TOKEN_VERIFICATION_FAILED",
       });
     }
+
   } else {
     return res.status(401).json({ 
       message: "Not authorized, no token",
