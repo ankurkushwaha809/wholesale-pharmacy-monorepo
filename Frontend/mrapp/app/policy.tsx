@@ -3,25 +3,22 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
   View,
+  Text,
   Pressable,
-  useWindowDimensions,
+  StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import RenderHTML from 'react-native-render-html';
+import { WebView } from 'react-native-webview';
 import { getPolicies } from '@/src/api';
 
 const TINT = '#0d9488';
 
 export default function PolicyScreen() {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const [loading, setLoading] = useState(true);
   const [policies, setPolicies] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'privacy' | 'terms'>('privacy');
+  const [activeTab, setActiveTab] = useState<'privacy' | 'terms' | 'refund'>('privacy');
 
   useEffect(() => {
     getPolicies()
@@ -32,7 +29,62 @@ export default function PolicyScreen() {
       .finally(() => setLoading(false));
   }, []);
 
-  const content = activeTab === 'privacy' ? policies?.privacy : policies?.terms;
+  const content = activeTab === 'privacy' 
+    ? policies?.privacy?.content 
+    : activeTab === 'terms' 
+      ? policies?.terms?.content 
+      : policies?.refund?.content;
+
+  const htmlContent = `
+    <html>
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <style>
+          @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap');
+          * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+          body { 
+            font-family: 'Outfit', -apple-system, sans-serif; 
+            padding: 20px; 
+            color: #475569; 
+            line-height: 1.6; 
+            background-color: #ffffff;
+            margin: 0;
+            width: 100%;
+            overflow-x: hidden;
+            word-wrap: break-word;
+          }
+          h1 { font-size: 22px; color: #0f172a; margin-bottom: 16px; font-weight: 800; line-height: 1.2; }
+          h2 { 
+            color: #0f172a; 
+            font-size: 18px; 
+            font-weight: 800;
+            margin-top: 28px; 
+            margin-bottom: 10px;
+            letter-spacing: -0.01em;
+            line-height: 1.3;
+          }
+          p { font-size: 14px; margin-bottom: 16px; }
+          ul { padding-left: 18px; margin-bottom: 20px; }
+          li { margin-bottom: 8px; font-size: 14px; }
+          strong { color: #1e293b; font-weight: 600; }
+          .last-updated {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 30px;
+            display: block;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 10px;
+          }
+        </style>
+      </head>
+      <body>
+        <span class="last-updated">Last Updated: ${new Date().toLocaleDateString('en-IN', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+        ${content || "<p style='text-align:center; margin-top:40px; color:#94a3b8;'>Loading policy content...</p>"}
+      </body>
+    </html>
+  `;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -40,7 +92,7 @@ export default function PolicyScreen() {
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={28} color="#111" />
         </Pressable>
-        <Text style={styles.headerTitle}>Privacy & Legal</Text>
+        <Text style={styles.headerTitle}>Legal Policies</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -49,71 +101,33 @@ export default function PolicyScreen() {
           onPress={() => setActiveTab('privacy')}
           style={[styles.tab, activeTab === 'privacy' && styles.activeTab]}
         >
-          <Text style={[styles.tabText, activeTab === 'privacy' && styles.activeTabText]}>
-            Privacy Policy
-          </Text>
+          <Text style={[styles.tabText, activeTab === 'privacy' && styles.activeTabText]}>Privacy</Text>
         </Pressable>
         <Pressable
           onPress={() => setActiveTab('terms')}
           style={[styles.tab, activeTab === 'terms' && styles.activeTab]}
         >
-          <Text style={[styles.tabText, activeTab === 'terms' && styles.activeTabText]}>
-            Terms & Conditions
-          </Text>
+          <Text style={[styles.tabText, activeTab === 'terms' && styles.activeTabText]}>Terms</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setActiveTab('refund')}
+          style={[styles.tab, activeTab === 'refund' && styles.activeTab]}
+        >
+          <Text style={[styles.tabText, activeTab === 'refund' && styles.activeTabText]}>Refund</Text>
         </Pressable>
       </View>
 
       {loading ? (
-        <View style={styles.center}>
+        <View style={[styles.center, { backgroundColor: '#ffffff' }]}>
           <ActivityIndicator size="large" color={TINT} />
         </View>
       ) : (
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={{
-            padding: 20,
-            paddingBottom: insets.bottom + 40,
-          }}
+        <WebView 
+          originWhitelist={['*']}
+          source={{ html: htmlContent }}
+          style={styles.webview}
           showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.policyTitle}>{content?.title || 'Policy'}</Text>
-          {content?.content ? (
-            <RenderHTML
-              contentWidth={width - 40}
-              source={{ html: String(content.content) }}
-              tagsStyles={{
-                h2: {
-                  fontSize: 18,
-                  fontWeight: '700',
-                  color: '#111',
-                  marginTop: 20,
-                  marginBottom: 10,
-                },
-                p: {
-                  fontSize: 14,
-                  lineHeight: 22,
-                  color: '#374151',
-                  marginBottom: 12,
-                },
-                ul: {
-                  marginBottom: 12,
-                },
-                li: {
-                  fontSize: 14,
-                  lineHeight: 22,
-                  color: '#374151',
-                  marginBottom: 4,
-                },
-                strong: {
-                  fontWeight: '700',
-                  color: '#111',
-                },
-              }}
-            />
-          ) : (
-            <Text style={styles.noContent}>No content available.</Text>
-          )}
-        </ScrollView>
+        />
       )}
     </View>
   );
@@ -136,7 +150,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     padding: 4,
     backgroundColor: '#f3f4f6',
-    margin: 16,
+    marginHorizontal: 16,
+    marginTop: 16,
+    marginBottom: 8,
     borderRadius: 12,
   },
   tab: {
@@ -156,17 +172,5 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 13, fontWeight: '600', color: '#6b7280' },
   activeTabText: { color: TINT },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  scroll: { flex: 1 },
-  policyTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#111',
-    marginBottom: 20,
-  },
-  noContent: {
-    fontSize: 14,
-    color: '#6b7280',
-    textAlign: 'center',
-    marginTop: 40,
-  },
+  webview: { flex: 1 },
 });

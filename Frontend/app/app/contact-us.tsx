@@ -27,95 +27,165 @@ export default function ContactUs() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
+      <View style={{ backgroundColor: '#ffffff' }} className="flex-1 items-center justify-center">
         <ActivityIndicator size="large" color="#0d9488" />
       </View>
     );
   }
 
   return (
-    <View style={{ paddingTop: insets.top }} className="flex-1 bg-[#f8faf8]">
-      <View className="flex-row items-center px-4 py-3 bg-white border-b border-gray-200">
-        <Pressable onPress={() => router.back()} hitSlop={12} className="p-1">
-          <Ionicons name="chevron-back" size={28} color="#111" />
+    <View style={{ paddingTop: insets.top, backgroundColor: '#f8fafc', flex: 1 }}>
+      {/* Header */}
+      <View style={{ 
+        backgroundColor: '#ffffff', 
+        borderBottomColor: '#f1f5f9', 
+        borderBottomWidth: 1, 
+        flexDirection: 'row', 
+        alignItems: 'center', 
+        paddingHorizontal: 16, 
+        paddingVertical: 12 
+      }}>
+        <Pressable onPress={() => router.back()} hitSlop={12} style={{ padding: 4 }}>
+          <Ionicons name="chevron-back" size={28} color="#1e293b" />
         </Pressable>
-        <Text className="flex-1 text-lg font-semibold text-black text-center -ml-6">
-          Contact Us
+        <Text style={{ 
+          flex: 1, 
+          fontSize: 18, 
+          fontWeight: '700', 
+          color: '#0f172a', 
+          textAlign: 'center', 
+          marginRight: 32 
+        }}>
+          Contact Support
         </Text>
-        <View className="w-9" />
       </View>
 
       <ScrollView
-        className="flex-1"
+        style={{ flex: 1 }}
         contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingTop: 24,
+          paddingHorizontal: 20,
+          paddingTop: 32,
           paddingBottom: insets.bottom + 24,
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="items-center mb-8">
-          <View className="w-20 h-20 rounded-3xl bg-teal-50 items-center justify-center mb-4">
+        {/* Intro Section */}
+        <View style={{ alignItems: 'center', marginBottom: 32 }}>
+          <View style={{ 
+            width: 80, 
+            height: 80, 
+            borderRadius: 24, 
+            backgroundColor: '#f0fdfa', 
+            borderColor: '#ccfbf1', 
+            borderWidth: 1, 
+            alignItems: 'center', 
+            justifyContent: 'center', 
+            marginBottom: 16,
+            shadowColor: '#0d9488',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
+            elevation: 3
+          }}>
             <Ionicons name="headset" size={40} color="#0d9488" />
           </View>
-          <Text className="text-2xl font-black text-slate-900">Get in Touch</Text>
-          <Text className="text-slate-500 text-center mt-2 px-6">
+          <Text style={{ fontSize: 24, fontWeight: '800', color: '#0f172a', marginBottom: 8 }}>Get in Touch</Text>
+          <Text style={{ fontSize: 14, color: '#64748b', textAlign: 'center', paddingHorizontal: 20, lineHeight: 20 }}>
             Our support team is here to help you with your orders and queries.
           </Text>
         </View>
 
-        <View className="bg-white rounded-[24px] p-6 border border-slate-100 shadow-sm mb-6">
-          <Pressable onPress={handleEmail} className="flex-row items-center mb-6">
-            <View className="w-12 h-12 rounded-2xl bg-blue-50 items-center justify-center mr-4">
+        {/* Contact Info Card */}
+        <View style={{ 
+          backgroundColor: '#ffffff', 
+          borderRadius: 24, 
+          padding: 24, 
+          borderWidth: 1, 
+          borderColor: '#f1f5f9',
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.05,
+          shadowRadius: 10,
+          elevation: 2,
+          marginBottom: 24
+        }}>
+          {/* Email */}
+          <Pressable onPress={handleEmail} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
+            <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: '#eff6ff', alignItems: 'center', justifyContent: 'center', marginRight: 16 }}>
               <Ionicons name="mail" size={24} color="#2563eb" />
             </View>
-            <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-400 uppercase tracking-widest">Email Us</Text>
-              <Text className="text-base font-bold text-slate-800">{contact?.email || "support@kuremedi.com"}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 10, fontWeight: '800', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 2 }}>Email Us</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: '#1e293b' }}>{contact?.email || "support@kuremedi.com"}</Text>
             </View>
           </Pressable>
 
-          <Pressable onPress={handleCall} className="flex-row items-center mb-6">
-            <View className="w-12 h-12 rounded-2xl bg-green-50 items-center justify-center mr-4">
+          {/* Phone */}
+          <Pressable onPress={handleCall} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
+            <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: '#ecfdf5', alignItems: 'center', justifyContent: 'center', marginRight: 16 }}>
               <Ionicons name="call" size={24} color="#10b981" />
             </View>
-            <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-400 uppercase tracking-widest">Call Us</Text>
-              <Text className="text-base font-bold text-slate-800">{contact?.phone || "+91 85278 46863"}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 10, fontWeight: '800', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 2 }}>Call Us</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: '#1e293b' }}>{contact?.phone || "+91 85278 46863"}</Text>
             </View>
           </Pressable>
 
-          <View className="flex-row items-center mb-6">
-            <View className="w-12 h-12 rounded-2xl bg-amber-50 items-center justify-center mr-4">
+          {/* Hours */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
+            <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: '#fffbeb', alignItems: 'center', justifyContent: 'center', marginRight: 16 }}>
               <Ionicons name="time" size={24} color="#d97706" />
             </View>
-            <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-400 uppercase tracking-widest">Operating Hours</Text>
-              <Text className="text-base font-bold text-slate-800">{contact?.hours || "Mon–Sat: 10AM–7PM"}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 10, fontWeight: '800', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 2 }}>Operating Hours</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: '#1e293b' }}>{contact?.hours || "Mon–Sat: 10AM–7PM"}</Text>
             </View>
           </View>
 
-          <View className="flex-row items-center">
-            <View className="w-12 h-12 rounded-2xl bg-slate-50 items-center justify-center mr-4">
+          {/* Address */}
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', marginRight: 16 }}>
               <Ionicons name="location" size={24} color="#64748b" />
             </View>
-            <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-400 uppercase tracking-widest">Office Address</Text>
-              <Text className="text-sm font-medium text-slate-600 mt-1 leading-5">{contact?.address || "Sector 62, Noida, Uttar Pradesh, India"}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 10, fontWeight: '800', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 2 }}>Office Address</Text>
+              <Text style={{ fontSize: 14, fontWeight: '500', color: '#475569', lineHeight: 20 }}>{contact?.address || "Sector 62, Noida, Uttar Pradesh, India"}</Text>
             </View>
           </View>
         </View>
 
-        <View className="bg-teal-600 rounded-[24px] p-6 items-center">
-          <Text className="text-white text-lg font-bold mb-2">Need Instant Help?</Text>
-          <Text className="text-teal-100 text-center text-sm mb-6 leading-5">
+        {/* Live Chat Card */}
+        <View style={{ 
+          backgroundColor: '#0d9488', 
+          borderRadius: 24, 
+          padding: 24, 
+          alignItems: 'center',
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.2,
+          shadowRadius: 12,
+          elevation: 5
+        }}>
+          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255, 255, 255, 0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+            <Ionicons name="chatbubbles" size={24} color="#ffffff" />
+          </View>
+          <Text style={{ fontSize: 18, fontWeight: '700', color: '#ffffff', marginBottom: 8 }}>Need Instant Help?</Text>
+          <Text style={{ fontSize: 13, color: '#ccfbf1', textAlign: 'center', marginBottom: 24, lineHeight: 18 }}>
             Start a live chat with our support team for quick resolution of your queries.
           </Text>
           <Pressable 
             onPress={() => router.push("/supports")}
-            className="bg-white px-8 py-3 rounded-xl shadow-lg"
+            style={({ pressed }) => ({
+              backgroundColor: '#ffffff',
+              paddingHorizontal: 32,
+              paddingVertical: 14,
+              borderRadius: 12,
+              opacity: pressed ? 0.9 : 1,
+              width: '100%',
+              alignItems: 'center'
+            })}
           >
-            <Text className="text-teal-700 font-bold">Start Live Chat</Text>
+            <Text style={{ color: '#0d9488', fontWeight: '800', fontSize: 14, textTransform: 'uppercase', letterSpacing: 1 }}>Start Live Chat</Text>
           </Pressable>
         </View>
       </ScrollView>

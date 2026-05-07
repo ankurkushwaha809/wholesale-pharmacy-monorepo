@@ -41,37 +41,7 @@ export default function ProfileScreen() {
     );
   }
 
-  if (!isAuthenticated || !user) {
-    return (
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
-        ]}
-      >
-        <Text style={styles.title}>MR Profile</Text>
-        <View style={styles.card}>
-          <View style={styles.iconCircle}>
-            <Ionicons name="person-outline" size={56} color="#0d9488" />
-          </View>
-          <Text style={styles.welcomeTitle}>{APP_NAME}</Text>
-          <Text style={styles.welcomeSubtitle}>
-            Sign in as an {ENTITY_FULL} to access KYC, referrals, and commission
-          </Text>
-          <Pressable onPress={() => router.push('/login')} style={styles.primaryBtn}>
-            <Text style={styles.primaryBtnText}>Sign In</Text>
-            <Ionicons name="arrow-forward" size={20} color="#fff" />
-          </Pressable>
-        </View>
-      </ScrollView>
-    );
-  }
 
-  const kycStatus = user.kyc || 'BLANK';
-  const kycStyle = KYC_STATUS_STYLES[kycStatus] ?? KYC_STATUS_STYLES.BLANK;
-  const displayName = user.name || 'User';
-  const displayPhone = user.phone ? `+91 ${user.phone}` : '';
 
   return (
     <ScrollView
@@ -81,52 +51,92 @@ export default function ProfileScreen() {
     >
       <View style={[styles.content, { paddingTop: insets.top + 24 }]}>
         <View style={styles.titleRow}>
-          <Text style={styles.title}>Profile</Text>
-          <View style={styles.partnerBadge}>
-            <Text style={styles.partnerBadgeText}>Partner</Text>
-          </View>
+          <Text style={styles.title}>{isAuthenticated && user ? 'Profile' : 'MR Profile'}</Text>
+          {isAuthenticated && user && (
+            <View style={styles.partnerBadge}>
+              <Text style={styles.partnerBadgeText}>Partner</Text>
+            </View>
+          )}
         </View>
-        <View style={styles.card}>
-          <View style={styles.profileRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{displayName.charAt(0).toUpperCase()}</Text>
+
+        {isAuthenticated && user ? (
+          /* Logged In User Card */
+          <View style={styles.card}>
+            <View style={styles.profileRow}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{(user.name || 'U').charAt(0).toUpperCase()}</Text>
+              </View>
+              <View style={styles.profileInfo}>
+                <Text style={styles.profileName}>{user.name || 'User'}</Text>
+                <Text style={styles.profileMeta}>{user.phone ? `+91 ${user.phone}` : ''}</Text>
+                {user.email ? <Text style={styles.profileMeta}>{user.email}</Text> : null}
+              </View>
             </View>
-            <View style={styles.profileInfo}>
-              <Text style={styles.profileName}>{displayName}</Text>
-              <Text style={styles.profileMeta}>{displayPhone}</Text>
-              {user.email ? <Text style={styles.profileMeta}>{user.email}</Text> : null}
+            <View style={styles.kycRow}>
+              <Text style={styles.kycLabel}>KYC Status</Text>
+              <View style={[styles.kycBadge, { backgroundColor: (KYC_STATUS_STYLES[user.kyc || 'BLANK'] || KYC_STATUS_STYLES.BLANK).bg }]}>
+                <Text style={[styles.kycBadgeText, { color: (KYC_STATUS_STYLES[user.kyc || 'BLANK'] || KYC_STATUS_STYLES.BLANK).text }]}>{user.kyc || 'BLANK'}</Text>
+              </View>
             </View>
+            {user.referralCode ? (
+              <Text style={styles.refCode}>Referral Code: {user.referralCode}</Text>
+            ) : null}
+            <Text style={styles.adminNote}>{ADMIN_AGENT_CONTEXT}</Text>
           </View>
-          <View style={styles.kycRow}>
-            <Text style={styles.kycLabel}>KYC Status</Text>
-            <View style={[styles.kycBadge, { backgroundColor: kycStyle.bg }]}>
-              <Text style={[styles.kycBadgeText, { color: kycStyle.text }]}>{kycStatus}</Text>
+        ) : (
+          /* Guest Welcome Card */
+          <View style={styles.card}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="person-outline" size={56} color="#0d9488" />
             </View>
+            <Text style={styles.welcomeTitle}>{APP_NAME}</Text>
+            <Text style={styles.welcomeSubtitle}>
+              Sign in as an {ENTITY_FULL} to access KYC, referrals, and commission
+            </Text>
+            <Pressable onPress={() => router.push('/login')} style={styles.primaryBtn}>
+              <Text style={styles.primaryBtnText}>Sign In</Text>
+              <Ionicons name="arrow-forward" size={20} color="#fff" />
+            </Pressable>
           </View>
-          {user.referralCode ? (
-            <Text style={styles.refCode}>Referral Code: {user.referralCode}</Text>
-          ) : null}
-          <Text style={styles.adminNote}>{ADMIN_AGENT_CONTEXT}</Text>
-        </View>
+        )}
+
+        {/* Action Menu (Visible to Logged In Users) */}
+        {isAuthenticated && user && (
+          <View style={styles.menu}>
+            <Pressable onPress={() => router.push('/kyc')} style={styles.menuItem}>
+              <Ionicons name="shield-checkmark-outline" size={22} color="#6b7280" />
+              <Text style={styles.menuText}>KYC Verification</Text>
+              <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+            </Pressable>
+            <Pressable onPress={() => router.push('/refer-earn')} style={styles.menuItem}>
+              <Ionicons name="gift-outline" size={22} color="#6b7280" />
+              <Text style={styles.menuText}>Refer & Earn</Text>
+              <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+            </Pressable>
+            <Pressable onPress={() => router.push('/commission')} style={styles.menuItem}>
+              <Ionicons name="wallet-outline" size={22} color="#6b7280" />
+              <Text style={styles.menuText}>Commission</Text>
+              <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+            </Pressable>
+          </View>
+        )}
+
+        {/* Information & Support (Visible to Everyone) */}
+        <Text style={styles.sectionLabel}>Help & Information</Text>
         <View style={styles.menu}>
-          <Pressable onPress={() => router.push('/kyc')} style={styles.menuItem}>
-            <Ionicons name="shield-checkmark-outline" size={22} color="#6b7280" />
-            <Text style={styles.menuText}>KYC Verification</Text>
-            <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
-          </Pressable>
-          <Pressable onPress={() => router.push('/refer-earn')} style={styles.menuItem}>
-            <Ionicons name="gift-outline" size={22} color="#6b7280" />
-            <Text style={styles.menuText}>Refer & Earn</Text>
-            <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
-          </Pressable>
-          <Pressable onPress={() => router.push('/commission')} style={styles.menuItem}>
-            <Ionicons name="wallet-outline" size={22} color="#6b7280" />
-            <Text style={styles.menuText}>Commission</Text>
-            <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
-          </Pressable>
           <Pressable onPress={() => router.push('/supports')} style={styles.menuItem}>
             <Ionicons name="headset-outline" size={22} color="#6b7280" />
-            <Text style={styles.menuText}>Support</Text>
+            <Text style={styles.menuText}>Support & Live Chat</Text>
+            <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+          </Pressable>
+          <Pressable onPress={() => router.push('/contact-us' as any)} style={styles.menuItem}>
+            <Ionicons name="call-outline" size={22} color="#6b7280" />
+            <Text style={styles.menuText}>Contact Information</Text>
+            <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+          </Pressable>
+          <Pressable onPress={() => router.push('/faq' as any)} style={styles.menuItem}>
+            <Ionicons name="help-circle-outline" size={22} color="#6b7280" />
+            <Text style={styles.menuText}>FAQs</Text>
             <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
           </Pressable>
           <Pressable onPress={() => router.push('/policy')} style={styles.menuItem}>
@@ -135,10 +145,14 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
           </Pressable>
         </View>
-        <Pressable onPress={logout} style={styles.logoutBtn}>
-          <Ionicons name="log-out-outline" size={22} color="#dc2626" />
-          <Text style={styles.logoutText}>Logout</Text>
-        </Pressable>
+
+        {/* Logout (Logged In Only) */}
+        {isAuthenticated && (
+          <Pressable onPress={logout} style={styles.logoutBtn}>
+            <Ionicons name="log-out-outline" size={22} color="#dc2626" />
+            <Text style={styles.logoutText}>Logout</Text>
+          </Pressable>
+        )}
       </View>
     </ScrollView>
   );
@@ -217,6 +231,15 @@ const styles = StyleSheet.create({
   kycBadgeText: { fontSize: 12, fontWeight: '600' },
   refCode: { fontSize: 12, color: '#6b7280', marginTop: 8 },
   adminNote: { fontSize: 11, color: '#9ca3af', marginTop: 12, fontStyle: 'italic' },
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#94a3b8',
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
   menu: {
     backgroundColor: '#fff',
     borderRadius: 16,
