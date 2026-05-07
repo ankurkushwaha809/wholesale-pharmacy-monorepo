@@ -429,14 +429,32 @@ export default function PolicyManagement() {
                           <Trash2 size={15} />
                         </button>
                       </div>
-                      <div style={{ marginBottom: 10 }}>
-                        <label style={{ fontSize: 10, fontWeight: 800, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em", display: "block", marginBottom: 4 }}>Question</label>
-                        <input
-                          style={{ ...inputStyle(), fontWeight: 600 }}
-                          value={item.q}
-                          onChange={(e) => updateFaq(i, "q", e.target.value)}
-                          placeholder="Enter question..."
-                        />
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 10 }}>
+                        <div>
+                          <label style={{ fontSize: 10, fontWeight: 800, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em", display: "block", marginBottom: 4 }}>Category</label>
+                          <input
+                            style={inputStyle()}
+                            value={item.category || ""}
+                            onChange={(e) => updateFaq(i, "category", e.target.value)}
+                            placeholder="e.g. General, KYC..."
+                            list="faq-categories"
+                          />
+                          <datalist id="faq-categories">
+                            <option value="General Questions" />
+                            <option value="KYC & Verification" />
+                            <option value="Orders & Payments" />
+                            <option value="Account & Privacy" />
+                          </datalist>
+                        </div>
+                        <div>
+                          <label style={{ fontSize: 10, fontWeight: 800, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em", display: "block", marginBottom: 4 }}>Question</label>
+                          <input
+                            style={{ ...inputStyle(), fontWeight: 600 }}
+                            value={item.q}
+                            onChange={(e) => updateFaq(i, "q", e.target.value)}
+                            placeholder="Enter question..."
+                          />
+                        </div>
                       </div>
                       <div>
                         <label style={{ fontSize: 10, fontWeight: 800, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em", display: "block", marginBottom: 4 }}>Answer</label>

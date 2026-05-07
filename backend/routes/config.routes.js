@@ -378,11 +378,13 @@ const DEFAULT_POLICIES = {
     ` 
   },
   faq: [
-    { q: "How do I verify my account?", a: "Upload your drug license and GST details in the Profile > KYC section. Our team will verify it within 24-48 hours." },
-    { q: "What is the minimum order amount?", a: "The minimum checkout amount varies by region but is generally ₹500 for most locations." },
-    { q: "How can I track my order?", a: "Go to 'My Orders' and click on 'Track Order' to see real-time updates from our delivery partners." },
-    { q: "Can I pay using my wallet?", a: "Yes, you can use your wallet balance for partial or full payment of any order." },
-    { q: "What if a product is out of stock?", a: "You can add it to your wishlist, and we will notify you as soon as it becomes available again." }
+    { category: "General Questions", q: "What is Kuremedi?", a: "Kuremedi is a specialized B2B pharmaceutical marketplace that connects licensed retailers and chemists directly with distributors for bulk procurement of medicines and healthcare products." },
+    { category: "General Questions", q: "Is Kuremedi available for general consumers?", a: "No. Kuremedi is strictly a Business-to-Business (B2B) platform. It is designed only for licensed pharmaceutical entities and is not intended for the general public." },
+    { category: "KYC & Verification", q: "Which documents are required for KYC?", a: "List of Required Documents: Drug License (Form 20/21), GST Registration Certificate, Business PAN Card, Identity Proof (Aadhaar/Voter ID), and Shop/Entity Photograph." },
+    { category: "KYC & Verification", q: "How long does the verification take?", a: "Once you upload all documents, our team typically verifies the account within 24–48 business hours." },
+    { category: "Orders & Payments", q: "What are the available payment methods?", a: "We support all major payment methods including UPI, Credit/Debit Cards, Net Banking, and our internal KureMedi Wallet." },
+    { category: "Orders & Payments", q: "Can I cancel my order?", a: "Yes, orders can be cancelled within 2 hours of placement, provided the status is still 'Pending' or 'Confirmed'." },
+    { category: "Account & Privacy", q: "How can I delete my account?", a: "We provide an instant account deletion option. You can visit https://www.kuremedi.com/delete-account, login, and trigger an automated deletion of your profile data." }
   ],
   contact: { 
     email: "support@kuremedi.com", 

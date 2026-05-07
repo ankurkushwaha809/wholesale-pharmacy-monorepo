@@ -6,6 +6,7 @@ import * as api from "@/api";
 
 export default function FAQPage() {
   const router = useRouter();
+  const [policies, setPolicies] = useState(null);
   const [faqs, setFaqs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -14,7 +15,10 @@ export default function FAQPage() {
 
   useEffect(() => {
     api.getPolicies()
-      .then((d) => setFaqs(d?.faq || []))
+      .then((d) => {
+        setPolicies(d);
+        setFaqs(d?.faq || []);
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -120,10 +124,10 @@ export default function FAQPage() {
   );
 
   const contactInfo = [
-    { icon: Mail, label: "Email", val: "support@kuremedi.com" },
-    { icon: Phone, label: "Phone", val: "+91 85278 46863" },
-    { icon: MapPin, label: "Address", val: "Sector 62, Noida, UP" },
-    { icon: Clock, label: "Hours", val: "Mon–Sat 10AM–7PM" },
+    { icon: Mail, label: "Email", val: policies?.contact?.email || "support@kuremedi.com" },
+    { icon: Phone, label: "Phone", val: policies?.contact?.phone || "+91 85278 46863" },
+    { icon: MapPin, label: "Address", val: policies?.contact?.address || "Sector 62, Noida, UP" },
+    { icon: Clock, label: "Hours", val: policies?.contact?.hours || "Mon–Sat 10AM–7PM" },
   ];
 
   return (
