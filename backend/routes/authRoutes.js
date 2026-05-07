@@ -2657,6 +2657,31 @@ router.get(
 // ----------------------
 // Delete all KYC documents for a user (admin only)
 // ----------------------
+// ----------------------
+// Request account deletion
+// ----------------------
+router.post("/request-deletion", protect, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+    }
+
+    user.deletionRequested = true;
+    user.deletionRequestedAt = new Date();
+    await user.save();
+
+    res.json({
+      success: true,
+      message: "Your account deletion request has been submitted to the administrator.",
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Failed to submit deletion request" });
+  }
+});
+
 router.delete(
   "/kyc-documents/:userId",
   protect,

@@ -106,6 +106,8 @@ const userSchema = new mongoose.Schema(
     isBlocked: { type: Boolean, default: false },
     blockReason: { type: String, trim: true, default: "" },
     expoPushTokens: [{ type: String, trim: true }],
+    deletionRequested: { type: Boolean, default: false },
+    deletionRequestedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

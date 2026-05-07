@@ -199,3 +199,5 @@ export const sendSupportMessage = (ticketId, body, attachment) =>
   });
 
 export const getPolicies = () => apiGet("/config/policies");
+
+export const requestDeletion = () => apiPost("/auth/request-deletion");
