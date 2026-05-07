@@ -74,7 +74,7 @@ export default function FAQPage() {
     .faq-chevron{color:#94a3b8;transition:transform .3s;flex-shrink:0}
     .faq-item.open .faq-chevron{transform:rotate(180deg);color:#10b981}
     .faq-a-wrap{max-height:0;overflow:hidden;transition:max-height .35s ease}
-    .faq-a-wrap.open{max-height:600px}
+    .faq-a-wrap.open{max-height:3000px}
     .faq-a{padding:0 24px 20px 66px;font-size:14px;color:#475569;line-height:1.8;border-top:1px solid #f0fdf4;white-space:pre-wrap}
     .faq-a p{margin:12px 0 0}
 
