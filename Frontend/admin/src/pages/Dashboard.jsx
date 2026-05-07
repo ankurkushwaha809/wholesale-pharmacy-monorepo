@@ -56,6 +56,7 @@ import ReferralTracking from "../components/AgentManagement/ReferralTracking";
 import LowStockAlerts from "../components/LowStockAlerts";
 import UserSessionManagement from "../components/UserSessions";
 import PolicyManagement from "../components/settings/PolicyManagement";
+import DeletedUsers from "../components/DeletedUsers";
 
 const SIDEBAR_WIDTH = 288; // 18rem = 288px (w-72)
 
@@ -119,6 +120,7 @@ const VALID_DASHBOARD_TABS = new Set([
   "Bank Settlements",
   "Refunds History",
   "Payment Links",
+  "Deleted Users",
 ]);
 
 const Dashboard = () => {
@@ -297,6 +299,8 @@ const Dashboard = () => {
         return <PolicyManagement />;
       case "System Configuration":
         return <SystemConfig />;
+      case "Deleted Users":
+        return <DeletedUsers />;
       default:
         return <PlaceholderPage title={activeTab || "Dashboard"} />;
     }

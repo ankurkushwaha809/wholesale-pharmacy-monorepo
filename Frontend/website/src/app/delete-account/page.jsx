@@ -42,7 +42,13 @@ export default function DeleteAccountPage() {
     try {
       await api.requestDeletion();
       setHasRequested(true);
-      toast.success('Deletion request submitted successfully');
+      toast.success('Your account has been deleted permanently');
+      
+      // Logout after 3 seconds
+      setTimeout(() => {
+        logout();
+        router.replace('/');
+      }, 3000);
     } catch (error) {
       toast.error(error?.message || 'Failed to submit request');
     } finally {
@@ -78,14 +84,14 @@ export default function DeleteAccountPage() {
                 <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
-                <h2 className="text-xl font-bold text-emerald-900">Request Submitted</h2>
+                <h2 className="text-xl font-bold text-emerald-900">Account Deleted</h2>
                 <p className="mt-3 text-sm text-emerald-700 leading-relaxed font-medium">
-                  Your request to delete account **{user?.phone}** has been sent to our administration team. 
-                  Our team will verify your account status and process the deletion within 3-5 business days.
+                  Your account **{user?.phone}** has been permanently deleted from our system. 
+                  You will be logged out shortly.
                 </p>
                 <div className="mt-6 flex items-center justify-center gap-2 text-xs font-bold text-emerald-600 uppercase tracking-widest">
                   <Clock className="h-4 w-4" />
-                  Processing Status: Pending
+                  Logging out...
                 </div>
               </div>
             ) : (

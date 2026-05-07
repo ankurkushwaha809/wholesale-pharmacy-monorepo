@@ -49,6 +49,7 @@ const items = [
       { title: "Rejected Retailers", icon: Archive },
       { title: "KYC History", icon: FileText },
       { title: "License Expire", icon: Settings },
+      { title: "Deleted Users", icon: Archive },
     ],
   },
   {

@@ -1168,6 +1168,16 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
+  const getDeletedUsers = async () => {
+    try {
+      const response = await axios.get(`${BASE_URL}/auth/deleted-users`);
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error fetching deleted users:", error);
+      throw error;
+    }
+  };
+
   const requestAdminEmailChangeOldOtp = async ({ currentEmail, newEmail }) => {
     try {
       const response = await axios.post(
@@ -2180,6 +2190,7 @@ export const ContextProvider = ({ children }) => {
         revokeAllUserSessions,
         deleteUserSessionHistory,
         getSessionCount,
+        getDeletedUsers,
       }}
     >
       {children}

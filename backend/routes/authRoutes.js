@@ -2660,6 +2660,9 @@ router.get(
 // ----------------------
 // Request account deletion
 // ----------------------
+// ----------------------
+// Instant account deletion (requested by user)
+// ----------------------
 router.post("/request-deletion", protect, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
@@ -2669,16 +2672,45 @@ router.post("/request-deletion", protect, async (req, res) => {
         .json({ success: false, message: "User not found" });
     }
 
-    user.deletionRequested = true;
-    user.deletionRequestedAt = new Date();
-    await user.save();
+    // Save to history before deletion
+    await DeletedUserHistory.create({
+      deletedUserId: user._id.toString(),
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      role: user.role,
+      kyc: user.kyc,
+      isBlocked: user.isBlocked,
+      deletedBy: user._id, // Self-deleted
+      deletedByEmail: user.email,
+      deletedAt: new Date(),
+    });
+
+    // Delete the user
+    await User.findByIdAndDelete(user._id);
+
+    // Optionally: Delete sessions
+    await Session.deleteMany({ userId: user._id });
 
     res.json({
       success: true,
-      message: "Your account deletion request has been submitted to the administrator.",
+      message: "Your account has been permanently deleted.",
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to submit deletion request" });
+    console.error("Deletion error:", error);
+    res.status(500).json({ success: false, message: "Failed to delete account" });
+  }
+});
+
+// ----------------------
+// Get Deleted Users History (Admin only)
+// ----------------------
+router.get("/deleted-users", protect, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const history = await DeletedUserHistory.find().sort({ deletedAt: -1 });
+    res.json({ success: true, data: history });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Failed to fetch deletion history" });
   }
 });
 
