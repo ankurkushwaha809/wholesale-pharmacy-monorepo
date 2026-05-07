@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   ActivityIndicator,
-  FlatList,
   Pressable,
+  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -125,10 +125,11 @@ export default function FAQScreen() {
         <View style={{ paddingHorizontal: 16 }}>
           {filteredFaqs.length > 0 ? (
             filteredFaqs.map((item, index) => {
-              const isExpanded = expandedId === item.question;
+              const questionText = item.q || item.question;
+              const isExpanded = expandedId === questionText;
               return (
                 <View 
-                  key={`faq-${index}-${item.question?.substring(0, 10)}`}
+                  key={`faq-${index}-${questionText?.substring(0, 10)}`}
                   style={{ 
                     backgroundColor: '#ffffff', 
                     borderRadius: 20, 
@@ -144,7 +145,7 @@ export default function FAQScreen() {
                   }}
                 >
                   <Pressable
-                    onPress={() => setExpandedId(isExpanded ? null : item.question)}
+                    onPress={() => setExpandedId(isExpanded ? null : questionText)}
                     style={{ 
                       padding: 16, 
                       flexDirection: 'row', 
@@ -171,7 +172,7 @@ export default function FAQScreen() {
                         color: '#1e293b',
                         lineHeight: 20
                       }}>
-                        {item.question}
+                        {item.q || item.question}
                       </Text>
                     </View>
                     <Ionicons
@@ -193,7 +194,7 @@ export default function FAQScreen() {
                         color: '#475569', 
                         lineHeight: 22 
                       }}>
-                        {item.answer}
+                        {item.a || item.answer}
                       </Text>
                     </View>
                   )}
