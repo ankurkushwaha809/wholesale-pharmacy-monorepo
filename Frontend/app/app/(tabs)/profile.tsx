@@ -218,9 +218,20 @@ export default function Profile() {
           className="flex-row items-center p-5 border-b border-slate-50 active:bg-slate-50"
         >
           <View className="w-10 h-10 rounded-xl bg-slate-50 items-center justify-center mr-4">
+             <Ionicons name="chatbubbles" size={20} color="#64748b" />
+          </View>
+          <Text className="flex-1 text-base font-bold text-slate-800">Support Center (Chat)</Text>
+          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+        </Pressable>
+
+        <Pressable
+          onPress={() => router.push("/contact-us" as Href)}
+          className="flex-row items-center p-5 border-b border-slate-50 active:bg-slate-50"
+        >
+          <View className="w-10 h-10 rounded-xl bg-slate-50 items-center justify-center mr-4">
              <Ionicons name="headset" size={20} color="#64748b" />
           </View>
-          <Text className="flex-1 text-base font-bold text-slate-800">Support Center</Text>
+          <Text className="flex-1 text-base font-bold text-slate-800">Contact Us (Info)</Text>
           <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
         </Pressable>
 
@@ -248,12 +259,23 @@ export default function Profile() {
 
         <Pressable
           onPress={() => router.push("/terms-and-conditions" as Href)}
-          className="flex-row items-center p-5 active:bg-slate-50"
+          className="flex-row items-center p-5 border-b border-slate-50 active:bg-slate-50"
         >
           <View className="w-10 h-10 rounded-xl bg-slate-50 items-center justify-center mr-4">
              <Ionicons name="document-text" size={20} color="#64748b" />
           </View>
           <Text className="flex-1 text-base font-bold text-slate-800">Terms of Service</Text>
+          <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+        </Pressable>
+
+        <Pressable
+          onPress={() => router.push("/cancellation-refund" as Href)}
+          className="flex-row items-center p-5 active:bg-slate-50"
+        >
+          <View className="w-10 h-10 rounded-xl bg-slate-50 items-center justify-center mr-4">
+             <Ionicons name="refresh-circle" size={20} color="#64748b" />
+          </View>
+          <Text className="flex-1 text-base font-bold text-slate-800">Cancellation & Refund</Text>
           <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
         </Pressable>
       </View>

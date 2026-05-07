@@ -346,6 +346,10 @@ export const revokeMySessions = (reason?: string) =>
  * Unified logout - revokes session on backend. 
  * Can use "current" as sessionId if the backend supports it, or we can just use the token-based revocation.
  */
+// Policies - GET /config/policies returns { privacy, terms, refund, faq, contact }
+export const getPolicies = () =>
+  api.get("/config/policies").then((res) => res.data);
+
 export const logoutSession = (sessionId?: string, reason?: string) => {
   if (!sessionId || sessionId === "current") {
     return api.post("/sessions/logout-current", { reason }).then((res) => res.data);
