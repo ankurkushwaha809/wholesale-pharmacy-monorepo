@@ -21,17 +21,57 @@ export default function CancellationRefund() {
   const htmlContent = `
     <html>
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <style>
-          body { font-family: -apple-system, system-ui; padding: 20px; color: #333; line-height: 1.6; }
-          h1 { font-size: 24px; color: #000; margin-bottom: 16px; }
-          h2 { color: #000; font-size: 20px; margin-top: 24px; }
-          p { font-size: 15px; margin-bottom: 16px; color: #555; }
-          ul { padding-left: 20px; }
-          li { margin-bottom: 8px; font-size: 15px; color: #555; }
+          @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap');
+          * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+          body { 
+            font-family: 'Outfit', -apple-system, sans-serif; 
+            padding: 20px; 
+            color: #475569; 
+            line-height: 1.6; 
+            background-color: #ffffff;
+            margin: 0;
+            width: 100%;
+            overflow-x: hidden;
+            word-wrap: break-word;
+          }
+          h1 { font-size: 22px; color: #0f172a; margin-bottom: 16px; font-weight: 800; line-height: 1.2; }
+          h2 { 
+            color: #0f172a; 
+            font-size: 18px; 
+            font-weight: 800;
+            margin-top: 28px; 
+            margin-bottom: 10px;
+            letter-spacing: -0.01em;
+            line-height: 1.3;
+          }
+          p { 
+            font-size: 14px; 
+            margin-bottom: 16px; 
+          }
+          ul { 
+            padding-left: 18px; 
+            margin-bottom: 20px;
+          }
+          li { 
+            margin-bottom: 8px; 
+            font-size: 14px; 
+          }
+          .last-updated {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 30px;
+            display: block;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 10px;
+          }
         </style>
       </head>
       <body>
+        <span class="last-updated">Last Updated: ${new Date().toLocaleDateString('en-IN', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
         ${content || "<p>Loading policy...</p>"}
       </body>
     </html>

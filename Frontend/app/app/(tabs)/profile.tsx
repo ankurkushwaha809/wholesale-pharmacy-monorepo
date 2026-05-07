@@ -43,45 +43,8 @@ export default function Profile() {
     );
   }
 
-  if (!isAuthenticated || !user) {
-    return (
-      <View
-        style={{ paddingTop: insets.top + 24 }}
-        className="flex-1 bg-slate-50 px-6"
-      >
-        <Text className="text-3xl font-black text-slate-900 mb-8">Profile</Text>
 
-        <View className="bg-white rounded-[32px] p-8 items-center border border-slate-100 shadow-xl">
-          <View className="w-[120px] h-[120px] rounded-full bg-primary-50 items-center justify-center mb-6 border border-primary-100">
-            <Ionicons name="person-outline" size={64} color="#2563eb" />
-          </View>
 
-          <Text className="text-2xl font-black text-slate-900 mb-2 text-center">
-            Welcome to Kuremedi
-          </Text>
-
-          <Text className="text-sm text-slate-500 text-center mb-8 leading-6 px-4">
-            Join our community to access smart pricing, bulk medicines, and fast delivery for your pharmacy.
-          </Text>
-
-          <Pressable
-            onPress={() => router.push("/login")}
-            className="flex-row items-center bg-primary px-8 py-4 rounded-2xl shadow-lg shadow-primary/30 active:opacity-90"
-          >
-            <Text className="text-white font-black text-base mr-2 uppercase tracking-wider">
-              Login to Continue
-            </Text>
-            <Ionicons name="arrow-forward" size={20} color="#fff" />
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
-  const kycStatus = user.kyc || "BLANK";
-  const kycColors = KYC_STATUS_LABELS[kycStatus] || KYC_STATUS_LABELS.BLANK;
-  const displayName = user.name || "User";
-  const displayPhone = user.phone ? `+91 ${user.phone}` : "";
 
   return (
     <ScrollView
