@@ -131,7 +131,7 @@ export default function DeleteAccountPage() {
                   <div className="flex gap-4 rounded-2xl bg-slate-50 p-5 border border-slate-100">
                     <Info className="h-5 w-5 text-slate-400" />
                     <p className="text-xs font-medium leading-relaxed text-slate-500">
-                      Deletion is a manual process. After you submit this request, an admin will review your account for any pending liabilities or active orders.
+                      Deletion is an automated and instant process. Once you confirm, your active profile and access will be removed immediately.
                     </p>
                   </div>
                 </div>
@@ -155,7 +155,7 @@ export default function DeleteAccountPage() {
                     disabled={isSubmitting || confirmText !== 'DELETE'}
                     className="w-full rounded-2xl bg-rose-600 py-5 text-lg font-black text-white shadow-xl shadow-rose-200 transition-all hover:bg-rose-700 active:scale-95 disabled:opacity-50 disabled:active:scale-100"
                   >
-                    {isSubmitting ? 'Submitting Request...' : 'Submit Deletion Request'}
+                    {isSubmitting ? 'Deleting Account...' : 'Delete My Account Instantly'}
                   </button>
                 </form>
               </>
