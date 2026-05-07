@@ -10,8 +10,13 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.kuremedi.mr",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "KureMedi MR requires gallery access to upload professional documents and certificates."
+      }
     },
+    "privacyPolicyUrl": "https://kuremedi.com/privacy-policy",
     "android": {
       "versionCode": 85,
       "adaptiveIcon": {

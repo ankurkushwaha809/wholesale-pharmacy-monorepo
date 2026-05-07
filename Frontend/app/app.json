@@ -11,9 +11,11 @@
     "ios": {
       "bundleIdentifier": "com.digimese.kuremedi",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "KureMedi requires gallery access to upload KYC documents, drug licenses, and profile photos."
       }
     },
+    "privacyPolicyUrl": "https://kuremedi.com/privacy-policy",
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
