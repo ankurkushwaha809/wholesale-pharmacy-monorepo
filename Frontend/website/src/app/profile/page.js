@@ -13,6 +13,7 @@ import {
   Receipt,
   ShieldCheck,
   ShoppingBag,
+  Trash2,
   Wallet,
 } from 'lucide-react';
 import { useAppContext } from '@/context/context';
@@ -162,6 +163,12 @@ export default function ProfilePage() {
       label: 'Terms and Conditions',
       description: 'Platform terms and usage rules',
       icon: FileText,
+    },
+    {
+      href: '/delete-account',
+      label: 'Delete Account',
+      description: 'Permanently remove your account',
+      icon: Trash2,
     },
   ];
 
