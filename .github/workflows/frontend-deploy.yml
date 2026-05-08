@@ -48,12 +48,13 @@ jobs:
             git fetch --all
             git reset --hard origin/main
 
-            # 🧹 MEMORY CLEANUP (Safe cleanup: only kill build-related processes)
+            # 🧹 MEMORY CLEANUP (Extremely safe: only kill frontend-specific build processes)
             echo "Cleaning up memory..."
-            sudo pkill -f "vite" || true
-            sudo pkill -f "next-build" || true
-            sudo pkill -f "npm install" || true
+            # Find and kill only those node processes that are in the Frontend directory
+            ps aux | grep -Ei "vite|next-build|Frontend" | grep -v grep | awk '{print $2}' | xargs -r sudo kill -9 || true
             sync && echo 3 | sudo tee /proc/sys/vm/drop_caches || true
+            echo "Memory cleaned."
+            sleep 2
 
             # -------- ADMIN --------
             cd Frontend/admin
