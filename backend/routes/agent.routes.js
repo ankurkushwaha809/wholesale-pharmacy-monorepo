@@ -216,9 +216,17 @@ router.get("/me/commission", protect, requireAgent, async (req, res) => {
     const fromEntries = entries
       .filter((e) => e.status === "CREDITED" || e.status === "PAID_OUT")
       .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+
+    // Also check Wallet model for any credits that might have been missed in Commission entries
+    const wallet = await Wallet.findOne({ user: req.user._id });
+    const fromWallet = wallet?.transactions
+      ?.filter(t => t.type === 'CREDIT' && (t.description?.toLowerCase()?.includes('referral') || t.reference?.startsWith('REF-')))
+      ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
+
+    const maxFound = Math.max(fromEntries, fromWallet);
     let totalEarned = Number(agent.totalEarned) || 0;
-    if (fromEntries > totalEarned) {
-      totalEarned = fromEntries;
+    if (maxFound > totalEarned) {
+      totalEarned = maxFound;
       agent.totalEarned = totalEarned;
       await agent.save().catch(() => {});
     }
@@ -255,8 +263,15 @@ router.get("/me/withdrawals", protect, requireAgent, async (req, res) => {
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]);
     const fromEntries = fromCommission[0]?.total ?? 0;
-    if (fromEntries > totalEarned) {
-      totalEarned = fromEntries;
+    const wallet = await Wallet.findOne({ user: req.user._id });
+    const fromWallet = wallet?.transactions
+      ?.filter(t => t.type === 'CREDIT' && (t.description?.toLowerCase()?.includes('referral') || t.reference?.startsWith('REF-')))
+      ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
+
+    const maxFound = Math.max(fromEntries, fromWallet);
+    let totalEarned = Number(agent.totalEarned) || 0;
+    if (maxFound > totalEarned) {
+      totalEarned = maxFound;
       agent.totalEarned = totalEarned;
       await agent.save().catch(() => {});
     }
