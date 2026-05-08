@@ -391,13 +391,16 @@ export default function AllAgents() {
                   Approve
                 </button>
               )}
-              {selectedAgent.kycStatus !== "REJECTED" && (
                 <button
                   type="button"
                   onClick={async () => {
+                    if (!rejectionReasonEdit.trim()) {
+                      alert("Please enter a rejection reason first.");
+                      return;
+                    }
                     try {
                       setVerifyingId(selectedAgent._id);
-                      await updateAgentKycStatus(selectedAgent._id, "REJECTED");
+                      await updateAgentKycStatus(selectedAgent._id, "REJECTED", rejectionReasonEdit);
                       await fetchAgents();
                       setSelectedAgent(null);
                     } catch (err) {
@@ -409,9 +412,8 @@ export default function AllAgents() {
                   disabled={verifyingId === selectedAgent._id}
                   className="px-4 py-2 bg-red-600 text-white rounded disabled:opacity-50"
                 >
-                  Reject
+                  Reject with Reason
                 </button>
-              )}
             </div>
           </div>
         </div>

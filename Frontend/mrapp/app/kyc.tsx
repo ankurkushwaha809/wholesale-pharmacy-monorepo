@@ -79,38 +79,33 @@ export default function KycScreen() {
     }
   };
 
-  useEffect(() => {
-    if (latestUser) {
-      const profile = latestUser.agentProfile || {};
-      setAadharNumber(latestUser.aadharNumber || "");
-      setPanNumber(latestUser.panNumber || "");
-      setShopName(latestUser.shopName || profile.shopName || "");
-      setDrugLicenseNumber(latestUser.drugLicenseNumber || profile.drugLicenseNumber || "");
-      setGstNumber(latestUser.gstNumber || profile.gstNumber || "");
-      setBankName(latestUser.bankName || profile.bankName || "");
-      setAccountHolderName(latestUser.accountHolderName || profile.accountHolderName || "");
-      setAccountNumber(latestUser.accountNumber || profile.accountNumber || "");
-      setIfscCode(latestUser.ifscCode || profile.ifscCode || "");
-    }
-  }, [backendUser]);
-
-  useEffect(() => {
-    // Initial load
-    void loadLatestProfile();
-
-    // Auto-poll every 10 seconds while on this screen
-    const interval = setInterval(() => {
-      void loadLatestProfile();
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, [token]);
-
   const latestUser = backendUser ?? user;
   const kycStatus = (latestUser?.kyc || "BLANK") as string;
   const rejectionReason = String(
     (latestUser as User & { kycRejectionReason?: string } | null)?.kycRejectionReason || ""
   ).trim();
+
+  useEffect(() => {
+    void loadLatestProfile();
+  }, [user]);
+
+  // Pre-fill form when rejected or starting
+  useEffect(() => {
+    if (latestUser && (kycStatus === "REJECTED" || kycStatus === "BLANK")) {
+      const profile = latestUser.agentProfile;
+      if (profile) {
+        if (profile.aadharNumber && !aadharNumber) setAadharNumber(profile.aadharNumber);
+        if (profile.panNumber && !panNumber) setPanNumber(profile.panNumber);
+        if (profile.bankName && !bankName) setBankName(profile.bankName);
+        if (profile.accountHolderName && !accountHolderName) setAccountHolderName(profile.accountHolderName);
+        if (profile.accountNumber && !accountNumber) setAccountNumber(profile.accountNumber);
+        if (profile.ifscCode && !ifscCode) setIfscCode(profile.ifscCode);
+        if (profile.drugLicenseNumber && !drugLicenseNumber) setDrugLicenseNumber(profile.drugLicenseNumber);
+        if (profile.gstNumber && !gstNumber) setGstNumber(profile.gstNumber);
+        if (profile.shopName && !shopName) setShopName(profile.shopName);
+      }
+    }
+  }, [latestUser, kycStatus]);
   const handleGoToSignup = () => {
     router.replace("/login");
   };
