@@ -466,13 +466,14 @@ export default function AllRetailer() {
               </div>
 
               <h3 className="font-semibold text-gray-800 pt-2">Retailer documents</h3>
+              <Info label="Shop / Business Name" value={selectedRetailer.shopName} />
               <Info label="Drug License No" value={selectedRetailer.drugLicenseNumber} />
               <DocumentRow label="Drug License Doc" number="" file={fileUrl(selectedRetailer.drugLicenseDoc)} />
 
               <Info label="GST No" value={selectedRetailer.gstNumber} />
               <DocumentRow label="GST Doc" number="" file={fileUrl(selectedRetailer.gstDoc)} />
 
-              <DocumentRow label="Shop Photo" number="" file={fileUrl(selectedRetailer.shopImage)} />
+              <DocumentRow label="Shop / Office Photo" number="" file={fileUrl(selectedRetailer.shopImage)} />
 
               <h3 className="font-semibold text-gray-800 pt-2">Bank details</h3>
               <Info label="Bank Name" value={selectedRetailer.bankName} />
@@ -483,8 +484,9 @@ export default function AllRetailer() {
 
               {(selectedRetailer.aadharNumber || selectedRetailer.aadharDoc || selectedRetailer.panNumber || selectedRetailer.panDoc) && (
                 <>
-                  <h3 className="font-semibold text-gray-800 pt-2">Identity (if submitted)</h3>
+                  <h3 className="font-semibold text-gray-800 pt-2">Identity</h3>
                   <DocumentRow label="Aadhar No" number={selectedRetailer.aadharNumber} file={fileUrl(selectedRetailer.aadharDoc)} />
+                  <DocumentRow label="Aadhar Back" number="" file={fileUrl(selectedRetailer.aadharBackDoc)} />
                   <DocumentRow label="PAN No" number={selectedRetailer.panNumber} file={fileUrl(selectedRetailer.panDoc)} />
                 </>
               )}

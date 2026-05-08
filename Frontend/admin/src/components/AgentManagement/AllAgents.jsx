@@ -279,7 +279,14 @@ export default function AllAgents() {
 
               <h3 className="font-semibold text-gray-800 pt-2">Identity</h3>
               <AgentDocRow label="Aadhar No" number={selectedAgent.aadharNumber} file={docUrl(selectedAgent.aadharDoc)} />
+              <AgentDocRow label="Aadhar Back" number="" file={docUrl(selectedAgent.aadharBackDoc)} />
               <AgentDocRow label="PAN No" number={selectedAgent.panNumber} file={docUrl(selectedAgent.panDoc)} />
+
+              <h3 className="font-semibold text-gray-800 pt-2">Business Details</h3>
+              <AgentInfo label="Shop / Business Name" value={selectedAgent.shopName} />
+              <AgentDocRow label="Drug License No" number={selectedAgent.drugLicenseNumber} file={docUrl(selectedAgent.drugLicenseDoc)} />
+              <AgentDocRow label="GST No" number={selectedAgent.gstNumber} file={docUrl(selectedAgent.gstDoc)} />
+              <AgentDocRow label="Shop / Office Photo" number="" file={docUrl(selectedAgent.shopImage)} />
 
               <h3 className="font-semibold text-gray-800 pt-2">Bank details</h3>
               <AgentInfo label="Bank Name" value={selectedAgent.bankName} />
