@@ -119,7 +119,6 @@ const HomePage = () => {
   const [searchText, setSearchText] = useState("");
   const [isBrandsHovered, setIsBrandsHovered] = useState(false);
   const loadMoreTriggerRef = useRef(null);
-  const [isDownloadPage, setIsDownloadPage] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -127,7 +126,7 @@ const HomePage = () => {
     if (typeof window !== "undefined") {
       const checkHash = () => {
         if (window.location.hash === "#app") {
-          setIsDownloadPage(true);
+          window.location.href = "https://play.google.com/store/apps/details?id=com.digimese.kuremedi";
         }
       };
 
@@ -136,52 +135,6 @@ const HomePage = () => {
       return () => window.removeEventListener("hashchange", checkHash);
     }
   }, []);
-
-  if (mounted && isDownloadPage) {
-    const playStoreUrl = "https://play.google.com/store/apps/details?id=com.digimese.kuremedi";
-    const appStoreUrl = "https://apps.apple.com/app/kuremedi";
-
-    return (
-      <div className="min-h-screen bg-white text-gray-900 flex flex-col items-center justify-center p-6 text-center font-sans">
-        <div className="max-w-md w-full space-y-12">
-          {/* Simple Logo Circle */}
-          <div className="mx-auto w-20 h-20 bg-blue-600 rounded-3xl flex items-center justify-center shadow-xl shadow-blue-200">
-             <span className="text-white text-3xl font-black">K</span>
-          </div>
-
-          <div className="space-y-4">
-            <h1 className="text-4xl font-extrabold tracking-tight">KureMedi App</h1>
-            <p className="text-gray-500 text-lg leading-relaxed">
-              India's Most Reliable B2B Pharma Network. <br />
-              Download now to get started.
-            </p>
-          </div>
-
-          <div className="grid gap-4">
-            {/* Play Store */}
-            <a 
-              href={playStoreUrl}
-              className="flex items-center justify-center gap-3 bg-black text-white py-4 px-8 rounded-2xl hover:bg-gray-800 transition-all font-bold text-lg shadow-lg"
-            >
-              Google Play
-            </a>
-
-            {/* App Store */}
-            <a 
-              href={appStoreUrl}
-              className="flex items-center justify-center gap-3 bg-white text-black border-2 border-black py-4 px-8 rounded-2xl hover:bg-gray-50 transition-all font-bold text-lg"
-            >
-              App Store
-            </a>
-          </div>
-
-          <div className="pt-8 text-gray-400 text-sm font-medium uppercase tracking-widest">
-            &copy; {new Date().getFullYear()} KureMedi Lucent Bio
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   // Fetch Data Incrementally
   const bestSelling = useMemo(() => {
