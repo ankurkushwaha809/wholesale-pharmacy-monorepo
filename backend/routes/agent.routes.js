@@ -24,6 +24,22 @@ const agentUploadDir = "uploads/agents";
 if (!fs.existsSync("uploads")) fs.mkdirSync("uploads", { recursive: true });
 if (!fs.existsSync(agentUploadDir)) fs.mkdirSync(agentUploadDir, { recursive: true });
 
+/**
+ * PUBLIC: GET /api/agents/app
+ * Redirect to Play Store
+ */
+router.get("/app", (req, res) => {
+  res.redirect("https://play.google.com/store/apps/details?id=com.digimese.kuremedi");
+});
+
+/**
+ * PUBLIC: GET /api/agents
+ * Redirect root to website if accidental access
+ */
+router.get("/redirect", (req, res) => {
+  res.redirect("https://play.google.com/store/apps/details?id=com.digimese.kuremedi");
+});
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, agentUploadDir),
   filename: (req, file, cb) => {
@@ -886,13 +902,5 @@ router.delete(
     }
   }
 );
-
-/**
- * GET /api/agent/app
- * Redirect to Play Store
- */
-router.get("/app", (req, res) => {
-  res.redirect("https://play.google.com/store/apps/details?id=com.digimese.kuremedi");
-});
 
 export default router;
