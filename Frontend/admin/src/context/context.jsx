@@ -1536,6 +1536,7 @@ export const ContextProvider = ({ children }) => {
       const mapUserToKycHistory = (user) => {
         const docs = {
           aadharDoc: String(user?.aadharDoc || ""),
+          aadharBackDoc: String(user?.aadharBackDoc || ""),
           drugLicenseDoc: String(user?.drugLicenseDoc || ""),
           gstDoc: String(user?.gstDoc || ""),
           panDoc: String(user?.panDoc || ""),
@@ -1546,6 +1547,7 @@ export const ContextProvider = ({ children }) => {
         return {
           _id: user?._id,
           name: user?.name || "",
+          shopName: user?.shopName || "",
           email: user?.email || "",
           phone: user?.phone || "",
           role: user?.role || "user",
