@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, Link, useLocalSearchParams } from "expo-router";
+import { router, Link } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -126,7 +126,6 @@ function OtpInputs({
 export default function Signup() {
   const insets = useSafeAreaInsets();
   const { login } = useAuth();
-  const params = useLocalSearchParams();
 
   const [step, setStep] = useState<Step>(1);
   const [phone, setPhone] = useState("");
@@ -142,13 +141,6 @@ export default function Signup() {
   const [timer, setTimer] = useState(0);
   const [otpCount, setOtpCount] = useState({ current: 0, total: 3 });
   const [otpMessage, setOtpMessage] = useState("");
-
-  // Auto-fill referral code from deep link
-  useEffect(() => {
-    if (params?.ref) {
-      setReferralCode(String(params.ref).toUpperCase());
-    }
-  }, [params?.ref]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
