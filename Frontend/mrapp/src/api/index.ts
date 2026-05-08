@@ -149,6 +149,8 @@ export type WithdrawalsResponse = {
   totalEarned: number;
   alreadyWithdrawn: number;
   availableBalance: number;
+  totalRecharged?: number;
+  totalSpent?: number;
 };
 
 export const getWithdrawals = () =>

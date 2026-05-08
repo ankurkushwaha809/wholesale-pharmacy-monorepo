@@ -202,10 +202,10 @@ export default function WalletScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={MR_TINT} />
         }
       >
-        {/* Summary cards */}
+        {/* Summary cards - Row 1 */}
         <View style={styles.summaryRow}>
           <View style={styles.summaryCard}>
-            <Ionicons name="cash-outline" size={28} color={MR_TINT} />
+            <Ionicons name="stats-chart-outline" size={24} color={MR_TINT} />
             <Text style={styles.summaryLabel}>Total earned</Text>
             <Text style={styles.summaryValue}>
               ₹{(withdrawalsData?.totalEarned ?? commission?.totalEarned ?? 0).toLocaleString('en-IN', {
@@ -214,10 +214,32 @@ export default function WalletScreen() {
             </Text>
           </View>
           <View style={styles.summaryCard}>
-            <Ionicons name="wallet-outline" size={28} color="#059669" />
+            <Ionicons name="wallet-outline" size={24} color="#059669" />
             <Text style={styles.summaryLabel}>Available</Text>
             <Text style={[styles.summaryValue, styles.availableValue]}>
               ₹{available.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </Text>
+          </View>
+        </View>
+
+        {/* Summary cards - Row 2 */}
+        <View style={[styles.summaryRow, { marginBottom: 20 }]}>
+          <View style={styles.summaryCard}>
+            <Ionicons name="add-circle-outline" size={24} color="#2563eb" />
+            <Text style={styles.summaryLabel}>Recharged by u</Text>
+            <Text style={styles.summaryValue}>
+              ₹{(withdrawalsData?.totalRecharged ?? 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+              })}
+            </Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Ionicons name="send-outline" size={24} color="#dc2626" />
+            <Text style={styles.summaryLabel}>Spent/Withdrawn</Text>
+            <Text style={styles.summaryValue}>
+              ₹{( (withdrawalsData?.totalSpent ?? 0) + (withdrawalsData?.alreadyWithdrawn ?? 0) ).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+              })}
             </Text>
           </View>
         </View>

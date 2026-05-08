@@ -293,7 +293,18 @@ router.get("/me/withdrawals", protect, async (req, res) => {
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]) : [];
     const fromEntries = fromCommission[0]?.total ?? 0;
-    const totalEarned = Math.max(fromEntries, walletBalance + alreadyWithdrawn);
+    
+    // Detailed Metrics for Dashboard
+    const totalRecharged = wallet?.transactions
+      ?.filter(t => t.type === 'CREDIT' && t.description?.toLowerCase()?.includes('recharge'))
+      ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
+
+    const totalEarnedFromWallet = Math.max(0, walletBalance + alreadyWithdrawn - totalRecharged);
+    const totalEarned = Math.max(fromEntries, totalEarnedFromWallet);
+
+    const totalSpent = wallet?.transactions
+      ?.filter(t => t.type === 'DEBIT')
+      ?.reduce((sum, t) => sum + Math.abs(t.amount || 0), 0) || 0;
 
     res.json({
       withdrawals: withdrawals.map((w) => ({
@@ -308,6 +319,8 @@ router.get("/me/withdrawals", protect, async (req, res) => {
       totalEarned,
       alreadyWithdrawn,
       availableBalance,
+      totalRecharged,
+      totalSpent,
     });
   } catch (err) {
     res.status(500).json({ message: "Server error" });
