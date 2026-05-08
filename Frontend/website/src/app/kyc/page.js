@@ -300,9 +300,13 @@ function KycPageInner() {
   return (
     <div className="min-h-screen bg-gray-50/50">
       {/* Simple Header */}
-      <div className="bg-white border-b sticky top-0 z-50">
-        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-center">
+      <div className="bg-white border-b relative z-30">
+        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+          <button onClick={() => router.back()} className="p-2 hover:bg-gray-100 rounded-lg text-gray-600">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
           <h1 className="text-lg font-bold text-gray-900">KYC Verification</h1>
+          <div className="w-10"></div> {/* Spacer to keep title centered */}
         </div>
       </div>
 
