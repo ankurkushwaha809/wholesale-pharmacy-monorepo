@@ -355,6 +355,25 @@ router.get("/me/referrals", protect, async (req, res) => {
       .select("name email phone kyc referralBonusCredited createdAt")
       .sort({ createdAt: -1 })
       .lean();
+
+    // Fetch commission amounts for these referrals if the user is an agent
+    const agent = await Agent.findOne({ user: req.user._id });
+    let referralAmounts = {};
+
+    if (agent) {
+      const commissions = await Commission.find({
+        agent: agent._id,
+        type: "REFERRAL",
+        status: "CREDITED",
+      }).select("amount reference").lean();
+
+      commissions.forEach(c => {
+        if (c.reference) {
+          referralAmounts[String(c.reference)] = c.amount;
+        }
+      });
+    }
+
     const count = referrals.length;
     const kycApproved = referrals.filter((r) => r.kyc === "APPROVED").length;
     res.json({
@@ -367,6 +386,7 @@ router.get("/me/referrals", protect, async (req, res) => {
         email: r.email || "—",
         kyc: r.kyc || "BLANK",
         credited: !!r.referralBonusCredited,
+        amount: referralAmounts[String(r._id)] || 0,
         createdAt: r.createdAt,
       })),
     });

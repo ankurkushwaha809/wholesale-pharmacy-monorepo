@@ -69,7 +69,17 @@ export type ReferralItem = {
   email: string;
   kyc: string;
   credited: boolean;
+  amount: number;
   createdAt: string;
+};
+
+export type ReferralRewards = {
+  retailerReferrer: number;
+  retailerReferee: number;
+  mrToRetailerMr: number;
+  mrToRetailerRetailer: number;
+  mrToMrReferrer: number;
+  mrToMrReferee: number;
 };
 
 export type MyReferralsResponse = {
@@ -80,6 +90,9 @@ export type MyReferralsResponse = {
 
 export const getMyReferrals = () =>
   api.get<MyReferralsResponse>('/agents/me/referrals').then((res) => res.data);
+
+export const getReferralRewards = () =>
+  api.get<ReferralRewards>('/config/referral-rewards').then((res) => res.data);
 
 // MR Wallet: commission (referral earnings) + withdrawals
 export type CommissionEntry = {

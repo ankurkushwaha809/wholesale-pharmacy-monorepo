@@ -18,7 +18,7 @@
     },
     "privacyPolicyUrl": "https://kuremedi.com/privacy-policy",
     "android": {
-      "versionCode": 85,
+      "versionCode": 86,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png"

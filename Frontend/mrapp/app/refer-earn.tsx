@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getMyReferrals, type MyReferralsResponse } from '@/src/api';
+import { getMyReferrals, getReferralRewards, type MyReferralsResponse, type ReferralRewards } from '@/src/api';
 import { APP_NAME } from '@/src/constants/app';
 import { useAuth } from '@/src/context/AuthContext';
 
@@ -22,13 +22,18 @@ export default function ReferEarnScreen() {
   const { user, isAuthenticated } = useAuth();
   const [copied, setCopied] = useState(false);
   const [referralsData, setReferralsData] = useState<MyReferralsResponse | null>(null);
+  const [rewards, setRewards] = useState<ReferralRewards | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadReferrals = useCallback(async () => {
     try {
-      const data = await getMyReferrals();
+      const [data, rewardData] = await Promise.all([
+        getMyReferrals(),
+        getReferralRewards().catch(() => null),
+      ]);
       setReferralsData(data);
+      setRewards(rewardData);
     } catch {
       setReferralsData({ count: 0, kycApproved: 0, referrals: [] });
     } finally {
@@ -100,9 +105,17 @@ export default function ReferEarnScreen() {
           <View style={styles.heroIcon}>
             <Ionicons name="gift-outline" size={32} color="#0d9488" />
           </View>
-          <Text style={styles.heroTitle}>Invite Retailers, Earn per KYC</Text>
+          <Text style={styles.heroTitle}>Invite & Earn Rewards</Text>
           <Text style={styles.heroSubtitle}>
-            Share your code with retailers. When they sign up and complete KYC, you get 1 referral count and credit (amount set by admin).
+            Share your code. When they complete KYC, you earn rewards:
+            {rewards ? (
+              <>
+                {"\n"}• Retailer: ₹{rewards.mrToRetailerMr}
+                {"\n"}• New MR: ₹{rewards.mrToMrReferrer}
+              </>
+            ) : (
+              " (amounts set by admin)"
+            )}
           </Text>
         </View>
         <View style={styles.statsRow}>
@@ -169,7 +182,11 @@ export default function ReferEarnScreen() {
                       {r.kyc === 'APPROVED' ? 'KYC Done' : r.kyc === 'PENDING' ? 'Pending' : r.kyc === 'REJECTED' ? 'Rejected' : r.kyc || '—'}
                     </Text>
                   </View>
-                  {r.credited && <Text style={styles.creditedText}>Credited</Text>}
+                  {r.credited && (
+                    <Text style={styles.creditedText}>
+                      Credited {r.amount > 0 ? `₹${r.amount.toFixed(2)}` : ''}
+                    </Text>
+                  )}
                 </View>
               </View>
             ))

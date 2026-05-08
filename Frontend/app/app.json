@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "kuremedi",
-    "slug": "kuremedi",
+    "slug": "kuremedi-v2",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -25,7 +25,8 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.digimese.kuremedi",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "versionCode": 12
     },
     "web": {
       "output": "static",
@@ -60,9 +61,9 @@
     },
     "extra": {
       "eas": {
-        "projectId": "185a83fe-3d8e-401f-af15-e796f8ff83f0"
+        "projectId": "140f5f8e-1add-4caa-b78d-f7373eb14b15"
       }
     },
-    "owner": "ankurkushwaha237"
+    "owner": "helloiam809"
   }
 }

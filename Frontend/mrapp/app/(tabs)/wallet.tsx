@@ -208,7 +208,9 @@ export default function WalletScreen() {
             <Ionicons name="cash-outline" size={28} color={MR_TINT} />
             <Text style={styles.summaryLabel}>Total earned</Text>
             <Text style={styles.summaryValue}>
-              ₹{(commission?.totalEarned ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              ₹{(withdrawalsData?.totalEarned ?? commission?.totalEarned ?? 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+              })}
             </Text>
           </View>
           <View style={styles.summaryCard}>
