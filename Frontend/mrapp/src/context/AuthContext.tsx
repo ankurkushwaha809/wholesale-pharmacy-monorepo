@@ -25,6 +25,14 @@ export type User = {
   ifscCode?: string;
   cancelChequeDoc?: string;
 
+  // Business Fields
+  shopName?: string;
+  drugLicenseNumber?: string;
+  drugLicenseDoc?: string;
+  gstNumber?: string;
+  gstDoc?: string;
+  shopImage?: string;
+
   agentProfile?: {
     aadharNumber?: string;
     aadharDoc?: string;
@@ -35,6 +43,12 @@ export type User = {
     accountNumber?: string;
     ifscCode?: string;
     cancelChequeDoc?: string;
+    shopName?: string;
+    drugLicenseNumber?: string;
+    drugLicenseDoc?: string;
+    gstNumber?: string;
+    gstDoc?: string;
+    shopImage?: string;
   };
 };
 

@@ -482,7 +482,7 @@ export default function LoginScreen() {
                 </Pressable>
 
                 <PrimaryButton
-                  onPress={handleVerifyOTP}
+                  onPress={handleLogin}
                   disabled={loading || !isOtpSent}
                   label="Verify OTP"
                   loading={loading}
