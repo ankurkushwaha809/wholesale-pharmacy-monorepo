@@ -56,6 +56,15 @@ const nextConfig = {
   images: {
     remotePatterns: buildRemotePatterns(),
   },
+  async redirects() {
+    return [
+      {
+        source: '/app',
+        destination: 'https://play.google.com/store/apps/details?id=com.digimese.kuremedi',
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
