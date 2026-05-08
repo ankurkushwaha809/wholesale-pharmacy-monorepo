@@ -44,6 +44,8 @@ function KycHistory() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [deletingUserId, setDeletingUserId] = useState("");
   const [selectedDoc, setSelectedDoc] = useState(null);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const loadHistory = async () => {
     setLoading(true);
@@ -64,14 +66,24 @@ function KycHistory() {
 
   const filteredUsers = useMemo(() => {
     const query = String(search || "").trim().toLowerCase();
+    const start = startDate ? new Date(startDate) : null;
+    if (start) start.setHours(0, 0, 0, 0);
+    const end = endDate ? new Date(endDate) : null;
+    if (end) end.setHours(23, 59, 59, 999);
+
     return users.filter((user) => {
       const matchesStatus = statusFilter === "ALL" || String(user?.currentStatus || "").toUpperCase() === statusFilter;
       if (!matchesStatus) return false;
+
+      const userDate = user?.updatedAt ? new Date(user.updatedAt) : null;
+      if (start && (!userDate || userDate < start)) return false;
+      if (end && (!userDate || userDate > end)) return false;
+
       if (!query) return true;
-      const bucket = [user?.name, user?.email, user?.phone].map((v) => String(v || "").toLowerCase()).join(" ");
+      const bucket = [user?.name, user?.email, user?.phone, user?.shopName].map((v) => String(v || "").toLowerCase()).join(" ");
       return bucket.includes(query);
     });
-  }, [users, search, statusFilter]);
+  }, [users, search, statusFilter, startDate, endDate]);
 
   const handleDeleteAllDocs = async (userId, displayName) => {
     const ok = window.confirm(`Delete all KYC documents for ${displayName || "this user"}? This cannot be undone.`);
@@ -108,28 +120,54 @@ function KycHistory() {
         </button>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 mb-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-        <input
-          type="text"
-          placeholder="Search by name, email, phone"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 mb-4 flex flex-wrap gap-4 items-end">
+        <div className="flex-1 min-w-[200px]">
+          <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1 ml-1">Search</label>
+          <input
+            type="text"
+            placeholder="Search by name, shop, email..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
+          />
+        </div>
 
-        <select
-          value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value)}
-          className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="ALL">All statuses</option>
-          <option value="PENDING">Pending</option>
-          <option value="REJECTED">Rejected</option>
-          <option value="APPROVED">Approved</option>
-          <option value="BLANK">Blank</option>
-        </select>
+        <div className="w-full md:w-48">
+          <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1 ml-1">Status</label>
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
+          >
+            <option value="ALL">All statuses</option>
+            <option value="PENDING">Pending</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="APPROVED">Approved</option>
+            <option value="BLANK">Blank</option>
+          </select>
+        </div>
 
-        <div className="text-sm text-gray-600 flex items-center">Users: {filteredUsers.length}</div>
+        <div className="w-full md:w-40">
+          <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1 ml-1">From Date</label>
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
+          />
+        </div>
+
+        <div className="w-full md:w-40">
+          <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1 ml-1">To Date</label>
+          <input
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
+          />
+        </div>
+
+        <div className="text-sm font-bold text-gray-600 pb-2">Users: {filteredUsers.length}</div>
       </div>
 
       {loading ? (
