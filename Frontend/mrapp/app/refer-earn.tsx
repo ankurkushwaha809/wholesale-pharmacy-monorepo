@@ -73,7 +73,7 @@ export default function ReferEarnScreen() {
     if (referralCode && referralCode !== '—') {
       try {
         await Share.share({
-          message: `Join KureMedi Lucent Bio and use my referral code ${referralCode} to get exclusive B2B benefits! Download here: https://kuremedi.com?ref=app`,
+          message: `Join KureMedi Lucent Bio and use my referral code ${referralCode} to get exclusive B2B benefits! Download here: https://kuremedi.com#app`,
           title: 'Invite Professional Partners',
         });
       } catch {

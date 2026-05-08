@@ -123,10 +123,15 @@ const HomePage = () => {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const url = window.location.href;
-      if (url.includes("ref=app") || url.includes("download=app")) {
-        setIsDownloadPage(true);
-      }
+      const checkHash = () => {
+        if (window.location.hash === "#app") {
+          setIsDownloadPage(true);
+        }
+      };
+
+      checkHash();
+      window.addEventListener("hashchange", checkHash);
+      return () => window.removeEventListener("hashchange", checkHash);
     }
   }, []);
 
