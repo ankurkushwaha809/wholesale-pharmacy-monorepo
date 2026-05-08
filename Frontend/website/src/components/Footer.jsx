@@ -10,7 +10,7 @@ export default function Footer() {
   const appStoreUrl =
     process.env.NEXT_PUBLIC_APP_STORE_URL || "https://www.apple.com/app-store/";
   const playStoreUrl =
-    process.env.NEXT_PUBLIC_PLAY_STORE_URL || "https://play.google.com/store";
+    process.env.NEXT_PUBLIC_PLAY_STORE_URL || "https://play.google.com/store/apps/details?id=com.digimese.kuremedi";
 
   const companyLinks = [
     { href: "/categories", label: "Categories" },

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowRight, Smartphone, Download, ShieldCheck, Zap } from "lucide-react";
 
 export default function AppDownloadPage() {
-  const playStoreUrl = "https://play.google.com/store/apps/details?id=com.kuremedi.app"; // Default fallback
+  const playStoreUrl = "https://play.google.com/store/apps/details?id=com.digimese.kuremedi";
   const appStoreUrl = "https://apps.apple.com/app/kuremedi";
 
   return (
