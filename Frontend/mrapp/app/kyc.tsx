@@ -384,21 +384,16 @@ export default function KycScreen() {
           <Text style={styles.hint}>Complete your business verification to start using KureMedi.</Text>
           {kycStatus === "APPROVED" ? (
             <>
-              <View style={styles.stateContainer}>
-                <View style={[styles.stateIcon, { backgroundColor: '#dcfce7' }]}>
-                  <Ionicons name="checkmark-circle" size={60} color="#16a34a" />
+              <View style={styles.approvedBanner}>
+                <View style={styles.approvedIcon}>
+                  <Ionicons name="checkmark-circle" size={32} color="#059669" />
                 </View>
-                <Text style={styles.stateTitle}>Identity Verified</Text>
-                <Text style={styles.stateSubtitle}>
-                  Congratulations! Your KYC documents have been verified. You now have full access to all features.
-                </Text>
-                <TouchableOpacity style={styles.stateBtn} onPress={() => router.back()}>
-                  <Text style={styles.stateBtnText}>Go to Dashboard</Text>
-                </TouchableOpacity>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.approvedTitle}>KYC Verified</Text>
+                  <Text style={styles.approvedSubtitle}>Your identity has been verified.</Text>
+                </View>
               </View>
-              <View style={{ marginTop: 20 }}>
-                {renderKycDetails()}
-              </View>
+              {renderKycDetails()}
             </>
           ) : kycStatus === "PENDING" ? (
             <>
