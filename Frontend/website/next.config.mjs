@@ -56,6 +56,15 @@ const nextConfig = {
   images: {
     remotePatterns: buildRemotePatterns(),
   },
+  async redirects() {
+    return [
+      {
+        source: '/app',
+        destination: '/signup',
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
