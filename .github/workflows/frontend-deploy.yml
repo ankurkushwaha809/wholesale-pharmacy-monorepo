@@ -51,8 +51,8 @@ jobs:
             # Detect what changed using git
             echo "Detecting changes..."
             git fetch origin main
-            # Changed files between previous commit and current
-            CHANGED_FILES=$(git diff --name-only HEAD^ HEAD || echo "all")
+            # Changed files between current server state and incoming code
+            CHANGED_FILES=$(git diff --name-only HEAD origin/main || echo "all")
             echo "Files changed: $CHANGED_FILES"
 
             git reset --hard origin/main
