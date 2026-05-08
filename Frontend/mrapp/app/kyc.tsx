@@ -383,31 +383,41 @@ export default function KycScreen() {
         >
           <Text style={styles.hint}>Complete your business verification to start using KureMedi.</Text>
           {kycStatus === "APPROVED" ? (
-            <View style={styles.stateContainer}>
-              <View style={[styles.stateIcon, { backgroundColor: '#dcfce7' }]}>
-                <Ionicons name="checkmark-circle" size={60} color="#16a34a" />
+            <>
+              <View style={styles.stateContainer}>
+                <View style={[styles.stateIcon, { backgroundColor: '#dcfce7' }]}>
+                  <Ionicons name="checkmark-circle" size={60} color="#16a34a" />
+                </View>
+                <Text style={styles.stateTitle}>Identity Verified</Text>
+                <Text style={styles.stateSubtitle}>
+                  Congratulations! Your KYC documents have been verified. You now have full access to all features.
+                </Text>
+                <TouchableOpacity style={styles.stateBtn} onPress={() => router.back()}>
+                  <Text style={styles.stateBtnText}>Go to Dashboard</Text>
+                </TouchableOpacity>
               </View>
-              <Text style={styles.stateTitle}>Identity Verified</Text>
-              <Text style={styles.stateSubtitle}>
-                Congratulations! Your KYC documents have been verified. You now have full access to all features.
-              </Text>
-              <TouchableOpacity style={styles.stateBtn} onPress={() => router.back()}>
-                <Text style={styles.stateBtnText}>Go to Dashboard</Text>
-              </TouchableOpacity>
-            </View>
+              <View style={{ marginTop: 20 }}>
+                {renderKycDetails()}
+              </View>
+            </>
           ) : kycStatus === "PENDING" ? (
-            <View style={styles.stateContainer}>
-              <View style={[styles.stateIcon, { backgroundColor: '#e0f2fe' }]}>
-                <Ionicons name="time" size={60} color="#0284c7" />
+            <>
+              <View style={styles.stateContainer}>
+                <View style={[styles.stateIcon, { backgroundColor: '#e0f2fe' }]}>
+                  <Ionicons name="time" size={60} color="#0284c7" />
+                </View>
+                <Text style={styles.stateTitle}>Verification in Progress</Text>
+                <Text style={styles.stateSubtitle}>
+                  We are currently reviewing your documents. This usually takes 24-48 hours. We'll notify you once it's done.
+                </Text>
+                <TouchableOpacity style={[styles.stateBtn, { backgroundColor: '#f1f5f9' }]} onPress={() => router.back()}>
+                  <Text style={[styles.stateBtnText, { color: '#475569' }]}>Back to Home</Text>
+                </TouchableOpacity>
               </View>
-              <Text style={styles.stateTitle}>Verification in Progress</Text>
-              <Text style={styles.stateSubtitle}>
-                We are currently reviewing your documents. This usually takes 24-48 hours. We'll notify you once it's done.
-              </Text>
-              <TouchableOpacity style={[styles.stateBtn, { backgroundColor: '#f1f5f9' }]} onPress={() => router.back()}>
-                <Text style={[styles.stateBtnText, { color: '#475569' }]}>Back to Home</Text>
-              </TouchableOpacity>
-            </View>
+              <View style={{ marginTop: 20 }}>
+                {renderKycDetails()}
+              </View>
+            </>
           ) : (
             <>
               {kycStatus === "REJECTED" && (
