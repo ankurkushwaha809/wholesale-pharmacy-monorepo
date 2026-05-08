@@ -301,7 +301,19 @@ export default function KycScreen() {
         copyToCacheDirectory: true,
       });
       if (result.canceled) return;
+      
       const file = result.assets[0];
+      
+      // 5MB Size Check (5 * 1024 * 1024 bytes)
+      const MAX_SIZE = 5 * 1024 * 1024;
+      if (file.size && file.size > MAX_SIZE) {
+        Alert.alert(
+          "File Too Large", 
+          `The selected file is ${(file.size / (1024 * 1024)).toFixed(2)}MB. Please select a file smaller than 5MB.`
+        );
+        return;
+      }
+
       const picked: PickedFile = {
         uri: file.uri,
         name: file.name || `doc-${type}.pdf`,
