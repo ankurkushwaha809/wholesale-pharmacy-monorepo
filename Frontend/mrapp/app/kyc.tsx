@@ -455,15 +455,49 @@ export default function KycScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text style={styles.hint}>Complete your business verification to start using KureMedi.</Text>
-          {statusMessage ? <Text style={styles.noticeText}>{statusMessage}</Text> : null}
-          {kycStatus === "REJECTED" ? (
-            <View style={styles.rejectedCard}>
-              <Text style={styles.rejectedTitle}>KYC Rejected</Text>
-              <Text style={styles.rejectedText}>
-                {rejectionReason || "Please review your details and submit the corrected documents again."}
+          {kycStatus === "APPROVED" ? (
+            <View style={styles.stateContainer}>
+              <View style={[styles.stateIcon, { backgroundColor: '#dcfce7' }]}>
+                <Ionicons name="checkmark-circle" size={60} color="#16a34a" />
+              </View>
+              <Text style={styles.stateTitle}>Identity Verified</Text>
+              <Text style={styles.stateSubtitle}>
+                Congratulations! Your KYC documents have been verified. You now have full access to all features.
               </Text>
+              <TouchableOpacity style={styles.stateBtn} onPress={() => router.back()}>
+                <Text style={styles.stateBtnText}>Go to Dashboard</Text>
+              </TouchableOpacity>
             </View>
-          ) : null}
+          ) : kycStatus === "PENDING" ? (
+            <View style={styles.stateContainer}>
+              <View style={[styles.stateIcon, { backgroundColor: '#e0f2fe' }]}>
+                <Ionicons name="time" size={60} color="#0284c7" />
+              </View>
+              <Text style={styles.stateTitle}>Verification in Progress</Text>
+              <Text style={styles.stateSubtitle}>
+                We are currently reviewing your documents. This usually takes 24-48 hours. We'll notify you once it's done.
+              </Text>
+              <TouchableOpacity style={[styles.stateBtn, { backgroundColor: '#f1f5f9' }]} onPress={() => router.back()}>
+                <Text style={[styles.stateBtnText, { color: '#475569' }]}>Back to Home</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <>
+              {kycStatus === "REJECTED" && (
+                <View style={styles.rejectedBanner}>
+                  <View style={styles.rejectedHeader}>
+                    <Ionicons name="alert-circle" size={24} color="#b91c1c" />
+                    <Text style={styles.rejectedBannerTitle}>Correction Required</Text>
+                  </View>
+                  <Text style={styles.rejectedBannerText}>
+                    {rejectionReason || "Your previous submission was not approved. Please review the details below, correct any errors, and resubmit."}
+                  </Text>
+                </View>
+              )}
+
+              <Text style={styles.noticeText}>
+                <Ionicons name="information-circle" size={16} /> Please provide authentic documents for faster verification. Max file size: 5MB each.
+              </Text>
 
           {/* Section 1: Identity */}
           <Text style={styles.sectionTitle}>Section 1: Identity (Pehchaan)</Text>
@@ -597,14 +631,21 @@ export default function KycScreen() {
               <Text style={styles.docBtnText}>{cancelChequeDoc ? "Bank Doc: OK" : "Upload Cancel Cheque/Passbook"}</Text>
             </Pressable>
           </View>
-
-          <Pressable
-            onPress={() => void handleSubmit()}
-            disabled={loading}
-            style={[styles.submitBtn, loading && styles.disabledBtn]}
-          >
-            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitBtnText}>Submit KYC for Approval</Text>}
-          </Pressable>
+              <Pressable
+                onPress={() => void handleSubmit()}
+                disabled={loading}
+                style={[styles.submitBtn, loading && styles.disabledBtn]}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.submitBtnText}>
+                    {kycStatus === "REJECTED" ? "Update & Resubmit KYC" : "Submit KYC for Approval"}
+                  </Text>
+                )}
+              </Pressable>
+            </>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -809,25 +850,88 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     lineHeight: 20,
   },
-  rejectedCard: {
-    backgroundColor: "#fef2f2",
-    borderColor: "#fecaca",
+  stateContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 30,
+    paddingVertical: 60,
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    marginTop: 20,
     borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
+    borderColor: '#f1f5f9'
   },
-  rejectedTitle: { fontSize: 15, fontWeight: "700", color: "#b91c1c", marginBottom: 6 },
-  rejectedText: { color: "#7f1d1d", lineHeight: 20 },
+  stateIcon: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 24
+  },
+  stateTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#0f172a',
+    textAlign: 'center',
+    marginBottom: 12
+  },
+  stateSubtitle: {
+    fontSize: 15,
+    color: '#64748b',
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: 32
+  },
+  stateBtn: {
+    backgroundColor: '#0d9488',
+    paddingHorizontal: 32,
+    paddingVertical: 14,
+    borderRadius: 14,
+    width: '100%',
+    alignItems: 'center'
+  },
+  stateBtnText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 16
+  },
+  rejectedBanner: {
+    backgroundColor: '#fef2f2',
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    marginBottom: 20
+  },
+  rejectedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8
+  },
+  rejectedBannerTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#991b1b'
+  },
+  rejectedBannerText: {
+    fontSize: 14,
+    color: '#b91c1c',
+    lineHeight: 20
+  },
   keyboard: { flex: 1 },
   scroll: { flex: 1 },
   hint: { color: "#6b7280", fontSize: 14, marginBottom: 16 },
   sectionTitle: {
-    fontSize: 15,
-    fontWeight: "600",
+    fontSize: 16,
+    fontWeight: "700",
     color: "#0d9488",
-    marginBottom: 8,
-    marginTop: 8,
+    marginBottom: 12,
+    marginTop: 10,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5
   },
   fieldCard: {
     backgroundColor: "#fff",
