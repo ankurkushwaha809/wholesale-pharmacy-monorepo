@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+﻿import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImageManipulator from 'expo-image-manipulator';
 import { router } from "expo-router";
@@ -118,7 +118,7 @@ export default function KycScreen() {
 
   const renderKycDetails = () => {
     const val = (key: keyof NonNullable<User["agentProfile"]> | "drugLicenseNumber" | "gstNumber" | "shopName" | "aadharBackDoc" | "drugLicenseDoc" | "gstDoc" | "shopImage") => 
-      (latestUser as any)?.[key] || (latestUser?.agentProfile as any)?.[key] || "—";
+      (latestUser as any)?.[key] || (latestUser?.agentProfile as any)?.[key] || "â€”";
 
     const doc = (key: keyof NonNullable<User["agentProfile"]> | "drugLicenseNumber" | "gstNumber" | "shopName" | "aadharBackDoc" | "drugLicenseDoc" | "gstDoc" | "shopImage") => 
       (latestUser as any)?.[key] || (latestUser?.agentProfile as any)?.[key];
@@ -354,7 +354,7 @@ export default function KycScreen() {
         (ax?.response?.status === 413 ? "Files too large (max 5MB each)" : null) ||
         (ax?.response?.status ? `Request failed (${ax.response.status})` : null) ||
         (isNetworkError
-          ? "Cannot reach server. Check Wi‑Fi, ensure the server is running, and try again."
+          ? "Cannot reach server. Check Wiâ€‘Fi, ensure the server is running, and try again."
           : null) ||
         ax?.message ||
         "Failed to submit KYC. Check network and try again.";
@@ -397,21 +397,16 @@ export default function KycScreen() {
             </>
           ) : kycStatus === "PENDING" ? (
             <>
-              <View style={styles.stateContainer}>
-                <View style={[styles.stateIcon, { backgroundColor: '#e0f2fe' }]}>
-                  <Ionicons name="time" size={60} color="#0284c7" />
+              <View style={[styles.approvedBanner, { borderColor: '#bae6fd', backgroundColor: '#f0f9ff' }]}>
+                <View style={[styles.approvedIcon, { backgroundColor: '#e0f2fe' }]}>
+                  <Ionicons name="time" size={32} color="#0284c7" />
                 </View>
-                <Text style={styles.stateTitle}>Verification in Progress</Text>
-                <Text style={styles.stateSubtitle}>
-                  We are currently reviewing your documents. This usually takes 24-48 hours. We'll notify you once it's done.
-                </Text>
-                <TouchableOpacity style={[styles.stateBtn, { backgroundColor: '#f1f5f9' }]} onPress={() => router.back()}>
-                  <Text style={[styles.stateBtnText, { color: '#475569' }]}>Back to Home</Text>
-                </TouchableOpacity>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.approvedTitle, { color: '#0369a1' }]}>Verification in Progress</Text>
+                  <Text style={[styles.approvedSubtitle, { color: '#0ea5e9' }]}>We are reviewing your documents.</Text>
+                </View>
               </View>
-              <View style={{ marginTop: 20 }}>
-                {renderKycDetails()}
-              </View>
+              {renderKycDetails()}
             </>
           ) : (
             <>
