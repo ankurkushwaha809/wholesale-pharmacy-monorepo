@@ -222,80 +222,6 @@ export default function KycScreen() {
     );
   };
 
-  if (kycStatus === "APPROVED") {
-    return (
-      <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable onPress={() => void handleBackToHome()} hitSlop={12} style={styles.headerBack}>
-            <Ionicons name="chevron-back" size={28} color="#111" />
-          </Pressable>
-          <Text style={styles.headerTitle}>KYC Verified</Text>
-          <View style={styles.headerSpacer} />
-        </View>
-
-        <ScrollView 
-          style={styles.scroll} 
-          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24 }}
-        >
-          <View style={styles.approvedBanner}>
-            <View style={styles.approvedIcon}>
-              <Ionicons name="shield-checkmark" size={32} color="#059669" />
-            </View>
-            <View>
-              <Text style={styles.approvedTitle}>KYC Approved</Text>
-              <Text style={styles.approvedSubtitle}>Your verification is complete.</Text>
-            </View>
-          </View>
-
-          {renderKycDetails()}
-        </ScrollView>
-      </View>
-    );
-  }
-
-  if (kycStatus === "PENDING") {
-    return (
-      <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable onPress={() => void handleBackToHome()} hitSlop={12} style={styles.headerBack}>
-            <Ionicons name="chevron-back" size={28} color="#111" />
-          </Pressable>
-          <Text style={styles.headerTitle}>{SCREEN_TITLE}</Text>
-          <Pressable onPress={() => void logout()} style={styles.headerLogout}>
-            <Ionicons name="log-out-outline" size={24} color="#ef4444" />
-          </Pressable>
-        </View>
-
-        <ScrollView 
-          style={styles.scroll} 
-          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24 }}
-        >
-          <View style={styles.pendingBanner}>
-            <View style={styles.pendingIconSm}>
-              <Ionicons name="time-outline" size={32} color="#b45309" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.pendingTitle}>KYC Pending</Text>
-              <Text style={styles.pendingSubtitle}>
-                Your documents are under review by our team.
-              </Text>
-            </View>
-          </View>
-
-          {statusMessage ? <Text style={styles.noticeText}>{statusMessage}</Text> : null}
-
-          <View style={styles.pendingActionsRow}>
-            <Pressable onPress={() => void loadLatestProfile()} style={styles.secondaryBtnSmall}>
-              <Text style={styles.secondaryBtnTextSmall}>Refresh Status</Text>
-            </Pressable>
-          </View>
-
-          {renderKycDetails()}
-        </ScrollView>
-      </View>
-    );
-  }
-
   const pickDocument = async (type: "aadharFront" | "aadharBack" | "pan" | "drugLicense" | "gst" | "shopImage" | "cancelCheque"): Promise<void> => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
@@ -802,6 +728,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  pendingTitle: { fontSize: 18, fontWeight: "700", color: "#92400e" },
+  pendingSubtitle: { color: "#b45309", fontSize: 13, marginTop: 2 },
   pendingActionsRow: {
     marginBottom: 20,
     alignItems: 'flex-end'
