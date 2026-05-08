@@ -92,17 +92,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           api.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
           try {
             const freshUser = await getMe();
-            if (freshUser?.role !== 'agent') {
-              await SecureStore.deleteItemAsync(TOKEN_KEY);
-              await SecureStore.deleteItemAsync(USER_KEY);
-              delete api.defaults.headers.common['Authorization'];
-              setToken(null);
-              setUser(null);
-            } else {
-              setToken(storedToken);
-              setUser(freshUser as User);
-              await SecureStore.setItemAsync(USER_KEY, JSON.stringify(freshUser));
-            }
+            setToken(storedToken);
+            setUser(freshUser as User);
+            await SecureStore.setItemAsync(USER_KEY, JSON.stringify(freshUser));
           } catch (err: unknown) {
             const status = (err as { response?: { status?: number } })?.response?.status;
             if (status === 403) {

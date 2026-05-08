@@ -217,13 +217,19 @@ router.get("/me/commission", protect, requireAgent, async (req, res) => {
       .filter((e) => e.status === "CREDITED" || e.status === "PAID_OUT")
       .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
-    // Also check Wallet model for any credits that might have been missed in Commission entries
+    // Aggressive sync: Any CREDIT in the wallet that isn't a recharge should count towards total earned
+    // Or even simpler: if Wallet balance + Withdrawn > Agent totalEarned, sync it.
     const wallet = await Wallet.findOne({ user: req.user._id });
-    const fromWallet = wallet?.transactions
-      ?.filter(t => t.type === 'CREDIT' && (t.description?.toLowerCase()?.includes('referral') || t.reference?.startsWith('REF-') || t.description?.toLowerCase()?.includes('bonus')))
-      ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
-
-    const maxFound = Math.max(fromEntries, fromWallet);
+    
+    const approvedSumForComm = await Withdrawal.aggregate([
+      { $match: { agent: agent._id, status: "APPROVED" } },
+      { $group: { _id: null, total: { $sum: "$amount" } } },
+    ]);
+    const alreadyWithdrawnForComm = approvedSumForComm[0]?.total ?? 0;
+    
+    // totalEarned should be at least (Current Wallet Balance + Already Withdrawn)
+    const walletTotal = (wallet?.balance ?? 0) + alreadyWithdrawnForComm;
+    const maxFound = Math.max(fromEntries, walletTotal);
     let totalEarned = Number(agent.totalEarned) || 0;
     if (maxFound > totalEarned) {
       totalEarned = maxFound;
