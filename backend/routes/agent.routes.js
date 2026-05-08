@@ -304,13 +304,16 @@ router.get("/me/withdrawals", protect, async (req, res) => {
       ))
       ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
 
-    // "Spent" should specifically be order-related payments
-    const totalSpent = wallet?.transactions
-      ?.filter(t => t.type === 'DEBIT' && (
-        t.description?.toLowerCase()?.includes('order') || 
-        t.description?.toLowerCase()?.includes('purchas')
-      ))
+    // "Spent" should be net wallet spending (Debits - Refunds)
+    const orderDebits = wallet?.transactions
+      ?.filter(t => t.type === 'DEBIT' && (t.description?.toLowerCase()?.includes('order') || t.description?.toLowerCase()?.includes('purchas')))
       ?.reduce((sum, t) => sum + Math.abs(t.amount || 0), 0) || 0;
+
+    const orderRefunds = wallet?.transactions
+      ?.filter(t => t.type === 'CREDIT' && (t.description?.toLowerCase()?.includes('refund') || t.description?.toLowerCase()?.includes('return')))
+      ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
+
+    const totalSpent = Math.max(0, orderDebits - orderRefunds);
 
     // "Total Earned" should only be the sum of referral/bonus credits
     const totalReferralEarned = wallet?.transactions
