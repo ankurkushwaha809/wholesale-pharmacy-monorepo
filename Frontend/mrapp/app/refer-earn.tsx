@@ -87,9 +87,8 @@ export default function ReferEarnScreen() {
     loadReferrals();
   };
 
-  // Determine actual reward based on current system data (fallback to 50 if unknown)
-  const retailerReward = rewards?.mrToRetailerMr || 50;
-  const mrReward = rewards?.mrToMrReferrer || 100;
+  // Determine actual reward (Retailer Referrer Reward)
+  const referReward = rewards?.retailerReferrer || 50;
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -113,14 +112,11 @@ export default function ReferEarnScreen() {
           <View style={styles.heroLeft}>
             <Text style={styles.heroTitle}>Invite & Earn</Text>
             <Text style={styles.heroDesc}>
-              Get rewards for every professional partner you onboard.
+              Get ₹{referReward} instantly in your wallet for every professional partner KYC approval.
             </Text>
             <View style={styles.rewardBadges}>
               <View style={styles.rewardBadge}>
-                <Text style={styles.rewardBadgeText}>Retailer: ₹{retailerReward}</Text>
-              </View>
-              <View style={[styles.rewardBadge, { backgroundColor: '#eff6ff', borderColor: '#bfdbfe' }]}>
-                <Text style={[styles.rewardBadgeText, { color: '#2563eb' }]}>MR: ₹{mrReward}</Text>
+                <Text style={styles.rewardBadgeText}>Reward: ₹{referReward}</Text>
               </View>
             </View>
           </View>
