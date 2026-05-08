@@ -14,6 +14,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -116,11 +117,11 @@ export default function KycScreen() {
   }
 
   const renderKycDetails = () => {
-    const val = (key: keyof NonNullable<User["agentProfile"]>) => 
-      latestUser?.[key] || latestUser?.agentProfile?.[key] || "—";
+    const val = (key: keyof NonNullable<User["agentProfile"]> | "drugLicenseNumber" | "gstNumber" | "shopName" | "aadharBackDoc") => 
+      (latestUser as any)?.[key] || (latestUser?.agentProfile as any)?.[key] || "—";
 
-    const doc = (key: keyof NonNullable<User["agentProfile"]>) => 
-      latestUser?.[key] || latestUser?.agentProfile?.[key];
+    const doc = (key: keyof NonNullable<User["agentProfile"]> | "drugLicenseNumber" | "gstNumber" | "shopName" | "aadharBackDoc") => 
+      (latestUser as any)?.[key] || (latestUser?.agentProfile as any)?.[key];
 
     return (
       <>
