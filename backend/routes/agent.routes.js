@@ -202,62 +202,62 @@ router.get("/me/profile", protect, requireAgent, async (req, res) => {
 });
 
 // ---------- MR app: commission summary + history ----------
-// totalEarned is synced from Commission entries if Agent.totalEarned is lower (fixes missed credits)
 router.get("/me/commission", protect, requireAgent, async (req, res) => {
   try {
+    const wallet = await Wallet.findOne({ user: req.user._id });
     const agent = await Agent.findOne({ user: req.user._id });
-    if (!agent) {
-      return res.json({ totalEarned: 0, pending: 0, entries: [] });
-    }
-    const entries = await Commission.find({ agent: agent._id })
-      .sort({ createdAt: -1 })
-      .limit(100)
-      .lean();
-    const fromEntries = entries
-      .filter((e) => e.status === "CREDITED" || e.status === "PAID_OUT")
-      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-
-    // MASTER SYNC: Pull exactly what the website sees
-    let wallet = await Wallet.findOne({ user: req.user._id });
     
-    // Fallback: If for some reason the ID link is weird, find by phone via User
-    if (!wallet) {
-      const user = await User.findById(req.user._id);
-      if (user && user.phone) {
-         const allUsersWithThisPhone = await User.find({ phone: user.phone }).select('_id');
-         const userIds = allUsersWithThisPhone.map(u => u._id);
-         wallet = await Wallet.findOne({ user: { $in: userIds } });
-      }
+    // Fetch commissions if agent exists
+    let entries = [];
+    let fromEntries = 0;
+    if (agent) {
+      entries = await Commission.find({ agent: agent._id })
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean();
+      fromEntries = entries
+        .filter((e) => e.status === "CREDITED" || e.status === "PAID_OUT")
+        .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
     }
 
-    const approvedSumForComm = await Withdrawal.aggregate([
+    // Aggressive sync: (Current Wallet Balance + Already Withdrawn)
+    const approvedSumForComm = agent ? await Withdrawal.aggregate([
       { $match: { agent: agent._id, status: "APPROVED" } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
-    ]);
+    ]) : [];
     const alreadyWithdrawnForComm = approvedSumForComm[0]?.total ?? 0;
     
-    // totalEarned should be at least (Current Wallet Balance + Already Withdrawn)
     const walletBalance = wallet?.balance ?? 0;
     const walletTotal = walletBalance + alreadyWithdrawnForComm;
     const maxFound = Math.max(fromEntries, walletTotal);
-    let totalEarned = Number(agent.totalEarned) || 0;
-    if (maxFound > totalEarned) {
-      totalEarned = maxFound;
-      agent.totalEarned = totalEarned;
+
+    let totalEarned = maxFound;
+    if (agent && maxFound > (Number(agent.totalEarned) || 0)) {
+      agent.totalEarned = maxFound;
       await agent.save().catch(() => {});
     }
-    const pending = agent.totalPending ?? 0;
+
+    // Merge Wallet transactions that look like referrals into the entries list for UI
+    const walletReferrals = wallet?.transactions
+      ?.filter(t => t.type === 'CREDIT' && (t.description?.toLowerCase()?.includes('referral') || t.reference?.startsWith('REF-') || t.description?.toLowerCase()?.includes('bonus')))
+      ?.map(t => ({
+        _id: t._id,
+        amount: t.amount,
+        type: 'REFERRAL',
+        description: t.description,
+        status: 'CREDITED',
+        createdAt: t.createdAt
+      })) || [];
+
+    // Combine and sort by date
+    const combinedEntries = [...entries, ...walletReferrals]
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 100);
+
     res.json({
       totalEarned,
-      pending,
-      entries: entries.map((e) => ({
-        _id: e._id,
-        amount: e.amount,
-        type: e.type,
-        description: e.description,
-        status: e.status,
-        createdAt: e.createdAt,
-      })),
+      pending: agent?.totalPending ?? 0,
+      entries: combinedEntries,
     });
   } catch (err) {
     res.status(500).json({ message: "Server error" });
@@ -267,58 +267,33 @@ router.get("/me/commission", protect, requireAgent, async (req, res) => {
 // ---------- MR app: list my withdrawal requests ----------
 router.get("/me/withdrawals", protect, requireAgent, async (req, res) => {
   try {
+    const wallet = await Wallet.findOne({ user: req.user._id });
     const agent = await Agent.findOne({ user: req.user._id });
-    if (!agent) return res.json({ withdrawals: [], totalEarned: 0, alreadyWithdrawn: 0, availableBalance: 0 });
-    const withdrawals = await Withdrawal.find({ agent: agent._id })
-      .sort({ createdAt: -1 })
-      .limit(50)
-      .lean();
-    let totalEarned = Number(agent.totalEarned) || 0;
-    const fromCommission = await Commission.aggregate([
-      { $match: { agent: agent._id, status: { $in: ["CREDITED", "PAID_OUT"] } } },
-      { $group: { _id: null, total: { $sum: "$amount" } } },
-    ]);
-    const fromEntries = fromCommission[0]?.total ?? 0;
     
-    // MASTER SYNC: Pull exactly what the website sees
-    let wallet = await Wallet.findOne({ user: req.user._id });
-    
-    // Fallback: If for some reason the ID link is weird, find by phone via User
-    if (!wallet) {
-      const user = await User.findById(req.user._id);
-      if (user && user.phone) {
-         // This is a safety check to ensure we find the wallet even if the user document was recreated
-         const allUsersWithThisPhone = await User.find({ phone: user.phone }).select('_id');
-         const userIds = allUsersWithThisPhone.map(u => u._id);
-         wallet = await Wallet.findOne({ user: { $in: userIds } });
-      }
+    let withdrawals = [];
+    if (agent) {
+      withdrawals = await Withdrawal.find({ agent: agent._id })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean();
     }
 
-    const approvedSum = await Withdrawal.aggregate([
+    const approvedSum = agent ? await Withdrawal.aggregate([
       { $match: { agent: agent._id, status: "APPROVED" } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
-    ]);
+    ]) : [];
     const alreadyWithdrawn = approvedSum[0]?.total ?? 0;
     
     const walletBalance = wallet?.balance ?? 0;
-    const walletTotal = walletBalance + alreadyWithdrawn;
-    const maxFound = Math.max(fromEntries, walletTotal);
-
-    if (maxFound > totalEarned) {
-      totalEarned = maxFound;
-      agent.totalEarned = totalEarned;
-      await agent.save().catch(() => {});
-    }
-
-    const pendingSum = await Withdrawal.aggregate([
-      { $match: { agent: agent._id, status: "PENDING" } },
-      { $group: { _id: null, total: { $sum: "$amount" } } },
-    ]);
-    const pendingWithdraw = pendingSum[0]?.total ?? 0;
-
-    // Source of truth for Available Balance is the Wallet balance
-    // But we also consider pending withdrawals in the MR app system
     const availableBalance = Math.max(0, walletBalance);
+
+    // Sync totalEarned
+    const fromCommission = agent ? await Commission.aggregate([
+      { $match: { agent: agent._id, status: { $in: ["CREDITED", "PAID_OUT"] } } },
+      { $group: { _id: null, total: { $sum: "$amount" } } },
+    ]) : [];
+    const fromEntries = fromCommission[0]?.total ?? 0;
+    const totalEarned = Math.max(fromEntries, walletBalance + alreadyWithdrawn);
 
     res.json({
       withdrawals: withdrawals.map((w) => ({
