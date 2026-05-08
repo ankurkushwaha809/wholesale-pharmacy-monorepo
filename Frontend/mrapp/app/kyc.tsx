@@ -429,14 +429,16 @@ export default function KycScreen() {
           ) : (
             <>
               {kycStatus === "REJECTED" && (
-                <View style={styles.rejectedBanner}>
-                  <View style={styles.rejectedHeader}>
-                    <Ionicons name="alert-circle" size={24} color="#b91c1c" />
-                    <Text style={styles.rejectedBannerTitle}>Correction Required</Text>
+                <View style={[styles.approvedBanner, { borderColor: '#fecaca', backgroundColor: '#fef2f2' }]}>
+                  <View style={[styles.approvedIcon, { backgroundColor: '#fee2e2' }]}>
+                    <Ionicons name="close-circle" size={32} color="#dc2626" />
                   </View>
-                  <Text style={styles.rejectedBannerText}>
-                    {rejectionReason || "Your previous submission was not approved. Please review the details below, correct any errors, and resubmit."}
-                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.approvedTitle, { color: '#991b1b' }]}>Correction Required</Text>
+                    <Text style={[styles.approvedSubtitle, { color: '#b91c1c', fontWeight: '700' }]}>
+                      Reason: {rejectionReason || "Please review and correct your details."}
+                    </Text>
+                  </View>
                 </View>
               )}
 
