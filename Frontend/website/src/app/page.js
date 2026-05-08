@@ -23,7 +23,7 @@ import { MedicineLoading } from "@/components/MedicineLoading";
 import { ProductCard } from "@/components/ProductCard";
 import { getProductSlug, getCategorySlug, getBrandSlug } from "@/utils/product";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { showToast } from "@/utils/toast";
 import Image from "next/image";
 
@@ -83,6 +83,7 @@ const dedupeBrands = (list) => {
 
 const HomePage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const {
     getCategories,
     getImageUrl,
@@ -119,16 +120,8 @@ const HomePage = () => {
   const [searchText, setSearchText] = useState("");
   const [isBrandsHovered, setIsBrandsHovered] = useState(false);
   const loadMoreTriggerRef = useRef(null);
-  const [isDownloadPage, setIsDownloadPage] = useState(false);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("ref") === "app" || params.get("download") === "app") {
-        setIsDownloadPage(true);
-      }
-    }
-  }, []);
+  const isDownloadPage = searchParams.get("ref") === "app" || searchParams.get("download") === "app";
 
   if (isDownloadPage) {
     const playStoreUrl = "https://play.google.com/store/apps/details?id=com.digimese.kuremedi";
