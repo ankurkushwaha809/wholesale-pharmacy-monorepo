@@ -1,4 +1,4 @@
-﻿import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImageManipulator from 'expo-image-manipulator';
 import { router } from "expo-router";
@@ -80,8 +80,31 @@ export default function KycScreen() {
   };
 
   useEffect(() => {
+    if (latestUser) {
+      const profile = latestUser.agentProfile || {};
+      setAadharNumber(latestUser.aadharNumber || "");
+      setPanNumber(latestUser.panNumber || "");
+      setShopName(latestUser.shopName || profile.shopName || "");
+      setDrugLicenseNumber(latestUser.drugLicenseNumber || profile.drugLicenseNumber || "");
+      setGstNumber(latestUser.gstNumber || profile.gstNumber || "");
+      setBankName(latestUser.bankName || profile.bankName || "");
+      setAccountHolderName(latestUser.accountHolderName || profile.accountHolderName || "");
+      setAccountNumber(latestUser.accountNumber || profile.accountNumber || "");
+      setIfscCode(latestUser.ifscCode || profile.ifscCode || "");
+    }
+  }, [backendUser]);
+
+  useEffect(() => {
+    // Initial load
     void loadLatestProfile();
-  }, [user]);
+
+    // Auto-poll every 10 seconds while on this screen
+    const interval = setInterval(() => {
+      void loadLatestProfile();
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [token]);
 
   const latestUser = backendUser ?? user;
   const kycStatus = (latestUser?.kyc || "BLANK") as string;
@@ -118,7 +141,7 @@ export default function KycScreen() {
 
   const renderKycDetails = () => {
     const val = (key: keyof NonNullable<User["agentProfile"]> | "drugLicenseNumber" | "gstNumber" | "shopName" | "aadharBackDoc" | "drugLicenseDoc" | "gstDoc" | "shopImage") => 
-      (latestUser as any)?.[key] || (latestUser?.agentProfile as any)?.[key] || "â€”";
+      (latestUser as any)?.[key] || (latestUser?.agentProfile as any)?.[key] || "-";
 
     const doc = (key: keyof NonNullable<User["agentProfile"]> | "drugLicenseNumber" | "gstNumber" | "shopName" | "aadharBackDoc" | "drugLicenseDoc" | "gstDoc" | "shopImage") => 
       (latestUser as any)?.[key] || (latestUser?.agentProfile as any)?.[key];
@@ -354,7 +377,7 @@ export default function KycScreen() {
         (ax?.response?.status === 413 ? "Files too large (max 5MB each)" : null) ||
         (ax?.response?.status ? `Request failed (${ax.response.status})` : null) ||
         (isNetworkError
-          ? "Cannot reach server. Check Wiâ€‘Fi, ensure the server is running, and try again."
+          ? "Cannot reach server. Check Wi-Fi, ensure the server is running, and try again."
           : null) ||
         ax?.message ||
         "Failed to submit KYC. Check network and try again.";
