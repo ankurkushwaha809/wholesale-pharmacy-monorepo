@@ -20,6 +20,7 @@ export default function AllAgents() {
   const [deletingId, setDeletingId] = useState(null);
   const [selectedAgent, setSelectedAgent] = useState(null);
   const [kycStatusEdit, setKycStatusEdit] = useState("");
+  const [rejectionReasonEdit, setRejectionReasonEdit] = useState("");
 
   const tabs = [
     { key: "All", label: "All", count: stats.total, statusFilter: undefined },
@@ -224,6 +225,7 @@ export default function AllAgents() {
                         onClick={() => {
                           setSelectedAgent(agent);
                           setKycStatusEdit(agent.kycStatus || "BLANK");
+                          setRejectionReasonEdit(agent.kycRejectionReason || "");
                         }}
                         className="inline-flex items-center gap-1.5 shrink-0 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
                       >
@@ -270,43 +272,85 @@ export default function AllAgents() {
               <button type="button" onClick={() => setSelectedAgent(null)} className="text-xl leading-none">✕</button>
             </div>
             <div className="p-6 space-y-4 overflow-y-auto flex-1">
-              <AgentInfo label="Name" value={selectedAgent.name} />
-              <AgentInfo label="Email" value={selectedAgent.email} />
-              <AgentInfo label="Phone" value={selectedAgent.phone} />
-              <AgentInfo label="Territory" value={selectedAgent.territory} />
-              <AgentInfo label="Address" value={selectedAgent.address} />
-              <AgentInfo label="Referral Code" value={selectedAgent.referralCode} />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <AgentInfo label="Name" value={selectedAgent.name} />
+                <AgentInfo label="Email" value={selectedAgent.email} />
+                <AgentInfo label="Phone" value={selectedAgent.phone} />
+                <AgentInfo label="Territory" value={selectedAgent.territory} />
+                <AgentInfo label="Address" value={selectedAgent.address} />
+                <AgentInfo label="Referral Code" value={selectedAgent.referralCode} />
+              </div>
 
-              <h3 className="font-semibold text-gray-800 pt-2">Identity</h3>
-              <AgentDocRow label="Aadhar No" number={selectedAgent.aadharNumber} file={docUrl(selectedAgent.aadharDoc)} />
-              <AgentDocRow label="Aadhar Back" number="" file={docUrl(selectedAgent.aadharBackDoc)} />
-              <AgentDocRow label="PAN No" number={selectedAgent.panNumber} file={docUrl(selectedAgent.panDoc)} />
+              <div className="pt-4">
+                <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1 h-4 bg-blue-600 rounded-full"></span>
+                  Identity Documents
+                </h3>
+                <div className="grid grid-cols-1 gap-3">
+                  <AgentDocRow label="Aadhar Front" number={selectedAgent.aadharNumber} file={docUrl(selectedAgent.aadharDoc)} />
+                  <AgentDocRow label="Aadhar Back" number="" file={docUrl(selectedAgent.aadharBackDoc)} />
+                  <AgentDocRow label="PAN Card" number={selectedAgent.panNumber} file={docUrl(selectedAgent.panDoc)} />
+                </div>
+              </div>
 
-              <h3 className="font-semibold text-gray-800 pt-2">Business Details</h3>
-              <AgentInfo label="Shop / Business Name" value={selectedAgent.shopName} />
-              <AgentDocRow label="Drug License No" number={selectedAgent.drugLicenseNumber} file={docUrl(selectedAgent.drugLicenseDoc)} />
-              <AgentDocRow label="GST No" number={selectedAgent.gstNumber} file={docUrl(selectedAgent.gstDoc)} />
-              <AgentDocRow label="Shop / Office Photo" number="" file={docUrl(selectedAgent.shopImage)} />
+              <div className="pt-4">
+                <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1 h-4 bg-teal-600 rounded-full"></span>
+                  Business Verification
+                </h3>
+                <div className="grid grid-cols-1 gap-3">
+                  <AgentInfo label="Shop / Business Name" value={selectedAgent.shopName} />
+                  <AgentDocRow label="Drug License" number={selectedAgent.drugLicenseNumber} file={docUrl(selectedAgent.drugLicenseDoc)} />
+                  <AgentDocRow label="GST Certificate" number={selectedAgent.gstNumber} file={docUrl(selectedAgent.gstDoc)} />
+                  <AgentDocRow label="Shop / Office Image" number="" file={docUrl(selectedAgent.shopImage)} />
+                </div>
+              </div>
 
-              <h3 className="font-semibold text-gray-800 pt-2">Bank details</h3>
-              <AgentInfo label="Bank Name" value={selectedAgent.bankName} />
-              <AgentInfo label="Account Holder" value={selectedAgent.accountHolderName} />
-              <AgentInfo label="Account Number" value={selectedAgent.accountNumber} />
-              <AgentInfo label="IFSC Code" value={selectedAgent.ifscCode} />
-              <AgentDocRow label="Cancel Cheque / Passbook" number="" file={docUrl(selectedAgent.cancelChequeDoc)} />
+              <div className="pt-4">
+                <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1 h-4 bg-amber-600 rounded-full"></span>
+                  Bank Payout Details
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <AgentInfo label="Bank Name" value={selectedAgent.bankName} />
+                  <AgentInfo label="Account Holder" value={selectedAgent.accountHolderName} />
+                  <AgentInfo label="Account Number" value={selectedAgent.accountNumber} />
+                  <AgentInfo label="IFSC Code" value={selectedAgent.ifscCode} />
+                </div>
+                <div className="mt-3">
+                  <AgentDocRow label="Cancel Cheque / Passbook" number="" file={docUrl(selectedAgent.cancelChequeDoc)} />
+                </div>
+              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">KYC Status</label>
-                <select
-                  value={kycStatusEdit}
-                  onChange={(e) => setKycStatusEdit(e.target.value)}
-                  className="border w-full px-3 py-2 rounded"
-                >
-                  <option value="APPROVED">APPROVED</option>
-                  <option value="PENDING">PENDING</option>
-                  <option value="REJECTED">REJECTED</option>
-                  <option value="BLANK">BLANK</option>
-                </select>
+              <div className="pt-4 border-t">
+                <label className="block text-sm font-bold text-gray-700 mb-2">Update KYC Status</label>
+                <div className="flex gap-4 items-center">
+                  <select
+                    value={kycStatusEdit}
+                    onChange={(e) => setKycStatusEdit(e.target.value)}
+                    className={`flex-1 border-2 px-3 py-2.5 rounded-xl font-semibold outline-none transition-all ${
+                      kycStatusEdit === "APPROVED" ? "border-green-200 bg-green-50 text-green-700" :
+                      kycStatusEdit === "REJECTED" ? "border-red-200 bg-red-50 text-red-700" :
+                      "border-gray-200 bg-gray-50"
+                    }`}
+                  >
+                    <option value="APPROVED">APPROVE KYC</option>
+                    <option value="PENDING">PENDING REVIEW</option>
+                    <option value="REJECTED">REJECT KYC</option>
+                    <option value="BLANK">BLANK / NOT SUBMITTED</option>
+                  </select>
+                </div>
+                {kycStatusEdit === "REJECTED" && (
+                  <div className="mt-4 animate-in fade-in slide-in-from-top-1">
+                    <label className="block text-xs font-bold text-red-600 uppercase mb-1.5 ml-1">Rejection Reason *</label>
+                    <textarea
+                      value={rejectionReasonEdit}
+                      onChange={(e) => setRejectionReasonEdit(e.target.value)}
+                      placeholder="Write why you are rejecting (e.g., Aadhar photo is blurry)"
+                      className="w-full border-2 border-red-100 rounded-xl px-4 py-3 text-sm focus:border-red-300 outline-none min-h-[100px] bg-red-50/30"
+                    />
+                  </div>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap justify-end gap-3 px-6 py-4 border-t bg-gray-50">
@@ -315,7 +359,7 @@ export default function AllAgents() {
                 type="button"
                 onClick={async () => {
                   try {
-                    await updateAgentKycStatus(selectedAgent._id, kycStatusEdit);
+                    await updateAgentKycStatus(selectedAgent._id, kycStatusEdit, rejectionReasonEdit);
                     await fetchAgents();
                     setSelectedAgent(null);
                   } catch (err) {
@@ -378,23 +422,40 @@ export default function AllAgents() {
 
 function AgentInfo({ label, value }) {
   return (
-    <div className="border p-2 rounded bg-white">
-      <b>{label}:</b> {value || "—"}
+    <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+      <p className="text-[10px] uppercase font-bold text-gray-500 mb-0.5 tracking-tight">{label}</p>
+      <p className="text-sm font-semibold text-gray-800">{value || "—"}</p>
     </div>
   );
 }
 
 function AgentDocRow({ label, number, file }) {
   return (
-    <div className="border p-3 rounded bg-white flex flex-wrap justify-between items-center gap-2">
-      <span><b>{label}:</b> {number || "—"}</span>
+    <div className="bg-white border border-gray-200 p-3 rounded-xl flex items-center justify-between hover:shadow-sm transition-shadow">
+      <div className="flex-1">
+        <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">{label}</p>
+        <p className="text-sm font-medium text-gray-700">{number || "Document Attached"}</p>
+      </div>
       {file ? (
-        <span className="flex items-center gap-3">
-          <a href={file} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm font-medium">View</a>
-          <a href={file} download target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm font-medium">Download</a>
-        </span>
+        <div className="flex gap-2">
+          <a
+            href={file}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-bold hover:bg-blue-100 transition-colors"
+          >
+            View
+          </a>
+          <a
+            href={file}
+            download
+            className="px-3 py-1.5 bg-gray-50 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-100 transition-colors"
+          >
+            Download
+          </a>
+        </div>
       ) : (
-        <span className="text-gray-400 text-sm">Not uploaded</span>
+        <span className="text-[10px] font-bold text-gray-300 italic">Not Uploaded</span>
       )}
     </div>
   );

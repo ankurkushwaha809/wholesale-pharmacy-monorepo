@@ -444,77 +444,96 @@ export default function AllRetailer() {
             {/* Body */}
             <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
 
-              <Info label="Name" value={selectedRetailer.name} />
-              <Info label="Email" value={selectedRetailer.email} />
-              <Info label="Phone" value={selectedRetailer.phone} />
-
-              {/* Referral: show referrer and whether wallet was credited */}
-              <div className="border p-3 rounded bg-white">
-                <b>Referral:</b>{" "}
-                {selectedRetailer.referredBy
-                  ? `${selectedRetailer.referredBy.name || "—"} (${selectedRetailer.referredBy.referralCode || "—"})`
-                  : "Not referred"}
-                {selectedRetailer.referredBy && (
-                  <span className="ml-2 text-sm">
-                    {selectedRetailer.referralBonusCredited ? (
-                      <span className="text-green-600">• Credited to referrer wallet</span>
-                    ) : (
-                      <span className="text-amber-600">• Not yet credited</span>
-                    )}
-                  </span>
-                )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Info label="Name" value={selectedRetailer.name} />
+                <Info label="Email" value={selectedRetailer.email} />
+                <Info label="Phone" value={selectedRetailer.phone} />
+                <div className="md:col-span-2 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
+                  <p className="text-[10px] uppercase font-bold text-blue-600 mb-1 tracking-tight">Referral Source</p>
+                  <p className="text-sm font-semibold text-gray-800">
+                    {selectedRetailer.referredBy
+                      ? `${selectedRetailer.referredBy.name || "—"} (${selectedRetailer.referredBy.referralCode || "—"})`
+                      : "Direct Signup (No Referrer)"}
+                  </p>
+                  {selectedRetailer.referredBy && (
+                    <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${selectedRetailer.referralBonusCredited ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
+                      {selectedRetailer.referralBonusCredited ? "• Bonus Credited" : "• Bonus Pending"}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <h3 className="font-semibold text-gray-800 pt-2">Retailer documents</h3>
-              <Info label="Shop / Business Name" value={selectedRetailer.shopName} />
-              <Info label="Drug License No" value={selectedRetailer.drugLicenseNumber} />
-              <DocumentRow label="Drug License Doc" number="" file={fileUrl(selectedRetailer.drugLicenseDoc)} />
-
-              <Info label="GST No" value={selectedRetailer.gstNumber} />
-              <DocumentRow label="GST Doc" number="" file={fileUrl(selectedRetailer.gstDoc)} />
-
-              <DocumentRow label="Shop / Office Photo" number="" file={fileUrl(selectedRetailer.shopImage)} />
-
-              <h3 className="font-semibold text-gray-800 pt-2">Bank details</h3>
-              <Info label="Bank Name" value={selectedRetailer.bankName} />
-              <Info label="Account Holder" value={selectedRetailer.accountHolderName} />
-              <Info label="Account Number" value={selectedRetailer.accountNumber} />
-              <Info label="IFSC Code" value={selectedRetailer.ifscCode} />
-              <DocumentRow label="Cancel Cheque / Passbook" number="" file={fileUrl(selectedRetailer.cancelChequeDoc)} />
-
-              {(selectedRetailer.aadharNumber || selectedRetailer.aadharDoc || selectedRetailer.panNumber || selectedRetailer.panDoc) && (
-                <>
-                  <h3 className="font-semibold text-gray-800 pt-2">Identity</h3>
-                  <DocumentRow label="Aadhar No" number={selectedRetailer.aadharNumber} file={fileUrl(selectedRetailer.aadharDoc)} />
-                  <DocumentRow label="Aadhar Back" number="" file={fileUrl(selectedRetailer.aadharBackDoc)} />
-                  <DocumentRow label="PAN No" number={selectedRetailer.panNumber} file={fileUrl(selectedRetailer.panDoc)} />
-                </>
-              )}
-
-              {/* Status */}
-              <select
-                value={updatedStatus}
-                onChange={(e) => setUpdatedStatus(e.target.value)}
-                className="border w-full px-3 py-2 rounded"
-              >
-                <option value="APPROVED">APPROVED</option>
-                <option value="PENDING">PENDING</option>
-                <option value="REJECTED">REJECTED</option>
-                <option value="BLANK">BLANK</option>
-              </select>
-
-              {updatedStatus === "REJECTED" && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Rejection Reason *</label>
-                  <textarea
-                    value={rejectionReason}
-                    onChange={(e) => setRejectionReason(e.target.value)}
-                    rows={3}
-                    placeholder="Type why KYC was rejected"
-                    className="w-full border rounded px-3 py-2"
-                  />
+              <div className="pt-4">
+                <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1 h-4 bg-teal-600 rounded-full"></span>
+                  Business Verification
+                </h3>
+                <div className="grid grid-cols-1 gap-3">
+                  <Info label="Shop / Business Name" value={selectedRetailer.shopName} />
+                  <DocumentRow label="Drug License" number={selectedRetailer.drugLicenseNumber} file={fileUrl(selectedRetailer.drugLicenseDoc)} />
+                  <DocumentRow label="GST Certificate" number={selectedRetailer.gstNumber} file={fileUrl(selectedRetailer.gstDoc)} />
+                  <DocumentRow label="Shop / Office Photo" number="" file={fileUrl(selectedRetailer.shopImage)} />
                 </div>
-              )}
+              </div>
+
+              <div className="pt-4">
+                <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1 h-4 bg-blue-600 rounded-full"></span>
+                  Identity Documents
+                </h3>
+                <div className="grid grid-cols-1 gap-3">
+                  <DocumentRow label="Aadhar Front" number={selectedRetailer.aadharNumber} file={fileUrl(selectedRetailer.aadharDoc)} />
+                  <DocumentRow label="Aadhar Back" number="" file={fileUrl(selectedRetailer.aadharBackDoc)} />
+                  <DocumentRow label="PAN Card" number={selectedRetailer.panNumber} file={fileUrl(selectedRetailer.panDoc)} />
+                </div>
+              </div>
+
+              <div className="pt-4">
+                <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1 h-4 bg-amber-600 rounded-full"></span>
+                  Bank Payout Details
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <Info label="Bank Name" value={selectedRetailer.bankName} />
+                  <Info label="Account Holder" value={selectedRetailer.accountHolderName} />
+                  <Info label="Account Number" value={selectedRetailer.accountNumber} />
+                  <Info label="IFSC Code" value={selectedRetailer.ifscCode} />
+                </div>
+                <div className="mt-3">
+                  <DocumentRow label="Cancel Cheque / Passbook" number="" file={fileUrl(selectedRetailer.cancelChequeDoc)} />
+                </div>
+              </div>
+
+              <div className="pt-6 border-t">
+                <label className="block text-sm font-bold text-gray-700 mb-2">Update KYC Status</label>
+                <select
+                  value={updatedStatus}
+                  onChange={(e) => setUpdatedStatus(e.target.value)}
+                  className={`w-full border-2 px-3 py-3 rounded-xl font-bold outline-none transition-all ${
+                    updatedStatus === "APPROVED" ? "border-green-200 bg-green-50 text-green-700" :
+                    updatedStatus === "REJECTED" ? "border-red-200 bg-red-50 text-red-700" :
+                    "border-gray-200 bg-gray-50"
+                  }`}
+                >
+                  <option value="APPROVED">APPROVE KYC</option>
+                  <option value="PENDING">PENDING REVIEW</option>
+                  <option value="REJECTED">REJECT KYC</option>
+                  <option value="BLANK">BLANK / NOT SUBMITTED</option>
+                </select>
+
+                {updatedStatus === "REJECTED" && (
+                  <div className="mt-4 animate-in fade-in slide-in-from-top-1">
+                    <label className="block text-xs font-bold text-red-600 uppercase mb-1.5 ml-1">Rejection Reason *</label>
+                    <textarea
+                      value={rejectionReason}
+                      onChange={(e) => setRejectionReason(e.target.value)}
+                      rows={3}
+                      placeholder="Specify why you're rejecting this KYC..."
+                      className="w-full border-2 border-red-100 rounded-xl px-4 py-3 text-sm focus:border-red-300 outline-none min-h-[100px] bg-red-50/30"
+                    />
+                  </div>
+                )}
+              </div>
 
               {selectedRetailer.isBlocked && (
                 <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -593,29 +612,40 @@ function StatusBadge({ status }) {
 
 function Info({ label, value }) {
   return (
-    <div className="border p-2 rounded bg-white">
-      <b>{label}:</b> {value || "N/A"}
+    <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+      <p className="text-[10px] uppercase font-bold text-gray-500 mb-0.5 tracking-tight">{label}</p>
+      <p className="text-sm font-semibold text-gray-800">{value || "—"}</p>
     </div>
   );
 }
 
 function DocumentRow({ label, number, file }) {
   return (
-    <div className="border p-3 rounded bg-white flex flex-wrap justify-between items-center gap-2">
-      <span>
-        <b>{label}:</b> {number || "—"}
-      </span>
+    <div className="bg-white border border-gray-200 p-3 rounded-xl flex items-center justify-between hover:shadow-sm transition-shadow">
+      <div className="flex-1">
+        <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5">{label}</p>
+        <p className="text-sm font-medium text-gray-700">{number || "Document Attached"}</p>
+      </div>
       {file ? (
-        <span className="flex items-center gap-3">
-          <a href={file} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm font-medium">
+        <div className="flex gap-2">
+          <a
+            href={file}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-bold hover:bg-blue-100 transition-colors"
+          >
             View
           </a>
-          <a href={file} download target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm font-medium">
+          <a
+            href={file}
+            download
+            className="px-3 py-1.5 bg-gray-50 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-100 transition-colors"
+          >
             Download
           </a>
-        </span>
+        </div>
       ) : (
-        <span className="text-gray-400 text-sm">Not uploaded</span>
+        <span className="text-[10px] font-bold text-gray-300 italic">Not Uploaded</span>
       )}
     </div>
   );
