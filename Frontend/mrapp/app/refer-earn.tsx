@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Clipboard,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,6 +13,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getMyReferrals, getReferralRewards, type MyReferralsResponse, type ReferralRewards } from '@/src/api';
 import { useAuth } from '@/src/context/AuthContext';
@@ -63,7 +65,8 @@ export default function ReferEarnScreen() {
 
   const handleCopy = () => {
     if (referralCode && referralCode !== '—') {
-      Alert.alert('Referral code copied!', referralCode);
+      Clipboard.setString(referralCode);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -73,7 +76,7 @@ export default function ReferEarnScreen() {
     if (referralCode && referralCode !== '—') {
       try {
         await Share.share({
-          message: `Join KureMedi Lucent Bio and use my referral code ${referralCode} to get exclusive B2B benefits! Download here: https://kuremedi.com#app`,
+          message: `Join KureMedi Lucent Bio and use my referral code *${referralCode}* to get exclusive B2B benefits! Download here: https://kuremedi.com#app`,
           title: 'Invite Professional Partners',
         });
       } catch {
@@ -143,9 +146,9 @@ export default function ReferEarnScreen() {
         <View style={styles.codeContainer}>
           <Text style={styles.sectionLabel}>Your Unique Code</Text>
           <View style={styles.codeRow}>
-            <View style={styles.codeDisplay}>
+            <Pressable onPress={handleCopy} style={styles.codeDisplay}>
               <Text style={styles.codeText}>{referralCode}</Text>
-            </View>
+            </Pressable>
             <View style={styles.actionRow}>
               <Pressable onPress={handleCopy} style={styles.iconBtn}>
                 <Ionicons name={copied ? "checkmark-circle" : "copy-outline"} size={22} color={copied ? "#059669" : TINT} />
@@ -301,17 +304,22 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: 13, fontWeight: '600', color: '#64748b', marginBottom: 12, textTransform: 'uppercase' },
   codeRow: { alignItems: 'center' },
   codeDisplay: { 
-    backgroundColor: '#f8fafc', 
+    backgroundColor: '#fff', 
     width: '100%', 
-    paddingVertical: 14, 
-    borderRadius: 12, 
+    paddingVertical: 18, 
+    borderRadius: 16, 
     alignItems: 'center', 
-    borderWidth: 1, 
-    borderColor: '#e2e8f0', 
+    borderWidth: 2, 
+    borderColor: TINT, 
     borderStyle: 'dashed',
-    marginBottom: 16
+    marginBottom: 16,
+    shadowColor: TINT,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3
   },
-  codeText: { fontSize: 24, fontWeight: '800', color: TINT, letterSpacing: 3 },
+  codeText: { fontSize: 28, fontWeight: '900', color: TINT, letterSpacing: 4, fontFamily: 'monospace' },
   actionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%' },
   iconBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
   iconBtnText: { fontSize: 13, fontWeight: '600', color: TINT, marginTop: 4 },

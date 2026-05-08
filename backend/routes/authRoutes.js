@@ -2008,15 +2008,21 @@ router.get("/me", protect, async (req, res) => {
       .populate("referredBy", "name referralCode");
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    if (user.role === "agent" && !user.referralCode) {
+    const userObj = user.toObject();
+
+    if (user.role === "agent") {
       const agent = await Agent.findOne({ user: user._id });
-      if (agent && agent.referralCode) {
-        user.referralCode = agent.referralCode;
-        await user.save();
+      if (agent) {
+        userObj.agentProfile = agent.toObject();
+        // Sync missing referralCode/kyc if needed
+        if (!userObj.referralCode && agent.referralCode) {
+          user.referralCode = agent.referralCode;
+          await user.save();
+          userObj.referralCode = agent.referralCode;
+        }
       }
     }
 
-    const userObj = user.toObject();
     if (userObj.role === "admin") {
       const canAccessPrimaryAdmin = await hasPrimaryAdminAccess(user);
       if (canAccessPrimaryAdmin && !user.isPrimaryAdmin) {

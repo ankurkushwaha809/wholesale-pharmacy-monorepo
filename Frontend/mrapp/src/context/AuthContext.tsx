@@ -12,6 +12,29 @@ export type User = {
   role?: string;
   kyc?: 'APPROVED' | 'PENDING' | 'REJECTED' | 'BLANK';
   isVerified?: boolean;
+
+  // KYC Fields
+  aadharNumber?: string;
+  aadharDoc?: string;
+  panNumber?: string;
+  panDoc?: string;
+  bankName?: string;
+  accountHolderName?: string;
+  accountNumber?: string;
+  ifscCode?: string;
+  cancelChequeDoc?: string;
+
+  agentProfile?: {
+    aadharNumber?: string;
+    aadharDoc?: string;
+    panNumber?: string;
+    panDoc?: string;
+    bankName?: string;
+    accountHolderName?: string;
+    accountNumber?: string;
+    ifscCode?: string;
+    cancelChequeDoc?: string;
+  };
 };
 
 type AuthContextType = {

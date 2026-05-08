@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -104,19 +105,99 @@ export default function KycScreen() {
     );
   }
 
+  const renderKycDetails = () => {
+    const val = (key: keyof NonNullable<User["agentProfile"]>) => 
+      latestUser?.[key] || latestUser?.agentProfile?.[key] || "—";
+
+    const doc = (key: keyof NonNullable<User["agentProfile"]>) => 
+      latestUser?.[key] || latestUser?.agentProfile?.[key];
+
+    return (
+      <>
+        <Text style={styles.sectionTitle}>Identity Details</Text>
+        <View style={styles.docCard}>
+          <View style={styles.docInfo}>
+            <Text style={styles.docLabel}>Aadhar Number</Text>
+            <Text style={styles.docValue}>{val("aadharNumber")}</Text>
+          </View>
+          {doc("aadharDoc") ? (
+            <Image source={{ uri: doc("aadharDoc") }} style={styles.docPreview} resizeMode="cover" />
+          ) : (
+            <View style={styles.noDoc}><Text style={styles.noDocText}>No Aadhar photo</Text></View>
+          )}
+        </View>
+
+        <View style={styles.docCard}>
+          <View style={styles.docInfo}>
+            <Text style={styles.docLabel}>PAN Number</Text>
+            <Text style={styles.docValue}>{val("panNumber")}</Text>
+          </View>
+          {doc("panDoc") ? (
+            <Image source={{ uri: doc("panDoc") }} style={styles.docPreview} resizeMode="cover" />
+          ) : (
+            <View style={styles.noDoc}><Text style={styles.noDocText}>No PAN photo</Text></View>
+          )}
+        </View>
+
+        <Text style={styles.sectionTitle}>Bank Details</Text>
+        <View style={styles.bankCard}>
+          <View style={styles.bankRow}>
+            <View style={styles.bankItem}>
+              <Text style={styles.docLabel}>Bank Name</Text>
+              <Text style={styles.docValue}>{val("bankName")}</Text>
+            </View>
+            <View style={styles.bankItem}>
+              <Text style={styles.docLabel}>IFSC Code</Text>
+              <Text style={styles.docValue}>{val("ifscCode")}</Text>
+            </View>
+          </View>
+          <View style={styles.bankItem}>
+            <Text style={styles.docLabel}>Account Number</Text>
+            <Text style={styles.docValue}>{val("accountNumber")}</Text>
+          </View>
+          <View style={styles.bankItem}>
+            <Text style={styles.docLabel}>Holder Name</Text>
+            <Text style={styles.docValue}>{val("accountHolderName")}</Text>
+          </View>
+
+          <Text style={[styles.docLabel, { marginTop: 12, marginBottom: 8 }]}>Cancel Cheque / Passbook</Text>
+          {doc("cancelChequeDoc") ? (
+            <Image source={{ uri: doc("cancelChequeDoc") }} style={styles.docPreviewFull} resizeMode="cover" />
+          ) : (
+            <View style={styles.noDoc}><Text style={styles.noDocText}>No bank document photo</Text></View>
+          )}
+        </View>
+      </>
+    );
+  };
+
   if (kycStatus === "APPROVED") {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <Pressable onPress={() => void handleBackToHome()} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={28} color="#111" />
-        </Pressable>
-        <View style={styles.approvedWrap}>
-          <View style={styles.approvedIcon}>
-            <Ionicons name="shield-checkmark" size={40} color="#059669" />
-          </View>
-          <Text style={styles.approvedTitle}>KYC Approved</Text>
-          <Text style={styles.approvedSubtitle}>Your KYC verification is complete.</Text>
+        <View style={styles.header}>
+          <Pressable onPress={() => void handleBackToHome()} hitSlop={12} style={styles.headerBack}>
+            <Ionicons name="chevron-back" size={28} color="#111" />
+          </Pressable>
+          <Text style={styles.headerTitle}>KYC Verified</Text>
+          <View style={styles.headerSpacer} />
         </View>
+
+        <ScrollView 
+          style={styles.scroll} 
+          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24 }}
+        >
+          <View style={styles.approvedBanner}>
+            <View style={styles.approvedIcon}>
+              <Ionicons name="shield-checkmark" size={32} color="#059669" />
+            </View>
+            <View>
+              <Text style={styles.approvedTitle}>KYC Approved</Text>
+              <Text style={styles.approvedSubtitle}>Your verification is complete.</Text>
+            </View>
+          </View>
+
+          {renderKycDetails()}
+        </ScrollView>
       </View>
     );
   }
@@ -129,26 +210,37 @@ export default function KycScreen() {
             <Ionicons name="chevron-back" size={28} color="#111" />
           </Pressable>
           <Text style={styles.headerTitle}>{SCREEN_TITLE}</Text>
-          <View style={styles.headerSpacer} />
+          <Pressable onPress={() => void logout()} style={styles.headerLogout}>
+            <Ionicons name="log-out-outline" size={24} color="#ef4444" />
+          </Pressable>
         </View>
-        <View style={styles.pendingWrap}>
-          <View style={styles.pendingIcon}>
-            <Ionicons name="time-outline" size={40} color="#b45309" />
+
+        <ScrollView 
+          style={styles.scroll} 
+          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24 }}
+        >
+          <View style={styles.pendingBanner}>
+            <View style={styles.pendingIconSm}>
+              <Ionicons name="time-outline" size={32} color="#b45309" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.pendingTitle}>KYC Pending</Text>
+              <Text style={styles.pendingSubtitle}>
+                Your documents are under review by our team.
+              </Text>
+            </View>
           </View>
-          <Text style={styles.pendingTitle}>KYC Pending</Text>
-          <Text style={styles.pendingSubtitle}>
-            Your documents are already submitted. The backend shows them as pending review.
-          </Text>
+
           {statusMessage ? <Text style={styles.noticeText}>{statusMessage}</Text> : null}
-          <View style={styles.pendingActions}>
-            <Pressable onPress={() => void loadLatestProfile()} style={styles.secondaryBtn}>
-              <Text style={styles.secondaryBtnText}>Check again</Text>
-            </Pressable>
-            <Pressable onPress={handleGoToSignup} style={styles.primaryBtn}>
-              <Text style={styles.primaryBtnText}>Go to Signup</Text>
+
+          <View style={styles.pendingActionsRow}>
+            <Pressable onPress={() => void loadLatestProfile()} style={styles.secondaryBtnSmall}>
+              <Text style={styles.secondaryBtnTextSmall}>Refresh Status</Text>
             </Pressable>
           </View>
-        </View>
+
+          {renderKycDetails()}
+        </ScrollView>
       </View>
     );
   }
@@ -408,18 +500,89 @@ const styles = StyleSheet.create({
   headerSpacer: { width: 36 },
   headerLogout: { padding: 4 },
   backBtn: { paddingVertical: 8, paddingHorizontal: 16 },
-  approvedWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  approvedBanner: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    backgroundColor: '#fff', 
+    padding: 16, 
+    borderRadius: 16, 
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#d1fae5',
+    gap: 16
+  },
   approvedIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: "#d1fae5",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
   },
-  approvedTitle: { fontSize: 20, fontWeight: "700", color: "#000" },
-  approvedSubtitle: { color: "#6b7280", marginTop: 8, textAlign: "center" },
+  approvedTitle: { fontSize: 18, fontWeight: "700", color: "#065f46" },
+  approvedSubtitle: { color: "#059669", fontSize: 13 },
+  docCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#e0f2fe',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12
+  },
+  docInfo: { flex: 1 },
+  docLabel: { fontSize: 12, color: '#64748b', fontWeight: '600', textTransform: 'uppercase', marginBottom: 2 },
+  docValue: { fontSize: 15, fontWeight: '700', color: '#1e293b' },
+  docPreview: { width: 60, height: 60, borderRadius: 8, backgroundColor: '#f1f5f9' },
+  docPreviewFull: { width: '100%', height: 180, borderRadius: 12, backgroundColor: '#f1f5f9' },
+  noDoc: { width: 60, height: 60, borderRadius: 8, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
+  noDocText: { fontSize: 8, color: '#94a3b8', textAlign: 'center' },
+  bankCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#e0f2fe',
+  },
+  bankRow: { flexDirection: 'row', gap: 12, marginBottom: 12 },
+  bankItem: { flex: 1, marginBottom: 8 },
+  pendingBanner: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    backgroundColor: '#fff', 
+    padding: 16, 
+    borderRadius: 16, 
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#fef3c7',
+    gap: 16
+  },
+  pendingIconSm: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#fef3c7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pendingTitle: { fontSize: 18, fontWeight: "700", color: "#92400e" },
+  pendingSubtitle: { color: "#b45309", fontSize: 13, marginTop: 2 },
+  pendingActionsRow: {
+    marginBottom: 20,
+    alignItems: 'flex-end'
+  },
+  secondaryBtnSmall: {
+    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+  },
+  secondaryBtnTextSmall: { color: '#1e293b', fontWeight: '700', fontSize: 13 },
   pendingWrap: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
   pendingIcon: {
     width: 80,

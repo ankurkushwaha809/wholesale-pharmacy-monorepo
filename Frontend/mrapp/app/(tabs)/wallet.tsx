@@ -79,11 +79,6 @@ export default function WalletScreen() {
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [withdrawAmount, setWithdrawAmount] = useState('');
-  const [withdrawNote, setWithdrawNote] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -127,39 +122,6 @@ export default function WalletScreen() {
     setRefreshing(true);
     load();
   }, [load]);
-
-  const openRequestModal = useCallback(() => {
-    setError('');
-    setWithdrawAmount(withdrawalsData?.availableBalance?.toString() ?? '');
-    setWithdrawNote('');
-    setModalVisible(true);
-  }, [withdrawalsData?.availableBalance]);
-
-  const submitWithdrawal = useCallback(async () => {
-    const amount = parseFloat(withdrawAmount?.replace(/,/g, '') ?? '');
-    if (!Number.isFinite(amount) || amount < 1) {
-      setError('Enter a valid amount (min ₹1)');
-      return;
-    }
-    const available = withdrawalsData?.availableBalance ?? 0;
-    if (amount > available) {
-      setError(`Available balance is ₹${available.toFixed(2)}`);
-      return;
-    }
-    setSubmitting(true);
-    setError('');
-    try {
-      await requestWithdrawal(amount, withdrawNote.trim() || undefined);
-      setModalVisible(false);
-      setWithdrawAmount('');
-      setWithdrawNote('');
-      load();
-    } catch (e: unknown) {
-      setError((e as Error)?.message ?? 'Request failed');
-    } finally {
-      setSubmitting(false);
-    }
-  }, [withdrawAmount, withdrawNote, withdrawalsData?.availableBalance, load]);
 
   if (!isAuthenticated || !user) {
     return (
@@ -244,14 +206,6 @@ export default function WalletScreen() {
           </View>
         </View>
 
-        <Pressable
-          onPress={openRequestModal}
-          style={[styles.requestBtn, available < 1 && styles.requestBtnDisabled]}
-          disabled={available < 1}
-        >
-          <Ionicons name="arrow-down-circle-outline" size={22} color="#fff" />
-          <Text style={styles.requestBtnText}>Request withdrawal</Text>
-        </Pressable>
 
         {(commission?.totalEarned ?? 0) === 0 && (!commission?.entries?.length) && (
           <View style={styles.zeroHint}>
@@ -299,93 +253,8 @@ export default function WalletScreen() {
           </View>
         )}
 
-        {/* Withdrawal requests */}
-        <Text style={styles.sectionTitle}>Withdrawal requests</Text>
-        {withdrawals.length > 0 ? (
-          withdrawals.map((w) => {
-            const st = statusStyle(w.status);
-            return (
-              <View key={w._id} style={styles.withdrawCard}>
-                <View style={styles.withdrawLeft}>
-                  <Text style={styles.withdrawAmount}>₹{w.amount.toFixed(2)}</Text>
-                  <Text style={styles.withdrawDate}>{formatDate(w.createdAt)}</Text>
-                  {w.adminNote ? (
-                    <Text style={styles.withdrawAdminNote} numberOfLines={2}>
-                      {w.adminNote}
-                    </Text>
-                  ) : null}
-                </View>
-                <View style={[styles.withdrawBadge, { backgroundColor: st.bg }]}>
-                  <Text style={[styles.withdrawBadgeText, { color: st.text }]}>{w.status}</Text>
-                </View>
-              </View>
-            );
-          })
-        ) : (
-          <View style={styles.emptyWrap}>
-            <Ionicons name="list-outline" size={40} color="#9ca3af" />
-            <Text style={styles.emptyText}>No withdrawal requests yet</Text>
-          </View>
-        )}
       </ScrollView>
 
-      {/* Request withdrawal modal */}
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => !submitting && setModalVisible(false)}
-      >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => !submitting && setModalVisible(false)}
-        >
-          <Pressable style={styles.modalBox} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.modalTitle}>Request withdrawal</Text>
-            <Text style={styles.modalHint}>
-              Available: ₹{available.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            </Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Amount (₹)"
-              placeholderTextColor="#94a3b8"
-              keyboardType="decimal-pad"
-              value={withdrawAmount}
-              onChangeText={setWithdrawAmount}
-              editable={!submitting}
-            />
-            <TextInput
-              style={[styles.input, styles.inputNote]}
-              placeholder="Note (optional)"
-              placeholderTextColor="#94a3b8"
-              value={withdrawNote}
-              onChangeText={setWithdrawNote}
-              editable={!submitting}
-            />
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            <View style={styles.modalActions}>
-              <Pressable
-                style={styles.modalCancel}
-                onPress={() => !submitting && setModalVisible(false)}
-                disabled={submitting}
-              >
-                <Text style={styles.modalCancelText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.modalSubmit, submitting && styles.modalSubmitDisabled]}
-                onPress={submitWithdrawal}
-                disabled={submitting}
-              >
-                {submitting ? (
-                  <ActivityIndicator size="small" color="#fff" />
-                ) : (
-                  <Text style={styles.modalSubmitText}>Submit</Text>
-                )}
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
     </View>
   );
 }
