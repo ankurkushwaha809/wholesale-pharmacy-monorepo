@@ -312,8 +312,16 @@ router.get("/me/withdrawals", protect, async (req, res) => {
       ))
       ?.reduce((sum, t) => sum + Math.abs(t.amount || 0), 0) || 0;
 
-    const totalEarnedFromWallet = Math.max(0, walletBalance + alreadyWithdrawn - totalRecharged);
-    const totalEarned = Math.max(fromEntries, totalEarnedFromWallet);
+    // "Total Earned" should only be the sum of referral/bonus credits
+    const totalReferralEarned = wallet?.transactions
+      ?.filter(t => t.type === 'CREDIT' && (
+        t.description?.toLowerCase()?.includes('referral') || 
+        t.description?.toLowerCase()?.includes('bonus') ||
+        t.description?.toLowerCase()?.includes('commission')
+      ))
+      ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
+
+    const totalEarned = Math.max(fromEntries, totalReferralEarned);
 
     res.json({
       withdrawals: withdrawals.map((w) => ({
