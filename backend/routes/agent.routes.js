@@ -202,7 +202,7 @@ router.get("/me/profile", protect, requireAgent, async (req, res) => {
 });
 
 // ---------- MR app: commission summary + history ----------
-router.get("/me/commission", protect, requireAgent, async (req, res) => {
+router.get("/me/commission", protect, async (req, res) => {
   try {
     const wallet = await Wallet.findOne({ user: req.user._id });
     const agent = await Agent.findOne({ user: req.user._id });
@@ -265,7 +265,7 @@ router.get("/me/commission", protect, requireAgent, async (req, res) => {
 });
 
 // ---------- MR app: list my withdrawal requests ----------
-router.get("/me/withdrawals", protect, requireAgent, async (req, res) => {
+router.get("/me/withdrawals", protect, async (req, res) => {
   try {
     const wallet = await Wallet.findOne({ user: req.user._id });
     const agent = await Agent.findOne({ user: req.user._id });
