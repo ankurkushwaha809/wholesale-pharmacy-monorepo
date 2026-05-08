@@ -803,8 +803,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pendingTitle: { fontSize: 18, fontWeight: "700", color: "#92400e" },
-  pendingSubtitle: { color: "#b45309", fontSize: 13, marginTop: 2 },
   pendingActionsRow: {
     marginBottom: 20,
     alignItems: 'flex-end'
@@ -828,8 +826,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
   },
-  pendingTitle: { fontSize: 20, fontWeight: "700", color: "#111", textAlign: "center" },
-  pendingSubtitle: { color: "#6b7280", marginTop: 8, textAlign: "center", lineHeight: 20 },
   pendingActions: { flexDirection: "row", gap: 12, marginTop: 20 },
   secondaryBtn: {
     backgroundColor: "#fff",
