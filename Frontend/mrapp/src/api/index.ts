@@ -1,19 +1,40 @@
 import { API_BASE_URL } from '@/src/config';
 import { api } from './client';
 
-export const sendOtp = (phone: string) =>
-  api.post('/auth/send-otp', { phone }).then((res) => res.data);
+export const sendOtp = (phone: string, options: { purpose?: string } = {}) =>
+  api.post('/auth/send-otp', { phone, ...options }).then((res) => res.data);
 
 export const verifyOtp = (phone: string, otp: string) =>
   api.post('/auth/verify-otp', { phone, otp }).then((res) => res.data);
 
 export const completeRegistration = (
   tempToken: string,
-  data: { name: string; email: string; referralCode?: string }
+  data: { name: string; email: string; password?: string; referralCode?: string }
 ) =>
   api
     .post('/auth/complete-registration', data, {
       headers: { Authorization: `Bearer ${tempToken}` },
+    })
+    .then((res) => res.data);
+
+export const loginWithPassword = (
+  email: string | undefined,
+  password: string,
+  phone?: string
+) => api.post('/auth/login', { email, password, phone }).then((res) => res.data);
+
+export const forgotPassword = (identifier: string) =>
+  api.post('/auth/forgot-password', { identifier }).then((res) => res.data);
+
+export const verifyRecoveryOtp = (identifier: string, otp: string) =>
+  api
+    .post('/auth/verify-recovery-otp', { identifier, otp })
+    .then((res) => res.data);
+
+export const resetPassword = (token: string, password: string) =>
+  api
+    .post('/auth/reset-password', { password }, {
+      headers: { Authorization: `Bearer ${token}` },
     })
     .then((res) => res.data);
 
