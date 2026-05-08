@@ -282,12 +282,20 @@ function KycHistory() {
                 </button>
               </div>
             </div>
-            <div className="h-[72vh] bg-slate-50">
-              <iframe
-                title="KYC document preview"
-                src={selectedDoc.url}
-                className="w-full h-full"
-              />
+            <div className="h-[72vh] bg-slate-900 flex items-center justify-center p-2">
+              {selectedDoc.url.match(/\.(jpeg|jpg|gif|png|webp|avif)$/i) || selectedDoc.url.includes("cloudinary.com") ? (
+                <img
+                  src={selectedDoc.url}
+                  alt={selectedDoc.label}
+                  className="max-w-full max-h-full object-contain shadow-2xl rounded-sm"
+                />
+              ) : (
+                <iframe
+                  title="KYC document preview"
+                  src={selectedDoc.url}
+                  className="w-full h-full border-none"
+                />
+              )}
             </div>
           </div>
         </div>
