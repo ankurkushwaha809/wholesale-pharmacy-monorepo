@@ -84,7 +84,7 @@ export default function KycScreen() {
   }, [user]);
 
   const latestUser = backendUser ?? user;
-  const kycStatus = latestUser?.kyc || "BLANK";
+  const kycStatus = (latestUser?.kyc || "BLANK") as string;
   const rejectionReason = String(
     (latestUser as User & { kycRejectionReason?: string } | null)?.kycRejectionReason || ""
   ).trim();
