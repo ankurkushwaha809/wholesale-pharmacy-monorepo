@@ -223,7 +223,7 @@ export default function WalletScreen() {
         </View>
 
         {/* Summary cards - Row 2 */}
-        <View style={[styles.summaryRow, { marginBottom: 20 }]}>
+        <View style={styles.summaryRow}>
           <View style={styles.summaryCard}>
             <Ionicons name="add-circle-outline" size={24} color="#2563eb" />
             <Text style={styles.summaryLabel}>Recharged by u</Text>
@@ -234,14 +234,28 @@ export default function WalletScreen() {
             </Text>
           </View>
           <View style={styles.summaryCard}>
-            <Ionicons name="send-outline" size={24} color="#dc2626" />
-            <Text style={styles.summaryLabel}>Spent/Withdrawn</Text>
+            <Ionicons name="cart-outline" size={24} color="#ea580c" />
+            <Text style={styles.summaryLabel}>Spent on Orders</Text>
             <Text style={styles.summaryValue}>
-              ₹{( (withdrawalsData?.totalSpent ?? 0) + (withdrawalsData?.alreadyWithdrawn ?? 0) ).toLocaleString('en-IN', {
+              ₹{(withdrawalsData?.totalSpent ?? 0).toLocaleString('en-IN', {
                 minimumFractionDigits: 2,
               })}
             </Text>
           </View>
+        </View>
+
+        {/* Summary cards - Row 3 (Full width or centered) */}
+        <View style={[styles.summaryRow, { marginBottom: 20 }]}>
+          <View style={styles.summaryCard}>
+            <Ionicons name="send-outline" size={24} color="#dc2626" />
+            <Text style={styles.summaryLabel}>Already Withdrawn</Text>
+            <Text style={styles.summaryValue}>
+              ₹{(withdrawalsData?.alreadyWithdrawn ?? 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+              })}
+            </Text>
+          </View>
+          <View style={[styles.summaryCard, { backgroundColor: 'transparent', borderWidth: 0 }]} />
         </View>
 
         <Pressable
