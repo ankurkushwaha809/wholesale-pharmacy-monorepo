@@ -103,6 +103,7 @@ const INDIA_TIME_ZONE = "Asia/Kolkata";
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const KYC_DOCUMENT_FIELDS = [
   "aadharDoc",
+  "aadharBackDoc",
   "drugLicenseDoc",
   "gstDoc",
   "panDoc",
@@ -1751,6 +1752,7 @@ router.put(
   protect,
   upload.fields([
     { name: "aadharDoc", maxCount: 1 },
+    { name: "aadharBackDoc", maxCount: 1 },
     { name: "drugLicenseDoc", maxCount: 1 },
     { name: "gstDoc", maxCount: 1 },
     { name: "panDoc", maxCount: 1 },
@@ -1790,89 +1792,48 @@ router.put(
         .toUpperCase();
       const files = req.files;
 
-      const effectiveDrugLicenseDoc =
-        files?.drugLicenseDoc?.[0] || user.drugLicenseDoc;
-      const effectiveCancelChequeDoc =
-        files?.cancelChequeDoc?.[0] || user.cancelChequeDoc;
+      const effectiveAadharDoc = files?.aadharDoc?.[0] || user.aadharDoc;
+      const effectiveAadharBackDoc = files?.aadharBackDoc?.[0] || user.aadharBackDoc;
+      const effectiveDrugLicenseDoc = files?.drugLicenseDoc?.[0] || user.drugLicenseDoc;
+      const effectiveCancelChequeDoc = files?.cancelChequeDoc?.[0] || user.cancelChequeDoc;
       const effectiveGstDoc = files?.gstDoc?.[0] || user.gstDoc;
       const effectiveShopImage = files?.shopImage?.[0] || user.shopImage;
-      const effectiveGstNumber =
-        normalizedGstNumber ||
-        String(user.gstNumber || "")
-          .trim()
-          .toUpperCase();
+      const effectivePanDoc = files?.panDoc?.[0] || user.panDoc;
 
-      if (!isAgentUser) {
-        if (
-          !normalizedDrugLicenseNumber &&
-          !String(user.drugLicenseNumber || "").trim()
-        ) {
-          return res
-            .status(400)
-            .json({ message: "Drug license number is required" });
-        }
-        if (!effectiveDrugLicenseDoc) {
-          return res
-            .status(400)
-            .json({ message: "Upload drug license document" });
-        }
+      const effectiveGstNumber = normalizedGstNumber || String(user.gstNumber || "").trim().toUpperCase();
+
+      // Unified KYC: All fields are mandatory
+      if (!aadharNumber && !user.aadharNumber) return res.status(400).json({ message: "Aadhar number is required" });
+      if (!effectiveAadharDoc) return res.status(400).json({ message: "Aadhar front photo is required" });
+      if (!effectiveAadharBackDoc) return res.status(400).json({ message: "Aadhar back photo is required" });
+
+      if (!panNumber && !user.panNumber) return res.status(400).json({ message: "PAN number is required" });
+      if (!effectivePanDoc) return res.status(400).json({ message: "PAN card photo is required" });
+
+      if (!normalizedDrugLicenseNumber && !String(user.drugLicenseNumber || "").trim()) {
+        return res.status(400).json({ message: "Drug license number is required" });
       }
-      if (!normalizedBankName && !String(user.bankName || "").trim()) {
-        return res.status(400).json({ message: "Bank name is required" });
+      if (!effectiveDrugLicenseDoc) return res.status(400).json({ message: "Drug license document is required" });
+
+      if (!effectiveGstNumber) return res.status(400).json({ message: "GST number is required" });
+      if (effectiveGstNumber && !GST_REGEX.test(effectiveGstNumber)) {
+        return res.status(400).json({ message: "Invalid GST number. Enter a valid 15-character GSTIN" });
       }
-      if (
-        !normalizedAccountHolderName &&
-        !String(user.accountHolderName || "").trim()
-      ) {
-        return res
-          .status(400)
-          .json({ message: "Account holder name is required" });
+      if (!effectiveGstDoc) return res.status(400).json({ message: "GST certificate photo is required" });
+
+      if (!effectiveShopImage) return res.status(400).json({ message: "Shop photo is required" });
+
+      if (!normalizedBankName && !String(user.bankName || "").trim()) return res.status(400).json({ message: "Bank name is required" });
+      if (!normalizedAccountHolderName && !String(user.accountHolderName || "").trim()) return res.status(400).json({ message: "Account holder name is required" });
+      if (!normalizedAccountNumber && !String(user.accountNumber || "").trim()) return res.status(400).json({ message: "Account number is required" });
+      if (normalizedAccountNumber && !ACCOUNT_NUMBER_REGEX.test(normalizedAccountNumber)) {
+        return res.status(400).json({ message: "Account number must be 9-18 digits" });
       }
-      if (
-        !normalizedAccountNumber &&
-        !String(user.accountNumber || "").trim()
-      ) {
-        return res.status(400).json({ message: "Account number is required" });
-      }
-      if (
-        normalizedAccountNumber &&
-        !ACCOUNT_NUMBER_REGEX.test(normalizedAccountNumber)
-      ) {
-        return res
-          .status(400)
-          .json({ message: "Account number must be 9-18 digits" });
-      }
-      if (!normalizedIfscCode && !String(user.ifscCode || "").trim()) {
-        return res.status(400).json({ message: "IFSC code is required" });
-      }
+      if (!normalizedIfscCode && !String(user.ifscCode || "").trim()) return res.status(400).json({ message: "IFSC code is required" });
       if (normalizedIfscCode && !IFSC_REGEX.test(normalizedIfscCode)) {
-        return res
-          .status(400)
-          .json({ message: "Invalid IFSC code. Example: SBIN0001234" });
+        return res.status(400).json({ message: "Invalid IFSC code. Example: SBIN0001234" });
       }
-      if (!effectiveCancelChequeDoc) {
-        return res
-          .status(400)
-          .json({ message: "Upload cancel cheque or passbook document" });
-      }
-      if (!isAgentUser) {
-        if (!effectiveGstNumber) {
-          return res.status(400).json({ message: "GST number is required" });
-        }
-        if (effectiveGstNumber && !GST_REGEX.test(effectiveGstNumber)) {
-          return res.status(400).json({
-            message: "Invalid GST number. Enter a valid 15-character GSTIN",
-          });
-        }
-        if (!effectiveGstDoc) {
-          return res
-            .status(400)
-            .json({ message: "Upload GST certificate document" });
-        }
-        if (!effectiveShopImage) {
-          return res.status(400).json({ message: "Upload shop photo" });
-        }
-      }
+      if (!effectiveCancelChequeDoc) return res.status(400).json({ message: "Cancel cheque photo is required" });
 
       if (aadharNumber) user.aadharNumber = aadharNumber;
       if (!isAgentUser && normalizedDrugLicenseNumber)
@@ -1895,6 +1856,7 @@ router.put(
 
       const [
         aadharDocUrl,
+        aadharBackDocUrl,
         drugLicenseDocUrl,
         gstDocUrl,
         panDocUrl,
@@ -1902,6 +1864,7 @@ router.put(
         cancelChequeDocUrl,
       ] = await Promise.all([
         maybeUploadKycFile("aadharDoc"),
+        maybeUploadKycFile("aadharBackDoc"),
         maybeUploadKycFile("drugLicenseDoc"),
         maybeUploadKycFile("gstDoc"),
         maybeUploadKycFile("panDoc"),
@@ -1910,11 +1873,11 @@ router.put(
       ]);
 
       if (aadharDocUrl) user.aadharDoc = aadharDocUrl;
-      if (!isAgentUser && drugLicenseDocUrl)
-        user.drugLicenseDoc = drugLicenseDocUrl;
-      if (!isAgentUser && gstDocUrl) user.gstDoc = gstDocUrl;
+      if (aadharBackDocUrl) user.aadharBackDoc = aadharBackDocUrl;
+      user.drugLicenseDoc = drugLicenseDocUrl || user.drugLicenseDoc;
+      user.gstDoc = gstDocUrl || user.gstDoc;
       if (panDocUrl) user.panDoc = panDocUrl;
-      if (!isAgentUser && shopImageUrl) user.shopImage = shopImageUrl;
+      user.shopImage = shopImageUrl || user.shopImage;
       if (cancelChequeDocUrl) user.cancelChequeDoc = cancelChequeDocUrl;
 
       user.kyc = "PENDING";
@@ -1937,6 +1900,7 @@ router.put(
         agent.ifscCode = user.ifscCode;
         agent.kycStatus = "PENDING";
         if (aadharDocUrl) agent.aadharDoc = aadharDocUrl;
+        if (aadharBackDocUrl) agent.aadharBackDoc = aadharBackDocUrl;
         if (panDocUrl) agent.panDoc = panDocUrl;
         if (cancelChequeDocUrl) agent.cancelChequeDoc = cancelChequeDocUrl;
         if (gstDocUrl) agent.gstDoc = gstDocUrl;

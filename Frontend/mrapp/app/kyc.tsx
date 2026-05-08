@@ -20,7 +20,7 @@ import { getMe, submitKyc } from "@/src/api";
 import { useAuth } from "@/src/context/AuthContext";
 import type { User } from "@/src/context/AuthContext";
 
-const SCREEN_TITLE = "MR Agent KYC";
+const SCREEN_TITLE = "Business Partner KYC";
 
 type PickedFile = { uri: string; name: string; mimeType: string } | null;
 
@@ -33,8 +33,17 @@ export default function KycScreen() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [aadharNumber, setAadharNumber] = useState("");
   const [aadharDoc, setAadharDoc] = useState<PickedFile>(null);
+  const [aadharBackDoc, setAadharBackDoc] = useState<PickedFile>(null);
   const [panNumber, setPanNumber] = useState("");
   const [panDoc, setPanDoc] = useState<PickedFile>(null);
+
+  const [shopName, setShopName] = useState("");
+  const [drugLicenseNumber, setDrugLicenseNumber] = useState("");
+  const [drugLicenseDoc, setDrugLicenseDoc] = useState<PickedFile>(null);
+  const [gstNumber, setGstNumber] = useState("");
+  const [gstDoc, setGstDoc] = useState<PickedFile>(null);
+  const [shopImage, setShopImage] = useState<PickedFile>(null);
+
   const [bankName, setBankName] = useState("");
   const [accountHolderName, setAccountHolderName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
@@ -115,27 +124,67 @@ export default function KycScreen() {
     return (
       <>
         <Text style={styles.sectionTitle}>Identity Details</Text>
+        <View style={styles.docCardRow}>
+          <View style={styles.docItemHalf}>
+            <Text style={styles.docLabel}>Aadhar Front</Text>
+            {doc("aadharDoc") ? (
+              <Image source={{ uri: doc("aadharDoc") }} style={styles.docPreviewHalf} resizeMode="cover" />
+            ) : (
+              <View style={styles.noDocHalf}><Text style={styles.noDocText}>No Photo</Text></View>
+            )}
+          </View>
+          <View style={styles.docItemHalf}>
+            <Text style={styles.docLabel}>Aadhar Back</Text>
+            {doc("aadharBackDoc") ? (
+              <Image source={{ uri: doc("aadharBackDoc") }} style={styles.docPreviewHalf} resizeMode="cover" />
+            ) : (
+              <View style={styles.noDocHalf}><Text style={styles.noDocText}>No Photo</Text></View>
+            )}
+          </View>
+        </View>
+
         <View style={styles.docCard}>
           <View style={styles.docInfo}>
             <Text style={styles.docLabel}>Aadhar Number</Text>
             <Text style={styles.docValue}>{val("aadharNumber")}</Text>
           </View>
-          {doc("aadharDoc") ? (
-            <Image source={{ uri: doc("aadharDoc") }} style={styles.docPreview} resizeMode="cover" />
-          ) : (
-            <View style={styles.noDoc}><Text style={styles.noDocText}>No Aadhar photo</Text></View>
-          )}
         </View>
 
         <View style={styles.docCard}>
           <View style={styles.docInfo}>
-            <Text style={styles.docLabel}>PAN Number</Text>
+            <Text style={styles.docLabel}>PAN Details</Text>
             <Text style={styles.docValue}>{val("panNumber")}</Text>
           </View>
           {doc("panDoc") ? (
             <Image source={{ uri: doc("panDoc") }} style={styles.docPreview} resizeMode="cover" />
           ) : (
-            <View style={styles.noDoc}><Text style={styles.noDocText}>No PAN photo</Text></View>
+            <View style={styles.noDoc}><Text style={styles.noDocText}>No PAN</Text></View>
+          )}
+        </View>
+
+        <Text style={styles.sectionTitle}>Business Details</Text>
+        <View style={styles.bankCard}>
+          <Text style={styles.docLabel}>Drug License</Text>
+          <Text style={styles.docValue}>{val("drugLicenseNumber")}</Text>
+          {doc("drugLicenseDoc") ? (
+            <Image source={{ uri: doc("drugLicenseDoc") }} style={styles.docPreviewFull} resizeMode="cover" />
+          ) : (
+            <View style={styles.noDocFull}><Text style={styles.noDocText}>No License Photo</Text></View>
+          )}
+
+          <Text style={[styles.docLabel, { marginTop: 12 }]}>GST Details</Text>
+          <Text style={styles.docValue}>{val("gstNumber")}</Text>
+          {doc("gstDoc") ? (
+            <Image source={{ uri: doc("gstDoc") }} style={styles.docPreviewFull} resizeMode="cover" />
+          ) : (
+            <View style={styles.noDocFull}><Text style={styles.noDocText}>No GST Photo</Text></View>
+          )}
+
+          <Text style={[styles.docLabel, { marginTop: 12 }]}>Shop Photo</Text>
+          {doc("shopImage") ? (
+            <Image source={{ uri: doc("shopImage") }} style={styles.docPreviewFull} resizeMode="cover" />
+          ) : (
+            <View style={styles.noDocFull}><Text style={styles.noDocText}>No Shop Photo</Text></View>
           )}
         </View>
 
@@ -245,7 +294,7 @@ export default function KycScreen() {
     );
   }
 
-  const pickDocument = async (type: "aadhar" | "pan" | "cancelCheque"): Promise<void> => {
+  const pickDocument = async (type: "aadharFront" | "aadharBack" | "pan" | "drugLicense" | "gst" | "shopImage" | "cancelCheque"): Promise<void> => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: ["image/*", "application/pdf"],
@@ -258,8 +307,12 @@ export default function KycScreen() {
         name: file.name || `doc-${type}.pdf`,
         mimeType: file.mimeType || "application/pdf",
       };
-      if (type === "aadhar") setAadharDoc(picked);
+      if (type === "aadharFront") setAadharDoc(picked);
+      else if (type === "aadharBack") setAadharBackDoc(picked);
       else if (type === "pan") setPanDoc(picked);
+      else if (type === "drugLicense") setDrugLicenseDoc(picked);
+      else if (type === "gst") setGstDoc(picked);
+      else if (type === "shopImage") setShopImage(picked);
       else setCancelChequeDoc(picked);
     } catch {
       Alert.alert("Error", "Could not pick document");
@@ -359,7 +412,7 @@ export default function KycScreen() {
           contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24 }}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.hint}>MR Agent KYC: Aadhar, PAN and bank details with cancel cheque document.</Text>
+          <Text style={styles.hint}>Complete your business verification to start using KureMedi.</Text>
           {statusMessage ? <Text style={styles.noticeText}>{statusMessage}</Text> : null}
           {kycStatus === "REJECTED" ? (
             <View style={styles.rejectedCard}>
@@ -369,93 +422,146 @@ export default function KycScreen() {
               </Text>
             </View>
           ) : null}
-          <Text style={styles.sectionTitle}>Identity – Aadhar</Text>
+
+          {/* Section 1: Identity */}
+          <Text style={styles.sectionTitle}>Section 1: Identity (Pehchaan)</Text>
           <View style={styles.fieldCard}>
             <Text style={styles.label}>Aadhar Number</Text>
             <TextInput
               style={styles.input}
-              placeholder="Enter Aadhar number"
+              placeholder="12 digit Aadhar number"
               placeholderTextColor="#9ca3af"
               value={aadharNumber}
               onChangeText={setAadharNumber}
               keyboardType="number-pad"
+              maxLength={12}
             />
-            <Pressable onPress={() => pickDocument("aadhar")} style={styles.docBtn}>
-              <Ionicons name="document-attach" size={20} color="#0d9488" />
-              <Text style={styles.docBtnText}>{aadharDoc ? aadharDoc.name : "Upload Aadhar document"}</Text>
-            </Pressable>
-          </View>
-          <Text style={styles.sectionTitle}>Identity – PAN</Text>
-          <View style={styles.fieldCard}>
-            <Text style={styles.label}>PAN Number</Text>
+            <View style={styles.row}>
+              <Pressable onPress={() => pickDocument("aadharFront")} style={[styles.docBtn, { flex: 1 }]}>
+                <Ionicons name="image-outline" size={18} color="#0d9488" />
+                <Text style={styles.docBtnText} numberOfLines={1}>{aadharDoc ? "Front: OK" : "Aadhar Front"}</Text>
+              </Pressable>
+              <View style={{ width: 10 }} />
+              <Pressable onPress={() => pickDocument("aadharBack")} style={[styles.docBtn, { flex: 1 }]}>
+                <Ionicons name="image-outline" size={18} color="#0d9488" />
+                <Text style={styles.docBtnText} numberOfLines={1}>{aadharBackDoc ? "Back: OK" : "Aadhar Back"}</Text>
+              </Pressable>
+            </View>
+
+            <Text style={[styles.label, { marginTop: 16 }]}>PAN Number</Text>
             <TextInput
               style={styles.input}
-              placeholder="Enter PAN number"
+              placeholder="10 digit PAN number"
               placeholderTextColor="#9ca3af"
               value={panNumber}
               onChangeText={setPanNumber}
               autoCapitalize="characters"
+              maxLength={10}
             />
             <Pressable onPress={() => pickDocument("pan")} style={styles.docBtn}>
-              <Ionicons name="document-attach" size={20} color="#0d9488" />
-              <Text style={styles.docBtnText}>{panDoc ? panDoc.name : "Upload PAN document"}</Text>
+              <Ionicons name="card-outline" size={18} color="#0d9488" />
+              <Text style={styles.docBtnText}>{panDoc ? "PAN Photo: OK" : "Upload PAN Card Photo"}</Text>
             </Pressable>
           </View>
-          <Text style={styles.sectionTitle}>Bank details</Text>
+
+          {/* Section 2: Business */}
+          <Text style={styles.sectionTitle}>Section 2: Business (Vyapaar)</Text>
+          <View style={styles.fieldCard}>
+            <Text style={styles.label}>Shop / Business Name</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Enter dukaan ka naam"
+              placeholderTextColor="#9ca3af"
+              value={shopName}
+              onChangeText={setShopName}
+            />
+
+            <Text style={[styles.label, { marginTop: 12 }]}>Drug License Number</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Enter DL number"
+              placeholderTextColor="#9ca3af"
+              value={drugLicenseNumber}
+              onChangeText={setDrugLicenseNumber}
+              autoCapitalize="characters"
+            />
+            <Pressable onPress={() => pickDocument("drugLicense")} style={styles.docBtn}>
+              <Ionicons name="document-text-outline" size={18} color="#0d9488" />
+              <Text style={styles.docBtnText}>{drugLicenseDoc ? "DL Photo: OK" : "Upload Drug License"}</Text>
+            </Pressable>
+
+            <Text style={[styles.label, { marginTop: 12 }]}>GST Number</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="15 digit GSTIN"
+              placeholderTextColor="#9ca3af"
+              value={gstNumber}
+              onChangeText={setGstNumber}
+              autoCapitalize="characters"
+              maxLength={15}
+            />
+            <Pressable onPress={() => pickDocument("gst")} style={styles.docBtn}>
+              <Ionicons name="ribbon-outline" size={18} color="#0d9488" />
+              <Text style={styles.docBtnText}>{gstDoc ? "GST Photo: OK" : "Upload GST Certificate"}</Text>
+            </Pressable>
+
+            <Text style={[styles.label, { marginTop: 12 }]}>Shop / Office Image</Text>
+            <Pressable onPress={() => pickDocument("shopImage")} style={styles.docBtn}>
+              <Ionicons name="camera-outline" size={18} color="#0d9488" />
+              <Text style={styles.docBtnText}>{shopImage ? "Shop Photo: OK" : "Upload Shop Front Photo"}</Text>
+            </Pressable>
+          </View>
+
+          {/* Section 3: Bank */}
+          <Text style={styles.sectionTitle}>Section 3: Bank (Payouts)</Text>
           <View style={styles.fieldCard}>
             <Text style={styles.label}>Bank Name</Text>
             <TextInput
               style={styles.input}
-              placeholder="e.g. SBI, HDFC"
+              placeholder="e.g. HDFC Bank"
               placeholderTextColor="#9ca3af"
               value={bankName}
               onChangeText={setBankName}
             />
-          </View>
-          <View style={styles.fieldCard}>
-            <Text style={styles.label}>Account Holder Name</Text>
+            <Text style={[styles.label, { marginTop: 12 }]}>IFSC Code</Text>
             <TextInput
               style={styles.input}
-              placeholder="As per bank account"
+              placeholder="e.g. HDFC0001234"
               placeholderTextColor="#9ca3af"
-              value={accountHolderName}
-              onChangeText={setAccountHolderName}
+              value={ifscCode}
+              onChangeText={setIfscCode}
+              autoCapitalize="characters"
+              maxLength={11}
             />
-          </View>
-          <View style={styles.fieldCard}>
-            <Text style={styles.label}>Account Number</Text>
+            <Text style={[styles.label, { marginTop: 12 }]}>Account Number</Text>
             <TextInput
               style={styles.input}
-              placeholder="Bank account number"
+              placeholder="Enter bank account number"
               placeholderTextColor="#9ca3af"
               value={accountNumber}
               onChangeText={setAccountNumber}
               keyboardType="number-pad"
             />
-          </View>
-          <View style={styles.fieldCard}>
-            <Text style={styles.label}>IFSC Code</Text>
+            <Text style={[styles.label, { marginTop: 12 }]}>Account Holder Name</Text>
             <TextInput
               style={styles.input}
-              placeholder="e.g. SBIN0001234"
+              placeholder="Name as per bank record"
               placeholderTextColor="#9ca3af"
-              value={ifscCode}
-              onChangeText={setIfscCode}
-              autoCapitalize="characters"
+              value={accountHolderName}
+              onChangeText={setAccountHolderName}
             />
-          </View>
-          <Text style={styles.sectionTitle}>Bank document</Text>
-          <View style={styles.fieldCard}>
-            <Text style={styles.label}>Cancel cheque / passbook</Text>
             <Pressable onPress={() => pickDocument("cancelCheque")} style={styles.docBtn}>
-              <Ionicons name="document-attach" size={20} color="#0d9488" />
-              <Text style={styles.docBtnText}>
-                {cancelChequeDoc ? cancelChequeDoc.name : "Upload cancel cheque or passbook"}
-              </Text>
+              <Ionicons name="wallet-outline" size={18} color="#0d9488" />
+              <Text style={styles.docBtnText}>{cancelChequeDoc ? "Bank Doc: OK" : "Upload Cancel Cheque/Passbook"}</Text>
             </Pressable>
           </View>
-          <Pressable onPress={handleSubmit} disabled={loading} style={styles.submitBtn}>
-            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitBtnText}>Submit KYC</Text>}
+
+          <Pressable
+            onPress={() => void handleSubmit()}
+            disabled={loading}
+            style={[styles.submitBtn, loading && styles.disabledBtn]}
+          >
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitBtnText}>Submit KYC for Approval</Text>}
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -549,6 +655,51 @@ const styles = StyleSheet.create({
   },
   bankRow: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   bankItem: { flex: 1, marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  docCardRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 16
+  },
+  docItemHalf: {
+    flex: 1,
+    backgroundColor: '#fff',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0'
+  },
+  docPreviewHalf: {
+    width: '100%',
+    height: 80,
+    borderRadius: 8,
+    marginTop: 8
+  },
+  noDocHalf: {
+    width: '100%',
+    height: 80,
+    backgroundColor: '#f1f5f9',
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8
+  },
+  docPreviewFull: {
+    width: '100%',
+    height: 180,
+    borderRadius: 12,
+    marginTop: 8,
+    backgroundColor: '#f8fafc'
+  },
+  noDocFull: {
+    width: '100%',
+    height: 120,
+    backgroundColor: '#f1f5f9',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8
+  },
   pendingBanner: { 
     flexDirection: 'row', 
     alignItems: 'center', 

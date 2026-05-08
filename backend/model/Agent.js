@@ -47,6 +47,7 @@ const agentSchema = new mongoose.Schema(
     // KYC
     aadharNumber: { type: String, trim: true },
     aadharDoc: { type: String },
+    aadharBackDoc: { type: String },
     panNumber: { type: String, trim: true },
     panDoc: { type: String },
     gstNumber: { type: String, trim: true },

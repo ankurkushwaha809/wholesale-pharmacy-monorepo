@@ -46,6 +46,7 @@ const userSchema = new mongoose.Schema(
 
     aadharNumber: { type: String },
     aadharDoc: { type: String },
+    aadharBackDoc: { type: String },
     drugLicenseNumber: { type: String },
     drugLicenseExpiry: { type: Date },
     drugLicenseDoc: { type: String },
