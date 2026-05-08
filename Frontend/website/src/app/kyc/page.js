@@ -272,28 +272,31 @@ function KycPageInner() {
     }
   };
 
-  const renderDataRow = (label, value) => (
+  const renderDataRow = (label, val1, val2) => (
     <div className="flex flex-col sm:flex-row sm:items-center py-3 border-b border-gray-50 last:border-0">
       <span className="text-sm font-medium text-gray-500 w-40">{label}</span>
-      <span className="text-sm font-bold text-gray-900 mt-1 sm:mt-0">{value || '-'}</span>
+      <span className="text-sm font-bold text-gray-900 mt-1 sm:mt-0">{val1 || val2 || '-'}</span>
     </div>
   );
 
-  const renderImagePreview = (label, url) => (
-    <div className="flex flex-col gap-2">
-      <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{label}</span>
-      {url ? (
-        <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-gray-100 border border-gray-100">
-          <img src={url} alt={label} className="w-full h-full object-cover" />
-        </div>
-      ) : (
-        <div className="aspect-video w-full rounded-2xl bg-gray-50 border border-dashed border-gray-200 flex flex-col items-center justify-center text-gray-400">
-          <ImageIcon className="w-8 h-8 mb-2 opacity-20" />
-          <span className="text-xs font-medium">Not Uploaded</span>
-        </div>
-      )}
-    </div>
-  );
+  const renderImagePreview = (label, url1, url2) => {
+    const url = url1 || url2;
+    return (
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{label}</span>
+        {url ? (
+          <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-gray-100 border border-gray-100">
+            <img src={url} alt={label} className="w-full h-full object-cover" />
+          </div>
+        ) : (
+          <div className="aspect-video w-full rounded-2xl bg-gray-50 border border-dashed border-gray-200 flex flex-col items-center justify-center text-gray-400">
+            <ImageIcon className="w-8 h-8 mb-2 opacity-20" />
+            <span className="text-xs font-medium">Not Uploaded</span>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-[#f0f9ff]">
@@ -385,37 +388,7 @@ function KycPageInner() {
 
             {/* Business Card */}
             <div className="bg-white rounded-[2rem] p-6 shadow-xl shadow-blue-50 border border-blue-50">
-              <h3 className="text-lg font-black text-gray-900 mb-6 flex items-center gap-2">
-                <div className="w-2 h-6 bg-teal-600 rounded-full"></div>
-                Business Details
-              </h3>
-              <div className="space-y-1 mb-8">
-                {renderDataRow('Shop Name', latestUser?.agentProfile?.shopName)}
-                {renderDataRow('Drug License', latestUser?.agentProfile?.drugLicenseNumber)}
-                {renderDataRow('GST Number', latestUser?.agentProfile?.gstNumber)}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                {renderImagePreview('Drug License', latestUser?.agentProfile?.drugLicenseDoc)}
-                {renderImagePreview('GST Cert.', latestUser?.agentProfile?.gstDoc)}
-                {renderImagePreview('Shop Front', latestUser?.agentProfile?.shopImage)}
-              </div>
-            </div>
-
-            {/* Bank Card */}
-            <div className="bg-white rounded-[2rem] p-6 shadow-xl shadow-blue-50 border border-blue-50">
-              <h3 className="text-lg font-black text-gray-900 mb-6 flex items-center gap-2">
-                <div className="w-2 h-6 bg-teal-600 rounded-full"></div>
-                Bank Payout Details
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                <div className="space-y-1">
-                  {renderDataRow('Bank Name', latestUser?.agentProfile?.bankName)}
-                  {renderDataRow('Holder Name', latestUser?.agentProfile?.accountHolderName)}
-                  {renderDataRow('Account No.', latestUser?.agentProfile?.accountNumber)}
-                  {renderDataRow('IFSC Code', latestUser?.agentProfile?.ifscCode)}
-                </div>
-                <div className="max-w-sm mx-auto w-full">
-                  {renderImagePreview('Cancel Cheque / Passbook', latestUser?.agentProfile?.cancelChequeDoc)}
+                  {renderImagePreview('Cancel Cheque / Passbook', latestUser?.cancelChequeDoc, latestUser?.agentProfile?.cancelChequeDoc)}
                 </div>
               </div>
             </div>
