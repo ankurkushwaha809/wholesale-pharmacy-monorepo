@@ -287,9 +287,6 @@ function KycPageInner() {
         {url ? (
           <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-gray-100 bg-gray-50">
             <img src={url} alt={label} className="w-full h-full object-cover" />
-            <a href={url} target="_blank" rel="noopener noreferrer" className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/20 transition-all group opacity-0 hover:opacity-100">
-              <span className="bg-white px-3 py-1.5 rounded-lg text-[10px] font-bold shadow-lg">VIEW FULL</span>
-            </a>
           </div>
         ) : (
           <div className="aspect-video w-full rounded-xl border border-dashed border-gray-200 bg-gray-50/50 flex flex-col items-center justify-center text-gray-300">
@@ -304,14 +301,8 @@ function KycPageInner() {
     <div className="min-h-screen bg-gray-50/50">
       {/* Simple Header */}
       <div className="bg-white border-b sticky top-0 z-50">
-        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={() => router.back()} className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-600">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <h1 className="text-lg font-bold text-gray-900">KYC Verification</h1>
-          </div>
-          <button onClick={() => logout()} className="text-red-500 text-sm font-bold hover:bg-red-50 px-3 py-1.5 rounded-lg">Logout</button>
+        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-center">
+          <h1 className="text-lg font-bold text-gray-900">KYC Verification</h1>
         </div>
       </div>
 
