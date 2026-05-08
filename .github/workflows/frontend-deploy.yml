@@ -1,7 +1,5 @@
 name: Deploy Frontend to EC2
 
-# ⚡ CONCURRENCY: Automatically cancel older builds if a new push comes in
-# This prevents server overload (OOM) by ensuring only one deployment runs at a time.
 concurrency:
   group: frontend-deployment
   cancel-in-progress: true
@@ -17,12 +15,14 @@ on:
 
 jobs:
   deploy:
-    name: Production Deployment
+    name: Turbo Deployment
     runs-on: ubuntu-latest
 
     steps:
       - name: 🚚 Checkout Code
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # Required to check what files changed
 
       - name: 🚀 Deploy to EC2 via SSH
         uses: appleboy/ssh-action@v1.0.3
@@ -30,73 +30,84 @@ jobs:
           host: ${{ secrets.FRONTEND_HOST || secrets.EC2_HOST }}
           username: ${{ secrets.FRONTEND_USER || 'ubuntu' }}
           key: ${{ secrets.FRONTEND_SSH_KEY || secrets.EC2_SSH_KEY }}
-          command_timeout: 45m  # Extra buffer for heavy builds
+          command_timeout: 45m
           script: |
             set -e
-            echo "--- STARTING DEPLOYMENT ---"
+            echo "--- STARTING TURBO DEPLOYMENT ---"
             
-            # 1. SETUP ENVIRONMENT
-            export GH_TOKEN=${{ secrets.GH_TOKEN }}
             PROJECT_DIR="/home/ubuntu/-KUREMEDI-LUCENT-Project"
+            export GH_TOKEN=${{ secrets.GH_TOKEN }}
             
             cd /home/ubuntu
             if [ ! -d "$PROJECT_DIR/.git" ]; then
-              echo "Cloning repository..."
               git clone https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git "$PROJECT_DIR"
             fi
             
             cd "$PROJECT_DIR"
             git remote set-url origin https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git
             
-            echo "Fetching latest changes..."
-            git fetch --all
+            # Detect what changed using git
+            echo "Detecting changes..."
+            git fetch origin main
+            # Changed files between previous commit and current
+            CHANGED_FILES=$(git diff --name-only HEAD^ HEAD || echo "all")
+            echo "Files changed: $CHANGED_FILES"
+
             git reset --hard origin/main
 
-            # 2. 🧹 CRITICAL: RESOURCE CLEANUP
-            # Kills lingering build processes and frees up RAM cache before starting new builds.
-            echo "Cleaning up server memory to ensure a stable build..."
+            # 🧹 Resource cleanup
+            echo "Freeing memory..."
             ps aux | grep -Ei "vite|next-build|Frontend" | grep -v grep | awk '{print $2}' | xargs -r sudo kill -9 || true
             sync && echo 3 | sudo tee /proc/sys/vm/drop_caches || true
-            sleep 2
 
-            # 3. 🏗️ BUILD ADMIN (VITE)
-            echo "--- BUILDING ADMIN DASHBOARD ---"
-            cd Frontend/admin
-            export VITE_APP_BASE="${{ secrets.ADMIN_BASE_PATH || '/' }}"
-            
-            npm install --prefer-offline --no-audit
-            export NODE_OPTIONS="--max-old-space-size=1024"
-            npm run build
+            # Function to check if a directory has changes
+            has_changes() {
+              echo "$CHANGED_FILES" | grep -q "$1" && return 0 || return 1
+            }
 
-            # Ensure 'serve' is available for the admin dashboard
-            if ! command -v serve &> /dev/null; then
-              sudo npm install -g serve
+            # -------- ADMIN --------
+            if has_changes "Frontend/admin" || [[ "$CHANGED_FILES" == "all" ]]; then
+              echo "--- BUILDING ADMIN (Changes detected) ---"
+              cd Frontend/admin
+              export VITE_APP_BASE="${{ secrets.ADMIN_BASE_PATH || '/' }}"
+              
+              # Only install if package.json changed
+              if has_changes "Frontend/admin/package" || [ ! -d "node_modules" ]; then
+                echo "Installing Admin dependencies..."
+                npm install --prefer-offline --no-audit
+              fi
+              
+              export NODE_OPTIONS="--max-old-space-size=1024"
+              npm run build
+              
+              pm2 delete admin || true
+              pm2 start serve --name admin -- -s dist -l 3008
+              cd ../..
+            else
+              echo "--- SKIPPING ADMIN (No changes) ---"
             fi
 
-            echo "Restarting Admin with PM2..."
-            pm2 delete admin || true
-            pm2 start serve --name admin -- -s dist -l 3008
+            # -------- WEBSITE --------
+            if has_changes "Frontend/website" || [[ "$CHANGED_FILES" == "all" ]]; then
+              echo "--- BUILDING WEBSITE (Changes detected) ---"
+              cd Frontend/website
+              export NEXT_PUBLIC_API_URL="https://backend.kuremedi.com/api"
+              
+              # Only install if package.json changed
+              if has_changes "Frontend/website/package" || [ ! -d "node_modules" ]; then
+                echo "Installing Website dependencies..."
+                npm install --prefer-offline --no-audit
+              fi
+              
+              npm run build
+              
+              pm2 delete website || true
+              pm2 start npm --name website -- start
+              cd ../..
+            else
+              echo "--- SKIPPING WEBSITE (No changes) ---"
+            fi
 
-            # 4. 🏗️ BUILD WEBSITE (NEXT.JS)
-            echo "--- BUILDING MAIN WEBSITE ---"
-            cd ../website
-            export NEXT_PUBLIC_API_URL="https://backend.kuremedi.com/api"
-            
-            # Using --prefer-offline to speed up if packages exist
-            npm install --prefer-offline --no-audit
-            npm run build
-
-            echo "Restarting Website with PM2..."
-            pm2 delete website || true
-            pm2 start npm --name website -- start
-            
             pm2 save
-
-            # 5. 🛡️ FINAL CHECKS & NGINX
-            echo "Validating Nginx configuration..."
-            sudo nginx -t
-            
-            echo "Restarting Nginx..."
-            sudo systemctl restart nginx
-
-            echo "--- DEPLOYMENT SUCCESSFUL 🚀 ---"
+            sudo nginx -t && sudo systemctl restart nginx
+            echo "--- TURBO DEPLOY DONE 🚀 ---"
