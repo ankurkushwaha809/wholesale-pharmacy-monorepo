@@ -269,7 +269,6 @@ router.get("/me/withdrawals", protect, requireAgent, async (req, res) => {
       ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
 
     const maxFound = Math.max(fromEntries, fromWallet);
-    let totalEarned = Number(agent.totalEarned) || 0;
     if (maxFound > totalEarned) {
       totalEarned = maxFound;
       agent.totalEarned = totalEarned;
