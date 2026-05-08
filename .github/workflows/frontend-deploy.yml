@@ -48,10 +48,11 @@ jobs:
             git fetch --all
             git reset --hard origin/main
 
-            # 🧹 MEMORY CLEANUP (Kill any lingering build processes to free RAM)
+            # 🧹 MEMORY CLEANUP (Safe cleanup: only kill build-related processes)
             echo "Cleaning up memory..."
-            sudo pkill -f node || true
-            sudo pkill -f npm || true
+            sudo pkill -f "vite" || true
+            sudo pkill -f "next-build" || true
+            sudo pkill -f "npm install" || true
             sync && echo 3 | sudo tee /proc/sys/vm/drop_caches || true
 
             # -------- ADMIN --------
