@@ -142,83 +142,41 @@ const HomePage = () => {
     const appStoreUrl = "https://apps.apple.com/app/kuremedi";
 
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-blue-100">
-        <div className="max-w-4xl mx-auto px-6 py-20 flex flex-col items-center text-center">
-          {/* Logo */}
-          <div className="mb-12">
-            <div className="flex items-center gap-2 bg-white shadow-sm border border-slate-200 px-5 py-2.5 rounded-2xl">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                <Smartphone className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xl font-bold tracking-tight text-slate-800">KureMedi</span>
-            </div>
+      <div className="min-h-screen bg-white text-gray-900 flex flex-col items-center justify-center p-6 text-center font-sans">
+        <div className="max-w-md w-full space-y-12">
+          {/* Simple Logo Circle */}
+          <div className="mx-auto w-20 h-20 bg-blue-600 rounded-3xl flex items-center justify-center shadow-xl shadow-blue-200">
+             <span className="text-white text-3xl font-black">K</span>
           </div>
 
-          {/* Headline */}
-          <div className="space-y-6 mb-16">
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight text-slate-900">
-              Download the <span className="text-blue-600">KureMedi</span> App
-            </h1>
-            <p className="text-lg md:text-xl text-slate-500 max-w-2xl mx-auto leading-relaxed font-medium">
-              Join India's fastest growing B2B pharma network. <br className="hidden md:block" />
-              Order medicines, track shipments, and grow your business today.
+          <div className="space-y-4">
+            <h1 className="text-4xl font-extrabold tracking-tight">KureMedi App</h1>
+            <p className="text-gray-500 text-lg leading-relaxed">
+              India's Most Reliable B2B Pharma Network. <br />
+              Download now to get started.
             </p>
           </div>
 
-          {/* Download Buttons Card */}
-          <div className="w-full max-w-lg bg-white border border-slate-200 p-8 md:p-10 rounded-[40px] shadow-xl shadow-slate-200/50">
-            <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-slate-400 mb-8">
-              Available on all platforms
-            </h3>
+          <div className="grid gap-4">
+            {/* Play Store */}
+            <a 
+              href={playStoreUrl}
+              className="flex items-center justify-center gap-3 bg-black text-white py-4 px-8 rounded-2xl hover:bg-gray-800 transition-all font-bold text-lg shadow-lg"
+            >
+              Google Play
+            </a>
 
-            <div className="grid sm:grid-cols-2 gap-4 w-full">
-              {/* Play Store */}
-              <a 
-                href={playStoreUrl}
-                className="flex items-center justify-center gap-3 bg-slate-900 text-white hover:bg-black transition-all duration-300 py-4 px-6 rounded-2xl"
-              >
-                <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current">
-                  <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.61 3,21.09 3,20.5M16.81,15.12L18.66,16.19C20.44,17.21 20.44,18.79 18.66,19.81L5.25,22.56L14.4,12.71L16.81,15.12M14.4,11.29L5.25,1.44L18.66,4.19C20.44,5.21 20.44,6.79 18.66,7.81L16.81,8.88L14.4,11.29M14.4,12L15.12,12.71L16.81,11.29L14.4,12Z" />
-                </svg>
-                <div className="text-left">
-                  <div className="text-[10px] font-bold opacity-60 uppercase leading-none">Google Play</div>
-                  <div className="text-base font-bold">Android App</div>
-                </div>
-              </a>
-
-              {/* App Store */}
-              <a 
-                href={appStoreUrl}
-                className="flex items-center justify-center gap-3 bg-slate-900 text-white hover:bg-black transition-all duration-300 py-4 px-6 rounded-2xl"
-              >
-                <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current">
-                  <path d="M18.71,19.5C17.88,20.74 17,21.95 15.66,21.97C14.32,22 13.89,21.18 12.37,21.18C10.84,21.18 10.37,21.95 9.1,22C7.79,22.05 6.8,20.68 5.96,19.47C4.25,17 2.94,12.45 4.7,9.39C5.57,7.87 7.13,6.91 8.82,6.88C10.1,6.86 11.32,7.75 12.11,7.75C12.89,7.75 14.37,6.68 15.92,6.84C16.57,6.87 18.39,7.1 19.56,8.82C19.47,8.88 17.39,10.1 17.41,12.63C17.44,15.65 20.06,16.66 20.09,16.67C20.06,16.74 19.67,18.11 18.71,19.5M13,3.5C13.73,2.67 14.94,2.04 15.94,2C16.07,3.17 15.6,4.35 14.9,5.19C14.21,6.04 13.07,6.7 11.95,6.61C11.8,5.46 12.36,4.26 13,3.5Z" />
-                </svg>
-                <div className="text-left">
-                  <div className="text-[10px] font-bold opacity-60 uppercase leading-none">iOS App Store</div>
-                  <div className="text-base font-bold">Apple App</div>
-                </div>
-              </a>
-            </div>
-
-            {/* Trusted Badge */}
-            <div className="mt-8 pt-8 border-t border-slate-100 flex items-center justify-center gap-6">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                <span className="text-xs font-bold text-slate-400">Secure</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Star className="w-4 h-4 text-amber-400 fill-current" />
-                <span className="text-xs font-bold text-slate-400">4.8 Rating</span>
-              </div>
-            </div>
+            {/* App Store */}
+            <a 
+              href={appStoreUrl}
+              className="flex items-center justify-center gap-3 bg-white text-black border-2 border-black py-4 px-8 rounded-2xl hover:bg-gray-50 transition-all font-bold text-lg"
+            >
+              App Store
+            </a>
           </div>
 
-          {/* Footer */}
-          <div className="mt-20">
-            <p className="text-slate-400 text-xs font-semibold tracking-widest uppercase">
-              &copy; {new Date().getFullYear()} KureMedi Lucent Bio
-            </p>
+          <div className="pt-8 text-gray-400 text-sm font-medium uppercase tracking-widest">
+            &copy; {new Date().getFullYear()} KureMedi Lucent Bio
           </div>
         </div>
       </div>
