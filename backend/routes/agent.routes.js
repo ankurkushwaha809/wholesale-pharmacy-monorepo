@@ -272,11 +272,17 @@ router.get("/me/withdrawals", protect, requireAgent, async (req, res) => {
     
     // Primary sync from Wallet
     const wallet = await Wallet.findOne({ user: req.user._id });
-    const fromWallet = wallet?.transactions
-      ?.filter(t => t.type === 'CREDIT' && (t.description?.toLowerCase()?.includes('referral') || t.reference?.startsWith('REF-') || t.description?.toLowerCase()?.includes('bonus')))
-      ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
+    
+    const approvedSum = await Withdrawal.aggregate([
+      { $match: { agent: agent._id, status: "APPROVED" } },
+      { $group: { _id: null, total: { $sum: "$amount" } } },
+    ]);
+    const alreadyWithdrawn = approvedSum[0]?.total ?? 0;
+    
+    // Aggressive totalEarned sync: (Current Wallet Balance + Already Withdrawn)
+    const walletTotal = (wallet?.balance ?? 0) + alreadyWithdrawn;
+    const maxFound = Math.max(fromEntries, walletTotal);
 
-    const maxFound = Math.max(fromEntries, fromWallet);
     if (maxFound > totalEarned) {
       totalEarned = maxFound;
       agent.totalEarned = totalEarned;
