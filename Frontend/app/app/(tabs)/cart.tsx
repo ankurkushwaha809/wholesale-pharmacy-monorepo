@@ -95,7 +95,19 @@ export default function Cart() {
       return;
     }
     if (user?.kyc !== "APPROVED") {
-      router.replace("/kyc?redirect=checkout");
+      const isPending = user?.kyc === "PENDING";
+      if (isPending) {
+        Alert.alert(
+          "Under Review",
+          "KYC Under Review - Please wait for admin approval.",
+          [
+            { text: "Cancel", style: "cancel" },
+            { text: "View Status", onPress: () => router.push("/kyc") },
+          ]
+        );
+      } else {
+        router.replace("/kyc?redirect=checkout");
+      }
       return;
     }
     if (items.length === 0) {
@@ -127,9 +139,17 @@ export default function Cart() {
 
   const handleAdd = useCallback((item: CartItem) => {
     if (user?.kyc !== "APPROVED") {
-      Alert.alert("KYC Required", "Complete KYC to modify cart.", [
-        { text: "OK", onPress: () => router.push("/kyc") },
-      ]);
+      const isPending = user?.kyc === "PENDING";
+      Alert.alert(
+        isPending ? "Under Review" : "KYC Required",
+        isPending 
+          ? "KYC Under Review - Please wait for admin approval."
+          : "Complete KYC to modify cart.",
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: isPending ? "View Status" : "Complete KYC", onPress: () => router.push("/kyc") },
+        ],
+      );
       return;
     }
     if (editingQtyId === item._id) setEditingQtyId(null);

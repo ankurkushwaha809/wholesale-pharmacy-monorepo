@@ -136,10 +136,17 @@ export default function ProductDetailScreen() {
   const handleAddToCart = async (goToCheckout = false) => {
     if (!isAuthenticated) return router.push("/login");
     if (user?.kyc !== "APPROVED") {
-      Alert.alert("KYC Required", "Complete KYC verification to order.", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Complete KYC", onPress: () => router.push("/kyc") },
-      ]);
+      const isPending = user?.kyc === "PENDING";
+      Alert.alert(
+        isPending ? "Under Review" : "KYC Required",
+        isPending 
+          ? "KYC Under Review - Please wait for admin approval."
+          : "Complete KYC verification to order.",
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: isPending ? "View Status" : "Complete KYC", onPress: () => router.push("/kyc") },
+        ],
+      );
       return;
     }
     try {

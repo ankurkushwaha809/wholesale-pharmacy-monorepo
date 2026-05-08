@@ -285,12 +285,15 @@ export default function Home() {
       return;
     }
     if (user?.kyc !== "APPROVED") {
+      const isPending = user?.kyc === "PENDING";
       Alert.alert(
-        "KYC Required",
-        "Complete KYC verification to add items to cart.",
+        isPending ? "Under Review" : "KYC Required",
+        isPending 
+          ? "KYC Under Review - Please wait for admin approval."
+          : "Complete KYC verification to add items to cart.",
         [
           { text: "Cancel", style: "cancel" },
-          { text: "Complete KYC", onPress: () => router.push("/kyc") },
+          { text: isPending ? "View Status" : "Complete KYC", onPress: () => router.push("/kyc") },
         ],
       );
       return;

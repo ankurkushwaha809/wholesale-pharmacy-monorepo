@@ -32,12 +32,12 @@ export function KycBanner({ kyc }: KycBannerProps) {
       <View className="flex-1">
         <Text className="font-semibold text-black">
           {isBlank && "Complete KYC to order"}
-          {isPending && "KYC under review"}
+          {isPending && "KYC Under Review"}
           {isRejected && "KYC verification failed"}
         </Text>
         <Text className="text-sm text-gray-600 mt-0.5">
           {isBlank && "Submit your documents to add to cart and place orders."}
-          {isPending && "We are verifying your documents. You can track status in profile."}
+          {isPending && "Please wait for admin approval. You can track status in profile."}
           {isRejected && "Please resubmit your documents for verification."}
         </Text>
       </View>
