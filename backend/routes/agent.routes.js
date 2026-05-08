@@ -220,7 +220,7 @@ router.get("/me/commission", protect, requireAgent, async (req, res) => {
     // Also check Wallet model for any credits that might have been missed in Commission entries
     const wallet = await Wallet.findOne({ user: req.user._id });
     const fromWallet = wallet?.transactions
-      ?.filter(t => t.type === 'CREDIT' && (t.description?.toLowerCase()?.includes('referral') || t.reference?.startsWith('REF-')))
+      ?.filter(t => t.type === 'CREDIT' && (t.description?.toLowerCase()?.includes('referral') || t.reference?.startsWith('REF-') || t.description?.toLowerCase()?.includes('bonus')))
       ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
 
     const maxFound = Math.max(fromEntries, fromWallet);
@@ -263,9 +263,11 @@ router.get("/me/withdrawals", protect, requireAgent, async (req, res) => {
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]);
     const fromEntries = fromCommission[0]?.total ?? 0;
+    
+    // Primary sync from Wallet
     const wallet = await Wallet.findOne({ user: req.user._id });
     const fromWallet = wallet?.transactions
-      ?.filter(t => t.type === 'CREDIT' && (t.description?.toLowerCase()?.includes('referral') || t.reference?.startsWith('REF-')))
+      ?.filter(t => t.type === 'CREDIT' && (t.description?.toLowerCase()?.includes('referral') || t.reference?.startsWith('REF-') || t.description?.toLowerCase()?.includes('bonus')))
       ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
 
     const maxFound = Math.max(fromEntries, fromWallet);
@@ -274,17 +276,24 @@ router.get("/me/withdrawals", protect, requireAgent, async (req, res) => {
       agent.totalEarned = totalEarned;
       await agent.save().catch(() => {});
     }
+
     const approvedSum = await Withdrawal.aggregate([
       { $match: { agent: agent._id, status: "APPROVED" } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]);
     const alreadyWithdrawn = approvedSum[0]?.total ?? 0;
+
     const pendingSum = await Withdrawal.aggregate([
       { $match: { agent: agent._id, status: "PENDING" } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]);
     const pendingWithdraw = pendingSum[0]?.total ?? 0;
-    const availableBalance = Math.max(0, totalEarned - alreadyWithdrawn - pendingWithdraw);
+
+    // Source of truth for Available Balance is the Wallet balance
+    // But we also consider pending withdrawals in the MR app system
+    const walletBalance = wallet?.balance ?? 0;
+    const availableBalance = Math.max(0, walletBalance);
+
     res.json({
       withdrawals: withdrawals.map((w) => ({
         _id: w._id,
