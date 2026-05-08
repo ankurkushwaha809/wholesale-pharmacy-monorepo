@@ -1,5 +1,10 @@
 name: Deploy Node Backend to EC2
 
+# ⚡ CONCURRENCY: Prevents race conditions during backend updates
+concurrency:
+  group: backend-deployment
+  cancel-in-progress: true
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -7,10 +12,13 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'backend/**' # Only trigger if backend folder changes
   workflow_dispatch:
 
 jobs:
   deploy:
+    name: Backend Production Deploy
     runs-on: ubuntu-latest
     env:
       SSH_HOST: ${{ secrets.BACKEND_HOST || secrets.EC2_HOST || secrets.FRONTEND_HOST }}
@@ -18,22 +26,12 @@ jobs:
       SSH_KEY: ${{ secrets.BACKEND_SSH_KEY || secrets.EC2_SSH_KEY || secrets.FRONTEND_SSH_KEY }}
 
     steps:
-      - name: Checkout Code
+      - name: 🚚 Checkout Code
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
 
-      - name: Validate SSH Secrets
-        run: |
-          if [ -z "${SSH_HOST}" ]; then
-            echo "Missing secret: BACKEND_HOST or EC2_HOST or FRONTEND_HOST"
-            exit 1
-          fi
-          if [ -z "${SSH_KEY}" ]; then
-            echo "Missing secret: BACKEND_SSH_KEY or EC2_SSH_KEY or FRONTEND_SSH_KEY"
-            exit 1
-          fi
-          echo "SSH secret validation passed"
-
-      - name: Deploy to EC2 via SSH
+      - name: 🚀 Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ env.SSH_HOST }}
@@ -42,40 +40,58 @@ jobs:
           command_timeout: 15m
           script: |
             set -e
-
-            echo "Connected to EC2"
-
-            # 🔐 GitHub token for private repo
+            echo "--- STARTING BACKEND DEPLOYMENT ---"
+            
+            PROJECT_DIR="/home/ubuntu/-KUREMEDI-LUCENT-Project"
             export GH_TOKEN=${{ secrets.GH_TOKEN }}
+            
+            cd "$PROJECT_DIR/backend"
 
-            cd /home/ubuntu
-
-            # Clone repo if not exists
-            if [ ! -d "./-KUREMEDI-LUCENT-Project/.git" ]; then
-              git clone https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git ./-KUREMEDI-LUCENT-Project
-            fi
-
-            cd -- "-KUREMEDI-LUCENT-Project/backend"
-
-            # Ensure repo always authenticated
-            git remote set-url origin https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git
-
-            echo "Pull latest code"
-            git fetch --all
+            # Detect changes in backend/package.json
+            echo "Checking for dependency changes..."
+            git fetch origin main
+            PKG_CHANGED=$(git diff --name-only HEAD^ HEAD | grep "backend/package" || echo "")
+            
             git reset --hard origin/main
 
-            echo "Install dependencies"
-            npm install
+            # 🧹 PRE-DEPLOY CLEANUP
+            echo "Cleaning up environment..."
+            # Kill any zombie node processes that aren't the main backend
+            ps aux | grep -Ei "npm install|backend-install" | grep -v grep | awk '{print $2}' | xargs -r sudo kill -9 || true
+            sync && echo 3 | sudo tee /proc/sys/vm/drop_caches || true
 
-            echo "Stop old processes"
-            pm2 delete backend || true
+            # 📦 INSTALL DEPENDENCIES
+            if [ -n "$PKG_CHANGED" ] || [ ! -d "node_modules" ]; then
+              echo "Changes detected in package.json. Installing dependencies..."
+              npm install --prefer-offline --no-audit
+            else
+              echo "No dependency changes. Skipping npm install."
+            fi
 
-            echo "Start backend"
-            pm2 start index.js --name backend
+            # 🚀 ZERO DOWNTIME START/RELOAD
+            # Check if backend is already running in PM2
+            if pm2 list | grep -q "backend"; then
+              echo "Reloading backend for zero downtime..."
+              pm2 reload backend --update-env
+            else
+              echo "Starting backend for the first time..."
+              pm2 start index.js --name backend
+            fi
 
             pm2 save
+            
+            # 🛡️ HEALTH CHECK
+            echo "Waiting for backend to stabilize..."
+            sleep 5
+            echo "Performing local health check..."
+            # Check if the process is actually online
+            if ! pm2 list | grep "backend" | grep -q "online"; then
+              echo "❌ Error: Backend is not online in PM2!"
+              pm2 logs backend --lines 20 --no-colors
+              exit 1
+            fi
 
-            echo "Restart nginx"
-            sudo systemctl restart nginx
+            echo "Restarting Nginx..."
+            sudo nginx -t && sudo systemctl restart nginx
 
-            echo "Deployment successful 🚀"
+            echo "--- BACKEND DEPLOY SUCCESSFUL 🚀 ---"
