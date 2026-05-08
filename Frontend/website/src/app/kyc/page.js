@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ShieldCheck, ShieldAlert, CheckCircle2, Clock, XCircle, Info, Upload, Image as ImageIcon, FileText, Landmark, User, LogOut } from 'lucide-react';
 import { useAppContext } from '@/context/context';
 import * as api from '@/api';
+import { API_UPLOAD_BASE } from '@/config';
 import { showToast } from '@/utils/toast';
 
 const GST_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -273,36 +274,40 @@ function KycPageInner() {
   };
 
   const renderDataRow = (label, val1, val2) => (
-    <div className="flex justify-between items-center py-4 border-b border-blue-50/50 last:border-0 hover:bg-blue-50/30 px-2 rounded-xl transition-colors group">
-      <span className="text-[13px] font-bold text-gray-500 uppercase tracking-tight group-hover:text-blue-600 transition-colors">{label}</span>
-      <span className="text-sm font-black text-gray-900 group-hover:scale-[1.02] transition-transform origin-right">{val1 || val2 || '—'}</span>
+    <div className="flex flex-col sm:flex-row sm:items-center py-3 border-b border-gray-50 last:border-0">
+      <span className="text-sm font-medium text-gray-500 w-40">{label}</span>
+      <span className="text-sm font-bold text-gray-900 mt-1 sm:mt-0">{val1 || val2 || '-'}</span>
     </div>
   );
 
   const renderImagePreview = (label, url1, url2) => {
-    const url = url1 || url2;
+    const rawUrl = url1 || url2;
+    
+    const getFullImageUrl = (url) => {
+      if (!url) return null;
+      if (url.startsWith('http') || url.startsWith('blob:') || url.startsWith('data:')) return url;
+      // Fix common backend relative path issues
+      const base = API_UPLOAD_BASE.replace(/\/$/, '');
+      const path = url.startsWith('/') ? url : `/${url}`;
+      return `${base}${path}`;
+    };
+
+    const url = getFullImageUrl(rawUrl);
+
     return (
-      <div className="flex flex-col gap-3 group">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-black text-gray-400 uppercase tracking-[0.15em]">{label}</span>
-          {url && <span className="text-[9px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full">VERIFIED SOURCE</span>}
-        </div>
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{label}</span>
         {url ? (
-          <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-white shadow-lg shadow-blue-100/50 border border-blue-100 group-hover:shadow-xl group-hover:shadow-blue-200/60 transition-all duration-500 group-hover:-translate-y-1">
-            <img 
-              src={url} 
-              alt={label} 
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out" 
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-            <div className="absolute bottom-3 right-3 bg-white/90 backdrop-blur px-3 py-1.5 rounded-xl shadow-sm opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0">
-               <span className="text-[10px] font-black text-blue-600">VIEW FULL</span>
-            </div>
+          <div 
+            className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-gray-100 border border-gray-100 cursor-zoom-in hover:shadow-lg transition-all"
+            onClick={() => window.open(url, '_blank')}
+          >
+            <img src={url} alt={label} className="w-full h-full object-cover" />
           </div>
         ) : (
-          <div className="aspect-[4/3] w-full rounded-2xl bg-gray-50/50 border-2 border-dashed border-gray-100 flex flex-col items-center justify-center text-gray-300 group-hover:border-blue-200 group-hover:bg-blue-50/30 transition-all">
-            <ImageIcon className="w-10 h-10 mb-3 opacity-20 group-hover:opacity-40 group-hover:scale-110 transition-all" />
-            <span className="text-[10px] font-black tracking-widest opacity-60">PENDING UPLOAD</span>
+          <div className="aspect-[4/3] w-full rounded-2xl bg-gray-50 border border-dashed border-gray-200 flex flex-col items-center justify-center text-gray-400">
+            <ImageIcon className="w-8 h-8 mb-2 opacity-20" />
+            <span className="text-xs font-medium">Not Uploaded</span>
           </div>
         )}
       </div>
@@ -373,109 +378,69 @@ function KycPageInner() {
         {/* View Details Mode (Approved or Pending) */}
         {(kycStatus === 'APPROVED' || kycStatus === 'PENDING') && (
           <div className="space-y-8">
-            {/* Identity Details Card */}
-            <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-blue-100/40 border border-blue-50 relative overflow-hidden group">
-              <div className="absolute -top-12 -right-12 w-48 h-48 bg-blue-50/50 rounded-full blur-3xl group-hover:bg-blue-100/50 transition-colors duration-700" />
-              
-              <div className="flex items-center gap-4 mb-10 relative">
-                <div className="w-12 h-12 bg-gradient-to-br from-teal-500 to-teal-600 rounded-2xl flex items-center justify-center shadow-lg shadow-teal-100 rotate-3 group-hover:rotate-6 transition-transform">
-                  <User className="w-6 h-6 text-white" />
+            {/* Identity Card */}
+            <div className="bg-white rounded-[2rem] p-6 shadow-xl shadow-blue-50 border border-blue-50">
+              <h3 className="text-lg font-black text-gray-900 mb-6 flex items-center gap-2">
+                <div className="w-2 h-6 bg-teal-600 rounded-full"></div>
+                Identity Details
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-1">
+                  {renderDataRow('Aadhar Number', latestUser?.aadharNumber, latestUser?.agentProfile?.aadharNumber)}
+                  {renderDataRow('PAN Number', latestUser?.panNumber, latestUser?.agentProfile?.panNumber)}
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black text-gray-900 tracking-tight">Identity Details</h3>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-0.5">Primary Verification Documents</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 relative">
-                <div className="lg:col-span-5 space-y-2">
-                  <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100/50">
-                    {renderDataRow('Aadhar Number', latestUser?.aadharNumber, latestUser?.agentProfile?.aadharNumber)}
-                    {renderDataRow('PAN Number', latestUser?.panNumber, latestUser?.agentProfile?.panNumber)}
-                  </div>
-                </div>
-                <div className="lg:col-span-7">
-                  <div className="grid grid-cols-2 gap-6">
-                    {renderImagePreview('Aadhar Front', latestUser?.aadharDoc, latestUser?.agentProfile?.aadharDoc)}
-                    {renderImagePreview('Aadhar Back', latestUser?.aadharBackDoc, latestUser?.agentProfile?.aadharBackDoc)}
-                  </div>
+                <div className="grid grid-cols-2 gap-4">
+                  {renderImagePreview('Aadhar Front', latestUser?.aadharDoc, latestUser?.agentProfile?.aadharDoc)}
+                  {renderImagePreview('Aadhar Back', latestUser?.aadharBackDoc, latestUser?.agentProfile?.aadharBackDoc)}
                 </div>
               </div>
-
-              <div className="mt-12 pt-10 border-t border-gray-50">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-                   <div className="lg:col-span-5 flex flex-col justify-center">
-                      <h4 className="text-lg font-black text-gray-900 mb-2">Income Tax ID</h4>
-                      <p className="text-sm text-gray-500 font-medium leading-relaxed">Verified PAN card document used for tax compliance and legal business operations.</p>
-                   </div>
-                   <div className="lg:col-span-7">
-                      <div className="max-w-md ml-auto">
-                        {renderImagePreview('Permanent Account Number (PAN)', latestUser?.panDoc, latestUser?.agentProfile?.panDoc)}
-                      </div>
-                   </div>
+              <div className="mt-8 border-t border-gray-50 pt-6">
+                <h4 className="text-xs font-bold text-gray-400 uppercase mb-4 tracking-widest">PAN Card Document</h4>
+                <div className="max-w-sm">
+                  {renderImagePreview('PAN Card', latestUser?.panDoc, latestUser?.agentProfile?.panDoc)}
                 </div>
               </div>
             </div>
 
-            {/* Business Details Card */}
-            <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-blue-100/40 border border-blue-50 relative overflow-hidden group">
-              <div className="absolute -top-12 -right-12 w-48 h-48 bg-teal-50/50 rounded-full blur-3xl group-hover:bg-teal-100/50 transition-colors duration-700" />
-              
-              <div className="flex items-center gap-4 mb-10 relative">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-100 -rotate-3 group-hover:-rotate-6 transition-transform">
-                  <FileText className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-2xl font-black text-gray-900 tracking-tight">Business Details</h3>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-0.5">Trade & License Information</p>
-                </div>
-              </div>
+            {/* Business Details */}
+            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-blue-50 overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-teal-50 rounded-bl-[5rem] -mr-16 -mt-16 opacity-50"></div>
+              <h3 className="text-xl font-black text-gray-900 mb-8 flex items-center gap-3 relative z-10">
+                <div className="w-1.5 h-6 bg-teal-500 rounded-full" />
+                Business Details
+              </h3>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 relative">
-                <div className="lg:col-span-5 space-y-2">
-                  <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100/50">
-                    {renderDataRow('Shop Name', latestUser?.shopName, latestUser?.agentProfile?.shopName)}
-                    {renderDataRow('Drug License', latestUser?.drugLicenseNumber, latestUser?.agentProfile?.drugLicenseNumber)}
-                    {renderDataRow('GST Number', latestUser?.gstNumber, latestUser?.agentProfile?.gstNumber)}
-                  </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 relative z-10">
+                <div className="space-y-1">
+                  {renderDataRow('Shop Name', latestUser?.shopName, latestUser?.agentProfile?.shopName)}
+                  {renderDataRow('Drug License', latestUser?.drugLicenseNumber, latestUser?.agentProfile?.drugLicenseNumber)}
+                  {renderDataRow('GST Number', latestUser?.gstNumber, latestUser?.agentProfile?.gstNumber)}
                 </div>
-                <div className="lg:col-span-7">
-                  <div className="grid grid-cols-3 gap-6">
-                    {renderImagePreview('Drug License', latestUser?.drugLicenseDoc, latestUser?.agentProfile?.drugLicenseDoc)}
-                    {renderImagePreview('GST Cert.', latestUser?.gstDoc, latestUser?.agentProfile?.gstDoc)}
-                    {renderImagePreview('Shop Front', latestUser?.shopImage, latestUser?.agentProfile?.shopImage)}
-                  </div>
+                <div className="grid grid-cols-3 gap-4">
+                  {renderImagePreview('Drug License', latestUser?.drugLicenseDoc, latestUser?.agentProfile?.drugLicenseDoc)}
+                  {renderImagePreview('GST Cert.', latestUser?.gstDoc, latestUser?.agentProfile?.gstDoc)}
+                  {renderImagePreview('Shop Front', latestUser?.shopImage, latestUser?.agentProfile?.shopImage)}
                 </div>
               </div>
             </div>
 
-            {/* Bank Payout Card */}
-            <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-blue-100/40 border border-blue-50 relative overflow-hidden group">
-              <div className="absolute -top-12 -right-12 w-48 h-48 bg-emerald-50/50 rounded-full blur-3xl group-hover:bg-emerald-100/50 transition-colors duration-700" />
-              
-              <div className="flex items-center gap-4 mb-10 relative">
-                <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-100 rotate-2 group-hover:rotate-4 transition-transform">
-                  <Landmark className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-2xl font-black text-gray-900 tracking-tight">Payout Details</h3>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-0.5">Banking & Settlement Information</p>
-                </div>
-              </div>
+            {/* Bank Payout Details */}
+            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-blue-50 overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-bl-[5rem] -mr-16 -mt-16 opacity-50"></div>
+              <h3 className="text-xl font-black text-gray-900 mb-8 flex items-center gap-3 relative z-10">
+                <div className="w-1.5 h-6 bg-blue-500 rounded-full" />
+                Bank Payout Details
+              </h3>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 relative">
-                <div className="lg:col-span-5 space-y-2">
-                  <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100/50">
-                    {renderDataRow('Bank Name', latestUser?.bankName, latestUser?.agentProfile?.bankName)}
-                    {renderDataRow('Holder Name', latestUser?.accountHolderName, latestUser?.agentProfile?.accountHolderName)}
-                    {renderDataRow('Account No.', latestUser?.accountNumber, latestUser?.agentProfile?.accountNumber)}
-                    {renderDataRow('IFSC Code', latestUser?.ifscCode, latestUser?.agentProfile?.ifscCode)}
-                  </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 relative z-10">
+                <div className="space-y-1">
+                  {renderDataRow('Bank Name', latestUser?.bankName, latestUser?.agentProfile?.bankName)}
+                  {renderDataRow('Holder Name', latestUser?.accountHolderName, latestUser?.agentProfile?.accountHolderName)}
+                  {renderDataRow('Account No.', latestUser?.accountNumber, latestUser?.agentProfile?.accountNumber)}
+                  {renderDataRow('IFSC Code', latestUser?.ifscCode, latestUser?.agentProfile?.ifscCode)}
                 </div>
-                <div className="lg:col-span-7">
-                  <div className="max-w-md ml-auto">
-                    {renderImagePreview('Cancel Cheque / Passbook', latestUser?.cancelChequeDoc, latestUser?.agentProfile?.cancelChequeDoc)}
-                  </div>
+                <div className="max-w-sm">
+                  {renderImagePreview('Cancel Cheque / Passbook', latestUser?.cancelChequeDoc, latestUser?.agentProfile?.cancelChequeDoc)}
                 </div>
               </div>
             </div>
