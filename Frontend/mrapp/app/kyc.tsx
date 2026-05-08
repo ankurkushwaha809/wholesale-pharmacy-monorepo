@@ -340,6 +340,9 @@ export default function KycScreen() {
       append("accountHolderName", accountHolderName.trim());
       append("accountNumber", accountNumber.trim());
       append("ifscCode", ifscCode.trim());
+      append("drugLicenseNumber", drugLicenseNumber.trim());
+      append("gstNumber", gstNumber.trim());
+      append("shopName", shopName.trim());
 
       const filePart = (file: PickedFile) => {
         if (!file) return null;
@@ -351,9 +354,25 @@ export default function KycScreen() {
         const part = filePart(aadharDoc);
         if (part) formData.append("aadharDoc", part);
       }
+      if (aadharBackDoc) {
+        const part = filePart(aadharBackDoc);
+        if (part) formData.append("aadharBackDoc", part);
+      }
       if (panDoc) {
         const part = filePart(panDoc);
         if (part) formData.append("panDoc", part);
+      }
+      if (drugLicenseDoc) {
+        const part = filePart(drugLicenseDoc);
+        if (part) formData.append("drugLicenseDoc", part);
+      }
+      if (gstDoc) {
+        const part = filePart(gstDoc);
+        if (part) formData.append("gstDoc", part);
+      }
+      if (shopImage) {
+        const part = filePart(shopImage);
+        if (part) formData.append("shopImage", part);
       }
       if (cancelChequeDoc) {
         const part = filePart(cancelChequeDoc);
