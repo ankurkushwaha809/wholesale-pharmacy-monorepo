@@ -120,8 +120,10 @@ const HomePage = () => {
   const [isBrandsHovered, setIsBrandsHovered] = useState(false);
   const loadMoreTriggerRef = useRef(null);
   const [isDownloadPage, setIsDownloadPage] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     if (typeof window !== "undefined") {
       const checkHash = () => {
         if (window.location.hash === "#app") {
@@ -134,6 +136,8 @@ const HomePage = () => {
       return () => window.removeEventListener("hashchange", checkHash);
     }
   }, []);
+
+  if (!mounted) return null;
 
   if (isDownloadPage) {
     const playStoreUrl = "https://play.google.com/store/apps/details?id=com.digimese.kuremedi";
