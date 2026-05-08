@@ -1,3 +1,4 @@
+# Trigger build after reboot
 name: Deploy Frontend to EC2
 
 env:
