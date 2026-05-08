@@ -2583,7 +2583,7 @@ router.get(
     try {
       const users = await User.find({ role: { $in: ["user", "agent"] } })
         .select(
-          "name email phone role kyc kycRejectionReason updatedAt createdAt aadharDoc drugLicenseDoc gstDoc panDoc shopImage cancelChequeDoc kycHistory",
+          "name shopName email phone role kyc kycRejectionReason updatedAt createdAt aadharDoc aadharBackDoc drugLicenseDoc gstDoc panDoc shopImage cancelChequeDoc kycHistory",
         )
         .populate("kycHistory.changedBy", "name email phone role")
         .sort({ updatedAt: -1 });
