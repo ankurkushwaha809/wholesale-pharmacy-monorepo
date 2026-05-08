@@ -85,7 +85,7 @@ export default function BrandByNamePage() {
       return;
     }
     if (user?.kyc !== "APPROVED") {
-      showToast("Complete KYC to add to cart.", "info", "KYC Required");
+      showToast("KYC Required: Please complete your verification to start ordering.", "info", "KYC Required");
       return;
     }
     try {

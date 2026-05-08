@@ -272,7 +272,7 @@ function KycPageInner() {
       await refreshUser();
       const fresh = await api.getMe();
       setBackendUser(fresh);
-      showToast('KYC submitted successfully!', 'success');
+      showToast('KYC submitted successfully! Please wait for admin approval.', 'success');
     } catch (err) {
       console.error('KYC Submit Error:', err);
       const msg = err?.response?.data?.message || err?.message || 'Failed to submit KYC';
@@ -337,8 +337,8 @@ function KycPageInner() {
           <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 mb-8 flex items-center gap-4 shadow-sm shadow-blue-50">
             <Clock className="w-6 h-6 text-blue-600 shrink-0" />
             <div>
-              <h2 className="text-lg font-bold text-blue-900">Under Review</h2>
-              <p className="text-blue-700 text-sm font-medium">Our team is verifying your documents. This usually takes 24-48 hours.</p>
+              <h2 className="text-lg font-bold text-blue-900">Verification in Progress</h2>
+              <p className="text-blue-700 text-sm font-medium">Please wait for KYC approval. Our team is verifying your documents (usually 24-48 hours).</p>
             </div>
           </div>
         )}
