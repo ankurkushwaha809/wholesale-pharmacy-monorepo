@@ -215,7 +215,15 @@ function KycPageInner() {
     if (!panNumber.trim() || panNumber.length !== 10) err.panNumber = 'Valid 10-digit PAN is required';
     if (!shopName.trim()) err.shopName = 'Business name is required';
     if (!drugLicenseNumber.trim()) err.drugLicenseNumber = 'Drug license number is required';
-    if (!gstNumber.trim() || gstNumber.trim().length !== 15) err.gstNumber = 'Valid 15-character GSTIN is required';
+    
+    // GST Regex Validation
+    const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+    if (!gstNumber.trim()) {
+      err.gstNumber = 'GST number is required';
+    } else if (!gstRegex.test(gstNumber.trim().toUpperCase())) {
+      err.gstNumber = 'Invalid GST format (e.g. 07AAAAA0000A1Z5)';
+    }
+
     if (!bankName.trim()) err.bankName = 'Bank name is required';
     if (!accountHolderName.trim()) err.accountHolderName = 'Account holder name is required';
     if (!accountNumber.trim()) err.accountNumber = 'Account number is required';
@@ -266,8 +274,9 @@ function KycPageInner() {
       setBackendUser(fresh);
       showToast('KYC submitted successfully!', 'success');
     } catch (err) {
-      console.error(err);
-      showToast(err?.response?.data?.message || 'Failed to submit KYC', 'error');
+      console.error('KYC Submit Error:', err);
+      const msg = err?.response?.data?.message || err?.message || 'Failed to submit KYC';
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
