@@ -289,12 +289,6 @@ router.get("/me/withdrawals", protect, requireAgent, async (req, res) => {
       await agent.save().catch(() => {});
     }
 
-    const approvedSum = await Withdrawal.aggregate([
-      { $match: { agent: agent._id, status: "APPROVED" } },
-      { $group: { _id: null, total: { $sum: "$amount" } } },
-    ]);
-    const alreadyWithdrawn = approvedSum[0]?.total ?? 0;
-
     const pendingSum = await Withdrawal.aggregate([
       { $match: { agent: agent._id, status: "PENDING" } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
