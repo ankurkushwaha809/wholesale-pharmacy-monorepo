@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -39,7 +39,7 @@ function OtpInputs({ value, onChange, error, idPrefix = "signup" }) {
   const digits = String(value || "").padEnd(6, " ").slice(0, 6).split("");
 
   const handleChange = (nextValue, index) => {
-    const val = nextValue.replace(/\D/g, "").slice(-1); // Only take the last digit if multiple (except paste)
+    const val = nextValue.replace(/\D/g, "").slice(-1); 
     const nextDigits = [...digits];
     nextDigits[index] = val || " ";
     onChange(nextDigits.join("").trim());
@@ -98,10 +98,10 @@ function OtpInputs({ value, onChange, error, idPrefix = "signup" }) {
   );
 }
 
-export default function SignupPage() {
+function SignupForm() {
   const router = useRouter();
-  const { token, login, sendOtp, verifyOtp, completeRegistration } =
-    useAppContext();
+  const searchParams = useSearchParams();
+  const { token, login, sendOtp, verifyOtp, completeRegistration } = useAppContext();
 
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -128,6 +128,13 @@ export default function SignupPage() {
   }, [router, token]);
 
   useEffect(() => {
+    const ref = searchParams.get("ref");
+    if (ref) {
+      setForm((prev) => ({ ...prev, referralCode: ref.toUpperCase() }));
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     if (cooldownLeft <= 0) return undefined;
     const timer = setInterval(() => {
       setCooldownLeft((prev) => (prev > 0 ? prev - 1 : 0));
@@ -135,23 +142,13 @@ export default function SignupPage() {
     return () => clearInterval(timer);
   }, [cooldownLeft]);
 
-  const normalizePhone = (value) =>
-    String(value || "")
-      .replace(/\D/g, "")
-      .slice(0, 10);
-  const normalizeEmail = (value) =>
-    String(value || "")
-      .trim()
-      .toLowerCase();
+  const normalizePhone = (value) => String(value || "").replace(/\D/g, "").slice(0, 10);
+  const normalizeEmail = (value) => String(value || "").trim().toLowerCase();
+  
   const getApiErrorMessage = (error, fallback) => {
-    const message = String(
-      error?.data?.message ||
-        error?.response?.data?.message ||
-        error?.message ||
-        fallback,
-    ).trim();
-    return message || fallback;
+    return String(error?.data?.message || error?.response?.data?.message || error?.message || fallback).trim();
   };
+
   const formatSeconds = (seconds) => {
     const safe = Math.max(0, Number(seconds || 0));
     const mins = String(Math.floor(safe / 60)).padStart(2, "0");
@@ -159,34 +156,19 @@ export default function SignupPage() {
     return `${mins}:${secs}`;
   };
 
-  const otpResendStatusMessage =
-    cooldownLeft > 0
-      ? `Please wait ${cooldownLeft}s before resending OTP.`
-      : resendRemaining <= 0
-        ? `Resend limit reached. Try again after ${resendResetAtIst || "12:00 AM IST"}.`
-        : "";
+  const otpResendStatusMessage = cooldownLeft > 0 
+    ? `Please wait ${cooldownLeft}s before resending OTP.` 
+    : resendRemaining <= 0 
+    ? `Resend limit reached. Try again after ${resendResetAtIst || "12:00 AM IST"}.` 
+    : "";
 
   const applyOtpMeta = (data, { isResend = false } = {}) => {
-    const nextResendCount = Number(
-      data?.resendCount ?? (isResend ? resendCount + 1 : 0),
-    );
-    const nextResendRemaining = Number(
-      data?.resendRemaining ?? Math.max(0, 2 - nextResendCount),
-    );
-    const nextCooldown = Number(
-      data?.resendCooldownSeconds ?? resendCooldownSeconds ?? 30,
-    );
-    const validitySeconds = Number(data?.otpValiditySeconds ?? 10 * 60);
-    const nextResetAtIst = String(data?.nextResetAtIst || "").trim();
-
-    setResendCount(Math.max(0, nextResendCount));
-    setResendRemaining(Math.max(0, nextResendRemaining));
-    setResendCooldownSeconds(Math.max(1, nextCooldown));
-    setResendResetAtIst(nextResetAtIst);
-    setOtpValidityMinutes(
-      Math.max(1, Math.ceil(Math.max(60, validitySeconds) / 60)),
-    );
-    setCooldownLeft(isResend ? Math.max(0, nextCooldown) : 0);
+    setResendCount(Math.max(0, Number(data?.resendCount ?? (isResend ? resendCount + 1 : 0))));
+    setResendRemaining(Math.max(0, Number(data?.resendRemaining ?? Math.max(0, 2 - resendCount))));
+    setResendCooldownSeconds(Math.max(1, Number(data?.resendCooldownSeconds ?? 30)));
+    setResendResetAtIst(String(data?.nextResetAtIst || "").trim());
+    setOtpValidityMinutes(Math.max(1, Math.ceil(Math.max(60, Number(data?.otpValiditySeconds ?? 600)) / 60)));
+    setCooldownLeft(isResend ? Math.max(0, Number(data?.resendCooldownSeconds ?? 30)) : 0);
   };
 
   const onSendOtp = async () => {
@@ -195,14 +177,12 @@ export default function SignupPage() {
       setErrors({ phone: "Enter a valid 10-digit mobile number" });
       return;
     }
-
     try {
       setLoading(true);
       setErrors({});
       const data = await sendOtp(phone, { purpose: "signup" });
-      setForm((prev) => ({ ...prev, phone }));
+      setForm((prev) => ({ ...prev, phone, otp: "" }));
       setTempToken("");
-      setForm((prev) => ({ ...prev, otp: "" }));
       applyOtpMeta(data, { isResend: false });
       setStep(2);
       showToast(data?.message || "OTP sent to your phone", "success");
@@ -216,46 +196,16 @@ export default function SignupPage() {
   };
 
   const onResendOtp = async () => {
-    if (loading) return;
-
-    if (resendRemaining <= 0) {
-      const limitMessage = resendResetAtIst
-        ? `Resend limit reached. Try again after ${resendResetAtIst}.`
-        : "Resend limit reached. Try again after 12:00 AM IST.";
-      showToast(limitMessage, "error");
-      return;
-    }
-
-    if (cooldownLeft > 0) {
-      const waitMessage = `Please wait ${cooldownLeft}s before resending OTP.`;
-      showToast(waitMessage, "error");
-      return;
-    }
-
+    if (loading || cooldownLeft > 0 || resendRemaining <= 0) return;
     try {
       setLoading(true);
       setErrors((prev) => ({ ...prev, otp: "" }));
-      const data = await sendOtp(normalizePhone(form.phone), {
-        purpose: "signup",
-      });
+      const data = await sendOtp(normalizePhone(form.phone), { purpose: "signup" });
       setForm((prev) => ({ ...prev, otp: "" }));
       applyOtpMeta(data, { isResend: true });
       showToast(data?.message || "OTP resent successfully", "success");
     } catch (error) {
       const message = getApiErrorMessage(error, "Failed to resend OTP");
-      const retryAfter = Number(error?.data?.retryAfterSeconds || 0);
-
-      if (retryAfter > 0) setCooldownLeft(retryAfter);
-      if (Number(error?.data?.resendRemaining) >= 0) {
-        setResendRemaining(Math.max(0, Number(error.data.resendRemaining)));
-      }
-      if (Number(error?.data?.resendCount) >= 0) {
-        setResendCount(Math.max(0, Number(error.data.resendCount)));
-      }
-      if (error?.data?.nextResetAtIst) {
-        setResendResetAtIst(String(error.data.nextResetAtIst));
-      }
-
       setErrors((prev) => ({ ...prev, otp: message }));
       showToast(message, "error");
     } finally {
@@ -264,14 +214,11 @@ export default function SignupPage() {
   };
 
   const onVerifyOtp = async () => {
-    const otp = String(form.otp || "")
-      .replace(/\D/g, "")
-      .slice(0, 6);
+    const otp = String(form.otp || "").replace(/\D/g, "").slice(0, 6);
     if (otp.length !== 6) {
       setErrors({ otp: "Enter the 6-digit OTP" });
       return;
     }
-
     try {
       setLoading(true);
       setErrors({});
@@ -284,7 +231,6 @@ export default function SignupPage() {
       if (data?.token && data?.user) {
         login(data.token, data.user);
         router.replace("/kyc");
-        router.refresh();
         return;
       }
       throw new Error(data?.message || "OTP verification failed");
@@ -307,11 +253,9 @@ export default function SignupPage() {
     if (!tempToken) nextErrors.otp = "Session expired. Verify OTP again.";
     if (!name) nextErrors.name = "Name is required";
     if (!email) nextErrors.email = "Email is required";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      nextErrors.email = "Enter a valid email address";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = "Enter a valid email address";
     if (!password) nextErrors.password = "Password is required";
-    else if (password.length < 6)
-      nextErrors.password = "Password must be at least 6 characters";
+    else if (password.length < 6) nextErrors.password = "Password must be at least 6 characters";
 
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
@@ -321,39 +265,16 @@ export default function SignupPage() {
     try {
       setLoading(true);
       setErrors({});
-      const data = await completeRegistration(tempToken, {
-        name,
-        email,
-        password,
-        referralCode: referralCode || undefined,
-      });
+      const data = await completeRegistration(tempToken, { name, email, password, referralCode: referralCode || undefined });
       if (data?.token && data?.user) {
         login(data.token, data.user);
         showToast("Account created successfully", "success");
         router.replace("/kyc");
-        router.refresh();
         return;
       }
       throw new Error(data?.message || "Signup failed");
     } catch (error) {
       const message = getApiErrorMessage(error, "Signup failed");
-      const lowerMessage = message.toLowerCase();
-
-      if (lowerMessage.includes("email")) {
-        setErrors({ email: message });
-      } else if (lowerMessage.includes("name")) {
-        setErrors({ name: message });
-      } else if (lowerMessage.includes("password")) {
-        setErrors({ password: message });
-      } else if (lowerMessage.includes("referral")) {
-        setErrors({ referralCode: message });
-      } else if (lowerMessage.includes("token") || lowerMessage.includes("session")) {
-        setErrors({ otp: message });
-        showToast(message, "error");
-        setStep(2); // Go back to OTP if session expired
-      } else {
-        setErrors({ password: message }); // Fallback
-      }
       showToast(message, "error");
     } finally {
       setLoading(false);
@@ -365,217 +286,76 @@ export default function SignupPage() {
       <div className="mx-auto max-w-2xl rounded-4xl border border-white/80 bg-white/90 p-8 shadow-[0_25px_80px_rgba(15,23,42,0.12)] backdrop-blur">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.28em] text-cyan-700">
-              Signup
-            </p>
-            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">
-              Create your account
-            </h1>
+            <p className="text-xs font-bold uppercase tracking-[0.28em] text-cyan-700">Signup</p>
+            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">Create your account</h1>
           </div>
-          <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            Step {step}/3
-          </div>
+          <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Step {step}/3</div>
         </div>
 
         <div className="mt-3 flex gap-2">
-          <div
-            className={`h-2 flex-1 rounded-full ${step >= 1 ? "bg-cyan-500" : "bg-slate-200"}`}
-          />
-          <div
-            className={`h-2 flex-1 rounded-full ${step >= 2 ? "bg-cyan-500" : "bg-slate-200"}`}
-          />
-          <div
-            className={`h-2 flex-1 rounded-full ${step >= 3 ? "bg-cyan-500" : "bg-slate-200"}`}
-          />
+          <div className={`h-2 flex-1 rounded-full ${step >= 1 ? "bg-cyan-500" : "bg-slate-200"}`} />
+          <div className={`h-2 flex-1 rounded-full ${step >= 2 ? "bg-cyan-500" : "bg-slate-200"}`} />
+          <div className={`h-2 flex-1 rounded-full ${step >= 3 ? "bg-cyan-500" : "bg-slate-200"}`} />
         </div>
 
         <div className="mt-7 space-y-5">
-          {step === 1 ? (
+          {step === 1 && (
             <>
-              <Field
-                icon={Phone}
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                placeholder="10-digit mobile number"
-                value={form.phone}
-                error={errors.phone}
-                onChange={(event) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    phone: normalizePhone(event.target.value),
-                  }))
-                }
-              />
-              <button
-                onClick={onSendOtp}
-                disabled={loading}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-900 disabled:opacity-70"
-              >
-                {loading ? (
-                  <Loader2 className="h-4.5 w-4.5 animate-spin" />
-                ) : null}
+              <Field icon={Phone} type="tel" inputMode="numeric" maxLength={10} placeholder="10-digit mobile number" value={form.phone} error={errors.phone} onChange={(e) => setForm(p => ({ ...p, phone: normalizePhone(e.target.value) }))} />
+              <button onClick={onSendOtp} disabled={loading} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-900 disabled:opacity-70">
+                {loading ? <Loader2 className="h-4.5 w-4.5 animate-spin" /> : <ArrowRight className="h-4.5 w-4.5" />}
                 Send OTP
-                <ArrowRight className="h-4.5 w-4.5" />
               </button>
             </>
-          ) : null}
+          )}
 
-          {step === 2 ? (
+          {step === 2 && (
             <>
               <div className="rounded-2xl border border-cyan-100 bg-cyan-50/70 px-4 py-3 text-sm text-cyan-900">
                 <p>OTP sent to +91 {form.phone}</p>
-                <p className="mt-1 text-xs text-cyan-800">
-                  OTP valid for {otpValidityMinutes} minutes. Resends used:{" "}
-                  {resendCount}/2.
-                </p>
               </div>
-              <OtpInputs
-                value={form.otp}
-                error={errors.otp}
-                onChange={(otp) => setForm((prev) => ({ ...prev, otp }))}
-              />
-              {otpResendStatusMessage ? (
-                <p className="text-sm font-medium text-rose-600">
-                  {otpResendStatusMessage}
-                </p>
-              ) : null}
-              <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
-                <span>Resend left: {resendRemaining}</span>
-                {cooldownLeft > 0 ? (
-                  <span>Resend in {formatSeconds(cooldownLeft)}</span>
-                ) : resendRemaining <= 0 ? (
-                  <span>Try after {resendResetAtIst || "12:00 AM IST"}</span>
-                ) : (
-                  <span>You can resend now</span>
-                )}
-              </div>
+              <OtpInputs value={form.otp} error={errors.otp} onChange={(otp) => setForm(p => ({ ...p, otp }))} />
               <div className="flex gap-3">
-                <button
-                  onClick={() => setStep(1)}
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Change number
-                </button>
-                <button
-                  onClick={onVerifyOtp}
-                  disabled={loading}
-                  className="w-full rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white hover:bg-slate-900 disabled:opacity-70"
-                >
-                  Verify OTP
-                </button>
+                <button onClick={() => setStep(1)} className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Back</button>
+                <button onClick={onVerifyOtp} disabled={loading} className="w-full rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white hover:bg-slate-900">Verify OTP</button>
               </div>
-              <button
-                type="button"
-                onClick={onResendOtp}
-                disabled={loading || cooldownLeft > 0 || resendRemaining <= 0}
-                className="inline-flex w-full items-center justify-center rounded-2xl border border-cyan-200 bg-white px-5 py-3 text-sm font-semibold text-cyan-800 transition hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {resendRemaining <= 0
-                  ? resendResetAtIst
-                    ? `Try after ${resendResetAtIst}`
-                    : "Try after 12:00 AM IST"
-                  : cooldownLeft > 0
-                    ? `Resend OTP in ${formatSeconds(cooldownLeft)}`
-                    : "Resend OTP"}
+              <button onClick={onResendOtp} disabled={loading || cooldownLeft > 0 || resendRemaining <= 0} className="w-full rounded-2xl border border-cyan-200 bg-white px-5 py-3 text-sm font-semibold text-cyan-800 disabled:opacity-60">
+                {cooldownLeft > 0 ? `Resend in ${formatSeconds(cooldownLeft)}` : "Resend OTP"}
               </button>
             </>
-          ) : null}
+          )}
 
-          {step === 3 ? (
+          {step === 3 && (
             <>
-              <Field
-                icon={User}
-                placeholder="Full name"
-                value={form.name}
-                error={errors.name}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, name: event.target.value }))
-                }
-              />
-              <Field
-                icon={Mail}
-                type="email"
-                placeholder="Email address"
-                value={form.email}
-                error={errors.email}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, email: event.target.value }))
-                }
-              />
-              <div>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    placeholder="Create password"
-                    value={form.password}
-                    onChange={(event) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        password: event.target.value,
-                      }))
-                    }
-                    className={`w-full rounded-2xl border bg-white px-11 py-3.5 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100 ${errors.password ? "border-rose-400" : "border-slate-200"}`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4.5 w-4.5" />
-                    ) : (
-                      <Eye className="h-4.5 w-4.5" />
-                    )}
-                  </button>
-                </div>
-                {errors.password ? (
-                  <p className="mt-2 text-sm text-rose-600">
-                    {errors.password}
-                  </p>
-                ) : null}
+              <Field icon={User} placeholder="Full name" value={form.name} error={errors.name} onChange={(e) => setForm(p => ({ ...p, name: e.target.value }))} />
+              <Field icon={Mail} type="email" placeholder="Email address" value={form.email} error={errors.email} onChange={(e) => setForm(p => ({ ...p, email: e.target.value }))} />
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+                <input type={showPassword ? "text" : "password"} placeholder="Create password" value={form.password} onChange={(e) => setForm(p => ({ ...p, password: e.target.value }))} className={`w-full rounded-2xl border bg-white px-11 py-3.5 pr-12 text-sm text-slate-900 outline-none ${errors.password ? "border-rose-400" : "border-slate-200"}`} />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-slate-400">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
               </div>
-              <Field
-                icon={Hash}
-                placeholder="Referral code (optional)"
-                value={form.referralCode}
-                error={errors.referralCode}
-                onChange={(event) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    referralCode: event.target.value,
-                  }))
-                }
-              />
-
-              <button
-                onClick={onCompleteSignup}
-                disabled={loading}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-900 disabled:opacity-70"
-              >
-                {loading ? (
-                  <Loader2 className="h-4.5 w-4.5 animate-spin" />
-                ) : null}
+              {errors.password && <p className="mt-1 text-sm text-rose-600">{errors.password}</p>}
+              <Field icon={Hash} placeholder="Referral code (optional)" value={form.referralCode} error={errors.referralCode} onChange={(e) => setForm(p => ({ ...p, referralCode: e.target.value }))} />
+              <button onClick={onCompleteSignup} disabled={loading} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-900 disabled:opacity-70">
+                {loading ? <Loader2 className="h-4.5 w-4.5 animate-spin" /> : <CheckCircle2 className="h-4.5 w-4.5" />}
                 Complete Signup
-                <CheckCircle2 className="h-4.5 w-4.5" />
               </button>
             </>
-          ) : null}
+          )}
         </div>
 
         <p className="mt-6 text-center text-sm text-slate-600">
-          Already have an account?{" "}
-          <Link
-            href="/login"
-            className="font-semibold text-cyan-700 hover:text-cyan-800"
-          >
-            Login
-          </Link>
+          Already have an account? <Link href="/login" className="font-semibold text-cyan-700 hover:text-cyan-800">Login</Link>
         </p>
-
       </div>
     </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-cyan-600" /></div>}>
+      <SignupForm />
+    </Suspense>
   );
 }
