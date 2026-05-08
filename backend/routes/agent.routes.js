@@ -217,10 +217,19 @@ router.get("/me/commission", protect, requireAgent, async (req, res) => {
       .filter((e) => e.status === "CREDITED" || e.status === "PAID_OUT")
       .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
-    // Aggressive sync: Any CREDIT in the wallet that isn't a recharge should count towards total earned
-    // Or even simpler: if Wallet balance + Withdrawn > Agent totalEarned, sync it.
-    const wallet = await Wallet.findOne({ user: req.user._id });
+    // MASTER SYNC: Pull exactly what the website sees
+    let wallet = await Wallet.findOne({ user: req.user._id });
     
+    // Fallback: If for some reason the ID link is weird, find by phone via User
+    if (!wallet) {
+      const user = await User.findById(req.user._id);
+      if (user && user.phone) {
+         const allUsersWithThisPhone = await User.find({ phone: user.phone }).select('_id');
+         const userIds = allUsersWithThisPhone.map(u => u._id);
+         wallet = await Wallet.findOne({ user: { $in: userIds } });
+      }
+    }
+
     const approvedSumForComm = await Withdrawal.aggregate([
       { $match: { agent: agent._id, status: "APPROVED" } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
@@ -228,7 +237,8 @@ router.get("/me/commission", protect, requireAgent, async (req, res) => {
     const alreadyWithdrawnForComm = approvedSumForComm[0]?.total ?? 0;
     
     // totalEarned should be at least (Current Wallet Balance + Already Withdrawn)
-    const walletTotal = (wallet?.balance ?? 0) + alreadyWithdrawnForComm;
+    const walletBalance = wallet?.balance ?? 0;
+    const walletTotal = walletBalance + alreadyWithdrawnForComm;
     const maxFound = Math.max(fromEntries, walletTotal);
     let totalEarned = Number(agent.totalEarned) || 0;
     if (maxFound > totalEarned) {
@@ -270,17 +280,28 @@ router.get("/me/withdrawals", protect, requireAgent, async (req, res) => {
     ]);
     const fromEntries = fromCommission[0]?.total ?? 0;
     
-    // Primary sync from Wallet
-    const wallet = await Wallet.findOne({ user: req.user._id });
+    // MASTER SYNC: Pull exactly what the website sees
+    let wallet = await Wallet.findOne({ user: req.user._id });
     
+    // Fallback: If for some reason the ID link is weird, find by phone via User
+    if (!wallet) {
+      const user = await User.findById(req.user._id);
+      if (user && user.phone) {
+         // This is a safety check to ensure we find the wallet even if the user document was recreated
+         const allUsersWithThisPhone = await User.find({ phone: user.phone }).select('_id');
+         const userIds = allUsersWithThisPhone.map(u => u._id);
+         wallet = await Wallet.findOne({ user: { $in: userIds } });
+      }
+    }
+
     const approvedSum = await Withdrawal.aggregate([
       { $match: { agent: agent._id, status: "APPROVED" } },
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]);
     const alreadyWithdrawn = approvedSum[0]?.total ?? 0;
     
-    // Aggressive totalEarned sync: (Current Wallet Balance + Already Withdrawn)
-    const walletTotal = (wallet?.balance ?? 0) + alreadyWithdrawn;
+    const walletBalance = wallet?.balance ?? 0;
+    const walletTotal = walletBalance + alreadyWithdrawn;
     const maxFound = Math.max(fromEntries, walletTotal);
 
     if (maxFound > totalEarned) {
