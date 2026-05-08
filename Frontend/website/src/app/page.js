@@ -83,7 +83,6 @@ const dedupeBrands = (list) => {
 
 const HomePage = () => {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const {
     getCategories,
     getImageUrl,
