@@ -318,7 +318,6 @@ router.get("/me/withdrawals", protect, requireAgent, async (req, res) => {
 
     // Source of truth for Available Balance is the Wallet balance
     // But we also consider pending withdrawals in the MR app system
-    const walletBalance = wallet?.balance ?? 0;
     const availableBalance = Math.max(0, walletBalance);
 
     res.json({
