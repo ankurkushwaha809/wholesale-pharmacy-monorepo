@@ -749,11 +749,11 @@ const HomePage = () => {
                   const handleAdd = async () => {
                     if (!token) return (window.location.href = "/login");
                     if (user?.kyc !== "APPROVED") {
-                      return showToast(
-                        "Complete KYC to add to cart.",
-                        "info",
-                        "KYC Required",
-                      );
+                      const msg = user?.kyc === "PENDING" 
+                        ? "KYC Under Review - Please wait for approval."
+                        : "Complete KYC to add to cart.";
+                      const title = user?.kyc === "PENDING" ? "Under Review" : "KYC Required";
+                      return showToast(msg, "info", title);
                     }
                     try {
                       await addToCart(product._id, product.minOrderQty || 1);
@@ -845,7 +845,11 @@ const ProductCarousel = ({
   const handleAdd = async (product) => {
     if (!token) return (window.location.href = "/login");
     if (user?.kyc !== "APPROVED") {
-      return showToast("Complete KYC to add to cart.", "info", "KYC Required");
+      const msg = user?.kyc === "PENDING" 
+        ? "KYC Under Review - Please wait for approval."
+        : "Complete KYC to add to cart.";
+      const title = user?.kyc === "PENDING" ? "Under Review" : "KYC Required";
+      return showToast(msg, "info", title);
     }
     try {
       await addToCart(product._id, product.minOrderQty || 1);

@@ -163,7 +163,11 @@ export default function ProductsPage() {
       return;
     }
     if (user?.kyc !== "APPROVED") {
-      showToast("KYC Required: Please complete your verification to start ordering.", "info", "KYC Required");
+      const msg = user?.kyc === "PENDING" 
+        ? "KYC Under Review - Please wait for approval."
+        : "Complete KYC to add to cart.";
+      const title = user?.kyc === "PENDING" ? "Under Review" : "KYC Required";
+      showToast(msg, "info", title);
       return;
     }
     try {

@@ -167,7 +167,11 @@ export default function ProductDetailPage() {
   const handleAddToCart = async () => {
     if (!token) return router.push("/login");
     if (user?.kyc !== "APPROVED") {
-      showToast("Complete KYC verification to order.", "info", "KYC Required");
+      const msg = user?.kyc === "PENDING" 
+        ? "KYC Under Review - Please wait for approval."
+        : "Complete KYC verification to order.";
+      const title = user?.kyc === "PENDING" ? "Under Review" : "KYC Required";
+      showToast(msg, "info", title);
       return router.push("/profile");
     }
     try {
@@ -182,7 +186,11 @@ export default function ProductDetailPage() {
   const handleBuyNow = async () => {
     if (!token) return router.push("/login");
     if (user?.kyc !== "APPROVED") {
-      showToast("Complete KYC verification to order.", "info", "KYC Required");
+      const msg = user?.kyc === "PENDING" 
+        ? "KYC Under Review - Please wait for approval."
+        : "Complete KYC verification to order.";
+      const title = user?.kyc === "PENDING" ? "Under Review" : "KYC Required";
+      showToast(msg, "info", title);
       return router.push("/profile");
     }
     try {

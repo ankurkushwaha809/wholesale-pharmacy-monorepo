@@ -81,7 +81,11 @@ export default function CartPage() {
       return;
     }
     if (user?.kyc !== "APPROVED") {
-      showToast("Complete KYC to checkout.", "info", "KYC Required");
+      const msg = user?.kyc === "PENDING" 
+        ? "KYC Under Review - Please wait for approval."
+        : "Complete KYC to checkout.";
+      const title = user?.kyc === "PENDING" ? "Under Review" : "KYC Required";
+      showToast(msg, "info", title);
       router.push("/profile");
       return;
     }
