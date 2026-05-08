@@ -111,6 +111,16 @@ const HomePage = () => {
   const [isBrandsHovered, setIsBrandsHovered] = useState(false);
   const loadMoreTriggerRef = useRef(null);
 
+  // SMART REDIRECT FOR REFERRAL LINK
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("ref") === "app" || params.get("download") === "app") {
+        window.location.href = "https://play.google.com/store/apps/details?id=com.digimese.kuremedi";
+      }
+    }
+  }, []);
+
   const bestSelling = useMemo(() => {
     return [...(products || [])].sort((a, b) => {
       const dA = a.discountPercent ?? 0;
