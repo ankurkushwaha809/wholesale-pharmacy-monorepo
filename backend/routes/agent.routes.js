@@ -887,4 +887,12 @@ router.delete(
   }
 );
 
+/**
+ * GET /api/agent/app
+ * Redirect to Play Store
+ */
+router.get("/app", (req, res) => {
+  res.redirect("https://play.google.com/store/apps/details?id=com.digimese.kuremedi");
+});
+
 export default router;
