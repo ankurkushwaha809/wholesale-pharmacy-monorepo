@@ -386,8 +386,44 @@ function KycPageInner() {
               </div>
             </div>
 
-            {/* Business Card */}
-            <div className="bg-white rounded-[2rem] p-6 shadow-xl shadow-blue-50 border border-blue-50">
+            {/* Business Details */}
+            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-blue-50 overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-teal-50 rounded-bl-[5rem] -mr-16 -mt-16 opacity-50"></div>
+              <h3 className="text-xl font-black text-gray-900 mb-8 flex items-center gap-3 relative z-10">
+                <div className="w-1.5 h-6 bg-teal-500 rounded-full" />
+                Business Details
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 relative z-10">
+                <div className="space-y-1">
+                  {renderDataRow('Shop Name', latestUser?.shopName, latestUser?.agentProfile?.shopName)}
+                  {renderDataRow('Drug License', latestUser?.drugLicenseNumber, latestUser?.agentProfile?.drugLicenseNumber)}
+                  {renderDataRow('GST Number', latestUser?.gstNumber, latestUser?.agentProfile?.gstNumber)}
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  {renderImagePreview('Drug License', latestUser?.drugLicenseDoc, latestUser?.agentProfile?.drugLicenseDoc)}
+                  {renderImagePreview('GST Cert.', latestUser?.gstDoc, latestUser?.agentProfile?.gstDoc)}
+                  {renderImagePreview('Shop Front', latestUser?.shopDoc, latestUser?.agentProfile?.shopDoc)}
+                </div>
+              </div>
+            </div>
+
+            {/* Bank Payout Details */}
+            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-blue-50 overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-bl-[5rem] -mr-16 -mt-16 opacity-50"></div>
+              <h3 className="text-xl font-black text-gray-900 mb-8 flex items-center gap-3 relative z-10">
+                <div className="w-1.5 h-6 bg-blue-500 rounded-full" />
+                Bank Payout Details
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 relative z-10">
+                <div className="space-y-1">
+                  {renderDataRow('Bank Name', latestUser?.bankName, latestUser?.agentProfile?.bankName)}
+                  {renderDataRow('Holder Name', latestUser?.accountHolderName, latestUser?.agentProfile?.accountHolderName)}
+                  {renderDataRow('Account No.', latestUser?.accountNumber, latestUser?.agentProfile?.accountNumber)}
+                  {renderDataRow('IFSC Code', latestUser?.ifscCode, latestUser?.agentProfile?.ifscCode)}
+                </div>
+                <div className="max-w-sm">
                   {renderImagePreview('Cancel Cheque / Passbook', latestUser?.cancelChequeDoc, latestUser?.agentProfile?.cancelChequeDoc)}
                 </div>
               </div>
