@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ShieldCheck, ShieldAlert, CheckCircle2, Clock, XCircle, Info, Upload, Image as ImageIcon, FileText, Landmark, User, LogOut } from 'lucide-react';
 import { useAppContext } from '@/context/context';
 import * as api from '@/api';
-import { API_UPLOAD_BASE } from '@/config';
 import { showToast } from '@/utils/toast';
 
 const GST_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -274,40 +273,24 @@ function KycPageInner() {
   };
 
   const renderDataRow = (label, val1, val2) => (
-    <div className="flex flex-col sm:flex-row sm:items-center py-3 border-b border-gray-50 last:border-0">
-      <span className="text-sm font-medium text-gray-500 w-40">{label}</span>
-      <span className="text-sm font-bold text-gray-900 mt-1 sm:mt-0">{val1 || val2 || '-'}</span>
+    <div className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
+      <span className="text-gray-500 text-sm">{label}</span>
+      <span className="font-semibold text-sm">{val1 || val2 || '-'}</span>
     </div>
   );
 
   const renderImagePreview = (label, url1, url2) => {
-    const rawUrl = url1 || url2;
-    
-    const getFullImageUrl = (url) => {
-      if (!url) return null;
-      if (url.startsWith('http') || url.startsWith('blob:') || url.startsWith('data:')) return url;
-      // Fix common backend relative path issues
-      const base = API_UPLOAD_BASE.replace(/\/$/, '');
-      const path = url.startsWith('/') ? url : `/${url}`;
-      return `${base}${path}`;
-    };
-
-    const url = getFullImageUrl(rawUrl);
-
+    const url = url1 || url2;
     return (
-      <div className="flex flex-col gap-2">
-        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{label}</span>
+      <div className="flex flex-col gap-1">
+        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">{label}</span>
         {url ? (
-          <div 
-            className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-gray-100 border border-gray-100 cursor-zoom-in hover:shadow-lg transition-all"
-            onClick={() => window.open(url, '_blank')}
-          >
+          <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-gray-100">
             <img src={url} alt={label} className="w-full h-full object-cover" />
           </div>
         ) : (
-          <div className="aspect-[4/3] w-full rounded-2xl bg-gray-50 border border-dashed border-gray-200 flex flex-col items-center justify-center text-gray-400">
-            <ImageIcon className="w-8 h-8 mb-2 opacity-20" />
-            <span className="text-xs font-medium">Not Uploaded</span>
+          <div className="aspect-video w-full rounded-lg bg-gray-50 border border-dashed border-gray-200 flex flex-col items-center justify-center text-gray-400">
+            <span className="text-[10px]">No Image</span>
           </div>
         )}
       </div>
@@ -315,132 +298,104 @@ function KycPageInner() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f0f9ff]">
-      {/* Premium KYC View - Force Deployment Trigger */}
-      {/* Header */}
-      <div className="sticky top-0 bg-white/80 backdrop-blur-md border-b border-blue-100 z-30">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <button onClick={() => router.back()} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-700">
-              <ArrowLeft className="w-6 h-6" />
+    <div className="min-h-screen bg-gray-50 pb-20">
+      <div className="bg-white border-b sticky top-0 z-50">
+        <div className="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button onClick={() => router.back()} className="p-1 hover:bg-gray-100 rounded-full">
+              <ArrowLeft className="w-5 h-5" />
             </button>
-            <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">Business Verification</h1>
+            <h1 className="text-lg font-bold">KYC Verification</h1>
           </div>
-          <button onClick={() => logout()} className="flex items-center gap-2 text-red-600 font-bold text-sm hover:bg-red-50 px-4 py-2 rounded-xl transition-all">
-            <LogOut className="w-4 h-4" />
-            Logout
-          </button>
+          <button onClick={() => logout()} className="text-red-500 text-sm font-semibold">Logout</button>
         </div>
       </div>
 
-      <div className="max-w-3xl mx-auto px-4 py-8 pb-20">
-        <div className="mb-8 text-center">
-          <p className="text-gray-600 max-w-md mx-auto">Verify your business documents to start ordering bulk medicines on KureMedi.</p>
-        </div>
+      <div className="max-w-2xl mx-auto px-4 py-6">
 
-        {/* Status Banners */}
         {kycStatus === 'APPROVED' && (
-          <div className="bg-emerald-50 border border-emerald-200 rounded-3xl p-6 mb-8 flex items-center gap-6 shadow-sm shadow-emerald-100">
-            <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-10 h-10 text-emerald-600" />
-            </div>
-            <div>
-              <h2 className="text-xl font-extrabold text-emerald-900">KYC Verified</h2>
-              <p className="text-emerald-700 font-medium">Your identity and business details are confirmed. You are ready to go!</p>
-            </div>
+          <div className="bg-green-50 border border-green-100 rounded-xl p-4 mb-6 flex items-center gap-3">
+            <CheckCircle2 className="w-5 h-5 text-green-600" />
+            <p className="text-green-800 text-sm font-medium">Your KYC is verified. You can now place orders.</p>
           </div>
         )}
 
         {kycStatus === 'PENDING' && (
-          <div className="bg-blue-50 border border-blue-200 rounded-3xl p-6 mb-8 flex items-center gap-6 shadow-sm shadow-blue-100">
-            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
-              <Clock className="w-10 h-10 text-blue-600" />
-            </div>
-            <div>
-              <h2 className="text-xl font-extrabold text-blue-900">Under Review</h2>
-              <p className="text-blue-700 font-medium">Our team is verifying your documents. This usually takes 24-48 hours.</p>
-            </div>
+          <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-6 flex items-center gap-3">
+            <Clock className="w-5 h-5 text-blue-600" />
+            <p className="text-blue-800 text-sm font-medium">KYC verification is in progress. Usually takes 24-48 hours.</p>
           </div>
         )}
 
         {kycStatus === 'REJECTED' && (
-          <div className="bg-red-50 border border-red-200 rounded-3xl p-6 mb-8 flex items-center gap-6 shadow-sm shadow-red-100">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center shrink-0">
-              <XCircle className="w-10 h-10 text-red-600" />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-xl font-extrabold text-red-900">Correction Required</h2>
-              <p className="text-red-800 font-bold mt-1">Reason: {rejectionReason || 'Please review and resubmit your details.'}</p>
+          <div className="bg-red-50 border border-red-100 rounded-xl p-4 mb-6 flex items-center gap-3">
+            <XCircle className="w-5 h-5 text-red-600" />
+            <div>
+              <p className="text-red-800 text-sm font-bold">KYC Rejected</p>
+              <p className="text-red-700 text-xs mt-0.5">{rejectionReason || 'Please resubmit your documents.'}</p>
             </div>
           </div>
         )}
 
         {/* View Details Mode (Approved or Pending) */}
         {(kycStatus === 'APPROVED' || kycStatus === 'PENDING') && (
-          <div className="space-y-8">
-            {/* Identity Card */}
-            <div className="bg-white rounded-[2rem] p-6 shadow-xl shadow-blue-50 border border-blue-50">
-              <h3 className="text-lg font-black text-gray-900 mb-6 flex items-center gap-2">
-                <div className="w-2 h-6 bg-teal-600 rounded-full"></div>
-                Identity Details
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-1">
-                  {renderDataRow('Aadhar Number', latestUser?.aadharNumber, latestUser?.agentProfile?.aadharNumber)}
-                  {renderDataRow('PAN Number', latestUser?.panNumber, latestUser?.agentProfile?.panNumber)}
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {renderImagePreview('Aadhar Front', latestUser?.aadharDoc, latestUser?.agentProfile?.aadharDoc)}
-                  {renderImagePreview('Aadhar Back', latestUser?.aadharBackDoc, latestUser?.agentProfile?.aadharBackDoc)}
-                </div>
+          <div className="space-y-6">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="bg-gray-50 px-4 py-3 border-b">
+                <h3 className="font-bold text-sm uppercase tracking-wider text-gray-600">Identity Details</h3>
               </div>
-              <div className="mt-8 border-t border-gray-50 pt-6">
-                <h4 className="text-xs font-bold text-gray-400 uppercase mb-4 tracking-widest">PAN Card Document</h4>
-                <div className="max-w-sm">
+              <div className="p-4 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+                  <div className="space-y-1">
+                    {renderDataRow('Aadhar Number', latestUser?.aadharNumber, latestUser?.agentProfile?.aadharNumber)}
+                    {renderDataRow('PAN Number', latestUser?.panNumber, latestUser?.agentProfile?.panNumber)}
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 mt-4 md:mt-0">
+                    {renderImagePreview('Aadhar Front', latestUser?.aadharDoc, latestUser?.agentProfile?.aadharDoc)}
+                    {renderImagePreview('Aadhar Back', latestUser?.aadharBackDoc, latestUser?.agentProfile?.aadharBackDoc)}
+                  </div>
+                </div>
+                <div className="pt-4 border-t border-gray-50">
                   {renderImagePreview('PAN Card', latestUser?.panDoc, latestUser?.agentProfile?.panDoc)}
                 </div>
               </div>
             </div>
 
-            {/* Business Details */}
-            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-blue-50 overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-teal-50 rounded-bl-[5rem] -mr-16 -mt-16 opacity-50"></div>
-              <h3 className="text-xl font-black text-gray-900 mb-8 flex items-center gap-3 relative z-10">
-                <div className="w-1.5 h-6 bg-teal-500 rounded-full" />
-                Business Details
-              </h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 relative z-10">
-                <div className="space-y-1">
-                  {renderDataRow('Shop Name', latestUser?.shopName, latestUser?.agentProfile?.shopName)}
-                  {renderDataRow('Drug License', latestUser?.drugLicenseNumber, latestUser?.agentProfile?.drugLicenseNumber)}
-                  {renderDataRow('GST Number', latestUser?.gstNumber, latestUser?.agentProfile?.gstNumber)}
-                </div>
-                <div className="grid grid-cols-3 gap-4">
-                  {renderImagePreview('Drug License', latestUser?.drugLicenseDoc, latestUser?.agentProfile?.drugLicenseDoc)}
-                  {renderImagePreview('GST Cert.', latestUser?.gstDoc, latestUser?.agentProfile?.gstDoc)}
-                  {renderImagePreview('Shop Front', latestUser?.shopImage, latestUser?.agentProfile?.shopImage)}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="bg-gray-50 px-4 py-3 border-b">
+                <h3 className="font-bold text-sm uppercase tracking-wider text-gray-600">Business Details</h3>
+              </div>
+              <div className="p-4 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-1">
+                    {renderDataRow('Shop Name', latestUser?.shopName, latestUser?.agentProfile?.shopName)}
+                    {renderDataRow('Drug License', latestUser?.drugLicenseNumber, latestUser?.agentProfile?.drugLicenseNumber)}
+                    {renderDataRow('GST Number', latestUser?.gstNumber, latestUser?.agentProfile?.gstNumber)}
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    {renderImagePreview('Drug License', latestUser?.drugLicenseDoc, latestUser?.agentProfile?.drugLicenseDoc)}
+                    {renderImagePreview('GST Cert.', latestUser?.gstDoc, latestUser?.agentProfile?.gstDoc)}
+                    {renderImagePreview('Shop Front', latestUser?.shopImage, latestUser?.agentProfile?.shopImage)}
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Bank Payout Details */}
-            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-blue-50 overflow-hidden relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-bl-[5rem] -mr-16 -mt-16 opacity-50"></div>
-              <h3 className="text-xl font-black text-gray-900 mb-8 flex items-center gap-3 relative z-10">
-                <div className="w-1.5 h-6 bg-blue-500 rounded-full" />
-                Bank Payout Details
-              </h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 relative z-10">
-                <div className="space-y-1">
-                  {renderDataRow('Bank Name', latestUser?.bankName, latestUser?.agentProfile?.bankName)}
-                  {renderDataRow('Holder Name', latestUser?.accountHolderName, latestUser?.agentProfile?.accountHolderName)}
-                  {renderDataRow('Account No.', latestUser?.accountNumber, latestUser?.agentProfile?.accountNumber)}
-                  {renderDataRow('IFSC Code', latestUser?.ifscCode, latestUser?.agentProfile?.ifscCode)}
-                </div>
-                <div className="max-w-sm">
-                  {renderImagePreview('Cancel Cheque / Passbook', latestUser?.cancelChequeDoc, latestUser?.agentProfile?.cancelChequeDoc)}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="bg-gray-50 px-4 py-3 border-b">
+                <h3 className="font-bold text-sm uppercase tracking-wider text-gray-600">Bank Details</h3>
+              </div>
+              <div className="p-4 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-1">
+                    {renderDataRow('Bank Name', latestUser?.bankName, latestUser?.agentProfile?.bankName)}
+                    {renderDataRow('Holder Name', latestUser?.accountHolderName, latestUser?.agentProfile?.accountHolderName)}
+                    {renderDataRow('Account No.', latestUser?.accountNumber, latestUser?.agentProfile?.accountNumber)}
+                    {renderDataRow('IFSC Code', latestUser?.ifscCode, latestUser?.agentProfile?.ifscCode)}
+                  </div>
+                  <div className="max-w-[200px]">
+                    {renderImagePreview('Bank Proof', latestUser?.cancelChequeDoc, latestUser?.agentProfile?.cancelChequeDoc)}
+                  </div>
                 </div>
               </div>
             </div>
