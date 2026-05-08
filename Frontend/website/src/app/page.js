@@ -123,8 +123,8 @@ const HomePage = () => {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("ref") === "app" || params.get("download") === "app") {
+      const url = window.location.href;
+      if (url.includes("ref=app") || url.includes("download=app")) {
         setIsDownloadPage(true);
       }
     }
