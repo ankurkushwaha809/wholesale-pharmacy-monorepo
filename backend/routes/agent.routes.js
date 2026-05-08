@@ -293,19 +293,27 @@ router.get("/me/withdrawals", protect, async (req, res) => {
       { $group: { _id: null, total: { $sum: "$amount" } } },
     ]) : [];
     const fromEntries = fromCommission[0]?.total ?? 0;
-    
+
     // Detailed Metrics for Dashboard
+    // Recharge: Anything that looks like a manual deposit or razorpay payment
     const totalRecharged = wallet?.transactions
-      ?.filter(t => t.type === 'CREDIT' && t.description?.toLowerCase()?.includes('recharge'))
+      ?.filter(t => t.type === 'CREDIT' && (
+        t.description?.toLowerCase()?.includes('recharge') || 
+        t.description?.toLowerCase()?.includes('razorpay') ||
+        t.description?.toLowerCase()?.includes('payment')
+      ))
       ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
+
+    // "Spent" should specifically be order-related payments
+    const totalSpent = wallet?.transactions
+      ?.filter(t => t.type === 'DEBIT' && (
+        t.description?.toLowerCase()?.includes('order') || 
+        t.description?.toLowerCase()?.includes('purchas')
+      ))
+      ?.reduce((sum, t) => sum + Math.abs(t.amount || 0), 0) || 0;
 
     const totalEarnedFromWallet = Math.max(0, walletBalance + alreadyWithdrawn - totalRecharged);
     const totalEarned = Math.max(fromEntries, totalEarnedFromWallet);
-
-    // "Spent" should only include order payments, not withdrawals
-    const totalSpent = wallet?.transactions
-      ?.filter(t => t.type === 'DEBIT' && !t.description?.toLowerCase()?.includes('withdrawal') && !t.description?.toLowerCase()?.includes('payout'))
-      ?.reduce((sum, t) => sum + Math.abs(t.amount || 0), 0) || 0;
 
     res.json({
       withdrawals: withdrawals.map((w) => ({
