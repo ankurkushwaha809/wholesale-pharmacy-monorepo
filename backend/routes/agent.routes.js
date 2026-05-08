@@ -302,11 +302,6 @@ router.get("/me/withdrawals", protect, async (req, res) => {
     const totalEarnedFromWallet = Math.max(0, walletBalance + alreadyWithdrawn - totalRecharged);
     const totalEarned = Math.max(fromEntries, totalEarnedFromWallet);
 
-    // Detailed Metrics for Dashboard
-    const totalRecharged = wallet?.transactions
-      ?.filter(t => t.type === 'CREDIT' && t.description?.toLowerCase()?.includes('recharge'))
-      ?.reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
-
     // "Spent" should only include order payments, not withdrawals
     const totalSpent = wallet?.transactions
       ?.filter(t => t.type === 'DEBIT' && !t.description?.toLowerCase()?.includes('withdrawal') && !t.description?.toLowerCase()?.includes('payout'))
