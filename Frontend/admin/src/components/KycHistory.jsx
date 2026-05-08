@@ -10,12 +10,13 @@ const STATUS_BADGE_CLASSES = {
 };
 
 const KYC_DOC_FIELDS = [
-  { key: "aadharDoc", label: "Aadhar" },
+  { key: "aadharDoc", label: "Aadhar Front" },
+  { key: "aadharBackDoc", label: "Aadhar Back" },
+  { key: "panDoc", label: "PAN Card" },
   { key: "drugLicenseDoc", label: "Drug License" },
-  { key: "gstDoc", label: "GST" },
-  { key: "panDoc", label: "PAN" },
+  { key: "gstDoc", label: "GST Certificate" },
   { key: "shopImage", label: "Shop Photo" },
-  { key: "cancelChequeDoc", label: "Cancel Cheque" },
+  { key: "cancelChequeDoc", label: "Cancel Cheque / Passbook" },
 ];
 
 const formatDateTime = (value) => {
@@ -149,9 +150,16 @@ function KycHistory() {
               <div key={user._id} className="bg-white border border-gray-200 rounded-xl shadow-sm p-4">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
                   <div>
-                    <div className="font-semibold text-gray-800">{user?.name || "Unnamed User"}</div>
-                    <div className="text-xs text-gray-500 mt-1">
-                      {user?.email || "No email"} | {user?.phone || "No phone"}
+                    <div className="font-bold text-gray-900 text-lg flex items-center gap-2">
+                      {user?.name || "Unnamed User"}
+                      {user?.shopName && (
+                        <span className="text-xs font-bold px-2 py-0.5 bg-blue-50 text-blue-600 rounded-md border border-blue-100">
+                          {user.shopName}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1 font-medium">
+                      {user?.email || "No email"} • {user?.phone || "No phone"}
                     </div>
                   </div>
 
