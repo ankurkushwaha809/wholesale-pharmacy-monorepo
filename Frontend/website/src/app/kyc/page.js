@@ -370,18 +370,18 @@ function KycPageInner() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-1">
-                  {renderDataRow('Aadhar Number', latestUser?.agentProfile?.aadharNumber)}
-                  {renderDataRow('PAN Number', latestUser?.agentProfile?.panNumber)}
+                  {renderDataRow('Aadhar Number', latestUser?.aadharNumber, latestUser?.agentProfile?.aadharNumber)}
+                  {renderDataRow('PAN Number', latestUser?.panNumber, latestUser?.agentProfile?.panNumber)}
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  {renderImagePreview('Aadhar Front', latestUser?.agentProfile?.aadharDoc)}
-                  {renderImagePreview('Aadhar Back', latestUser?.agentProfile?.aadharBackDoc)}
+                  {renderImagePreview('Aadhar Front', latestUser?.aadharDoc, latestUser?.agentProfile?.aadharDoc)}
+                  {renderImagePreview('Aadhar Back', latestUser?.aadharBackDoc, latestUser?.agentProfile?.aadharBackDoc)}
                 </div>
               </div>
               <div className="mt-8 border-t border-gray-50 pt-6">
                 <h4 className="text-xs font-bold text-gray-400 uppercase mb-4 tracking-widest">PAN Card Document</h4>
                 <div className="max-w-sm">
-                  {renderImagePreview('PAN Card', latestUser?.agentProfile?.panDoc)}
+                  {renderImagePreview('PAN Card', latestUser?.panDoc, latestUser?.agentProfile?.panDoc)}
                 </div>
               </div>
             </div>
@@ -403,7 +403,7 @@ function KycPageInner() {
                 <div className="grid grid-cols-3 gap-4">
                   {renderImagePreview('Drug License', latestUser?.drugLicenseDoc, latestUser?.agentProfile?.drugLicenseDoc)}
                   {renderImagePreview('GST Cert.', latestUser?.gstDoc, latestUser?.agentProfile?.gstDoc)}
-                  {renderImagePreview('Shop Front', latestUser?.shopDoc, latestUser?.agentProfile?.shopDoc)}
+                  {renderImagePreview('Shop Front', latestUser?.shopImage, latestUser?.agentProfile?.shopImage)}
                 </div>
               </div>
             </div>
