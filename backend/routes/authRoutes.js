@@ -49,7 +49,7 @@ const upload = multer({
   storage,
   limits: {
     fileSize: KYC_MAX_FILE_SIZE_BYTES,
-    files: 6,
+    files: 12,
   },
   fileFilter: (req, file, cb) => {
     if (KYC_ALLOWED_MIME_TYPES.has(String(file.mimetype || "").toLowerCase())) {

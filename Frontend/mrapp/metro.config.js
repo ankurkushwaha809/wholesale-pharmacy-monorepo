@@ -8,11 +8,13 @@ const workspaceRoot = path.resolve(projectRoot, '../..');
 const config = getDefaultConfig(projectRoot);
 
 // 1. Watch only the project and the workspace root's node_modules
-// This prevents Metro from scanning sibling projects' code
 config.watchFolders = [
   projectRoot,
   path.resolve(workspaceRoot, 'node_modules'),
 ];
+
+// 1.5 Ensure TS/TSX are in sourceExts (sometimes needed for monorepos)
+config.resolver.sourceExts = [...config.resolver.sourceExts, 'ts', 'tsx', 'cjs'];
 
 // 2. Let Metro know where to resolve packages from
 config.resolver.nodeModulesPaths = [
