@@ -297,6 +297,7 @@ function KycPageInner() {
 
   return (
     <div className="min-h-screen bg-[#f0f9ff]">
+      {/* Premium KYC View - Force Deployment Trigger */}
       {/* Header */}
       <div className="sticky top-0 bg-white/80 backdrop-blur-md border-b border-blue-100 z-30">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
