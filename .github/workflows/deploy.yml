@@ -39,6 +39,7 @@ jobs:
           host: ${{ env.SSH_HOST }}
           username: ${{ env.SSH_USER }}
           key: ${{ env.SSH_KEY }}
+          command_timeout: 15m
           script: |
             set -e
 

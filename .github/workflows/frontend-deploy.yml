@@ -23,6 +23,7 @@ jobs:
           host: ${{ secrets.FRONTEND_HOST || secrets.EC2_HOST }}
           username: ${{ secrets.FRONTEND_USER || 'ubuntu' }}
           key: ${{ secrets.FRONTEND_SSH_KEY || secrets.EC2_SSH_KEY }}
+          command_timeout: 30m
           script: |
             set -e
 
