@@ -726,7 +726,6 @@ const styles = StyleSheet.create({
   docLabel: { fontSize: 12, color: '#64748b', fontWeight: '600', textTransform: 'uppercase', marginBottom: 2 },
   docValue: { fontSize: 15, fontWeight: '700', color: '#1e293b' },
   docPreview: { width: 60, height: 60, borderRadius: 8, backgroundColor: '#f1f5f9' },
-  docPreviewFull: { width: '100%', height: 180, borderRadius: 12, backgroundColor: '#f1f5f9' },
   noDoc: { width: 60, height: 60, borderRadius: 8, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
   noDocText: { fontSize: 8, color: '#94a3b8', textAlign: 'center' },
   bankCard: {
