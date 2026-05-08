@@ -215,6 +215,7 @@ function KycPageInner() {
     if (!panNumber.trim() || panNumber.length !== 10) err.panNumber = 'Valid 10-digit PAN is required';
     if (!shopName.trim()) err.shopName = 'Business name is required';
     if (!drugLicenseNumber.trim()) err.drugLicenseNumber = 'Drug license number is required';
+    if (!gstNumber.trim() || gstNumber.trim().length !== 15) err.gstNumber = 'Valid 15-character GSTIN is required';
     if (!bankName.trim()) err.bankName = 'Bank name is required';
     if (!accountHolderName.trim()) err.accountHolderName = 'Account holder name is required';
     if (!accountNumber.trim()) err.accountNumber = 'Account number is required';
@@ -529,14 +530,15 @@ function KycPageInner() {
                     {errors.drugLicenseNumber && <p className="text-red-500 text-xs font-bold mt-1 ml-1">{errors.drugLicenseNumber}</p>}
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-700 ml-1">GST Number (Optional)</label>
+                    <label className="text-sm font-bold text-gray-700 ml-1">GST Number</label>
                     <input
                       type="text"
-                      placeholder="GSTIN"
+                      placeholder="Enter 15-character GSTIN"
                       value={gstNumber}
-                      onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
-                      className="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 outline-none transition-all focus:bg-white focus:border-blue-600 font-bold"
+                      onChange={(e) => {setGstNumber(e.target.value.toUpperCase()); setErrors({...errors, gstNumber: ''});}}
+                      className={`w-full bg-gray-50 border-2 rounded-2xl px-5 py-4 outline-none transition-all focus:bg-white font-bold ${errors.gstNumber ? 'border-red-500' : 'border-gray-100 focus:border-blue-600'}`}
                     />
+                    {errors.gstNumber && <p className="text-red-500 text-xs font-bold mt-1 ml-1">{errors.gstNumber}</p>}
                   </div>
                 </div>
 
