@@ -47,6 +47,12 @@ jobs:
             git fetch --all
             git reset --hard origin/main
 
+            # 🧹 MEMORY CLEANUP (Kill any lingering build processes to free RAM)
+            echo "Cleaning up memory..."
+            sudo pkill -f node || true
+            sudo pkill -f npm || true
+            sync && echo 3 | sudo tee /proc/sys/vm/drop_caches || true
+
             # -------- ADMIN --------
             cd Frontend/admin
             export VITE_APP_BASE="${{ secrets.ADMIN_BASE_PATH || '/' }}"
