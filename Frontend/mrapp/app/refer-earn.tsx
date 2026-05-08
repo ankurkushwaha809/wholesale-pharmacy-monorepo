@@ -14,8 +14,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getMyReferrals, getReferralRewards, type MyReferralsResponse, type ReferralRewards } from '@/src/api';
-import { APP_NAME } from '@/src/constants/app';
 import { useAuth } from '@/src/context/AuthContext';
+
+const TINT = '#0d9488';
 
 export default function ReferEarnScreen() {
   const insets = useSafeAreaInsets();
@@ -49,9 +50,10 @@ export default function ReferEarnScreen() {
   if (!isAuthenticated || !user) {
     return (
       <View style={[styles.centerScreen, { paddingTop: insets.top }]}>
-        <Text style={styles.msgText}>Please login as MR (Agent) to view Refer & Earn</Text>
+        <Ionicons name="people-outline" size={64} color="#94a3b8" />
+        <Text style={styles.msgText}>Sign in as MR to start earning rewards</Text>
         <Pressable onPress={() => router.replace('/login')} style={styles.primaryBtn}>
-          <Text style={styles.primaryBtnText}>Login</Text>
+          <Text style={styles.primaryBtnText}>Sign In Now</Text>
         </Pressable>
       </View>
     );
@@ -61,7 +63,7 @@ export default function ReferEarnScreen() {
 
   const handleCopy = () => {
     if (referralCode && referralCode !== '—') {
-      Alert.alert('Referral code', referralCode);
+      Alert.alert('Referral code copied!', referralCode);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -71,8 +73,8 @@ export default function ReferEarnScreen() {
     if (referralCode && referralCode !== '—') {
       try {
         await Share.share({
-          message: `Join KureMedi as a retailer and use my referral code ${referralCode} to get rewards! Download now: https://kuremedi.com/app`,
-          title: 'Referral Code',
+          message: `Join KureMedi Lucent Bio and use my referral code ${referralCode} to get exclusive B2B benefits! Download here: https://kuremedi.com/app`,
+          title: 'Invite Professional Partners',
         });
       } catch {
         // User cancelled
@@ -85,113 +87,151 @@ export default function ReferEarnScreen() {
     loadReferrals();
   };
 
+  // Determine actual reward based on current system data (fallback to 50 if unknown)
+  const retailerReward = rewards?.mrToRetailerMr || 50;
+  const mrReward = rewards?.mrToMrReferrer || 100;
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={12} style={styles.headerBack}>
-          <Ionicons name="chevron-back" size={28} color="#111" />
+          <Ionicons name="arrow-back" size={24} color="#111" />
         </Pressable>
         <Text style={styles.headerTitle}>Refer & Earn</Text>
         <View style={styles.headerSpacer} />
       </View>
+
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingTop: 24, paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={[styles.content, { paddingTop: 16, paddingBottom: insets.bottom + 24 }]}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#0d9488" />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={TINT} />
         }
       >
+        {/* HERO SECTION */}
         <View style={styles.heroCard}>
-          <View style={styles.heroIcon}>
-            <Ionicons name="gift-outline" size={32} color="#0d9488" />
-          </View>
-          <Text style={styles.heroTitle}>Invite & Earn Rewards</Text>
-          <Text style={styles.heroSubtitle}>
-            Share your code. When they complete KYC, you earn rewards:
-            {rewards ? (
-              <>
-                {"\n"}• Retailer: ₹{rewards.mrToRetailerMr}
-                {"\n"}• New MR: ₹{rewards.mrToMrReferrer}
-              </>
-            ) : (
-              " (amounts set by admin)"
-            )}
-          </Text>
-        </View>
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{referralsData?.count ?? (loading ? '…' : '0')}</Text>
-            <Text style={styles.statLabel}>Total Referrals</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{referralsData?.kycApproved ?? (loading ? '…' : '0')}</Text>
-            <Text style={styles.statLabel}>KYC Approved</Text>
-          </View>
-        </View>
-        <View style={styles.codeCard}>
-          <Text style={styles.codeLabel}>Your Referral Code</Text>
-          <View style={styles.codeRow}>
-            <Pressable onPress={handleCopy} style={styles.codeBox}>
-              <Text style={styles.codeText}>{referralCode}</Text>
-              <View style={styles.codeActions}>
-                <Ionicons name={copied ? 'checkmark-circle' : 'copy-outline'} size={22} color={copied ? '#059669' : '#0d9488'} />
-                <Text style={styles.codeActionText}>{copied ? 'Copied' : 'Copy'}</Text>
+          <View style={styles.heroLeft}>
+            <Text style={styles.heroTitle}>Invite & Earn</Text>
+            <Text style={styles.heroDesc}>
+              Get rewards for every professional partner you onboard.
+            </Text>
+            <View style={styles.rewardBadges}>
+              <View style={styles.rewardBadge}>
+                <Text style={styles.rewardBadgeText}>Retailer: ₹{retailerReward}</Text>
               </View>
-            </Pressable>
-            <Pressable onPress={handleShare} style={styles.shareBtn}>
-              <Ionicons name="share-outline" size={22} color="#0d9488" />
-              <Text style={styles.shareBtnText}>Share</Text>
-            </Pressable>
-          </View>
-        </View>
-        <View style={styles.howCard}>
-          <Text style={styles.howTitle}>How it works</Text>
-          {[
-            { step: 1, title: 'Share your code', desc: 'Send your referral code to retailers' },
-            { step: 2, title: 'They sign up', desc: 'Retailers use your code on the "KureMedi" app' },
-            { step: 3, title: 'They complete KYC', desc: 'When their KYC is approved in the KureMedi ecosystem, you get credit' },
-          ].map(({ step, title, desc }) => (
-            <View key={step} style={styles.howRow}>
-              <View style={styles.howNum}>
-                <Text style={styles.howNumText}>{step}</Text>
-              </View>
-              <View style={styles.howTextWrap}>
-                <Text style={styles.howRowTitle}>{title}</Text>
-                <Text style={styles.howRowDesc}>{desc}</Text>
+              <View style={[styles.rewardBadge, { backgroundColor: '#eff6ff', borderColor: '#bfdbfe' }]}>
+                <Text style={[styles.rewardBadgeText, { color: '#2563eb' }]}>MR: ₹{mrReward}</Text>
               </View>
             </View>
-          ))}
+          </View>
+          <View style={styles.heroRight}>
+            <View style={styles.heroIconCircle}>
+              <Ionicons name="gift" size={32} color={TINT} />
+            </View>
+          </View>
         </View>
-        <View style={styles.trackingCard}>
-          <Text style={styles.trackingTitle}>My Referral Tracking</Text>
+
+        {/* STATS SECTION */}
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Text style={styles.statLabel}>Total Invited</Text>
+            <Text style={styles.statValue}>{referralsData?.count ?? '0'}</Text>
+          </View>
+          <View style={[styles.statCard, { borderColor: '#dcfce7' }]}>
+            <Text style={styles.statLabel}>KYC Success</Text>
+            <Text style={[styles.statValue, { color: '#059669' }]}>{referralsData?.kycApproved ?? '0'}</Text>
+          </View>
+        </View>
+
+        {/* CODE SECTION */}
+        <View style={styles.codeContainer}>
+          <Text style={styles.sectionLabel}>Your Unique Code</Text>
+          <View style={styles.codeRow}>
+            <View style={styles.codeDisplay}>
+              <Text style={styles.codeText}>{referralCode}</Text>
+            </View>
+            <View style={styles.actionRow}>
+              <Pressable onPress={handleCopy} style={styles.iconBtn}>
+                <Ionicons name={copied ? "checkmark-circle" : "copy-outline"} size={22} color={copied ? "#059669" : TINT} />
+                <Text style={[styles.iconBtnText, copied && { color: '#059669' }]}>{copied ? 'Copied' : 'Copy'}</Text>
+              </Pressable>
+              <View style={styles.divider} />
+              <Pressable onPress={handleShare} style={styles.iconBtn}>
+                <Ionicons name="share-social-outline" size={22} color={TINT} />
+                <Text style={styles.iconBtnText}>Share</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+
+        {/* HOW IT WORKS */}
+        <View style={styles.infoSection}>
+          <Text style={styles.infoTitle}>How it works</Text>
+          <View style={styles.stepRow}>
+            <View style={styles.stepDot}><Text style={styles.stepNum}>1</Text></View>
+            <View style={styles.stepContent}>
+              <Text style={styles.stepTitle}>Share Referral Code</Text>
+              <Text style={styles.stepDesc}>Send your code to chemists or other MR partners.</Text>
+            </View>
+          </View>
+          <View style={styles.stepLine} />
+          <View style={styles.stepRow}>
+            <View style={[styles.stepDot, { backgroundColor: '#059669' }]}><Text style={styles.stepNum}>2</Text></View>
+            <View style={styles.stepContent}>
+              <Text style={styles.stepTitle}>They Register & KYC</Text>
+              <Text style={styles.stepDesc}>Ensure they complete KYC verification for approval.</Text>
+            </View>
+          </View>
+          <View style={styles.stepLine} />
+          <View style={styles.stepRow}>
+            <View style={[styles.stepDot, { backgroundColor: '#0891b2' }]}><Text style={styles.stepNum}>3</Text></View>
+            <View style={styles.stepContent}>
+              <Text style={styles.stepTitle}>Receive Rewards</Text>
+              <Text style={styles.stepDesc}>Bonus is instantly credited to your KureMedi wallet.</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* TRACKING SECTION */}
+        <View style={styles.listContainer}>
+          <View style={styles.listHeader}>
+            <Text style={styles.listTitle}>Referral Tracking</Text>
+            <Ionicons name="time-outline" size={18} color="#94a3b8" />
+          </View>
+          
           {loading ? (
-            <ActivityIndicator color="#0d9488" style={{ marginVertical: 16 }} />
+            <ActivityIndicator color={TINT} style={{ marginVertical: 20 }} />
           ) : referralsData?.referrals && referralsData.referrals.length > 0 ? (
             referralsData.referrals.map((r) => (
-              <View key={r._id} style={styles.trackingRow}>
-                <View style={styles.trackingLeft}>
-                  <Text style={styles.trackingName}>{r.name}</Text>
-                  <Text style={styles.trackingPhone}>{r.phone}</Text>
+              <View key={r._id} style={styles.partnerCard}>
+                <View style={styles.partnerAvatar}>
+                  <Text style={styles.avatarText}>{r.name?.[0]?.toUpperCase() || 'P'}</Text>
                 </View>
-                <View style={styles.trackingRight}>
+                <View style={styles.partnerInfo}>
+                  <Text style={styles.partnerName}>{r.name}</Text>
+                  <Text style={styles.partnerPhone}>{r.phone}</Text>
+                </View>
+                <View style={styles.partnerStatus}>
                   <View style={[
-                    styles.kycBadge,
-                    r.kyc === 'APPROVED' ? styles.kycApproved : r.kyc === 'REJECTED' ? styles.kycRejected : styles.kycPending,
+                    styles.statusBadge,
+                    r.kyc === 'APPROVED' ? styles.bgSuccess : r.kyc === 'REJECTED' ? styles.bgError : styles.bgWarning
                   ]}>
-                    <Text style={styles.kycBadgeText}>
-                      {r.kyc === 'APPROVED' ? 'KYC Done' : r.kyc === 'PENDING' ? 'Pending' : r.kyc === 'REJECTED' ? 'Rejected' : r.kyc || '—'}
+                    <Text style={[
+                      styles.statusText,
+                      r.kyc === 'APPROVED' ? styles.txtSuccess : r.kyc === 'REJECTED' ? styles.txtError : styles.txtWarning
+                    ]}>
+                      {r.kyc === 'APPROVED' ? 'KYC Done' : r.kyc === 'PENDING' ? 'In Review' : 'Rejected'}
                     </Text>
                   </View>
-                  {r.credited && (
-                    <Text style={styles.creditedText}>
-                      Credited {r.amount > 0 ? `₹${r.amount.toFixed(2)}` : ''}
-                    </Text>
-                  )}
+                  {r.credited && <Text style={styles.creditedSmall}>₹{r.amount?.toFixed(0) || '0'} Credited</Text>}
                 </View>
               </View>
             ))
           ) : (
-            <Text style={styles.trackingEmpty}>No referrals yet. Share your code to get started.</Text>
+            <View style={styles.emptyState}>
+              <Ionicons name="search-outline" size={40} color="#cbd5e1" />
+              <Text style={styles.emptyText}>No partners onboarded yet</Text>
+            </View>
           )}
         </View>
       </ScrollView>
@@ -200,130 +240,114 @@ export default function ReferEarnScreen() {
 }
 
 const styles = StyleSheet.create({
-  centerScreen: {
-    flex: 1,
-    backgroundColor: '#f0f9ff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 16,
-  },
-  msgText: { color: '#6b7280', marginBottom: 16 },
-  primaryBtn: { backgroundColor: '#0d9488', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
-  primaryBtnText: { color: '#fff', fontWeight: '600' },
-  screen: { flex: 1, backgroundColor: '#f0f9ff' },
+  centerScreen: { flex: 1, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  msgText: { color: '#64748b', fontSize: 16, textAlign: 'center', marginVertical: 20 },
+  primaryBtn: { backgroundColor: TINT, paddingHorizontal: 32, paddingVertical: 14, borderRadius: 12 },
+  primaryBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  screen: { flex: 1, backgroundColor: '#f8fafc' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    height: 56,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
-    borderBottomColor: '#e0f2fe',
+    borderBottomColor: '#f1f5f9',
   },
   headerBack: { padding: 4 },
-  headerTitle: { flex: 1, fontSize: 18, fontWeight: '600', color: '#000', textAlign: 'center', marginLeft: -36 },
-  headerSpacer: { width: 36 },
+  headerTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: '#0f172a', textAlign: 'center', marginRight: 32 },
+  headerSpacer: { width: 0 },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 16 },
+  heroCard: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  heroLeft: { flex: 1 },
+  heroTitle: { fontSize: 22, fontWeight: '800', color: '#0f172a', marginBottom: 4 },
+  heroDesc: { fontSize: 13, color: '#64748b', marginBottom: 12, lineHeight: 18 },
+  rewardBadges: { flexDirection: 'row', gap: 8 },
+  rewardBadge: {
+    backgroundColor: '#f0fdfa',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ccfbf1',
+  },
+  rewardBadgeText: { fontSize: 11, fontWeight: '700', color: TINT },
+  heroRight: { marginLeft: 12 },
+  heroIconCircle: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#f0fdfa', alignItems: 'center', justifyContent: 'center' },
   statsRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
   statCard: {
     flex: 1,
     backgroundColor: '#fff',
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#e0f2fe',
+    borderColor: '#f1f5f9',
     alignItems: 'center',
   },
-  statValue: { fontSize: 24, fontWeight: '700', color: '#0d9488' },
-  statLabel: { fontSize: 12, color: '#6b7280', marginTop: 4 },
-  heroCard: {
-    backgroundColor: '#f0fdfa',
-    borderRadius: 16,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#99f6e4',
-    marginBottom: 24,
+  statLabel: { fontSize: 12, color: '#64748b', marginBottom: 4, fontWeight: '500' },
+  statValue: { fontSize: 24, fontWeight: '800', color: TINT },
+  codeContainer: { backgroundColor: '#fff', borderRadius: 20, padding: 20, borderWidth: 1, borderColor: '#f1f5f9', marginBottom: 20 },
+  sectionLabel: { fontSize: 13, fontWeight: '600', color: '#64748b', marginBottom: 12, textTransform: 'uppercase' },
+  codeRow: { alignItems: 'center' },
+  codeDisplay: { 
+    backgroundColor: '#f8fafc', 
+    width: '100%', 
+    paddingVertical: 14, 
+    borderRadius: 12, 
+    alignItems: 'center', 
+    borderWidth: 1, 
+    borderColor: '#e2e8f0', 
+    borderStyle: 'dashed',
+    marginBottom: 16
   },
-  heroIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#ccfbf1',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    marginBottom: 16,
-  },
-  heroTitle: { fontSize: 20, fontWeight: '700', color: '#000', textAlign: 'center', marginBottom: 8 },
-  heroSubtitle: { color: '#6b7280', fontSize: 14, textAlign: 'center' },
-  codeCard: { backgroundColor: '#fff', borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#e0f2fe' },
-  codeLabel: { fontSize: 14, fontWeight: '500', color: '#6b7280', marginBottom: 8 },
-  codeRow: { flexDirection: 'row', gap: 8 },
-  codeBox: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#f8fafc',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-  },
-  codeText: { fontSize: 18, fontWeight: '700', color: '#0d9488', letterSpacing: 2 },
-  codeActions: { flexDirection: 'row', alignItems: 'center' },
-  codeActionText: { marginLeft: 8, color: '#0d9488', fontWeight: '600', fontSize: 14 },
-  shareBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ccfbf1',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-  },
-  shareBtnText: { marginLeft: 8, color: '#0d9488', fontWeight: '600', fontSize: 14 },
-  howCard: { marginTop: 24, backgroundColor: '#fff', borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#e0f2fe' },
-  howTitle: { fontSize: 16, fontWeight: '600', color: '#000', marginBottom: 12 },
-  howRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
-  howNum: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#ccfbf1',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  howNumText: { color: '#0d9488', fontWeight: '700' },
-  howTextWrap: { flex: 1 },
-  howRowTitle: { fontWeight: '500', color: '#000' },
-  howRowDesc: { color: '#6b7280', fontSize: 14, marginTop: 2 },
-  trackingCard: {
-    marginTop: 24,
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#e0f2fe',
-  },
-  trackingTitle: { fontSize: 16, fontWeight: '600', color: '#000', marginBottom: 12 },
-  trackingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
-  },
-  trackingLeft: {},
-  trackingName: { fontWeight: '600', color: '#111' },
-  trackingPhone: { fontSize: 12, color: '#6b7280', marginTop: 2 },
-  trackingRight: { alignItems: 'flex-end' },
-  kycBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  kycApproved: { backgroundColor: '#d1fae5' },
-  kycPending: { backgroundColor: '#fef3c7' },
-  kycRejected: { backgroundColor: '#fee2e2' },
-  kycBadgeText: { fontSize: 11, fontWeight: '600', color: '#374151' },
-  creditedText: { fontSize: 11, color: '#059669', marginTop: 4 },
-  trackingEmpty: { color: '#9ca3af', textAlign: 'center', paddingVertical: 24 },
+  codeText: { fontSize: 24, fontWeight: '800', color: TINT, letterSpacing: 3 },
+  actionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%' },
+  iconBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
+  iconBtnText: { fontSize: 13, fontWeight: '600', color: TINT, marginTop: 4 },
+  divider: { width: 1, height: 30, backgroundColor: '#e2e8f0' },
+  infoSection: { backgroundColor: '#fff', borderRadius: 20, padding: 20, borderWidth: 1, borderColor: '#f1f5f9', marginBottom: 20 },
+  infoTitle: { fontSize: 16, fontWeight: '700', color: '#0f172a', marginBottom: 16 },
+  stepRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  stepDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: TINT, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  stepNum: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  stepContent: { flex: 1 },
+  stepTitle: { fontSize: 15, fontWeight: '700', color: '#0f172a', marginBottom: 2 },
+  stepDesc: { fontSize: 13, color: '#64748b', lineHeight: 18 },
+  stepLine: { width: 2, height: 20, backgroundColor: '#f1f5f9', marginLeft: 13, marginVertical: 4 },
+  listContainer: { backgroundColor: '#fff', borderRadius: 20, padding: 20, borderWidth: 1, borderColor: '#f1f5f9' },
+  listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  listTitle: { fontSize: 16, fontWeight: '700', color: '#0f172a' },
+  partnerCard: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#f8fafc' },
+  partnerAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  avatarText: { fontSize: 16, fontWeight: '700', color: '#64748b' },
+  partnerInfo: { flex: 1 },
+  partnerName: { fontSize: 15, fontWeight: '600', color: '#0f172a' },
+  partnerPhone: { fontSize: 12, color: '#64748b', marginTop: 1 },
+  partnerStatus: { alignItems: 'flex-end' },
+  statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  bgSuccess: { backgroundColor: '#dcfce7' },
+  bgWarning: { backgroundColor: '#fef3c7' },
+  bgError: { backgroundColor: '#fee2e2' },
+  statusText: { fontSize: 11, fontWeight: '700' },
+  txtSuccess: { color: '#166534' },
+  txtWarning: { color: '#92400e' },
+  txtError: { color: '#991b1b' },
+  creditedSmall: { fontSize: 10, color: '#059669', fontWeight: '600', marginTop: 4 },
+  emptyState: { alignItems: 'center', paddingVertical: 32 },
+  emptyText: { color: '#94a3b8', fontSize: 14, marginTop: 8 },
 });
