@@ -20,6 +20,43 @@ export type User = {
   role?: string;
   kyc?: "APPROVED" | "PENDING" | "REJECTED" | "BLANK";
   isVerified?: boolean;
+
+  // KYC Fields
+  aadharNumber?: string;
+  aadharDoc?: string;
+  aadharBackDoc?: string;
+  panNumber?: string;
+  panDoc?: string;
+  bankName?: string;
+  accountHolderName?: string;
+  accountNumber?: string;
+  ifscCode?: string;
+  cancelChequeDoc?: string;
+  shopName?: string;
+  drugLicenseNumber?: string;
+  drugLicenseDoc?: string;
+  gstNumber?: string;
+  gstDoc?: string;
+  shopImage?: string;
+
+  agentProfile?: {
+    aadharNumber?: string;
+    aadharDoc?: string;
+    aadharBackDoc?: string;
+    panNumber?: string;
+    panDoc?: string;
+    bankName?: string;
+    accountHolderName?: string;
+    accountNumber?: string;
+    ifscCode?: string;
+    cancelChequeDoc?: string;
+    shopName?: string;
+    drugLicenseNumber?: string;
+    drugLicenseDoc?: string;
+    gstNumber?: string;
+    gstDoc?: string;
+    shopImage?: string;
+  };
 };
 
 type AuthContextType = {
