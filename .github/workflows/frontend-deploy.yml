@@ -1,5 +1,10 @@
-# Trigger build after reboot
 name: Deploy Frontend to EC2
+
+# ⚡ CONCURRENCY: Automatically cancel older builds if a new push comes in
+# This prevents server overload (OOM) by ensuring only one deployment runs at a time.
+concurrency:
+  group: frontend-deployment
+  cancel-in-progress: true
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -12,74 +17,86 @@ on:
 
 jobs:
   deploy:
+    name: Production Deployment
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Code
+      - name: 🚚 Checkout Code
         uses: actions/checkout@v5
 
-      - name: Deploy to EC2 via SSH
+      - name: 🚀 Deploy to EC2 via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.FRONTEND_HOST || secrets.EC2_HOST }}
           username: ${{ secrets.FRONTEND_USER || 'ubuntu' }}
           key: ${{ secrets.FRONTEND_SSH_KEY || secrets.EC2_SSH_KEY }}
-          command_timeout: 30m
+          command_timeout: 45m  # Extra buffer for heavy builds
           script: |
             set -e
-
-            echo "CONNECTED"
-
-            # 🔐 GitHub token
+            echo "--- STARTING DEPLOYMENT ---"
+            
+            # 1. SETUP ENVIRONMENT
             export GH_TOKEN=${{ secrets.GH_TOKEN }}
-
+            PROJECT_DIR="/home/ubuntu/-KUREMEDI-LUCENT-Project"
+            
             cd /home/ubuntu
-
-            # Clone if not exists (with auth)
-            if [ ! -d "./-KUREMEDI-LUCENT-Project/.git" ]; then
-              git clone https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git ./-KUREMEDI-LUCENT-Project
+            if [ ! -d "$PROJECT_DIR/.git" ]; then
+              echo "Cloning repository..."
+              git clone https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git "$PROJECT_DIR"
             fi
-
-            cd -- "-KUREMEDI-LUCENT-Project"
-
-            # Ensure authenticated repo
+            
+            cd "$PROJECT_DIR"
             git remote set-url origin https://$GH_TOKEN@github.com/ankurkushwaha809/-KUREMEDI-LUCENT-Project.git
-
+            
+            echo "Fetching latest changes..."
             git fetch --all
             git reset --hard origin/main
 
-            # 🧹 MEMORY CLEANUP (Extremely safe: only kill frontend-specific build processes)
-            echo "Cleaning up memory..."
-            # Find and kill only those node processes that are in the Frontend directory
+            # 2. 🧹 CRITICAL: RESOURCE CLEANUP
+            # Kills lingering build processes and frees up RAM cache before starting new builds.
+            echo "Cleaning up server memory to ensure a stable build..."
             ps aux | grep -Ei "vite|next-build|Frontend" | grep -v grep | awk '{print $2}' | xargs -r sudo kill -9 || true
             sync && echo 3 | sudo tee /proc/sys/vm/drop_caches || true
-            echo "Memory cleaned."
             sleep 2
 
-            # -------- ADMIN --------
+            # 3. 🏗️ BUILD ADMIN (VITE)
+            echo "--- BUILDING ADMIN DASHBOARD ---"
             cd Frontend/admin
             export VITE_APP_BASE="${{ secrets.ADMIN_BASE_PATH || '/' }}"
-            npm install
+            
+            npm install --prefer-offline --no-audit
             export NODE_OPTIONS="--max-old-space-size=1024"
             npm run build
 
-            sudo npm install -g serve
+            # Ensure 'serve' is available for the admin dashboard
+            if ! command -v serve &> /dev/null; then
+              sudo npm install -g serve
+            fi
 
+            echo "Restarting Admin with PM2..."
             pm2 delete admin || true
             pm2 start serve --name admin -- -s dist -l 3008
 
-            # -------- WEBSITE --------
+            # 4. 🏗️ BUILD WEBSITE (NEXT.JS)
+            echo "--- BUILDING MAIN WEBSITE ---"
             cd ../website
             export NEXT_PUBLIC_API_URL="https://backend.kuremedi.com/api"
-
-            npm install
+            
+            # Using --prefer-offline to speed up if packages exist
+            npm install --prefer-offline --no-audit
             npm run build
 
+            echo "Restarting Website with PM2..."
             pm2 delete website || true
             pm2 start npm --name website -- start
-
+            
             pm2 save
 
+            # 5. 🛡️ FINAL CHECKS & NGINX
+            echo "Validating Nginx configuration..."
+            sudo nginx -t
+            
+            echo "Restarting Nginx..."
             sudo systemctl restart nginx
 
-            echo "DEPLOY DONE 🚀"
+            echo "--- DEPLOYMENT SUCCESSFUL 🚀 ---"
