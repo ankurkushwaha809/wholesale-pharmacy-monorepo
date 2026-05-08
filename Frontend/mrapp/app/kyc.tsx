@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
+import * as ImageManipulator from 'expo-image-manipulator';
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -304,20 +305,30 @@ export default function KycScreen() {
       
       const file = result.assets[0];
       
-      // 5MB Size Check (5 * 1024 * 1024 bytes)
-      const MAX_SIZE = 5 * 1024 * 1024;
-      if (file.size && file.size > MAX_SIZE) {
-        Alert.alert(
-          "File Too Large", 
-          `The selected file is ${(file.size / (1024 * 1024)).toFixed(2)}MB. Please select a file smaller than 5MB.`
-        );
-        return;
+      let finalUri = file.uri;
+      let finalName = file.name || `doc-${type}.pdf`;
+      let finalMimeType = file.mimeType || "application/pdf";
+
+      // Compress if it's an image
+      if (finalMimeType.startsWith('image/')) {
+        try {
+          const manipResult = await ImageManipulator.manipulateAsync(
+            file.uri,
+            [{ resize: { width: 1200 } }], // Max width 1200px
+            { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+          );
+          finalUri = manipResult.uri;
+          finalName = finalName.split('.')[0] + '.jpg';
+          finalMimeType = 'image/jpeg';
+        } catch (manipError) {
+          console.warn("Image manipulation failed, using original:", manipError);
+        }
       }
 
       const picked: PickedFile = {
-        uri: file.uri,
-        name: file.name || `doc-${type}.pdf`,
-        mimeType: file.mimeType || "application/pdf",
+        uri: finalUri,
+        name: finalName,
+        mimeType: finalMimeType,
       };
       if (type === "aadharFront") setAadharDoc(picked);
       else if (type === "aadharBack") setAadharBackDoc(picked);
