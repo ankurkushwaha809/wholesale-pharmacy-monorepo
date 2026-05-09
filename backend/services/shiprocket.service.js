@@ -698,9 +698,9 @@ const buildPayload = (orderDoc = {}) => {
     })),
     payment_method: normalizePaymentMode(orderDoc),
     sub_total: totalAmount,
-    length: Number(orderDoc.length || 20),
-    breadth: Number(orderDoc.breadth || 15),
-    height: Number(orderDoc.height || 10),
+    length: Number(orderDoc.length || 15),
+    breadth: Number(orderDoc.breadth || 10),
+    height: Number(orderDoc.height || 5),
     weight: totalWeight,
     cod_amount: normalizePaymentMode(orderDoc) === "COD" ? totalAmount : 0,
   };

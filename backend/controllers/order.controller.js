@@ -28,7 +28,7 @@ import {
 } from "../utils/orderStatusFlow.js";
 import { syncRazorpayRefundTracking, syncRazorpayPaymentDetails } from "../utils/razorpayRefundTracking.js";
 
-const FALLBACK_ITEM_WEIGHT_KG = 0.5;
+const FALLBACK_ITEM_WEIGHT_KG = 0.2;
 
 const resolveItemWeight = (weight) => {
   const numeric = Number(weight);
