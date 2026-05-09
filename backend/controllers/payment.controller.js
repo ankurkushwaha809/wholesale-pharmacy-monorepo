@@ -2348,6 +2348,9 @@ export const updateOrderStatus = async (req, res) => {
             order.refundFailureReason = refundedOrder.refundFailureReason;
             order.refundCreditedAt = refundedOrder.refundCreditedAt;
             order.walletRefunded = refundedOrder.walletRefunded;
+            
+            // Force save immediately to ensure state is persisted before any further processing
+            await order.save();
           } catch (refundErr) {
             console.error("[UPDATE_ORDER_STATUS_REFUND] Refund failed during cancellation", {
               orderId: String(order._id),
