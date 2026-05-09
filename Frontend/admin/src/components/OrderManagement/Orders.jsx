@@ -8,11 +8,13 @@ import toast from "react-hot-toast";
 
 const TABS = [
   { key: "all", label: "All Orders" },
-  { key: "processing", label: "Processing" },
-  { key: "DISPATCHED", label: "Shipped" },
-  { key: "low_balance", label: "Low Balance" },
-  { key: "DELIVERED", label: "Delivered" },
-  { key: "CANCELLED", label: "Cancelled" },
+  { key: "new", label: "🆕 New Orders" },
+  { key: "ready", label: "📦 Ready to Ship" },
+  { key: "transit", label: "🚚 In Transit" },
+  { key: "failed", label: "⚠️ Failed/Issues" },
+  { key: "refunds", label: "💰 Refunds" },
+  { key: "DELIVERED", label: "✅ Completed" },
+  { key: "CANCELLED", label: "🚫 Cancelled" },
 ];
 
 const STATUS_OPTIONS = [
@@ -188,16 +190,19 @@ const Orders = () => {
 
   const filteredOrders = orders.filter((o) => {
     const s = (o.status || "").toUpperCase();
+    const ps = (o.paymentStatus || "").toLowerCase();
+    const rs = (o.refundStatus || "").toLowerCase();
+
     if (activeTab === "all") return true;
-    if (activeTab === "processing") return ["PLACED", "CONFIRMED"].includes(s);
-    if (activeTab === "low_balance") {
-      const msg = String(
-        o.shiprocketBalanceWarning || o.shiprocketMessage || "",
-      );
-      const legacyMsg = extractLegacyShiprocketMessage(o);
-      return /insufficient balance|minimum required balance|recharge|wallet/i.test(
-        msg || legacyMsg,
-      );
+    if (activeTab === "new") return s === "PLACED";
+    if (activeTab === "ready") return s === "CONFIRMED";
+    if (activeTab === "transit") return s === "DISPATCHED";
+    if (activeTab === "refunds") return ps === "refund_pending" || rs === "processing";
+    if (activeTab === "failed") {
+      const hasBalanceIssue = /insufficient balance|minimum required balance|recharge|wallet/i.test(o.shiprocketBalanceWarning || o.shiprocketMessage || "");
+      const hasPaymentIssue = ps === "unpaid" && (o.paymentMethod || "ONLINE") === "ONLINE" && s !== "PLACED";
+      const hasRefundIssue = rs === "failed";
+      return hasBalanceIssue || hasPaymentIssue || hasRefundIssue;
     }
     return s === activeTab;
   });
@@ -215,23 +220,25 @@ const Orders = () => {
 
   const tabCounts = {
     all: orders.length,
-    processing: stats.processing,
-    DISPATCHED: stats.shipped,
-    low_balance: orders.filter((o) => {
-      const msg = String(
-        o.shiprocketBalanceWarning || o.shiprocketMessage || "",
-      );
-      const legacyMsg = extractLegacyShiprocketMessage(o);
-      return /insufficient balance|minimum required balance|recharge|wallet/i.test(
-        msg || legacyMsg,
-      );
+    new: orders.filter((o) => (o.status || "").toUpperCase() === "PLACED").length,
+    ready: orders.filter((o) => (o.status || "").toUpperCase() === "CONFIRMED").length,
+    transit: orders.filter((o) => (o.status || "").toUpperCase() === "DISPATCHED").length,
+    failed: orders.filter((o) => {
+      const s = (o.status || "").toUpperCase();
+      const ps = (o.paymentStatus || "").toLowerCase();
+      const rs = (o.refundStatus || "").toLowerCase();
+      const hasBalanceIssue = /insufficient balance|minimum required balance|recharge|wallet/i.test(o.shiprocketBalanceWarning || o.shiprocketMessage || "");
+      const hasPaymentIssue = ps === "unpaid" && (o.paymentMethod || "ONLINE") === "ONLINE" && s !== "PLACED";
+      const hasRefundIssue = rs === "failed";
+      return hasBalanceIssue || hasPaymentIssue || hasRefundIssue;
     }).length,
-    DELIVERED: orders.filter(
-      (o) => (o.status || "").toUpperCase() === "DELIVERED",
-    ).length,
-    CANCELLED: orders.filter(
-      (o) => (o.status || "").toUpperCase() === "CANCELLED",
-    ).length,
+    refunds: orders.filter((o) => {
+      const ps = (o.paymentStatus || "").toLowerCase();
+      const rs = (o.refundStatus || "").toLowerCase();
+      return ps === "refund_pending" || rs === "processing";
+    }).length,
+    DELIVERED: orders.filter((o) => (o.status || "").toUpperCase() === "DELIVERED").length,
+    CANCELLED: orders.filter((o) => (o.status || "").toUpperCase() === "CANCELLED").length,
   };
 
   const handleStatusChange = async (orderId, newStatus, currentStatus) => {
