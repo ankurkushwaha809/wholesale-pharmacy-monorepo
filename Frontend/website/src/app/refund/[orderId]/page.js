@@ -286,9 +286,9 @@ export default function RefundPage() {
         {
             key: 'gateway',
             label: 'Refund Processed by Gateway',
-            date: razorpayData?.raw?.processed_at 
-                ? formatIndianDateTime(new Date(Number(razorpayData.raw.processed_at) * 1000))
-                : (refundGatewayStatus === 'processed' ? 'Gateway confirmed' : 'Takes 3-5 working days'),
+            date: razorpayData?.raw?.processed_at || refundGatewayStatus === 'processed'
+                ? `Funds sent from our side. Now awaiting bank settlement. Expected in your account by ${order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 working days'}.`
+                : 'Takes 3-5 working days for gateway processing',
             done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
             hidden: isWalletOnly,
         },
