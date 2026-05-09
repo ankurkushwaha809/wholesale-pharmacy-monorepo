@@ -100,6 +100,7 @@ const Orders = () => {
     getallOrders,
     getShiprocketWalletBalance,
     updateOrderStatus,
+    updateBulkOrderStatus: apiBulkUpdate,
     setActiveTab: setGlobalActiveTab,
     setSelectedOrderId,
     getOrderById,
@@ -282,6 +283,7 @@ const Orders = () => {
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [bulkTargetStatus, setBulkTargetStatus] = useState("CONFIRMED");
 
+
   const handleBulkStatusChange = async () => {
     if (selectedOrders.length === 0) return;
     setShowBulkModal(true);
@@ -299,7 +301,6 @@ const Orders = () => {
     setShowBulkModal(false);
     setLoading(true);
     try {
-      const { updateBulkOrderStatus: apiBulkUpdate } = useContextApi();
       const result = await apiBulkUpdate(selectedOrders, normalizedTarget);
       
       const successCount = result?.results?.success?.length || 0;
