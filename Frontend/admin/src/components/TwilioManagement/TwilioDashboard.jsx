@@ -29,11 +29,19 @@ import { toast } from "react-hot-toast";
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const TwilioDashboard = () => {
+  const { activeTab: globalTab } = useContextApi();
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState(null);
   const [smsLogs, setSmsLogs] = useState([]);
   const [callLogs, setCallLogs] = useState([]);
   const [activeTab, setActiveTab] = useState("sms");
+
+  // Sync internal tab with sidebar selection
+  useEffect(() => {
+    if (globalTab === "SMS Logs") setActiveTab("sms");
+    else if (globalTab === "Call Logs") setActiveTab("calls");
+    else if (globalTab === "Twilio Overview") setActiveTab("sms"); // Default to SMS in overview
+  }, [globalTab]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -96,8 +104,12 @@ const TwilioDashboard = () => {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Twilio Management</h1>
-          <p className="text-slate-500">Monitor communication health, balance, and logs</p>
+          <h1 className="text-2xl font-bold text-slate-900">{globalTab || "Twilio Management"}</h1>
+          <p className="text-slate-500">
+            {globalTab === "SMS Logs" ? "Review recent message history" : 
+             globalTab === "Call Logs" ? "Review recent voice calls" : 
+             "Monitor communication health, balance, and logs"}
+          </p>
         </div>
         <button 
           onClick={fetchData}
@@ -108,72 +120,79 @@ const TwilioDashboard = () => {
         </button>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl shadow-lg shadow-blue-200 text-white">
-          <div className="flex justify-between items-start mb-4">
-            <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-              <CreditCard className="w-6 h-6 text-white" />
+      {/* Stats Grid - Only show in Overview */}
+      {(globalTab === "Twilio Overview" || globalTab === "Home") && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-5 bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl shadow-lg shadow-blue-200 text-white">
+            <div className="flex justify-between items-start mb-4">
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <CreditCard className="w-6 h-6 text-white" />
+              </div>
+              <span className="text-xs font-medium bg-white/20 px-2 py-1 rounded-full backdrop-blur-sm uppercase">
+                Current Balance
+              </span>
             </div>
-            <span className="text-xs font-medium bg-white/20 px-2 py-1 rounded-full backdrop-blur-sm uppercase">
-              Current Balance
-            </span>
+            <h3 className="text-3xl font-bold mb-1">
+              {overview?.account?.balance ? (
+                `${overview?.account?.currency === "USD" ? "$" : overview?.account?.currency} ${overview?.account?.balance}`
+              ) : (
+                "$0.00"
+              )}
+            </h3>
+            <p className="text-blue-100 text-sm flex items-center gap-1">
+              Account Status: {overview?.account ? "Active" : "Checking..."}
+            </p>
           </div>
-          <h3 className="text-3xl font-bold mb-1">
-            {overview?.account?.currency === "USD" ? "$" : overview?.account?.currency} {overview?.account?.balance}
-          </h3>
-          <p className="text-blue-100 text-sm flex items-center gap-1">
-            Account Status: Active
-          </p>
-        </div>
 
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <div className="flex justify-between items-start mb-4">
-            <div className="p-2 bg-emerald-50 rounded-lg">
-              <MessageSquare className="w-6 h-6 text-emerald-600" />
+          <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
+            <div className="flex justify-between items-start mb-4">
+              <div className="p-2 bg-emerald-50 rounded-lg">
+                <MessageSquare className="w-6 h-6 text-emerald-600" />
+              </div>
+              <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full uppercase">
+                SMS Activity
+              </span>
             </div>
-            <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full uppercase">
-              SMS Activity
-            </span>
+            <h3 className="text-3xl font-bold text-slate-900 mb-1">
+              {smsLogs.length}+
+            </h3>
+            <p className="text-slate-500 text-sm">Recent messages tracked</p>
           </div>
-          <h3 className="text-3xl font-bold text-slate-900 mb-1">
-            {smsLogs.length}+
-          </h3>
-          <p className="text-slate-500 text-sm">Recent messages tracked</p>
-        </div>
 
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <div className="flex justify-between items-start mb-4">
-            <div className="p-2 bg-purple-50 rounded-lg">
-              <Phone className="w-6 h-6 text-purple-600" />
+          <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
+            <div className="flex justify-between items-start mb-4">
+              <div className="p-2 bg-purple-50 rounded-lg">
+                <Phone className="w-6 h-6 text-purple-600" />
+              </div>
+              <span className="text-xs font-medium text-purple-600 bg-purple-50 px-2 py-1 rounded-full uppercase">
+                Voice Calls
+              </span>
             </div>
-            <span className="text-xs font-medium text-purple-600 bg-purple-50 px-2 py-1 rounded-full uppercase">
-              Voice Calls
-            </span>
+            <h3 className="text-3xl font-bold text-slate-900 mb-1">
+              {callLogs.length}+
+            </h3>
+            <p className="text-slate-500 text-sm">Outbound/Inbound calls</p>
           </div>
-          <h3 className="text-3xl font-bold text-slate-900 mb-1">
-            {callLogs.length}+
-          </h3>
-          <p className="text-slate-500 text-sm">Outbound/Inbound calls</p>
-        </div>
 
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <div className="flex justify-between items-start mb-4">
-            <div className="p-2 bg-amber-50 rounded-lg">
-              <Activity className="w-6 h-6 text-amber-600" />
+          <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
+            <div className="flex justify-between items-start mb-4">
+              <div className="p-2 bg-amber-50 rounded-lg">
+                <Activity className="w-6 h-6 text-amber-600" />
+              </div>
+              <span className="text-xs font-medium text-amber-600 bg-amber-50 px-2 py-1 rounded-full uppercase">
+                Health Check
+              </span>
             </div>
-            <span className="text-xs font-medium text-amber-600 bg-amber-50 px-2 py-1 rounded-full uppercase">
-              Health Check
-            </span>
+            <h3 className="text-3xl font-bold text-slate-900 mb-1">100%</h3>
+            <p className="text-slate-500 text-sm">Service uptime & API health</p>
           </div>
-          <h3 className="text-3xl font-bold text-slate-900 mb-1">100%</h3>
-          <p className="text-slate-500 text-sm">Service uptime & API health</p>
         </div>
-      </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Usage Chart */}
-        <div className="lg:col-span-1 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
+        {/* Usage Chart - Only show in Overview */}
+        {(globalTab === "Twilio Overview" || globalTab === "Home") && (
+          <div className="lg:col-span-1 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
           <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
             <Activity className="w-5 h-5 text-blue-600" />
             Spending Analysis
@@ -217,10 +236,11 @@ const TwilioDashboard = () => {
               <p className="text-sm">No usage data for this month</p>
             </div>
           )}
-        </div>
+          </div>
+        )}
 
         {/* Logs Section */}
-        <div className="lg:col-span-2 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
+        <div className={(globalTab === "Twilio Overview" || globalTab === "Home") ? "lg:col-span-2 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm" : "lg:col-span-3 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm"}>
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-bold text-slate-900">Communication Logs</h3>
             <div className="flex p-1 bg-slate-100 rounded-lg">
