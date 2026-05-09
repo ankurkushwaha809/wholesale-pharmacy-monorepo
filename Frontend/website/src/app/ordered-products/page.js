@@ -144,11 +144,11 @@ export default function OrderedProductsPage() {
     const handleCancelOrder = useCallback((item) => {
         const orderId = item.orderId;
         const status = String(item.status || '').toUpperCase();
-        const shippingCharge = item.shiprocketCourierRate || item.shiprocketChargeAmount || 0;
+        const shippingCharge = Number(item.shiprocketCourierRate || item.shiprocketChargeAmount || 0);
         
         let confirmMsg = "Are you sure you want to cancel this order? This action cannot be undone.";
-        if (status === 'DISPATCHED') {
-            confirmMsg = `This order has already been dispatched. If you cancel now, shipping charges (₹${shippingCharge}) will be deducted from your refund. Do you want to proceed?`;
+        if (status === 'DISPATCHED' && shippingCharge > 0) {
+            confirmMsg = `This order is already in the dispatch phase. If the shipment cannot be voided by the courier, a logistics fee of ₹${shippingCharge.toFixed(2)} might be deducted from your refund. Do you want to proceed?`;
         }
 
         if (!window.confirm(confirmMsg)) return;
