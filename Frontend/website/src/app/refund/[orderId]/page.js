@@ -584,32 +584,28 @@ export default function RefundPage() {
                                             })()}
                                         </>
                                     ) : (
-                                        /* Non-split: render normally */
-                                        {(() => {
-                                            const filtered = timeline.filter(step => step.done);
-                                            return filtered.map((step, idx) => (
-                                                <div key={step.key} className="flex gap-4">
-                                                    <div className="flex flex-col items-center">
-                                                        <div className={`h-5 w-5 rounded-full flex items-center justify-center ${
-                                                            step.done ? 'bg-emerald-500' : 'bg-gray-300'
-                                                        }`}>
-                                                            {step.done ? (
-                                                                <CheckCircle2 className="h-5 w-5 text-white" />
-                                                            ) : (
-                                                                <CircleDotDashed className="h-5 w-5 text-white" />
-                                                            )}
-                                                        </div>
-                                                        {idx < filtered.length - 1 && (
-                                                            <div className={`h-8 w-0.5 ${step.done ? 'bg-emerald-200' : 'bg-gray-200'}`} />
+                                        timeline.filter(step => step.done).map((step, idx, filtered) => (
+                                            <div key={step.key} className="flex gap-4">
+                                                <div className="flex flex-col items-center">
+                                                    <div className={`h-5 w-5 rounded-full flex items-center justify-center ${
+                                                        step.done ? 'bg-emerald-500' : 'bg-gray-300'
+                                                    }`}>
+                                                        {step.done ? (
+                                                            <CheckCircle2 className="h-5 w-5 text-white" />
+                                                        ) : (
+                                                            <CircleDotDashed className="h-5 w-5 text-white" />
                                                         )}
                                                     </div>
-                                                    <div className="pb-4">
-                                                        <p className="font-semibold text-gray-900">{step.label}</p>
-                                                        <p className="text-sm text-gray-600 mt-1">{step.date}</p>
-                                                    </div>
+                                                    {idx < filtered.length - 1 && (
+                                                        <div className={`h-8 w-0.5 ${step.done ? 'bg-emerald-200' : 'bg-gray-200'}`} />
+                                                    )}
                                                 </div>
-                                            ));
-                                        })()}
+                                                <div className="pb-4">
+                                                    <p className="font-semibold text-gray-900">{step.label}</p>
+                                                    <p className="text-sm text-gray-600 mt-1">{step.date}</p>
+                                                </div>
+                                            </div>
+                                        ))
                                     )}
                                 </div>
                             </div>
