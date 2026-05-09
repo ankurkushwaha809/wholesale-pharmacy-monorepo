@@ -758,7 +758,7 @@ export const ContextProvider = ({ children }) => {
   const updateBulkOrderStatus = async (orderIds, status) => {
     try {
       const response = await axios.put(
-        `${BASE_URL}/orders/bulk-status`,
+        `${BASE_URL}/payment/bulk-status`,
         { orderIds, status },
         { headers: getAuthHeaders() }
       );

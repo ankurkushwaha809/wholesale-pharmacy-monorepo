@@ -2322,6 +2322,56 @@ export const cancelMyOrder = async (req, res) => {
   }
 };
 
+export const updateBulkOrderStatus = async (req, res) => {
+  try {
+    const { orderIds, status } = req.body;
+    if (!Array.isArray(orderIds) || orderIds.length === 0) {
+      return res.status(400).json({ message: "orderIds must be a non-empty array" });
+    }
+    if (!status) {
+      return res.status(400).json({ message: "status is required" });
+    }
+
+    const results = {
+      success: [],
+      failed: [],
+    };
+
+    for (const orderId of orderIds) {
+      try {
+        const order = await Order.findById(orderId);
+        if (!order) {
+          results.failed.push({ orderId, reason: "Order not found" });
+          continue;
+        }
+
+        const normalizedTarget = normalizeOrderStatus(status);
+        const transition = canTransitionOrderStatus(order.status || order.orderStatus, normalizedTarget);
+        
+        if (!transition.ok) {
+          results.failed.push({ orderId, reason: transition.message });
+          continue;
+        }
+
+        order.status = normalizedTarget;
+        order.orderStatus = normalizedTarget;
+        
+        await order.save();
+        results.success.push(orderId);
+      } catch (err) {
+        results.failed.push({ orderId, reason: err.message });
+      }
+    }
+
+    return res.json({
+      message: `Processed ${orderIds.length} orders`,
+      results,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || "Failed to update bulk status" });
+  }
+};
+
 export const updateOrderStatus = async (req, res) => {
   let awbError = null;
   let shiprocketBalanceBefore = null;
