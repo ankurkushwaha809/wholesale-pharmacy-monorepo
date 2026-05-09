@@ -28,10 +28,11 @@ const ORDER_STATUS_META = {
   DISPATCHED: { label: "Delivering", tone: "indigo" },
   DELIVERED: { label: "Delivered", tone: "emerald" },
   CANCELLED: { label: "Cancelled", tone: "rose" },
+  RETURNED: { label: "Returned", tone: "amber" },
   REFUNDED: { label: "Refunded", tone: "rose" },
 };
 
-export const ORDER_STATUS_SEQUENCE = ["PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED", "REFUNDED"];
+export const ORDER_STATUS_SEQUENCE = ["PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED", "REFUNDED"];
 
 export function normalizeOrderStatus(status) {
   const normalized = String(status || "PLACED").toUpperCase();
@@ -59,6 +60,7 @@ export function getOrderDeliveryLabel(status) {
 export function getOrderProgressLabel(status) {
   const normalized = normalizeOrderStatus(status);
   if (normalized === "REFUNDED") return "Refunded";
+  if (normalized === "RETURNED") return "Returned (RTO)";
   if (normalized === "CANCELLED") return "Cancelled";
   if (normalized === "DELIVERED") return "Delivered";
   if (normalized === "DISPATCHED") return "Delivering";
@@ -161,6 +163,10 @@ export function flattenOrderedProducts(orders) {
         refundFailureReason: order?.refundFailureReason || null,
         walletAmount: Number(order?.walletAmount || 0),
         razorpayAmount: Number(order?.razorpayAmount || 0),
+        refundDeduction: Number(order?.refundDeduction || 0),
+        refundDeductionReason: order?.refundDeductionReason || "",
+        totalAmount: Number(order?.totalAmount || 0),
+        payableAmount: Number(order?.payableAmount || 0),
       };
     });
   });

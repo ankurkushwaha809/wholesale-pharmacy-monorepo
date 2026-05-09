@@ -299,27 +299,41 @@ export default function OrderedProductsPage() {
                                                 <span>{item.orderDate ? formatIndianDate(item.orderDate) : 'Recently'}</span>
                                             </div>
 
-                                            <div className="flex items-center gap-4 mb-4 text-[12px]">
-                                                <span className="text-slate-500 font-bold">Qty <span className="text-slate-900 ml-1">{item.quantity}</span></span>
-                                                <span className="text-slate-200">|</span>
-                                                <span className="text-slate-500 font-bold">Stage <span className="text-indigo-600 ml-1 uppercase tracking-wider">{item.progressLabel || 'Placed'}</span></span>
-                                                <span className="text-slate-200">|</span>
-                                                <div className="flex flex-col">
-                                                    <span className="text-base font-black text-slate-900">{formatMoney(item.lineTotal || 0)}</span>
-                                                    {item.walletAmount > 0 && item.razorpayAmount > 0 ? (
-                                                        <span className="text-[10px] text-indigo-600 font-bold uppercase tracking-tight">
-                                                            Wallet ({formatMoney(item.walletAmount)}) + UPI ({formatMoney(item.razorpayAmount)})
-                                                        </span>
-                                                    ) : item.walletAmount > 0 && item.razorpayAmount === 0 ? (
-                                                        <span className="text-[10px] text-purple-600 font-bold uppercase tracking-tight">
-                                                            Wallet ({formatMoney(item.walletAmount)})
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">
-                                                            {item.paymentMethod}
-                                                        </span>
-                                                    )}
+                                            <div className="flex flex-col gap-4 mb-4">
+                                                <div className="flex items-center gap-4 text-[12px]">
+                                                    <span className="text-slate-500 font-bold">Qty <span className="text-slate-900 ml-1">{item.quantity}</span></span>
+                                                    <span className="text-slate-200">|</span>
+                                                    <span className="text-slate-500 font-bold">Stage <span className="text-indigo-600 ml-1 uppercase tracking-wider">{item.progressLabel || 'Placed'}</span></span>
+                                                    <span className="text-slate-200">|</span>
+                                                    <div className="flex flex-col">
+                                                        <span className="text-base font-black text-slate-900">{formatMoney(item.lineTotal || 0)}</span>
+                                                        {item.walletAmount > 0 && item.razorpayAmount > 0 ? (
+                                                            <span className="text-[10px] text-indigo-600 font-bold uppercase tracking-tight">
+                                                                Wallet ({formatMoney(item.walletAmount)}) + UPI ({formatMoney(item.razorpayAmount)})
+                                                            </span>
+                                                        ) : item.walletAmount > 0 && item.razorpayAmount === 0 ? (
+                                                            <span className="text-[10px] text-purple-600 font-bold uppercase tracking-tight">
+                                                                Wallet ({formatMoney(item.walletAmount)})
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">
+                                                                {item.paymentMethod}
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
+
+                                                {(isCancelled || item.status === 'RETURNED') && item.refundDeduction > 0 && (
+                                                    <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 flex items-start gap-3">
+                                                        <Info className="w-4 h-4 text-amber-600 mt-0.5" />
+                                                        <div className="space-y-1">
+                                                            <p className="text-[10px] font-black text-amber-700 uppercase tracking-widest">Adjustment Applied</p>
+                                                            <p className="text-xs font-bold text-amber-900">
+                                                                A deduction of <span className="text-rose-600">{formatMoney(item.refundDeduction)}</span> was applied for: <span className="text-slate-600">{item.refundDeductionReason || 'Logistics costs'}</span>
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
 
                                             {/* Action Buttons */}
@@ -374,7 +388,21 @@ export default function OrderedProductsPage() {
 
                                             {/* Bottom Stepper */}
                                             <div className="mt-auto relative">
-                                                {!isCancelled && (
+                                                {isCancelled || item.status === 'RETURNED' ? (
+                                                    <div className="flex items-center gap-3 p-4 bg-rose-50 rounded-2xl border border-rose-100">
+                                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isCancelled ? 'bg-rose-600' : 'bg-amber-600'} text-white shadow-lg shadow-rose-100`}>
+                                                            {isCancelled ? <X size={20} /> : <RotateCcw size={20} />}
+                                                        </div>
+                                                        <div>
+                                                            <p className={`text-[10px] font-black uppercase tracking-widest ${isCancelled ? 'text-rose-600' : 'text-amber-600'}`}>
+                                                                {isCancelled ? 'Order Voided' : 'Returning to Origin'}
+                                                            </p>
+                                                            <p className="text-xs font-bold text-slate-600">
+                                                                {isCancelled ? 'This order was cancelled and a refund has been initiated.' : 'The package is being returned back to our warehouse.'}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                ) : (
                                                     <div className="relative">
                                                         <div className="flex items-center justify-between relative px-2">
                                                             <div className="absolute top-[14px] left-8 right-8 h-1 bg-slate-100 rounded-full" />

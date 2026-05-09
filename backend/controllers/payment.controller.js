@@ -2705,13 +2705,18 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       };
     }
 
-    // Deduction Logic for Dispatched Orders
+    // Deduction Logic: Only for RTO/RETURNED orders where logistics costs are non-refundable
     let deductionAmount = 0;
-    if (String(previousStatus || "").toUpperCase() === "DISPATCHED") {
+    const currentStatus = String(lockedOrder.status || "").toUpperCase();
+    const prevStatus = String(previousStatus || "").toUpperCase();
+
+    // If it was DISPATCHED and now it is RETURNED (RTO), we deduct shipping
+    // If it is CANCELLED, we assume Admin got refund from Shiprocket, so we don't deduct from User
+    if (prevStatus === "DISPATCHED" && currentStatus === "RETURNED") {
       deductionAmount = roundCurrency(lockedOrder.shiprocketCourierRate || lockedOrder.shiprocketChargeAmount || 0);
       if (deductionAmount > 0) {
         lockedOrder.refundDeduction = deductionAmount;
-        lockedOrder.refundDeductionReason = "Shipping fee for dispatched order";
+        lockedOrder.refundDeductionReason = "Shipping fee for RTO (Return to Origin) order";
       }
     }
 
