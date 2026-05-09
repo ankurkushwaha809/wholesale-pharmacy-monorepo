@@ -57,6 +57,7 @@ import LowStockAlerts from "../components/LowStockAlerts";
 import UserSessionManagement from "../components/UserSessions";
 import PolicyManagement from "../components/settings/PolicyManagement";
 import DeletedUsers from "../components/DeletedUsers";
+import TwilioDashboard from "../components/TwilioManagement/TwilioDashboard";
 
 const SIDEBAR_WIDTH = 288; // 18rem = 288px (w-72)
 
@@ -121,6 +122,9 @@ const VALID_DASHBOARD_TABS = new Set([
   "Refunds History",
   "Payment Links",
   "Deleted Users",
+  "Twilio Overview",
+  "SMS Logs",
+  "Call Logs",
 ]);
 
 const Dashboard = () => {
@@ -301,6 +305,10 @@ const Dashboard = () => {
         return <SystemConfig />;
       case "Deleted Users":
         return <DeletedUsers />;
+      case "Twilio Overview":
+      case "SMS Logs":
+      case "Call Logs":
+        return <TwilioDashboard />;
       default:
         return <PlaceholderPage title={activeTab || "Dashboard"} />;
     }

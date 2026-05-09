@@ -31,6 +31,7 @@ import sessionRoutes from "./routes/session.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
 import wishlistRoutes from "./routes/wishlist.routes.js";
 import paymentInsightsRoutes from "./routes/payment-insights.routes.js";
+import twilioRoutes from "./routes/twilio.routes.js";
 
 
 connectDB();
@@ -127,6 +128,7 @@ app.use("/api/sessions", sessionRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/payment-insights", paymentInsightsRoutes);
+app.use("/api/twilio", twilioRoutes);
 
 
 // Error handler – must have 4 args

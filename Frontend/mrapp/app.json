@@ -18,7 +18,7 @@
     },
     "privacyPolicyUrl": "https://kuremedi.com/privacy-policy",
     "android": {
-      "versionCode": 86,
+      "versionCode": 87,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
@@ -72,9 +72,9 @@
         "root": "./app"
       },
       "eas": {
-        "projectId": "ae764442-adb9-4ad4-bd10-9c7daffcf7a7"
+        "projectId": "574cc6ef-0fb2-44ed-909a-0ef4fdb81d04"
       }
     },
-    "owner": "helloiam809"
+    "owner": "ytv104"
   }
 }

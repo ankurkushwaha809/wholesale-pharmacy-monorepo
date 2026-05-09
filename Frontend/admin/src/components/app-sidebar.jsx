@@ -133,6 +133,15 @@ const items = [
     ],
   },
   {
+    title: "Twilio Control",
+    icon: MessageSquare,
+    children: [
+      { title: "Twilio Overview", icon: BarChart3 },
+      { title: "SMS Logs", icon: FileText },
+      { title: "Call Logs", icon: Phone },
+    ],
+  },
+  {
     title: "Wallet & Finance",
     icon: DollarSign,
     children: [
