@@ -656,19 +656,43 @@ const Orders = () => {
                       <td className="p-3">{userName}</td>
                       <td className="p-3">
                         <div className="flex flex-col gap-1 max-w-[200px]">
-                          {(order.items && order.items.length > 0 ? order.items : order.cartItems || []).map((item, idx) => {
-                            const isCancelled = item.isCancelled || String(item.status || "").toUpperCase() === "CANCELLED";
-                            return (
-                              <div key={idx} className="flex items-center gap-1">
-                                <span className={`text-[10px] px-1.5 py-0.5 rounded border whitespace-nowrap overflow-hidden text-ellipsis ${
-                                  isCancelled ? "bg-red-50 text-red-600 border-red-100 line-through" : "bg-blue-50 text-blue-700 border-blue-100"
-                                }`}>
-                                  {item.productName || item.name || "Medicine"}
+                      {(order.items && order.items.length > 0 ? order.items : order.cartItems || []).map((item, idx) => {
+                        const isCancelled = item.isCancelled || String(item.status || "").toUpperCase() === "CANCELLED";
+                        const itemStatus = String(item.status || (isCancelled ? "CANCELLED" : order.status) || "PLACED").toUpperCase();
+                        
+                        return (
+                          <div key={idx} className={`flex flex-col p-2 rounded-lg border mb-1 last:mb-0 transition-all ${
+                            isCancelled 
+                              ? "bg-red-50 border-red-100 text-red-700 opacity-80" 
+                              : "bg-blue-50/50 border-blue-100 text-blue-900"
+                          }`}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`text-[11px] font-bold truncate ${isCancelled ? "line-through" : ""}`}>
+                                {item.productName || item.name || "Medicine"}
+                              </span>
+                              <span className="text-[10px] font-black bg-white/50 px-1 rounded border border-current/10">
+                                x{item.quantity || 1}
+                              </span>
+                            </div>
+                            <div className="mt-1 flex items-center gap-1.5">
+                              <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full border ${
+                                isCancelled 
+                                  ? "bg-red-600 text-white border-red-600" 
+                                  : itemStatus === "DELIVERED" 
+                                    ? "bg-emerald-600 text-white border-emerald-600"
+                                    : "bg-blue-600 text-white border-blue-600"
+                              }`}>
+                                {itemStatus}
+                              </span>
+                              {item.lineTotal > 0 && (
+                                <span className="text-[9px] font-medium opacity-60 ml-auto">
+                                  ₹{item.lineTotal.toFixed(2)}
                                 </span>
-                                {item.quantity > 1 && <span className="text-[10px] text-gray-400 font-bold">x{item.quantity}</span>}
-                              </div>
-                            );
-                          })}
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                           {(order.items?.length === 0 && order.cartItems?.length === 0) && <span className="text-gray-400">No items</span>}
                         </div>
                       </td>
