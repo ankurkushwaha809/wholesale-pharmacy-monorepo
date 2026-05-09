@@ -283,9 +283,42 @@ const Orders = () => {
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [bulkTargetStatus, setBulkTargetStatus] = useState("CONFIRMED");
 
+  const getAvailableBulkStatuses = () => {
+    if (selectedOrders.length === 0) return STATUS_OPTIONS;
+
+    const selectedOrderObjects = orders.filter((o) => selectedOrders.includes(o._id));
+    if (selectedOrderObjects.length === 0) return STATUS_OPTIONS;
+
+    let commonAllowed = null;
+
+    selectedOrderObjects.forEach((order) => {
+      const currentStatus = normalizeStatus(order.status);
+      const allowedNext = STATUS_TRANSITIONS[currentStatus] || [];
+      
+      const optionsForThisOrder = [...allowedNext];
+      if (currentStatus !== "CANCELLED" && currentStatus !== "RETURNED" && currentStatus !== "DELIVERED") {
+        optionsForThisOrder.push(currentStatus);
+      }
+
+      if (commonAllowed === null) {
+        commonAllowed = optionsForThisOrder;
+      } else {
+        commonAllowed = commonAllowed.filter((status) => optionsForThisOrder.includes(status));
+      }
+    });
+
+    return commonAllowed && commonAllowed.length > 0 ? commonAllowed : ["CANCELLED"];
+  };
+
+  const availableStatuses = getAvailableBulkStatuses();
 
   const handleBulkStatusChange = async () => {
     if (selectedOrders.length === 0) return;
+    
+    if (availableStatuses.length > 0) {
+      setBulkTargetStatus(availableStatuses[0]);
+    }
+    
     setShowBulkModal(true);
   };
 
@@ -831,7 +864,7 @@ const Orders = () => {
                     onChange={(e) => setBulkTargetStatus(e.target.value)}
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"
                   >
-                    {STATUS_OPTIONS.map((opt) => (
+                    {availableStatuses.map((opt) => (
                       <option key={opt} value={opt}>{opt}</option>
                     ))}
                   </select>
