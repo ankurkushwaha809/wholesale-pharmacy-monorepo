@@ -213,7 +213,7 @@ export default function RefundPage() {
     
     const walletAmount = Number(order?.walletAmount || 0);
     const razorpayAmount = Number(order?.razorpayAmount || 0);
-    const refundId = selectedItem?.refundId || order?.refundId || `rfnd_${String(orderId).slice(-12)}`;
+    const refundId = selectedItem?.refundId || order?.refundId || "";
     
     const isRazorpayRefund = String(refundId).startsWith("rfnd_") || razorpayAmount > 0;
     const isWalletDone = order?.walletRefunded || String(refundId).startsWith("WALLET-");
@@ -260,7 +260,7 @@ export default function RefundPage() {
         null;
 
 
-    const paymentId = order?.razorpayPaymentId || `pay_${String(orderId).slice(-12)}`;
+    const paymentId = order?.razorpayPaymentId || "N/A";
     const rrn = order?.bankRRN || order?.razorpayRRN || '-';
 
     const timeline = [
