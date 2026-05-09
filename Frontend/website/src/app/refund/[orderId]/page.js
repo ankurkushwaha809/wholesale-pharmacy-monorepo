@@ -337,10 +337,7 @@ export default function RefundPage() {
                         <ArrowLeft className="h-4 w-4" />
                         Back
                     </button>
-                    <p className="text-sm font-semibold text-gray-600 flex items-center gap-2">
-                        Refund Page: {refundId}
-                        <span className="bg-teal-100 text-teal-700 px-1.5 py-0.5 rounded text-[10px] font-bold animate-pulse">103🚀</span>
-                    </p>
+                    <p className="text-sm font-semibold text-gray-600">Refund Page: {refundId}</p>
                 </div>
 
                 {/* Show confirmation if just cancelled */}

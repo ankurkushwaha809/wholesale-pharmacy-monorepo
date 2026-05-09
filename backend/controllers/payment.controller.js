@@ -1,7 +1,5 @@
 import crypto from "crypto";
 import Razorpay from "razorpay";
-
-console.log("--- CI/CD DEPLOYED SUCCESSFULLY 103🚀 ---");
 import Cart from "../model/Cart.js";
 import Order from "../model/Order.js";
 import Product from "../model/Product.js";
@@ -2497,32 +2495,7 @@ export const updateOrderStatus = async (req, res) => {
         }
     }
 
-    const excludedFields = [
-      "status",
-      "orderId",
-      "forceCancel",
-      "walletRefunded",
-      "refundStatus",
-      "paymentStatus",
-      "refundAmount",
-      "refundId",
-      "refundCreditStatus",
-      "refundGatewayStatus",
-      "refundGatewayAmount",
-      "refundGatewayUpdatedAt",
-      "refundRequestedAt",
-      "refundProcessed",
-      "refundAt",
-      "refundCreditedAt",
-      "refundError",
-      "refundFailureReason",
-      "refundRetryCount",
-      "refundDeduction",
-      "refundDeductionReason",
-      "refundExpectedCreditStartDate",
-      "refundExpectedCreditEndDate",
-      "refundEstimatedCompletionDate",
-    ];
+    const excludedFields = ["status", "orderId", "forceCancel", "walletRefunded", "refundStatus", "paymentStatus", "refundAmount", "refundId"];
     Object.keys(fields).forEach((key) => {
       if (!excludedFields.includes(key) && order.schema.paths[key]) {
         order[key] = fields[key];

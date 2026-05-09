@@ -94,7 +94,7 @@ app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 // Test Route
 app.get("/", (req, res) => {
-  res.send("CI/CD deployed successfully 102🚀");
+  res.send("CI/CD deployed successfully 103🚀");
 });
 // app.get("/", (req, res) => {
 //   res.send("Server is running  on port 5000🚀");
