@@ -655,7 +655,22 @@ const Orders = () => {
                       </td>
                       <td className="p-3">{userName}</td>
                       <td className="p-3">
-                        <span title={itemNames}>{itemCount} items</span>
+                        <div className="flex flex-col gap-1 max-w-[200px]">
+                          {(order.items && order.items.length > 0 ? order.items : order.cartItems || []).map((item, idx) => {
+                            const isCancelled = item.isCancelled || String(item.status || "").toUpperCase() === "CANCELLED";
+                            return (
+                              <div key={idx} className="flex items-center gap-1">
+                                <span className={`text-[10px] px-1.5 py-0.5 rounded border whitespace-nowrap overflow-hidden text-ellipsis ${
+                                  isCancelled ? "bg-red-50 text-red-600 border-red-100 line-through" : "bg-blue-50 text-blue-700 border-blue-100"
+                                }`}>
+                                  {item.productName || item.name || "Medicine"}
+                                </span>
+                                {item.quantity > 1 && <span className="text-[10px] text-gray-400 font-bold">x{item.quantity}</span>}
+                              </div>
+                            );
+                          })}
+                          {(order.items?.length === 0 && order.cartItems?.length === 0) && <span className="text-gray-400">No items</span>}
+                        </div>
                       </td>
                       <td className="p-3 font-medium">
                         ₹{order.totalAmt ?? 0}
