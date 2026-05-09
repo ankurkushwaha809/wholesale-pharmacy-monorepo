@@ -47,13 +47,10 @@ const TwilioDashboard = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-
       const [overviewRes, smsRes, callsRes] = await Promise.all([
-        axios.get(`${API_BASE_URL}/twilio/overview`, config),
-        axios.get(`${API_BASE_URL}/twilio/logs/sms`, config),
-        axios.get(`${API_BASE_URL}/twilio/logs/calls`, config),
+        axios.get(`${API_BASE_URL}/twilio/overview`),
+        axios.get(`${API_BASE_URL}/twilio/logs/sms`),
+        axios.get(`${API_BASE_URL}/twilio/logs/calls`),
       ]);
 
       setOverview(overviewRes.data.data);
