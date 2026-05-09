@@ -300,10 +300,13 @@ export default function RefundPage() {
             label: isSplit ? 'Amount Credited to Bank' : 'Amount Credited',
             done: refundCreditStatus === 'credited',
             date: refundCreditStatus === 'credited'
-                ? (order?.refundCreditedAt ? formatIndianDateTime(order.refundCreditedAt) : 'Credited to bank')
-                : 'Within 5-7 working days',
+                ? (order?.refundCreditedAt ? formatIndianDateTime(order.refundCreditedAt) : 'Credited')
+                : (refundGatewayStatus === 'processed' 
+                    ? `Expected by ${order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 working days'}`
+                    : 'Within 5-7 working days after processing'),
             hidden: isWalletOnly,
         },
+
     ].filter(step => !step.hidden);
 
 
