@@ -262,13 +262,18 @@ export default function RefundPage() {
 
     const paymentId = order?.razorpayPaymentId || "N/A";
     const rrn = order?.bankRRN || order?.razorpayRRN || '-';
+    
+    // Live data from backend sync
+    const razorpayData = order?.razorpayRefund || null;
 
     const timeline = [
 
         {
             key: 'initiated',
             label: 'Refund Initiated',
-            date: formatIndianDateTime(refundInitiatedOn),
+            date: razorpayData?.raw?.created_at 
+                ? formatIndianDateTime(new Date(Number(razorpayData.raw.created_at) * 1000))
+                : formatIndianDateTime(refundInitiatedOn),
             done: true,
         },
         {
@@ -280,15 +285,10 @@ export default function RefundPage() {
         },
         {
             key: 'gateway',
-            label: 'Gateway Processing',
-            date: 'Takes 3-5 working days',
-            done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
-            hidden: isWalletOnly,
-        },
-        {
-            key: 'processed',
-            label: 'Refund Processed',
-            date: 'Gateway confirmed',
+            label: 'Refund Processed by Gateway',
+            date: razorpayData?.raw?.processed_at 
+                ? formatIndianDateTime(new Date(Number(razorpayData.raw.processed_at) * 1000))
+                : (refundGatewayStatus === 'processed' ? 'Gateway confirmed' : 'Takes 3-5 working days'),
             done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
             hidden: isWalletOnly,
         },

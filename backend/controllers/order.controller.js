@@ -519,6 +519,19 @@ export const getOrderTracking = async (req, res) => {
 
     const shipmentTrack = tracking?.tracking_data?.shipment_track?.[0];
 
+    // Fetch live Razorpay refund data if applicable
+    let razorpayRefundData = null;
+    if (order.razorpayRefundId || order.refundId) {
+      try {
+        const syncRes = await syncRazorpayRefundTracking(order, { force: true }).catch(() => null);
+        if (syncRes && syncRes.gatewayRefund) {
+          razorpayRefundData = syncRes.gatewayRefund;
+        }
+      } catch (err) {
+        console.error("[REFUND_SYNC_TRACKING] Failed to sync live data", err);
+      }
+    }
+
     res.json({
       order: {
         _id: order._id,
@@ -561,6 +574,7 @@ export const getOrderTracking = async (req, res) => {
         refundFailureReason: order.refundFailureReason || null,
       },
       tracking,
+      razorpayRefund: razorpayRefundData,
     });
   } catch (err) {
     res.status(500).json({ message: "Server error" });
