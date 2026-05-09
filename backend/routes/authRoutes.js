@@ -2246,9 +2246,9 @@ router.put(
                 retailerReferee: 50,
                 mrToRetailerMr: 50,
                 mrToRetailerRetailer: 50,
-                mrToMr: 50,
-                mrToMrReferrer: 50,
-                mrToMrReferee: 50,
+                mrToMr: 0,
+                mrToMrReferrer: 0,
+                mrToMrReferee: 0,
                 ...configDoc.value,
               }
             : {
@@ -2256,9 +2256,9 @@ router.put(
                 retailerReferee: 50,
                 mrToRetailerMr: 50,
                 mrToRetailerRetailer: 50,
-                mrToMr: 50,
-                mrToMrReferrer: 50,
-                mrToMrReferee: 50,
+                mrToMr: 0,
+                mrToMrReferrer: 0,
+                mrToMrReferee: 0,
               };
         const referrerId = user.referredBy?._id ?? user.referredBy;
         const refereeId = user._id;
@@ -2435,7 +2435,7 @@ router.post(
               retailerReferee: 50,
               mrToRetailerMr: 50,
               mrToRetailerRetailer: 50,
-              mrToMr: 50,
+              mrToMr: 0,
               ...configDoc.value,
             }
           : {
@@ -2443,7 +2443,7 @@ router.post(
               retailerReferee: 50,
               mrToRetailerMr: 50,
               mrToRetailerRetailer: 50,
-              mrToMr: 50,
+              mrToMr: 0,
             };
       const referrerId = user.referredBy?._id ?? user.referredBy;
       const refereeId = user._id;
