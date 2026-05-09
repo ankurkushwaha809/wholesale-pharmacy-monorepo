@@ -2415,17 +2415,21 @@ export const cancelOrderItem = async (req, res) => {
 export const cancelMyOrderItem = async (req, res) => {
   try {
     const { orderId, productId } = req.params;
+    console.log(`[CANCEL_ITEM_DEBUG] Request received. OrderId: ${orderId}, ProductId: ${productId}, User: ${req.user?._id}`);
+    
     if (!orderId || !productId) {
       return res.status(400).json({ message: "orderId and productId are required" });
     }
 
     const order = await Order.findOne({ _id: orderId, user: req.user._id });
     if (!order) {
+      console.warn(`[CANCEL_ITEM_DEBUG] Order not found or unauthorized. OrderId: ${orderId}, User: ${req.user?._id}`);
       return res.status(404).json({ message: "Order not found or not authorized" });
     }
 
     const item = order.items.find(i => String(i.product) === String(productId) || String(i._id) === String(productId));
     if (!item) {
+      console.warn(`[CANCEL_ITEM_DEBUG] Item not found in order. ProductId: ${productId}, Items available: ${order.items.map(i => i.product)}`);
       return res.status(404).json({ message: "Item not found in order" });
     }
 
@@ -2434,7 +2438,7 @@ export const cancelMyOrderItem = async (req, res) => {
     }
 
     const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
-    if (["CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus)) {
+    if (["DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus)) {
       return res.status(400).json({ message: `Cannot cancel item once order is ${previousStatus}` });
     }
 
