@@ -85,6 +85,7 @@ export default function CheckoutPage() {
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [walletBalance, setWalletBalance] = useState(0);
   const [useWalletAmount, setUseWalletAmount] = useState(0);
+  const [isManualWallet, setIsManualWallet] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("online");
   const [paymentModal, setPaymentModal] = useState(null);
   const [minimumCheckoutAmount, setMinimumCheckoutAmount] = useState(0);
@@ -105,14 +106,15 @@ export default function CheckoutPage() {
       const lineGstPaise = toPaise(getLineGstAmount(item));
       return sum + lineGstPaise;
     }, 0) ?? 0;
-  const walletBalancePaise = toPaise(walletBalance);
+  const totalInclGstPaise = totalPaise + totalGstPaise;
   const total = totalPaise / 100;
   const totalGst = totalGstPaise / 100;
-  const totalInclGst = total + totalGst;
-  const maxWalletUsePaise = Math.min(walletBalancePaise, totalPaise);
+  const totalInclGst = totalInclGstPaise / 100;
+  const walletBalancePaise = toPaise(walletBalance);
+  const maxWalletUsePaise = Math.min(walletBalancePaise, totalInclGstPaise);
   const maxWalletUse = maxWalletUsePaise / 100;
   const useWalletAmountPaise = Math.min(toPaise(useWalletAmount), maxWalletUsePaise);
-  const razorpayAmountPaise = Math.max(0, totalPaise - useWalletAmountPaise);
+  const razorpayAmountPaise = Math.max(0, totalInclGstPaise - useWalletAmountPaise);
   const razorpayAmount = razorpayAmountPaise / 100;
 
   useEffect(() => {
@@ -144,18 +146,19 @@ export default function CheckoutPage() {
   }, [token]);
 
   useEffect(() => {
-    if (paymentMethod === "wallet") {
+    if (paymentMethod === "wallet" && !isManualWallet) {
       let amountToUse = maxWalletUse;
-      const remaining = total - amountToUse;
+      const remaining = totalInclGst - amountToUse;
 
       if (remaining > 0 && remaining < 1.00) {
-        amountToUse = Math.max(0, total - 1.00);
+        amountToUse = Math.max(0, totalInclGst - 1.00);
       }
       setUseWalletAmount(amountToUse);
-    } else {
+    } else if (paymentMethod !== "wallet") {
       setUseWalletAmount(0);
+      setIsManualWallet(false);
     }
-  }, [paymentMethod, maxWalletUse, total]);
+  }, [paymentMethod, maxWalletUse, totalInclGst, isManualWallet]);
 
   useEffect(() => {
     api
@@ -722,22 +725,53 @@ export default function CheckoutPage() {
 
                     {paymentMethod === "wallet" && (
                       <div className="mt-4 pt-4 border-t border-teal-100/50">
-                        {useWalletAmount >= total ? (
+                        {useWalletAmount >= totalInclGst ? (
                           <div className="flex items-center gap-2 text-teal-700 font-bold text-sm bg-teal-100/50 p-3 rounded-xl">
                             <CheckCircle2 size={18} />
                             <span>Full payment will be deducted from your wallet</span>
                           </div>
                         ) : (
-                          <div className="space-y-2">
-                            <div className="flex justify-between items-center text-sm text-gray-600">
-                              <span className="flex-1 mr-2">Wallet Deduction</span>
-                              <span className="font-bold text-teal-700 whitespace-nowrap">-{formatCurrency(useWalletAmount)}</span>
+                            <div className="space-y-4">
+                              <div className="bg-white p-4 rounded-xl border border-teal-100 space-y-3">
+                                <div className="flex justify-between items-center mb-1">
+                                  <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">How much to use?</label>
+                                  <button 
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setIsManualWallet(false);
+                                    }}
+                                    className="text-[10px] bg-teal-50 text-teal-700 px-2 py-1 rounded-md font-bold hover:bg-teal-100 transition-colors"
+                                  >
+                                    RESET TO MAX
+                                  </button>
+                                </div>
+                                <div className="relative">
+                                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-medium">₹</span>
+                                  <input 
+                                    type="number"
+                                    value={useWalletAmount || ""}
+                                    step="0.01"
+                                    max={maxWalletUse}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onChange={(e) => {
+                                      setIsManualWallet(true);
+                                      const val = Math.min(maxWalletUse, Math.max(0, Number(e.target.value)));
+                                      setUseWalletAmount(val);
+                                    }}
+                                    className="w-full pl-8 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-teal-700 focus:bg-white transition-all font-bold text-teal-800"
+                                    placeholder="Enter amount"
+                                  />
+                                </div>
+                                <p className="text-[10px] text-gray-400 italic">
+                                  Max use: {formatCurrency(maxWalletUse)} (Leaving min ₹1 for Razorpay if split)
+                                </p>
+                              </div>
+
+                              <div className="flex justify-between items-center text-sm font-bold text-gray-800 bg-white/50 p-3 rounded-xl border border-teal-100/30">
+                                <span className="flex-1 mr-2">Remaining to pay via Online</span>
+                                <span className="text-teal-700 whitespace-nowrap">{formatCurrency(razorpayAmount)}</span>
+                              </div>
                             </div>
-                            <div className="flex justify-between items-center text-sm font-bold text-gray-800 bg-white p-3 rounded-xl border border-teal-100">
-                              <span className="flex-1 mr-2">Remaining to pay via Online</span>
-                              <span className="text-teal-700 whitespace-nowrap">{formatCurrency(razorpayAmount)}</span>
-                            </div>
-                          </div>
                         )}
                       </div>
                     )}
