@@ -76,16 +76,22 @@ const DashboardHome = () => {
   }, [GetCategoryData]);
 
   useEffect(() => {
+    let isMounted = true;
     const fetchProducts = async () => {
       try {
         const res = await getProducts();
-        setProducts(Array.isArray(res) ? res : []);
+        if (isMounted) setProducts(Array.isArray(res) ? res : []);
       } catch (error) {
         console.error("Error fetching products:", error);
       }
     };
-    fetchProducts();
-  }, [getProducts]);
+    
+    // Only fetch if products array is empty to avoid repeated calls on tab switches
+    if (products.length === 0) {
+      fetchProducts();
+    }
+    return () => { isMounted = false; };
+  }, [getProducts, products.length]);
 
   useEffect(() => {
     const fetchBrands = async () => {
