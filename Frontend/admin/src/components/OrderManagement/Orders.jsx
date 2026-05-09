@@ -105,6 +105,7 @@ const Orders = () => {
     getOrderById,
   } = useContextApi();
   const [orders, setOrders] = useState([]);
+  const [selectedOrders, setSelectedOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("all");
   const [updatingId, setUpdatingId] = useState(null);
@@ -375,11 +376,48 @@ const Orders = () => {
         />
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow">
+      <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow relative">
+        {/* Bulk Actions Toolbar */}
+        {selectedOrders.length > 0 && (
+          <div className="absolute top-0 left-0 right-0 z-20 bg-blue-600 text-white p-3 flex items-center justify-between animate-in fade-in slide-in-from-top-4 duration-300">
+            <div className="flex items-center gap-4">
+              <span className="text-sm font-bold">{selectedOrders.length} orders selected</span>
+              <button 
+                onClick={() => setSelectedOrders([])}
+                className="text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded transition"
+              >
+                Clear Selection
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={() => toast.success(`Feature coming soon: Bulk update for ${selectedOrders.length} orders`)}
+                className="bg-white text-blue-600 text-xs font-bold px-4 py-1.5 rounded-lg hover:bg-blue-50 transition"
+              >
+                Bulk Update Status
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="overflow-x-auto">
           <table className="w-full min-w-350 text-sm">
             <thead className="bg-gray-50 text-gray-600">
               <tr>
+                <th className="p-3 text-left w-10">
+                   <input 
+                    type="checkbox" 
+                    className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                    checked={selectedOrders.length === filteredOrders.length && filteredOrders.length > 0}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedOrders(filteredOrders.map(o => o._id));
+                      } else {
+                        setSelectedOrders([]);
+                      }
+                    }}
+                   />
+                </th>
                 <th className="p-3 text-left">Order ID</th>
                 <th className="p-3 text-left">Retailer</th>
                 <th className="p-3 text-left">Items</th>
@@ -397,18 +435,19 @@ const Orders = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="11" className="text-center py-10">
+                  <td colSpan="12" className="text-center py-10">
                     <Loader2 className="animate-spin mx-auto h-8 w-8 text-blue-500" />
                   </td>
                 </tr>
               ) : filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan="11" className="text-center py-10 text-gray-500">
+                  <td colSpan="12" className="text-center py-10 text-gray-500">
                     No orders found
                   </td>
                 </tr>
               ) : (
                 filteredOrders.map((order) => {
+                  const isSelected = selectedOrders.includes(order._id);
                   const userName =
                     order.user?.name ||
                     order.user?.phone ||
@@ -489,10 +528,10 @@ const Orders = () => {
                   const courierSummary = order.shiprocketCourierName
                     ? `${order.shiprocketCourierName}${Number.isFinite(shiprocketEstimatedDeliveryDays) ? ` · EDD ${shiprocketEstimatedDeliveryDays}d` : ""}`
                     : "";
-
+ 
                   let messageContent = "-";
                   let messageClass = "text-gray-600";
-
+ 
                   if (order.shiprocketBalanceWarning) {
                     messageContent = chargeText
                       ? `${order.shiprocketBalanceWarning} (${chargeText})`
@@ -512,12 +551,26 @@ const Orders = () => {
                       : order.shiprocketMessage;
                     messageClass = "text-amber-700";
                   }
-
+ 
                   return (
                     <tr
                       key={order._id}
-                      className="border-t border-gray-100 align-top hover:bg-gray-50"
+                      className={`border-t border-gray-100 align-top transition-colors ${isSelected ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`}
                     >
+                      <td className="p-3">
+                        <input 
+                          type="checkbox" 
+                          className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          checked={isSelected}
+                          onChange={() => {
+                            setSelectedOrders(prev => 
+                              prev.includes(order._id) 
+                                ? prev.filter(id => id !== order._id) 
+                                : [...prev, order._id]
+                            );
+                          }}
+                        />
+                      </td>
                       <td className="p-3">
                         <span className="font-mono text-xs text-gray-600">
                           {String(order._id).slice(-8)}
@@ -564,13 +617,13 @@ const Orders = () => {
                               String(order.refundCreditStatus || "").toLowerCase() === "credited");
                           const creditStatus = String(order.refundCreditStatus || "none").toLowerCase();
                           const gatewayStatus = String(order.refundGatewayStatus || "").toLowerCase();
-
+ 
                           // ── Split order refund: show two stacked badges ──
                           if (isSplit && (ps === "refund_pending" || ps === "refunded")) {
                             const walletBadge = walletCredited
                               ? <span className="block px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-800">💜 Wallet ✓</span>
                               : <span className="block px-2 py-0.5 rounded text-xs bg-purple-50 text-purple-600">💜 Wallet Pending</span>;
-
+ 
                             let bankLabel, bankCls;
                             if (creditStatus === "credited" || ps === "refunded") {
                               bankLabel = "🏦 Bank Credited ✓"; bankCls = "bg-emerald-100 text-emerald-800";
@@ -579,7 +632,7 @@ const Orders = () => {
                             } else {
                               bankLabel = "🏦 Processing"; bankCls = "bg-blue-100 text-blue-700";
                             }
-
+ 
                             return (
                               <div className="flex flex-col gap-1">
                                 {walletBadge}
@@ -587,7 +640,7 @@ const Orders = () => {
                               </div>
                             );
                           }
-
+ 
                           // ── Standard single-badge logic ──
                           let label, cls;
                           if (ps === "refund_pending") {
@@ -603,7 +656,7 @@ const Orders = () => {
                           } else {
                             label = "Unpaid"; cls = "bg-gray-100 text-gray-700";
                           }
-
+ 
                           return (
                             <span className={`px-2 py-0.5 rounded text-xs ${cls}`}>
                               {label}
