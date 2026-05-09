@@ -15,6 +15,7 @@ import {
   verifyPayment,
   updateOrderStatus,
   updateBulkOrderStatus,
+  cancelOrderItem,
   getRazorpayPaymentDetails,
 } from "../controllers/payment.controller.js";
 
@@ -300,6 +301,7 @@ router.get("/wallet-balance", protect, authorizeRoles("admin"), shiprocketWallet
 
 router.put("/update-status", protect, authorizeRoles("admin"), updateOrderStatus);
 router.put("/bulk-status", protect, authorizeRoles("admin"), updateBulkOrderStatus);
+router.post("/orders/:orderId/items/:productId/cancel", protect, authorizeRoles("admin"), cancelOrderItem);
 router.post("/orders/:orderId/shiprocket/generate-awb", protect, authorizeRoles("admin"), generateOrderAwb);
 router.post("/orders/:orderId/process-refund", protect, authorizeRoles("admin"), processOrderRefund);
 router.post("/orders/:orderId/retry-shiprocket-cancel", protect, authorizeRoles("admin"), retryShiprocketCancel);

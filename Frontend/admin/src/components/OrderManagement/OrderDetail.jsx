@@ -155,6 +155,7 @@ const OrderDetail = () => {
         selectedOrderId,
         getOrderById,
         updateOrderStatus,
+        cancelOrderItem,
         processOrderRefund,
         retryShiprocketCancel,
         generateOrderAwb,
@@ -311,6 +312,40 @@ const OrderDetail = () => {
             }
         } catch (error) {
             toast.error(error?.response?.data?.message || "Failed to retry shipment cancellation");
+        } finally {
+            setUpdating(false);
+        }
+    };
+
+    const handleCancelItem = async (productId, productName) => {
+        if (!selectedOrderId || !cancelOrderItem) return;
+        if (!window.confirm(`Are you sure you want to cancel ${productName}? This will also trigger a partial refund if paid.`)) return;
+
+        setUpdating(true);
+        try {
+            const result = await cancelOrderItem(selectedOrderId, productId);
+            toast.success(result?.message || "Item cancelled successfully");
+            
+            // Refresh order data
+            const res = await getOrderById(selectedOrderId);
+            const orderData = res?.data;
+            if (orderData) {
+                const addr = orderData.address || orderData.shippingAddress || {};
+                setOrder({
+                    ...orderData,
+                    address: {
+                        name: addr.shopName || orderData.user?.name || "-",
+                        phone: addr.phone || orderData.user?.phone || "-",
+                        addressLine1: addr.address || addr.addressLine1 || "-",
+                        addressLine2: addr.addressLine2 || "",
+                        city: addr.city || "",
+                        state: addr.state || "",
+                        pincode: addr.pincode || "",
+                    },
+                });
+            }
+        } catch (error) {
+            toast.error(error?.response?.data?.message || "Failed to cancel item");
         } finally {
             setUpdating(false);
         }
@@ -945,9 +980,10 @@ const OrderDetail = () => {
                             <th className="p-4 text-left font-semibold">Product</th>
                             <th className="p-4 text-center font-semibold">Qty</th>
                             <th className="p-4 text-center font-semibold">Weight (Unit)</th>
-                            <th className="p-4 text-center font-semibold">Weight (Total)</th>
+                            <th className="p-4 text-center font-semibold">Status</th>
                             <th className="p-4 text-right font-semibold">Price</th>
                             <th className="p-4 text-right font-semibold">Subtotal</th>
+                            <th className="p-4 text-center font-semibold">Action</th>
                         </tr>
                     </thead>
 
@@ -958,16 +994,47 @@ const OrderDetail = () => {
                             const totalWeight = unitWeight != null ? unitWeight * qty : null;
                             const price = Number(item.price || 0);
                             const subtotal = item.lineTotal || (price * qty);
+                            const itemStatus = String(item.status || "PLACED").toUpperCase();
+                            const isItemCancelled = item.isCancelled || itemStatus === "CANCELLED";
+                            const orderStatus = String(order.status || "PLACED").toUpperCase();
+                            const canCancelItem = !isItemCancelled && ["PLACED", "CONFIRMED"].includes(orderStatus);
 
                             return (
-                                <tr key={i} className="border-t hover:bg-gray-50 transition-colors">
-                                    <td className="p-4 font-medium text-gray-900">{item.productName || item.name || "Unknown Product"}</td>
+                                <tr key={i} className={`border-t hover:bg-gray-50 transition-colors ${isItemCancelled ? "bg-gray-50 opacity-60" : ""}`}>
+                                    <td className="p-4">
+                                        <div className="font-medium text-gray-900">{item.productName || item.name || "Unknown Product"}</div>
+                                        {isItemCancelled && <span className="text-xs text-red-600 font-medium">Cancelled</span>}
+                                    </td>
                                     <td className="p-4 text-center">{qty}</td>
-                                    <td className="p-4 text-center text-gray-500">{unitWeight != null ? `${unitWeight.toFixed(3)} kg` : "—"}</td>
-                                    <td className="p-4 text-center font-medium text-gray-700">{totalWeight != null ? `${totalWeight.toFixed(3)} kg` : "—"}</td>
+                                    <td className="p-4 text-center text-gray-500">
+                                        <div className="text-xs">Unit: {unitWeight != null ? `${unitWeight.toFixed(3)} kg` : "—"}</div>
+                                        <div className="font-medium">Total: {totalWeight != null ? `${totalWeight.toFixed(3)} kg` : "—"}</div>
+                                    </td>
+                                    <td className="p-4 text-center">
+                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                            isItemCancelled ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"
+                                        }`}>
+                                            {itemStatus}
+                                        </span>
+                                    </td>
                                     <td className="p-4 text-right text-gray-600">₹{price.toLocaleString('en-IN')}</td>
                                     <td className="p-4 text-right font-bold text-gray-900">
                                         ₹{subtotal.toLocaleString('en-IN')}
+                                    </td>
+                                    <td className="p-4 text-center">
+                                        {canCancelItem ? (
+                                            <button
+                                                onClick={() => handleCancelItem(item.product?._id || item.product || item._id, item.productName || item.name)}
+                                                disabled={updating}
+                                                className="text-xs text-red-600 hover:text-red-800 font-medium px-2 py-1 border border-red-200 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
+                                            >
+                                                Cancel
+                                            </button>
+                                        ) : isItemCancelled ? (
+                                            <span className="text-xs text-gray-400">Cancelled</span>
+                                        ) : (
+                                            <span className="text-xs text-gray-400">—</span>
+                                        )}
                                     </td>
                                 </tr>
                             );

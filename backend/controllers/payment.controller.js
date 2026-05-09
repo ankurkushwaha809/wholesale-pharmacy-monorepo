@@ -2322,6 +2322,179 @@ export const cancelMyOrder = async (req, res) => {
   }
 };
 
+export const cancelOrderItem = async (req, res) => {
+  try {
+    const { orderId, productId } = req.params;
+    if (!orderId || !productId) {
+      return res.status(400).json({ message: "orderId and productId are required" });
+    }
+
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    const item = order.items.find(i => String(i.product) === String(productId) || String(i._id) === String(productId));
+    if (!item) {
+      return res.status(404).json({ message: "Item not found in order" });
+    }
+
+    if (item.isCancelled) {
+      return res.status(400).json({ message: "Item is already cancelled" });
+    }
+
+    const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
+    if (["DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus)) {
+      return res.status(400).json({ message: `Cannot cancel item when order is in ${previousStatus} stage` });
+    }
+
+    // 1. Mark item as cancelled
+    item.isCancelled = true;
+    item.status = "CANCELLED";
+
+    // 2. Restore stock
+    const pId = item.product?._id || item.product;
+    if (pId) {
+      await Product.findByIdAndUpdate(pId, {
+        $inc: { stockQuantity: Number(item.quantity || 0) },
+      });
+    }
+
+    // 3. Recalculate order totals
+    const activeItems = order.items.filter(i => !i.isCancelled);
+    if (activeItems.length === 0) {
+      // If no items left, cancel the whole order
+      order.status = "CANCELLED";
+      order.orderStatus = "CANCELLED";
+    }
+
+    const oldPayable = Number(order.payableAmount || 0);
+    const itemTotal = Number(item.lineTotal || 0);
+
+    // Update totals
+    order.totalAmount = Math.max(0, Number(order.totalAmount || 0) - itemTotal);
+    order.payableAmount = Math.max(0, Number(order.payableAmount || 0) - itemTotal);
+    order.totalWeight = Math.max(0.01, Number(order.totalWeight || 0) - (Number(item.weight || 0.5) * Number(item.quantity || 1)));
+
+    // 4. Partial Refund Logic (if paid)
+    let refundProcessed = false;
+    if (String(order.paymentStatus).toLowerCase() === "paid" && itemTotal > 0) {
+      try {
+        await order.save();
+        const updatedOrder = await processRefundInternal(
+          order,
+          req.user?._id || null,
+          req.user?._id || null,
+          req.headers,
+          req.ip,
+          previousStatus,
+          itemTotal // Refund only the cancelled item's amount
+        );
+        refundProcessed = true;
+        // The processRefundInternal saves the order, so we refetch or use updatedOrder
+      } catch (refundErr) {
+        console.error("[PARTIAL_REFUND_FAILED]", refundErr);
+        order.paymentStatus = "refund_pending";
+      }
+    }
+
+    await order.save();
+
+    return res.json({
+      message: "Item cancelled successfully",
+      refundProcessed,
+      order,
+    });
+  } catch (error) {
+    console.error("Error cancelling order item:", error);
+    return res.status(500).json({ message: error.message || "Failed to cancel item" });
+  }
+};
+
+export const cancelMyOrderItem = async (req, res) => {
+  try {
+    const { orderId, productId } = req.params;
+    if (!orderId || !productId) {
+      return res.status(400).json({ message: "orderId and productId are required" });
+    }
+
+    const order = await Order.findOne({ _id: orderId, user: req.user._id });
+    if (!order) {
+      return res.status(404).json({ message: "Order not found or not authorized" });
+    }
+
+    const item = order.items.find(i => String(i.product) === String(productId) || String(i._id) === String(productId));
+    if (!item) {
+      return res.status(404).json({ message: "Item not found in order" });
+    }
+
+    if (item.isCancelled) {
+      return res.status(400).json({ message: "Item is already cancelled" });
+    }
+
+    const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
+    if (["CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus)) {
+      return res.status(400).json({ message: `Cannot cancel item once order is ${previousStatus}` });
+    }
+
+    // 1. Mark item as cancelled
+    item.isCancelled = true;
+    item.status = "CANCELLED";
+
+    // 2. Restore stock
+    const pId = item.product?._id || item.product;
+    if (pId) {
+      await Product.findByIdAndUpdate(pId, {
+        $inc: { stockQuantity: Number(item.quantity || 0) },
+      });
+    }
+
+    // 3. Recalculate order totals
+    const activeItems = order.items.filter(i => !i.isCancelled);
+    if (activeItems.length === 0) {
+      order.status = "CANCELLED";
+      order.orderStatus = "CANCELLED";
+    }
+
+    const itemTotal = Number(item.lineTotal || 0);
+    order.totalAmount = Math.max(0, Number(order.totalAmount || 0) - itemTotal);
+    order.payableAmount = Math.max(0, Number(order.payableAmount || 0) - itemTotal);
+    order.totalWeight = Math.max(0.01, Number(order.totalWeight || 0) - (Number(item.weight || 0.5) * Number(item.quantity || 1)));
+
+    // 4. Partial Refund Logic (if paid)
+    let refundProcessed = false;
+    if (String(order.paymentStatus).toLowerCase() === "paid" && itemTotal > 0) {
+      try {
+        await order.save();
+        await processRefundInternal(
+          order,
+          req.user?._id || null,
+          null, // No adminId
+          req.headers,
+          req.ip,
+          previousStatus,
+          itemTotal
+        );
+        refundProcessed = true;
+      } catch (refundErr) {
+        console.error("[PARTIAL_REFUND_USER_FAILED]", refundErr);
+        order.paymentStatus = "refund_pending";
+      }
+    }
+
+    await order.save();
+
+    return res.json({
+      message: "Item cancelled successfully",
+      refundProcessed,
+      order,
+    });
+  } catch (error) {
+    console.error("Error cancelling order item (user):", error);
+    return res.status(500).json({ message: error.message || "Failed to cancel item" });
+  }
+};
+
 export const updateBulkOrderStatus = async (req, res) => {
   try {
     const { orderIds, status } = req.body;
@@ -2711,7 +2884,7 @@ export const updateOrderStatus = async (req, res) => {
  * Processes refund without requiring an HTTP response object
  * Returns the updated order object
  */
-const processRefundInternal = async (order, userId, adminId, headers, ip, previousStatus) => {
+const processRefundInternal = async (order, userId, adminId, headers, ip, previousStatus, customRefundAmount = null) => {
   if (!order) {
     throw new Error("Order not found");
   }
@@ -2732,7 +2905,7 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
 
   try {
     const status = String(lockedOrder.status || "").toUpperCase();
-    if (status !== "CANCELLED") {
+    if (status !== "CANCELLED" && customRefundAmount === null) {
       throw {
         code: "ORDER_NOT_CANCELLED",
         message: "Only cancelled orders can be refunded.",
@@ -2770,12 +2943,12 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       }
     }
 
-    const originalPayableAmount = roundCurrency(lockedOrder.payableAmount || lockedOrder.totalAmount || 0);
-    const walletUsed = roundCurrency(lockedOrder.walletAmount || 0);
+    const originalPayableAmount = customRefundAmount !== null ? customRefundAmount : roundCurrency(lockedOrder.payableAmount || lockedOrder.totalAmount || 0);
+    const walletUsed = customRefundAmount !== null ? 0 : roundCurrency(lockedOrder.walletAmount || 0); // Simplified for partial
     
     // Calculate final amount to be refunded after deduction
     // Split deduction: subtract from gateway first, then wallet if needed
-    let gatewayRefundAmount = roundCurrency(lockedOrder.razorpayAmount || Math.max(0, originalPayableAmount - walletUsed));
+    let gatewayRefundAmount = customRefundAmount !== null ? customRefundAmount : roundCurrency(lockedOrder.razorpayAmount || Math.max(0, originalPayableAmount - walletUsed));
     let finalWalletRefund = walletUsed;
 
     if (deductionAmount > 0) {

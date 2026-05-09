@@ -57,6 +57,15 @@ const orderItemSchema = new mongoose.Schema(
       default: 0.5,
       min: 0.01,
     },
+    status: {
+      type: String,
+      enum: ["PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED"],
+      default: "PLACED",
+    },
+    isCancelled: {
+      type: Boolean,
+      default: false,
+    },
   },
   { _id: false },
 );

@@ -755,6 +755,20 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
+  const cancelOrderItem = async (orderId, productId) => {
+    try {
+      const response = await axios.post(
+        `${BASE_URL}/payment/orders/${orderId}/items/${productId}/cancel`,
+        {},
+        { headers: getAuthHeaders() }
+      );
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error cancelling order item:", error.response?.data || error);
+      throw error;
+    }
+  };
+
   const updateBulkOrderStatus = async (orderIds, status) => {
     try {
       const response = await axios.put(
@@ -2158,6 +2172,7 @@ export const ContextProvider = ({ children }) => {
         createsubcategory,
         updatesubcategory,
         updateOrderStatus,
+        cancelOrderItem,
         updateBulkOrderStatus,
         processOrderRefund,
         retryShiprocketCancel,

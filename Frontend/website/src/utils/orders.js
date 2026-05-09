@@ -141,6 +141,8 @@ export function flattenOrderedProducts(orders) {
         quantity,
         unitPrice,
         lineTotal,
+        isCancelled: Boolean(item?.isCancelled),
+        status: item?.status ? normalizeOrderStatus(item.status) : status,
         paymentMethod: order?.paymentMethod || "COD",
         shiprocketShipmentId: order?.shiprocketShipmentId || null,
         shiprocketAwb: order?.shiprocketAwb || null,

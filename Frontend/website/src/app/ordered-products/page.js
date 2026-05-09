@@ -165,6 +165,24 @@ export default function OrderedProductsPage() {
             .finally(() => setCancelling(null));
     }, [handleRefresh]);
 
+    const handleCancelItem = useCallback((item) => {
+        const { orderId, productId, productName } = item;
+        const status = String(item.status || '').toUpperCase();
+        
+        if (!window.confirm(`Are you sure you want to cancel ${productName}? This will trigger a partial refund if you have already paid.`)) return;
+        
+        setCancelling(`${orderId}_${productId}`);
+        api.cancelOrderItem(orderId, productId)
+            .then(() => {
+                alert(`${productName} cancelled successfully.`);
+                handleRefresh();
+            })
+            .catch((err) => {
+                alert(err?.message || `Failed to cancel ${productName}.`);
+            })
+            .finally(() => setCancelling(null));
+    }, [handleRefresh]);
+
     useEffect(() => {
         if (!authLoading && !token) {
             window.location.href = "/login";
@@ -278,7 +296,12 @@ export default function OrderedProductsPage() {
                                             <div className="flex flex-wrap items-start justify-between gap-4 mb-1">
                                                 <div className="space-y-0.5">
                                                     <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Ordered Item</p>
-                                                    <h2 className="text-xl font-black text-slate-900 tracking-tight">{item.productName}</h2>
+                                                    <div className="flex items-center gap-2">
+                                                        <h2 className="text-xl font-black text-slate-900 tracking-tight">{item.productName}</h2>
+                                                        {(item.isCancelled || String(item.status || '').toUpperCase() === 'CANCELLED') && (
+                                                            <span className="bg-red-100 text-red-600 text-[8px] font-black px-2 py-0.5 rounded uppercase tracking-tighter">ITEM CANCELLED</span>
+                                                        )}
+                                                    </div>
                                                 </div>
 
                                                 {/* Invoice Button */}
@@ -357,18 +380,32 @@ export default function OrderedProductsPage() {
                                                             REFUND
                                                         </Link>
                                                     )}
+                                                    {['PLACED', 'CONFIRMED'].includes(String(item.status || '').toUpperCase()) && !isCancelled && !item.isCancelled && (
+                                                        <button
+                                                            onClick={() => handleCancelItem(item)}
+                                                            disabled={cancelling === `${item.orderId}_${item.productId}`}
+                                                            className="h-10 px-6 bg-rose-50 text-rose-600 text-[10px] font-black rounded-full hover:bg-rose-600 hover:text-white transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 active:scale-95"
+                                                        >
+                                                            {cancelling === `${item.orderId}_${item.productId}` ? (
+                                                                <RefreshCw size={14} className="animate-spin" />
+                                                            ) : (
+                                                                <X size={14} />
+                                                            )}
+                                                            CANCEL ITEM
+                                                        </button>
+                                                    )}
                                                     {['PLACED', 'CONFIRMED', 'DISPATCHED'].includes(String(item.status || '').toUpperCase()) && !isCancelled && (
                                                         <button
                                                             onClick={() => handleCancelOrder(item)}
                                                             disabled={cancelling === item.orderId}
-                                                            className="h-10 px-6 bg-slate-100 text-slate-600 text-[10px] font-black rounded-full hover:bg-rose-600 hover:text-white transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 active:scale-95"
+                                                            className="h-10 px-6 bg-slate-100 text-slate-600 text-[10px] font-black rounded-full hover:bg-slate-900 hover:text-white transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 active:scale-95"
                                                         >
                                                             {cancelling === item.orderId ? (
                                                                 <RefreshCw size={14} className="animate-spin" />
                                                             ) : (
                                                                 <X size={14} />
                                                             )}
-                                                            CANCEL ORDER
+                                                            CANCEL ENTIRE ORDER
                                                         </button>
                                                     )}
                                                     {canReturnOrder && (

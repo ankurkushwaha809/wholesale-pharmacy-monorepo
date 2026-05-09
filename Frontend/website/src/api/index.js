@@ -138,6 +138,9 @@ export const getOrderTracking = (orderId) =>
 export const cancelOrder = (orderId) =>
   apiPost(`/orders/${orderId}/cancel`);
 
+export const cancelOrderItem = (orderId, productId) =>
+  apiPost(`/orders/${orderId}/items/${productId}/cancel`);
+
 export const checkServiceability = (pincode, weight = 0.5) =>
   apiGet(`/orders/serviceability/${pincode}?weight=${weight}`);
 
