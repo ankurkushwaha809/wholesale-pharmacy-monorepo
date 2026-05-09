@@ -333,13 +333,13 @@ export const handleRazorpayWebhook = async (req, res) => {
           const processedOn = refundProcessedAt || new Date();
           refundOrder.refundStatus = "completed";
           refundOrder.refundProcessed = true;
-          refundOrder.refundCreditStatus = "credited";
+          refundOrder.refundCreditStatus = "pending_credit";
           refundOrder.paymentStatus = "refunded";
-          refundOrder.refundCreditedAt = processedOn;
           refundOrder.refundAt = processedOn;
           refundOrder.refundError = null;
           refundOrder.refundFailureReason = null;
           refundOrder.refundInProgress = false;
+
         } else {
           refundOrder.refundStatus = refundOrder.refundStatus === "none" ? "pending" : refundOrder.refundStatus;
           refundOrder.refundProcessed = false;

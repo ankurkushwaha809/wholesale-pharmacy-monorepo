@@ -170,15 +170,13 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
     const refundProcessedAt = gatewayProcessedAt || gatewayUpdatedAt;
     const creditWindow = calculateExpectedRefundCreditWindow(refundProcessedAt);
     
-    // Automation: If gateway says processed, it's safe to mark as completed/credited in our system,
-    // especially for UPI and Instant refunds which are near-instant.
+    // Automation: If gateway says processed, we mark as pending_credit until bank settlement
     order.refundStatus = "completed";
     order.refundProcessed = true;
-    order.refundCreditStatus = "credited";
+    order.refundCreditStatus = "pending_credit";
     order.refundInProgress = false;
     order.paymentStatus = "refunded";
-    order.refundCreditedAt = order.refundCreditedAt || refundProcessedAt || new Date();
-    order.refundAt = order.refundAt || order.refundCreditedAt;
+    order.refundAt = order.refundAt || refundProcessedAt || new Date();
     order.refundExpectedCreditStartDate = creditWindow.startDate;
     order.refundExpectedCreditEndDate = creditWindow.endDate;
     order.refundError = null;
@@ -208,12 +206,12 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
   }
 
   if (!isFailed && expectedCreditWindowExpired && String(order.refundGatewayStatus || "").toLowerCase() === "processed") {
+    // Keep as pending_credit even if window expired, until real confirmation
     order.refundStatus = "completed";
     order.refundProcessed = true;
-    order.refundCreditStatus = "credited";
+    order.refundCreditStatus = "pending_credit";
     order.paymentStatus = "refunded";
-    order.refundCreditedAt = order.refundCreditedAt || new Date();
-    order.refundAt = order.refundAt || order.refundCreditedAt;
+    order.refundAt = order.refundAt || new Date();
     order.refundError = null;
     order.refundFailureReason = null;
   }
