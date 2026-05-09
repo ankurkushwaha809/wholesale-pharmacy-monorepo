@@ -2495,7 +2495,32 @@ export const updateOrderStatus = async (req, res) => {
         }
     }
 
-    const excludedFields = ["status", "orderId", "forceCancel", "walletRefunded", "refundStatus", "paymentStatus", "refundAmount", "refundId"];
+    const excludedFields = [
+      "status",
+      "orderId",
+      "forceCancel",
+      "walletRefunded",
+      "refundStatus",
+      "paymentStatus",
+      "refundAmount",
+      "refundId",
+      "refundCreditStatus",
+      "refundGatewayStatus",
+      "refundGatewayAmount",
+      "refundGatewayUpdatedAt",
+      "refundRequestedAt",
+      "refundProcessed",
+      "refundAt",
+      "refundCreditedAt",
+      "refundError",
+      "refundFailureReason",
+      "refundRetryCount",
+      "refundDeduction",
+      "refundDeductionReason",
+      "refundExpectedCreditStartDate",
+      "refundExpectedCreditEndDate",
+      "refundEstimatedCompletionDate",
+    ];
     Object.keys(fields).forEach((key) => {
       if (!excludedFields.includes(key) && order.schema.paths[key]) {
         order[key] = fields[key];
