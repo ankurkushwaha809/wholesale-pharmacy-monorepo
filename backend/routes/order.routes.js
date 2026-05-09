@@ -27,6 +27,7 @@ import {
   updateOrderStatus,
   checkServiceability,
 } from "../controllers/order.controller.js";
+import { cancelMyOrder } from "../controllers/payment.controller.js";
 
 const router = express.Router();
 
@@ -44,5 +45,6 @@ router.put(
   authorizeRoles("admin"),
   updateOrderStatus
 );
+router.post("/:orderId/cancel", protect, authorizeRoles("user", "vendor"), cancelMyOrder);
 
 export default router;

@@ -52,6 +52,7 @@ export default function OrderedProductsPage() {
     const [trackingOrderId, setTrackingOrderId] = useState(null);
     const [trackingData, setTrackingData] = useState(null);
     const [trackingLoading, setTrackingLoading] = useState(false);
+    const [cancelling, setCancelling] = useState(null);
     const CACHE_DURATION = 5 * 60 * 1000;
 
     const getCacheKey = useCallback((pageNum) => `page_${pageNum}`, []);
@@ -139,6 +140,21 @@ export default function OrderedProductsPage() {
         setCache({});
         loadOrders(page);
     }, [page, loadOrders]);
+
+    const handleCancelOrder = useCallback((orderId) => {
+        if (!window.confirm("Are you sure you want to cancel this order? This action cannot be undone.")) return;
+        
+        setCancelling(orderId);
+        api.cancelOrder(orderId)
+            .then(() => {
+                alert("Order cancelled successfully.");
+                handleRefresh();
+            })
+            .catch((err) => {
+                alert(err?.message || "Failed to cancel order.");
+            })
+            .finally(() => setCancelling(null));
+    }, [handleRefresh]);
 
     useEffect(() => {
         if (!authLoading && !token) {
@@ -317,6 +333,20 @@ export default function OrderedProductsPage() {
                                                             <Wallet size={14} />
                                                             REFUND
                                                         </Link>
+                                                    )}
+                                                    {['PLACED', 'CONFIRMED'].includes(String(item.status || '').toUpperCase()) && !isCancelled && !item.shiprocketAwb && (
+                                                        <button
+                                                            onClick={() => handleCancelOrder(item.orderId)}
+                                                            disabled={cancelling === item.orderId}
+                                                            className="h-10 px-6 bg-slate-100 text-slate-600 text-[10px] font-black rounded-full hover:bg-rose-600 hover:text-white transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 active:scale-95"
+                                                        >
+                                                            {cancelling === item.orderId ? (
+                                                                <RefreshCw size={14} className="animate-spin" />
+                                                            ) : (
+                                                                <X size={14} />
+                                                            )}
+                                                            CANCEL ORDER
+                                                        </button>
                                                     )}
                                                     {canReturnOrder && (
                                                         <Link

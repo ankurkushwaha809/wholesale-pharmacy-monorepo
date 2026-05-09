@@ -2217,6 +2217,111 @@ const attemptShiprocketCancellation = async (order) => {
   }
 };
 
+/**
+ * CANCEL MY ORDER (User)
+ * POST /api/payment/cancel-my-order/:orderId
+ * Allows a user to cancel their own order if it's not yet shipped
+ */
+export const cancelMyOrder = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const userId = req.user._id;
+
+    const order = await Order.findOne({ _id: orderId, user: userId });
+    if (!order) {
+      return res.status(404).json({ message: "Order not found or unauthorized" });
+    }
+
+    const previousStatus = normalizeOrderStatus(order.status);
+    if (!["PLACED", "CONFIRMED"].includes(previousStatus)) {
+      return res.status(400).json({
+        message: `Order cannot be cancelled in ${previousStatus} stage.`,
+        code: "INVALID_CANCELLATION_STAGE",
+      });
+    }
+
+    const warnings = [];
+
+    // 1. Attempt Shiprocket cancellation
+    const shiprocketCancelResult = await attemptShiprocketCancellation(order);
+    if (!shiprocketCancelResult?.ok) {
+      return res.status(shiprocketCancelResult?.reason === "already_shipped" ? 409 : 502).json({
+        message: shiprocketCancelResult?.message || "Shiprocket cancellation failed",
+        code: shiprocketCancelResult?.reason === "already_shipped" ? "SHIPROCKET_ALREADY_SHIPPED" : "SHIPROCKET_CANCELLATION_FAILED",
+        shiprocketError: shiprocketCancelResult?.shiprocketError || null,
+      });
+    }
+
+    if (shiprocketCancelResult?.message && !shiprocketCancelResult.noAction) {
+      warnings.push(shiprocketCancelResult.message);
+    }
+
+    // 2. Update status to CANCELLED
+    order.status = "CANCELLED";
+    order.orderStatus = "CANCELLED";
+
+    // 3. Restore stock
+    if (!order.stockRestoredOnCancel) {
+      for (const item of order.items || []) {
+        const productId = item?.product?._id || item?.product;
+        if (productId) {
+          await Product.findByIdAndUpdate(productId, {
+            $inc: { stockQuantity: Number(item.quantity || 0) },
+          });
+        }
+      }
+      order.stockRestoredOnCancel = true;
+    }
+
+    // 4. Handle Refund
+    const paidAmount = inferPaidAmount(order);
+    if (paidAmount > 0) {
+      try {
+        await order.save(); // Save state before refund
+        const refundedOrder = await processRefundInternal(
+          order,
+          userId,
+          null, // No adminId since user is cancelling
+          req.headers,
+          req.ip,
+          previousStatus
+        );
+
+        // Sync refund fields
+        order.paymentStatus = refundedOrder.paymentStatus;
+        order.refundStatus = refundedOrder.refundStatus;
+        order.refundRequestedAt = refundedOrder.refundRequestedAt;
+        order.refundEstimatedCompletionDate = refundedOrder.refundEstimatedCompletionDate;
+        order.razorpayRefundId = refundedOrder.razorpayRefundId;
+        order.refundGatewayStatus = refundedOrder.refundGatewayStatus;
+        order.refundCreditStatus = refundedOrder.refundCreditStatus;
+        order.refundGatewayAmount = refundedOrder.refundGatewayAmount;
+        order.refundAmount = refundedOrder.refundAmount;
+        order.refundId = refundedOrder.refundId;
+        order.walletRefunded = refundedOrder.walletRefunded;
+      } catch (refundErr) {
+        console.error("[CANCEL_MY_ORDER_REFUND_FAILED]", refundErr);
+        order.paymentStatus = "refund_pending";
+        order.refundStatus = "failed";
+        order.refundError = refundErr.message || "Refund initiation failed during cancellation";
+      }
+    } else {
+      order.paymentStatus = "unpaid";
+    }
+
+    await order.save();
+
+    res.json({
+      message: "Order cancelled successfully",
+      order,
+      warnings
+    });
+  } catch (err) {
+    console.error("Error cancelling order:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 export const updateOrderStatus = async (req, res) => {
   let awbError = null;
   let shiprocketBalanceBefore = null;
