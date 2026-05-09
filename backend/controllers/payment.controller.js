@@ -2347,6 +2347,7 @@ export const updateOrderStatus = async (req, res) => {
             order.refundId = refundedOrder.refundId;
             order.refundFailureReason = refundedOrder.refundFailureReason;
             order.refundCreditedAt = refundedOrder.refundCreditedAt;
+            order.walletRefunded = refundedOrder.walletRefunded;
           } catch (refundErr) {
             console.error("[UPDATE_ORDER_STATUS_REFUND] Refund failed during cancellation", {
               orderId: String(order._id),
@@ -2710,15 +2711,19 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       }
     }
 
-    if (finalWalletRefund > 0 && !lockedOrder.walletRefunded) {
-      const walletCredit = await creditWalletRefund({
-        order: lockedOrder,
-        amount: finalWalletRefund,
-        description: deductionAmount > 0 ? "Order cancelled refund (minus shipping deduction)" : "Order cancelled refund (wallet portion)",
-      });
-      refundedToWallet = walletCredit.amount;
+    if (walletUsed > 0 && !lockedOrder.walletRefunded) {
+      if (finalWalletRefund > 0) {
+        const walletCredit = await creditWalletRefund({
+          order: lockedOrder,
+          amount: finalWalletRefund,
+          description: deductionAmount > 0 ? "Order cancelled refund (minus shipping deduction)" : "Order cancelled refund (wallet portion)",
+        });
+        refundedToWallet = walletCredit.amount;
+      } else {
+        console.log(`[REFUND_PROCESS] Wallet portion (${walletUsed}) fully consumed by deduction (${deductionAmount}) for order ${lockedOrder._id}`);
+      }
       lockedOrder.walletRefunded = true;
-    } else if (finalWalletRefund > 0 && lockedOrder.walletRefunded) {
+    } else if (walletUsed > 0 && lockedOrder.walletRefunded) {
       refundedToWallet = finalWalletRefund;
     }
 
@@ -2936,14 +2941,20 @@ export const processOrderRefund = async (req, res) => {
     }
 
     if (walletUsed > 0 && !order.walletRefunded) {
-      const walletCredit = await creditWalletRefund({
-        order,
-        amount: walletUsed,
-        description: "Order cancelled refund (wallet portion)",
-      });
-      refundedToWallet = walletCredit.amount;
+      if (walletUsed > 0) {
+        // We always use the full wallet amount here for admin manual refund
+        // Unless it was already partially used? No, admin usually does full.
+        const walletCredit = await creditWalletRefund({
+          order,
+          amount: walletUsed,
+          description: "Order cancelled refund (wallet portion)",
+        });
+        refundedToWallet = walletCredit.amount;
+      }
       order.walletRefunded = true;
     } else if (walletUsed > 0 && order.walletRefunded) {
+      refundedToWallet = walletUsed;
+    }
       refundedToWallet = walletUsed;
     }
 
