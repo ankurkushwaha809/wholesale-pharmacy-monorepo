@@ -331,6 +331,23 @@ export const handleRazorpayWebhook = async (req, res) => {
           refundOrder.refundInProgress = false;
         } else if (String(refundEntity?.status || "").toLowerCase() === "processed" || eventName === "refund.processed") {
           const processedOn = refundProcessedAt || new Date();
+          
+          // Handle wallet credit for split payments if not already refunded
+          if (Number(refundOrder.walletAmount || 0) > 0 && !refundOrder.walletRefunded) {
+            try {
+              const walletAmt = Number(refundOrder.walletAmount || 0);
+              const walletCredit = await creditWalletRefund({
+                order: refundOrder,
+                amount: walletAmt,
+                description: "Wallet portion of split refund (synced via webhook)",
+              });
+              refundOrder.walletRefunded = true;
+              console.log(`[WEBHOOK_WALLET] Credited ${walletAmt} to user ${refundOrder.user} for order ${refundOrder._id}`);
+            } catch (walletErr) {
+              console.error("[WEBHOOK_WALLET_ERROR] Failed to credit wallet:", walletErr);
+            }
+          }
+
           refundOrder.refundStatus = "completed";
           refundOrder.refundProcessed = true;
           refundOrder.refundCreditStatus = "pending_credit";
@@ -339,6 +356,7 @@ export const handleRazorpayWebhook = async (req, res) => {
           refundOrder.refundError = null;
           refundOrder.refundFailureReason = null;
           refundOrder.refundInProgress = false;
+
 
         } else {
           refundOrder.refundStatus = refundOrder.refundStatus === "none" ? "pending" : refundOrder.refundStatus;

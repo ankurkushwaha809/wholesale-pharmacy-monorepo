@@ -23,6 +23,7 @@ import IdempotencyCache from "../models/IdempotencyCache.js";
 import WebhookEvent from "../models/WebhookEvent.js";
 import Order from "../models/order.model.js";
 import Config from "../model/Config.js";
+import Wallet from "../model/Wallet.js";
 
 /**
  * Initialize circuit breaker and rate limiter (singleton)
@@ -231,6 +232,28 @@ const auditLogOperation = async (operation) => {
     console.error("[AUDIT_LOG_ERROR]", error);
     return null;
   }
+};
+
+const creditWallet = async ({ order, amount, description }) => {
+  if (!amount || amount <= 0) return { amount: 0, balance: null };
+
+  let wallet = await Wallet.findOne({ user: order.user });
+  if (!wallet) {
+    wallet = await Wallet.create({ user: order.user, balance: 0 });
+  }
+
+  const roundedAmount = Math.round(Number(amount) * 100) / 100;
+  wallet.balance = Math.round((Number(wallet.balance || 0) + roundedAmount) * 100) / 100;
+  wallet.transactions.push({
+    amount: roundedAmount,
+    type: "CREDIT",
+    description,
+    order: order._id,
+    balanceAfter: wallet.balance,
+  });
+  await wallet.save();
+
+  return { amount: roundedAmount, balance: wallet.balance };
 };
 
 /**
@@ -588,6 +611,20 @@ export const processWebhookEventWithProduction = async (
       });
 
       if (order) {
+        // Handle wallet credit for split payments
+        if (Number(order.walletAmount || 0) > 0 && !order.walletRefunded) {
+          try {
+            await creditWallet({
+              order,
+              amount: Number(order.walletAmount),
+              description: "Wallet portion of split refund (synced via production webhook)"
+            });
+            order.walletRefunded = true;
+          } catch (walletErr) {
+            console.error("[PRODUCTION_WEBHOOK_WALLET_ERROR] Failed to credit wallet:", walletErr);
+          }
+        }
+
         order.refundStatus = "completed";
         order.paymentStatus = "refunded";
         order.refundProcessed = true;
