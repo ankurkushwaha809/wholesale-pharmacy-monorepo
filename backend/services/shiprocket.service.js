@@ -1053,14 +1053,32 @@ export const cancelShipment = async (shipmentId) => {
 export const normalizeShiprocketStatus = (value) => {
   const text = lowerText(value);
   if (!text) return "";
-  if (text.includes("deliver")) return "DELIVERED";
+  if (text.includes("delivered")) return "DELIVERED";
   if (text.includes("cancel")) return "CANCELLED";
-  if (text.includes("return")) return "CANCELLED";
-  if (text.includes("ship") || text.includes("dispatch") || text.includes("transit") || text.includes("pickup") || text.includes("out for delivery")) {
+  
+  // RTO Handling
+  if (text.includes("rto") || text.includes("return")) {
+    return "RETURNED";
+  }
+
+  // Active Dispatch Handling
+  if (
+    text.includes("ship") || 
+    text.includes("dispatch") || 
+    text.includes("transit") || 
+    text.includes("pickup") || 
+    text.includes("picked up") ||
+    text.includes("out for delivery") ||
+    text.includes("reached") ||
+    text.includes("manifest") ||
+    text.includes("awb")
+  ) {
     return "DISPATCHED";
   }
+
   if (text.includes("confirm") || text.includes("book")) return "CONFIRMED";
   if (text.includes("place") || text.includes("create")) return "PLACED";
+  
   return "";
 };
 

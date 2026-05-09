@@ -851,6 +851,8 @@ export const handleShiprocketWebhook = async (req, res) => {
       return res.status(404).json({ message: "Order not found for Shiprocket webhook" });
     }
 
+    const previousStatus = order.status || order.orderStatus;
+
     syncShiprocketFields(order, {
       shipmentId: event.shipmentId || order.shiprocketShipmentId,
       awbCode: event.awbCode || order.shiprocketAwb,
@@ -858,6 +860,48 @@ export const handleShiprocketWebhook = async (req, res) => {
       trackingUrl: event.trackingUrl || order.trackingUrl,
       status: event.normalizedStatus || event.status || order.status,
     });
+
+    const currentStatus = order.status || order.orderStatus;
+
+    // Automation: Handle Stock Restoration and Auto-Refund for RTO/CANCELLED
+    if (currentStatus !== previousStatus && ["CANCELLED", "RETURNED"].includes(currentStatus)) {
+      // 1. Restore Stock
+      if (!order.stockRestoredOnCancel) {
+        for (const item of order.items || order.cartItems || []) {
+          const productId = item.product?._id || item.product || item.productId?._id || item.productId;
+          if (productId) {
+            await Product.findByIdAndUpdate(productId, {
+              $inc: { stockQuantity: Number(item.quantity || 1) },
+            });
+          }
+        }
+        order.stockRestoredOnCancel = true;
+      }
+
+      // 2. Auto-Initiate Refund if Prepaid
+      const { processRefundInternal } = await import("./payment.controller.js");
+      const paidAmount = Number(order.totalAmount || 0);
+      if (paidAmount > 0 && order.paymentStatus === "paid") {
+        try {
+          await processRefundInternal(
+            order,
+            order.user,
+            null, // No adminId (system automated)
+            req.headers,
+            req.ip,
+            previousStatus
+          );
+        } catch (refundErr) {
+          console.error(`[Shiprocket Webhook] Auto-refund failed for order ${order._id}:`, refundErr);
+          order.refundError = refundErr.message;
+        }
+      }
+    }
+
+    // 3. Trigger Commission if status becomes DELIVERED
+    if (currentStatus === "DELIVERED" && previousStatus !== "DELIVERED") {
+      processOrderCommission(order).catch(err => console.error("[Shiprocket Webhook] Commission trigger failed:", err));
+    }
 
     await order.save();
 

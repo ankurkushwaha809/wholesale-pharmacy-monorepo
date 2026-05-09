@@ -123,7 +123,7 @@ const orderSchema = new mongoose.Schema(
     },
     orderStatus: {
       type: String,
-      enum: ["PENDING_PAYMENT", "PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"],
+      enum: ["PENDING_PAYMENT", "PLACED", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED"],
       default: "PLACED",
     },
     user: {
