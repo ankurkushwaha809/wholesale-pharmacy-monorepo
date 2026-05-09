@@ -514,7 +514,8 @@ export default function RefundPage() {
                                     {isSplit ? (
                                         <>
                                             {(() => {
-                                                const walletSteps = timeline.filter(s => (s.key === 'initiated' || s.key === 'wallet'));
+                                                const walletSteps = timeline.filter(s => (s.key === 'initiated' || s.key === 'wallet') && s.done);
+                                                if (walletSteps.length === 0) return null;
                                                 return (
                                                     <>
                                                         <div className="flex items-center gap-2 mb-1">
@@ -547,7 +548,8 @@ export default function RefundPage() {
                                                 );
                                             })()}
                                             {(() => {
-                                                const bankSteps = timeline.filter(s => (s.key === 'gateway' || s.key === 'processed' || s.key === 'credited'));
+                                                const bankSteps = timeline.filter(s => (s.key === 'gateway' || s.key === 'processed' || s.key === 'credited') && s.done);
+                                                if (bankSteps.length === 0) return null;
                                                 return (
                                                     <>
                                                         <div className="flex items-center gap-2 mt-2 mb-1">
@@ -581,7 +583,7 @@ export default function RefundPage() {
                                             })()}
                                         </>
                                     ) : (
-                                        timeline.map((step, idx, arr) => (
+                                        timeline.filter(step => step.done).map((step, idx, filtered) => (
                                             <div key={step.key} className="flex gap-4">
                                                 <div className="flex flex-col items-center">
                                                     <div className={`h-5 w-5 rounded-full flex items-center justify-center ${
@@ -593,7 +595,7 @@ export default function RefundPage() {
                                                             <CircleDotDashed className="h-5 w-5 text-white" />
                                                         )}
                                                     </div>
-                                                    {idx < arr.length - 1 && (
+                                                    {idx < filtered.length - 1 && (
                                                         <div className={`h-8 w-0.5 ${step.done ? 'bg-emerald-200' : 'bg-gray-200'}`} />
                                                     )}
                                                 </div>
