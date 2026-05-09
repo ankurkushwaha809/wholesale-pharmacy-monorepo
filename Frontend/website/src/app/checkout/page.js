@@ -841,24 +841,22 @@ export default function CheckoutPage() {
                     )})}
                   </div>
 
-                  <div className="space-y-3 pt-4 border-t border-gray-100 mb-6">
-                    {minimumCheckoutAmount > 0 && (
-                      <div className="flex justify-between text-sm text-gray-500">
-                        <span>Minimum Order Value</span>
-                        <span>{formatCurrency(minimumCheckoutAmount)}</span>
+                    <div className="space-y-2 pt-2">
+                      <div className="flex justify-between text-sm text-gray-600">
+                        <span>Order Total (Incl. GST)</span>
+                        <span>{formatCurrency(totalInclGst)}</span>
                       </div>
-                    )}
-                    {useWalletAmount > 0 && (
-                      <div className="flex justify-between text-sm text-teal-700">
-                        <span>Wallet</span>
-                        <span>-{formatCurrency(useWalletAmountPaise / 100)}</span>
+                      {useWalletAmount > 0 && (
+                        <div className="flex justify-between text-sm text-teal-700 font-medium">
+                          <span>Wallet Deduction</span>
+                          <span>-{formatCurrency(useWalletAmountPaise / 100)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-2xl font-black text-gray-900 pt-2 border-t border-gray-100 mt-2">
+                        <span>Payable Amount</span>
+                        <span>{formatCurrency(razorpayAmount)}</span>
                       </div>
-                    )}
-                    <div className="flex justify-between text-2xl font-black text-gray-900 pt-2">
-                      <span>Total (Incl. GST)</span>
-                      <span>{formatCurrency((razorpayAmount > 0 ? razorpayAmount : totalInclGst) || 0)}</span>
                     </div>
-                  </div>
 
                   <button
                     onClick={handlePlaceOrder}
