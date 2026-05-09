@@ -259,19 +259,12 @@ export default function RefundPage() {
     const paymentId = order?.razorpayPaymentId || `pay_${String(orderId).slice(-12)}`;
     const rrn = order?.bankRRN || order?.razorpayRRN || '-';
 
-
     const timeline = [
+
         {
             key: 'initiated',
             label: 'Refund Initiated',
             date: formatIndianDateTime(refundInitiatedOn),
-            done: true,
-        },
-        // For wallet-only: show Wallet Credited step
-        {
-            key: 'initiated',
-            label: 'Refund Initiated',
-            date: refundInitiatedOn,
             done: true,
         },
         {
@@ -306,8 +299,8 @@ export default function RefundPage() {
                     : 'Within 5-7 working days after processing'),
             hidden: isWalletOnly,
         },
-
     ].filter(step => !step.hidden);
+
 
 
     // Add section labels for split orders
@@ -549,7 +542,7 @@ export default function RefundPage() {
                                                 <span className="text-xs font-bold uppercase tracking-widest text-teal-600">🏦 Bank Account Transfer</span>
                                                 <div className="flex-1 h-px bg-teal-100" />
                                             </div>
-                                            {timeline.filter(s => s.key === 'processing' || s.key === 'processed' || s.key === 'credited').map((step, idx, arr) => (
+                                            {timeline.filter(s => s.key === 'gateway' || s.key === 'processed' || s.key === 'credited').map((step, idx, arr) => (
                                                 <div key={step.key} className="flex gap-4">
                                                     <div className="flex flex-col items-center">
                                                         <div className={`h-5 w-5 rounded-full flex items-center justify-center ${
