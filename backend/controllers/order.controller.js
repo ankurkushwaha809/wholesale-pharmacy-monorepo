@@ -2,6 +2,7 @@ import Cart from "../model/Cart.js";
 import Order from "../models/order.model.js";
 import Product from "../model/Product.js";
 import User from "../model/User.js";
+import Wallet from "../model/Wallet.js";
 import { getRefundPolicyDays } from "../routes/config.routes.js";
 import {
   createShiprocketOrder,
@@ -483,9 +484,28 @@ export const getOrderTracking = async (req, res) => {
       await syncRazorpayRefundTracking(order).catch(() => null);
     }
 
-    // Sync bank/VPA details if missing
     if (order.paymentMethod === "ONLINE" && (!order.razorpayBank || !order.razorpayVpa)) {
       await syncRazorpayPaymentDetails(order).catch(() => null);
+    }
+
+    // --- SELF-HEALING: Wallet Refund Status Check ---
+    // If wallet portion is supposedly not refunded but money is already back in wallet, fix it.
+    if (Number(order.walletAmount || 0) > 0 && !order.walletRefunded && order.status === "CANCELLED") {
+      try {
+        const wallet = await Wallet.findOne({ user: order.user });
+        if (wallet) {
+          const hasRefundTx = wallet.transactions.some(tx => 
+            String(tx.order || "") === String(order._id) && tx.type === "CREDIT" && 
+            (String(tx.description || "").toLowerCase().includes("refund") || String(tx.description || "").toLowerCase().includes("cancel"))
+          );
+          if (hasRefundTx) {
+            order.walletRefunded = true;
+            await order.save();
+          }
+        }
+      } catch (err) {
+        console.error("[SELF_HEAL_WALLET] Failed to check wallet transactions", err);
+      }
     }
     
     // Calculate refund window info
