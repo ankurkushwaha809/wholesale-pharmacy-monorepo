@@ -81,37 +81,33 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
             icon: CheckCircle2,
             color: 'emerald',
             statusLabel: 'Credited to Bank',
-        };
-    }
-
-    // ── Bank portion processed by gateway but maybe not yet in bank ──
-    if (normalizedGateway === 'processed' || normalizedCredit === 'pending_credit') {
+    if (normalized === 'completed' || normalizedCredit === 'credited') {
         return {
-            title: 'Refund Processed',
-            message: 'The payment gateway has confirmed your refund. It may take 2-4 working days to reflect in your bank statement.',
-            icon: CircleDotDashed,
-            color: 'blue',
-            statusLabel: 'Processed',
+            title: isWalletOnly ? 'Refund Completed' : 'Refund Processed',
+            message: isWalletOnly 
+                ? 'Your refund has been successfully credited to your KureMedi wallet and is available for immediate use.'
+                : 'Your refund has been processed from our end. It may take 5-7 business days for the amount to reflect in your bank statement.',
+            icon: CircleCheckBig,
+            color: 'emerald',
+            statusLabel: 'Completed',
         };
     }
 
-    // ── Initial / Processing stages ──
-    if (normalized === 'processing') {
+    if (normalized === 'processing' || normalized === 'pending') {
         return {
             title: isWalletOnly ? 'Wallet Refund In Progress' : 'Refund Processing',
             message: isWalletOnly 
-                ? 'Your refund is being credited back to your Kure Medi wallet. This usually completes instantly.'
-                : 'We are processing your refund request. This usually takes 5-7 working days for bank transfers.',
+                ? 'Your refund is being credited back to your KureMedi wallet. This usually completes instantly.'
+                : 'We have received your refund request. Please allow 5-7 business days for the funds to reach your original payment source.',
             icon: Clock3,
             color: 'blue',
             statusLabel: 'Processing',
         };
     }
 
-
     return {
         title: 'Refund Initiated',
-        message: 'Your refund request has been received and is currently being processed. Bank transfers can take up to 7 working days.',
+        message: 'Your refund request has been received and is currently under review. Gateway settlements typically take up to 7 business days.',
         icon: Clock3,
         color: 'amber',
         statusLabel: 'Initiated',
@@ -279,7 +275,7 @@ export default function RefundPage() {
         {
             key: 'wallet',
             label: 'Wallet Refund Credited',
-            date: isWalletDone ? 'Credited to wallet' : 'Processing wallet refund',
+            date: isWalletDone ? 'Successfully credited to your wallet' : 'Awaiting wallet credit sync',
             done: isWalletDone,
             hidden: !isWalletOnly && !isSplit,
         },
@@ -287,8 +283,8 @@ export default function RefundPage() {
             key: 'gateway',
             label: 'Refund Processed by Gateway',
             date: razorpayData?.raw?.processed_at || refundGatewayStatus === 'processed'
-                ? `Money sent to your bank. Banks usually take 5-7 working days to credit your account. Expected by ${order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 days'}.`
-                : 'Usually takes 3-5 working days to process',
+                ? `Funds successfully dispatched from our end. Final bank settlement typically takes 5-7 business days. Expected by ${order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 days'}.`
+                : 'Awaiting confirmation from the payment gateway (usually 3-5 business days)',
             done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
             hidden: isWalletOnly,
         },
