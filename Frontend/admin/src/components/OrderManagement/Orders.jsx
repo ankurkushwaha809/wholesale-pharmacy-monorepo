@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, X } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { useContextApi } from "../../hooks/useContextApi";
 import { useSearchParams } from "react-router-dom";
@@ -279,26 +279,26 @@ const Orders = () => {
     }
   };
 
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkTargetStatus, setBulkTargetStatus] = useState("CONFIRMED");
+
   const handleBulkStatusChange = async () => {
     if (selectedOrders.length === 0) return;
-    
-    const targetStatus = window.prompt(
-      `Enter target status for ${selectedOrders.length} orders:\n(PLACED, CONFIRMED, DISPATCHED, DELIVERED, CANCELLED, RETURNED)`,
-      "CONFIRMED"
-    );
+    setShowBulkModal(true);
+  };
 
-    if (!targetStatus) return;
-    const normalizedTarget = normalizeStatus(targetStatus);
+  const executeBulkStatusChange = async () => {
+    if (!bulkTargetStatus) return;
+    const normalizedTarget = normalizeStatus(bulkTargetStatus);
     
     if (!STATUS_OPTIONS.includes(normalizedTarget)) {
       toast.error(`Invalid status: ${normalizedTarget}`);
       return;
     }
 
+    setShowBulkModal(false);
     setLoading(true);
     try {
-      // Assuming updateBulkOrderStatus is added to useContextApi or direct axios call
-      // For now, using the common pattern in the codebase
       const { updateBulkOrderStatus: apiBulkUpdate } = useContextApi();
       const result = await apiBulkUpdate(selectedOrders, normalizedTarget);
       
@@ -799,6 +799,62 @@ const Orders = () => {
           </table>
         </div>
       </div>
+
+      {/* Bulk Status Update Modal */}
+      {showBulkModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 slide-in-from-bottom-4 duration-300">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold text-slate-900">Bulk Status Update</h3>
+                <button 
+                  onClick={() => setShowBulkModal(false)}
+                  className="p-1 hover:bg-slate-100 rounded-lg transition"
+                >
+                  <X size={20} className="text-slate-500" />
+                </button>
+              </div>
+              
+              <p className="text-sm text-slate-600 mb-6">
+                You are about to update <span className="font-bold text-blue-600">{selectedOrders.length} orders</span>. 
+                Please select the target status below:
+              </p>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                    Target Status
+                  </label>
+                  <select
+                    value={bulkTargetStatus}
+                    onChange={(e) => setBulkTargetStatus(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"
+                  >
+                    {STATUS_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="mt-8 flex gap-3">
+                <button
+                  onClick={() => setShowBulkModal(false)}
+                  className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={executeBulkStatusChange}
+                  className="flex-1 px-4 py-2.5 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-200 transition"
+                >
+                  Update {selectedOrders.length} Orders
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
