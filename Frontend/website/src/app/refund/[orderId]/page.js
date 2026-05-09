@@ -276,6 +276,13 @@ export default function RefundPage() {
             done: true,
         },
         {
+            key: 'processing',
+            label: 'Refund Processing',
+            date: 'Request verified and moved to gateway',
+            done: refundGatewayStatus === 'processed' || refundStatus === 'processing' || refundStatus === 'completed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
+            hidden: isWalletOnly,
+        },
+        {
             key: 'wallet',
             label: 'Wallet Refund Credited',
             date: isWalletDone ? 'Successfully credited to your wallet' : 'Awaiting wallet credit sync',
@@ -286,8 +293,8 @@ export default function RefundPage() {
             key: 'gateway',
             label: 'Refund Processed by Gateway',
             date: razorpayData?.raw?.processed_at || refundGatewayStatus === 'processed'
-                ? `Funds successfully dispatched from our end. Final bank settlement typically takes 5-7 business days. Expected by ${order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 days'}.`
-                : 'Awaiting confirmation from the payment gateway (usually 3-5 business days)',
+                ? `Money sent to your bank. Banks usually take 5-7 working days to credit your account. Expected by ${order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 days'}.`
+                : 'Usually takes 3-5 working days to process',
             done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
             hidden: isWalletOnly,
         },
