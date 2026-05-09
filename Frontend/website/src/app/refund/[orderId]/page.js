@@ -81,7 +81,10 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
             icon: CheckCircle2,
             color: 'emerald',
             statusLabel: 'Credited to Bank',
-    if (normalized === 'completed' || normalizedCredit === 'credited') {
+        };
+    }
+
+    if (normalized === 'completed' || normalizedCredit === 'credited' || normalizedGateway === 'processed' || normalizedCredit === 'pending_credit') {
         return {
             title: isWalletOnly ? 'Refund Completed' : 'Refund Processed',
             message: isWalletOnly 
