@@ -213,9 +213,13 @@ export default function RefundPage() {
     
     const walletAmount = Number(order?.walletAmount || 0);
     const razorpayAmount = Number(order?.razorpayAmount || 0);
-    const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
-    const isWalletOnly = walletAmount > 0 && razorpayAmount === 0;
-    const isSplit = walletAmount > 0 && razorpayAmount > 0;
+    const refundId = selectedItem?.refundId || order?.refundId || "";
+    
+    const isRazorpayRefund = String(refundId).startsWith("rfnd_") || razorpayAmount > 0;
+    const isWalletDone = order?.walletRefunded || String(refundId).startsWith("WALLET-");
+    
+    const isWalletOnly = walletAmount > 0 && !isRazorpayRefund;
+    const isSplit = walletAmount > 0 && isRazorpayRefund;
 
     // For split orders, show total (wallet + UPI); otherwise use gateway amount
     const refundAmount = isSplit
@@ -270,8 +274,8 @@ export default function RefundPage() {
         {
             key: 'wallet',
             label: 'Wallet Refund Credited',
-            date: order?.walletRefunded ? 'Credited to wallet' : 'Processing wallet refund',
-            done: order?.walletRefunded === true,
+            date: isWalletDone ? 'Credited to wallet' : 'Processing wallet refund',
+            done: isWalletDone,
             hidden: !isWalletOnly && !isSplit,
         },
         {
