@@ -26,6 +26,7 @@ import { useContextApi } from "../../hooks/useContextApi";
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { ADMIN_API_BASE_URL } from "../../lib/baseUrl";
+import { getStoredAdminToken } from "../../utils/adminAuthToken";
 
 const API_BASE_URL = ADMIN_API_BASE_URL;
 
@@ -46,22 +47,35 @@ const TwilioDashboard = () => {
 
   const fetchData = async () => {
     setLoading(true);
-    try {
-      const [overviewRes, smsRes, callsRes] = await Promise.all([
-        axios.get(`${API_BASE_URL}/twilio/overview`),
-        axios.get(`${API_BASE_URL}/twilio/logs/sms`),
-        axios.get(`${API_BASE_URL}/twilio/logs/calls`),
-      ]);
+    const token = getStoredAdminToken(); // Using the correct project token helper
+    const config = { headers: { Authorization: `Bearer ${token}` } };
 
-      setOverview(overviewRes.data.data);
-      setSmsLogs(smsRes.data.data);
-      setCallLogs(callsRes.data.data);
+    // Fetch Overview
+    try {
+      const res = await axios.get(`${API_BASE_URL}/twilio/overview`, config);
+      setOverview(res.data.data);
     } catch (err) {
-      console.error("Error fetching Twilio data:", err);
-      toast.error(err.response?.data?.message || "Failed to fetch Twilio data");
-    } finally {
-      setLoading(false);
+      console.error("Error fetching Twilio overview:", err.message);
+      // Don't toast here to avoid clutter, will show "N/A" in UI
     }
+
+    // Fetch SMS Logs
+    try {
+      const res = await axios.get(`${API_BASE_URL}/twilio/logs/sms`, config);
+      setSmsLogs(res.data.data || []);
+    } catch (err) {
+      console.error("Error fetching Twilio SMS logs:", err.message);
+    }
+
+    // Fetch Call Logs
+    try {
+      const res = await axios.get(`${API_BASE_URL}/twilio/logs/calls`, config);
+      setCallLogs(res.data.data || []);
+    } catch (err) {
+      console.error("Error fetching Twilio Call logs:", err.message);
+    }
+
+    setLoading(false);
   };
 
   useEffect(() => {
