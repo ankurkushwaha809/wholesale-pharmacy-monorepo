@@ -25,8 +25,9 @@ import {
 import { useContextApi } from "../../hooks/useContextApi";
 import axios from "axios";
 import { toast } from "react-hot-toast";
+import { ADMIN_API_BASE_URL } from "../../lib/baseUrl";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_BASE_URL = ADMIN_API_BASE_URL;
 
 const TwilioDashboard = () => {
   const { activeTab: globalTab } = useContextApi();
