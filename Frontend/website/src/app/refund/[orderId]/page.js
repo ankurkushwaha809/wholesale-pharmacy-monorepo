@@ -269,38 +269,24 @@ export default function RefundPage() {
         },
         // For wallet-only: show Wallet Credited step
         {
+            key: 'initiated',
+            label: 'Refund Initiated',
+            date: refundInitiatedOn,
+            done: true,
+        },
+        {
             key: 'wallet',
-            label: 'Wallet Credited',
-            date: (() => {
-                // Fully confirmed: walletRefunded=true or WALLET- refundId
-                if (walletDone) {
-                    return order?.refundCreditedAt
-                        ? formatIndianDateTime(order.refundCreditedAt)
-                        : 'Credited';
-                }
-                // Backend is processing wallet credit (refundStatus=processing means wallet credit underway)
-                if (isWalletOnly && ['processing', 'completed'].includes(refundStatus)) {
-                    return 'In Progress...';
-                }
-                // Split: wallet is credited alongside gateway refund
-                if (isSplit && ['processing', 'completed'].includes(refundStatus)) {
-                    return 'Credited';
-                }
-                return 'Pending';
-            })(),
-            done: walletDone ||
-                (isWalletOnly && ['processing', 'completed'].includes(refundStatus)) ||
-                (isSplit && ['processing', 'completed'].includes(refundStatus)),
+            label: 'Wallet Refund Credited',
+            date: order?.walletRefunded ? 'Credited to wallet' : 'Processing wallet refund',
+            done: order?.walletRefunded === true,
             hidden: !isWalletOnly && !isSplit,
         },
-        // For split/online: show gateway processing
         {
-            key: 'processing',
-            label: isSplit ? 'Gateway Processing (UPI Portion)' : 'Gateway Processing',
+            key: 'gateway',
+            label: 'Gateway Processing',
             date: 'Takes 3-5 working days',
-            done: ['processing', 'completed'].includes(refundStatus) || refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
+            done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
             hidden: isWalletOnly,
-            section: isSplit ? 'bank' : null, // Start of bank section in split orders
         },
         {
             key: 'processed',
@@ -312,7 +298,6 @@ export default function RefundPage() {
         {
             key: 'credited',
             label: isSplit ? 'Amount Credited to Bank' : 'Amount Credited',
-            // Only show as done when money is ACTUALLY in the bank — not just when status = completed
             done: refundCreditStatus === 'credited',
             date: refundCreditStatus === 'credited'
                 ? (order?.refundCreditedAt ? formatIndianDateTime(order.refundCreditedAt) : 'Credited to bank')
@@ -320,6 +305,7 @@ export default function RefundPage() {
             hidden: isWalletOnly,
         },
     ].filter(step => !step.hidden);
+
 
     // Add section labels for split orders
     const walletStep = isSplit ? { key: '__wallet_section', isSection: true, label: '💜 Wallet Refund' } : null;

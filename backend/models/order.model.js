@@ -242,9 +242,12 @@ const orderSchema = new mongoose.Schema(
     refundEstimatedCompletionDate: { type: Date, default: null },
     refundFailureReason: { type: String, default: null },
     refundRetryCount: { type: Number, default: 0, min: 0 },
+    refundDeduction: { type: Number, default: 0 },
+    refundDeductionReason: { type: String, default: null },
   },
   { timestamps: true },
 );
+
 
 orderSchema.pre("save", async function () {
   if (!this.orderId && this._id) {

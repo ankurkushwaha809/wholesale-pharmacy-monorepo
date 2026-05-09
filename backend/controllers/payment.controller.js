@@ -2310,8 +2310,10 @@ export const updateOrderStatus = async (req, res) => {
               req.user?._id || null,
               req.user?._id || null,
               req.headers,
-              req.ip
+              req.ip,
+              previousStatus
             );
+
             
             // Update order with refund info from the refunded order
             order.paymentStatus = refundedOrder.paymentStatus;
@@ -2531,7 +2533,7 @@ export const updateOrderStatus = async (req, res) => {
  * Processes refund without requiring an HTTP response object
  * Returns the updated order object
  */
-const processRefundInternal = async (order, userId, adminId, headers, ip) => {
+const processRefundInternal = async (order, userId, adminId, headers, ip, previousStatus) => {
   if (!order) {
     throw new Error("Order not found");
   }
@@ -2560,21 +2562,49 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
     }
 
     if (lockedOrder.refundProcessed || String(lockedOrder.paymentStatus || "").toLowerCase() === "refunded") {
+      lockedOrder.refundInProgress = false;
+      await lockedOrder.save();
       return lockedOrder; // Already refunded
     }
 
     const paymentStatus = String(lockedOrder.paymentStatus || "").toLowerCase();
     if (!["refund_pending", "paid"].includes(paymentStatus)) {
+      lockedOrder.refundInProgress = false;
+      await lockedOrder.save();
       throw {
         code: "REFUND_NOT_ELIGIBLE",
         message: "This order is not eligible for refund.",
       };
     }
 
-    const payableAmount = roundCurrency(lockedOrder.payableAmount || lockedOrder.totalAmount || 0);
+    // Deduction Logic for Dispatched Orders
+    let deductionAmount = 0;
+    if (String(previousStatus || "").toUpperCase() === "DISPATCHED") {
+      deductionAmount = roundCurrency(lockedOrder.shiprocketCourierRate || 0);
+      if (deductionAmount > 0) {
+        lockedOrder.refundDeduction = deductionAmount;
+        lockedOrder.refundDeductionReason = "Shipping fee for dispatched order";
+      }
+    }
+
+    const originalPayableAmount = roundCurrency(lockedOrder.payableAmount || lockedOrder.totalAmount || 0);
     const walletUsed = roundCurrency(lockedOrder.walletAmount || 0);
-    let configuredGatewayAmount = roundCurrency(lockedOrder.razorpayAmount || 0);
-    const expectedGatewayAmount = roundCurrency(Math.max(0, payableAmount - walletUsed));
+    
+    // Calculate final amount to be refunded after deduction
+    // Split deduction: subtract from gateway first, then wallet if needed
+    let gatewayRefundAmount = roundCurrency(lockedOrder.razorpayAmount || Math.max(0, originalPayableAmount - walletUsed));
+    let finalWalletRefund = walletUsed;
+
+    if (deductionAmount > 0) {
+      if (gatewayRefundAmount >= deductionAmount) {
+        gatewayRefundAmount = roundCurrency(gatewayRefundAmount - deductionAmount);
+      } else {
+        const remainingDeduction = roundCurrency(deductionAmount - gatewayRefundAmount);
+        gatewayRefundAmount = 0;
+        finalWalletRefund = roundCurrency(Math.max(0, walletUsed - remainingDeduction));
+      }
+    }
+
     let paymentIdForRefund = String(lockedOrder.razorpayPaymentId || "").trim();
 
     if (!paymentIdForRefund && String(lockedOrder.paymentMethod || "").toUpperCase() === "ONLINE") {
@@ -2583,15 +2613,10 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
         paymentIdForRefund = resolved.paymentId;
         lockedOrder.razorpayPaymentId = resolved.paymentId;
       }
-      if (configuredGatewayAmount <= 0 && resolved.amountRupee > 0) {
-        configuredGatewayAmount = resolved.amountRupee;
-        lockedOrder.razorpayAmount = resolved.amountRupee;
-      }
     }
 
-    const gatewayRefundAmount = configuredGatewayAmount > 0 ? configuredGatewayAmount : expectedGatewayAmount;
     const shouldRefundGateway = Boolean(
-      String(lockedOrder.paymentMethod || "").toUpperCase() === "ONLINE" && expectedGatewayAmount > 0
+      String(lockedOrder.paymentMethod || "").toUpperCase() === "ONLINE" && gatewayRefundAmount > 0
     );
 
     let refundedViaRazorpay = 0;
@@ -2614,7 +2639,7 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
         if (useProductionRefundService) {
           const productionRefund = await createRefundWithProduction({
             orderId: lockedOrder._id,
-            userId: userId,
+            userId: userId || lockedOrder.user,
             adminId: adminId,
             paymentId: paymentIdForRefund,
             refundAmount: gatewayRefundAmount,
@@ -2637,13 +2662,12 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
           });
         }
 
-        refundedViaRazorpay = roundCurrency(gatewayRefundAmount);
+        refundedViaRazorpay = gatewayRefundAmount;
         razorpayRefundId = String(refund?.id || "").trim() || null;
         lockedOrder.refundRequestedAt = lockedOrder.refundRequestedAt || new Date();
         lockedOrder.refundEstimatedCompletionDate = lockedOrder.refundEstimatedCompletionDate || calculateEstimatedRefundCompletionDate(lockedOrder.refundRequestedAt);
         lockedOrder.refundGatewayStatus = String(refund?.status || "processing").toLowerCase() || null;
         lockedOrder.refundGatewayAmount = roundCurrency(Number(refund?.amount || 0) / 100) || gatewayRefundAmount;
-        lockedOrder.refundCreditStatus = String(lockedOrder.refundGatewayStatus || "").toLowerCase() === "processed" ? "pending_credit" : "none";
       } catch (refundErr) {
         console.error("[PROCESS_REFUND_INTERNAL] Refund creation failed", {
           orderId: String(lockedOrder._id || ""),
@@ -2656,13 +2680,10 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
 
         lockedOrder.paymentStatus = "refund_pending";
         const rawError = refundErr.error?.description || refundErr.message || "Failed to process gateway refund.";
-        const detailedError = rawError.toLowerCase().includes("speed is invalid") 
-          ? "Instant refund not supported for this amount. Try increasing threshold to > 200 INR."
-          : rawError;
-        lockedOrder.refundError = detailedError;
+        lockedOrder.refundError = rawError;
         lockedOrder.refundStatus = "failed";
         lockedOrder.refundCreditStatus = "none";
-        lockedOrder.refundFailureReason = detailedError;
+        lockedOrder.refundFailureReason = rawError;
         lockedOrder.refundRetryCount = (lockedOrder.refundRetryCount || 0) + 1;
         lockedOrder.refundInProgress = false;
         await lockedOrder.save();
@@ -2671,36 +2692,22 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
       }
     }
 
-    if (walletUsed > 0 && !lockedOrder.walletRefunded) {
+    if (finalWalletRefund > 0 && !lockedOrder.walletRefunded) {
       const walletCredit = await creditWalletRefund({
         order: lockedOrder,
-        amount: walletUsed,
-        description: "Order cancelled refund (wallet portion)",
+        amount: finalWalletRefund,
+        description: deductionAmount > 0 ? "Order cancelled refund (minus shipping deduction)" : "Order cancelled refund (wallet portion)",
       });
       refundedToWallet = walletCredit.amount;
       lockedOrder.walletRefunded = true;
-    } else if (walletUsed > 0 && lockedOrder.walletRefunded) {
-      refundedToWallet = walletUsed; // Already refunded, just count it for total
+    } else if (finalWalletRefund > 0 && lockedOrder.walletRefunded) {
+      refundedToWallet = finalWalletRefund;
     }
 
     const gatewayRefundPending = shouldRefundGateway && !["processed", "completed"].includes(String(lockedOrder.refundGatewayStatus || "").toLowerCase());
     const totalRefunded = roundCurrency(refundedViaRazorpay + refundedToWallet);
-    if (!shouldRefundGateway && totalRefunded <= 0) {
-      lockedOrder.paymentStatus = "refund_pending";
-      lockedOrder.refundError = "No refundable amount found.";
-      lockedOrder.refundStatus = "failed";
-      lockedOrder.refundFailureReason = "No refundable amount";
-      lockedOrder.refundInProgress = false;
-      await lockedOrder.save();
-
-      throw {
-        code: "NO_REFUNDABLE_AMOUNT",
-        message: "No refundable amount found.",
-      };
-    }
-
+    
     lockedOrder.refundAmount = totalRefunded;
-    lockedOrder.refundRetryCount = (lockedOrder.refundRetryCount || 0) + 1;
     lockedOrder.refundInProgress = false;
     
     if (razorpayRefundId) {
@@ -2714,31 +2721,15 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
       lockedOrder.refundProcessed = false;
       lockedOrder.paymentStatus = "refund_pending";
       lockedOrder.refundStatus = "processing";
-      lockedOrder.refundCreditStatus = "none";
       lockedOrder.refundError = null;
       lockedOrder.refundFailureReason = null;
     } else {
-      lockedOrder.refundProcessed = false;
-      lockedOrder.paymentStatus = "refund_pending";
-      lockedOrder.refundError = null;
-      lockedOrder.refundStatus = "processing";
-      lockedOrder.refundCreditStatus = String(lockedOrder.refundGatewayStatus || "").toLowerCase() === "processed" ? "pending_credit" : "none";
-      lockedOrder.refundFailureReason = null;
-    }
-
-    if (
-      String(lockedOrder.refundGatewayStatus || "").toLowerCase() === "processed" &&
-      lockedOrder.refundExpectedCreditEndDate &&
-      new Date(lockedOrder.refundExpectedCreditEndDate).getTime() <= Date.now()
-    ) {
       lockedOrder.refundProcessed = true;
-      lockedOrder.refundAt = lockedOrder.refundAt || new Date();
-      lockedOrder.refundCreditedAt = lockedOrder.refundCreditedAt || lockedOrder.refundAt;
+      lockedOrder.refundAt = new Date();
       lockedOrder.paymentStatus = "refunded";
+      lockedOrder.refundError = null;
       lockedOrder.refundStatus = "completed";
-      lockedOrder.refundCreditStatus = "credited";
-      lockedOrder.refundGatewayStatus = "processed";
-      lockedOrder.refundGatewayUpdatedAt = lockedOrder.refundAt;
+      lockedOrder.refundFailureReason = null;
     }
 
     await lockedOrder.save();
@@ -2747,6 +2738,7 @@ const processRefundInternal = async (order, userId, adminId, headers, ip) => {
       orderId: String(lockedOrder._id || ""),
       refundStatus: lockedOrder.refundStatus,
       refundAmount: totalRefunded,
+      deduction: deductionAmount,
     });
 
     return lockedOrder;
