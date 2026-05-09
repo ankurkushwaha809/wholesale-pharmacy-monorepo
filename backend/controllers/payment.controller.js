@@ -2383,12 +2383,13 @@ export const cancelOrderItem = async (req, res) => {
         await order.save();
         const updatedOrder = await processRefundInternal(
           order,
-          req.user?._id || null,
-          req.user?._id || null,
+          order.user?._id || order.user, // userId (the customer)
+          req.user?._id || null,         // adminId (the admin performing action)
           req.headers,
           req.ip,
           previousStatus,
-          itemTotal // Refund only the cancelled item's amount
+          itemTotal,
+          item // targetItem
         );
         refundProcessed = true;
         // The processRefundInternal saves the order, so we refetch or use updatedOrder
@@ -2468,12 +2469,13 @@ export const cancelMyOrderItem = async (req, res) => {
         await order.save();
         await processRefundInternal(
           order,
-          req.user?._id || null,
-          null, // No adminId
+          req.user?._id || order.user?._id || order.user, // userId
+          null, // No adminId (user is doing it)
           req.headers,
           req.ip,
           previousStatus,
-          itemTotal
+          itemTotal,
+          item
         );
         refundProcessed = true;
       } catch (refundErr) {
@@ -2884,7 +2886,7 @@ export const updateOrderStatus = async (req, res) => {
  * Processes refund without requiring an HTTP response object
  * Returns the updated order object
  */
-const processRefundInternal = async (order, userId, adminId, headers, ip, previousStatus, customRefundAmount = null) => {
+const processRefundInternal = async (order, userId, adminId, headers, ip, previousStatus, customRefundAmount = null, targetItem = null) => {
   if (!order) {
     throw new Error("Order not found");
   }
@@ -3090,6 +3092,24 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       lockedOrder.refundError = null;
       lockedOrder.refundStatus = "completed";
       lockedOrder.refundFailureReason = null;
+    }
+
+    // IF TARGET ITEM PROVIDED, also store refund info there
+    if (targetItem) {
+        const itemIdx = lockedOrder.items.findIndex(i => 
+            (i._id && targetItem._id && String(i._id) === String(targetItem._id)) || 
+            (i.product && targetItem.product && String(i.product) === String(targetItem.product))
+        );
+        
+        if (itemIdx !== -1) {
+            lockedOrder.items[itemIdx].refundId = lockedOrder.refundId;
+            lockedOrder.items[itemIdx].refundAmount = totalRefunded;
+            lockedOrder.items[itemIdx].refundStatus = lockedOrder.refundStatus;
+            lockedOrder.items[itemIdx].refundGatewayStatus = lockedOrder.refundGatewayStatus;
+            lockedOrder.items[itemIdx].refundCreditStatus = gatewayRefundPending ? "pending_credit" : "credited";
+            lockedOrder.items[itemIdx].refundRequestedAt = lockedOrder.refundRequestedAt;
+            lockedOrder.items[itemIdx].refundTime = new Date();
+        }
     }
 
     await lockedOrder.save();

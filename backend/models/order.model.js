@@ -66,6 +66,22 @@ const orderItemSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    refundId: { type: String, default: null },
+    refundAmount: { type: Number, default: 0 },
+    refundStatus: {
+      type: String,
+      enum: ["none", "pending", "processing", "completed", "failed"],
+      default: "none",
+    },
+    refundGatewayStatus: { type: String, default: null },
+    refundCreditStatus: {
+      type: String,
+      enum: ["none", "pending_credit", "credited"],
+      default: "none",
+    },
+    refundCreditedAt: { type: Date, default: null },
+    refundRequestedAt: { type: Date, default: null },
+    refundTime: { type: Date, default: null },
   },
   { _id: false },
 );
