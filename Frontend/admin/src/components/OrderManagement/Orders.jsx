@@ -660,33 +660,22 @@ const Orders = () => {
                       </td>
                       <td className="p-3">{userName}</td>
                       <td className="p-3">
-                        <div className={`flex flex-col p-2 rounded-lg border transition-all max-w-[220px] ${
-                          isCancelled 
-                            ? "bg-red-50 border-red-100 text-red-700 opacity-80" 
-                            : "bg-blue-50/50 border-blue-100 text-blue-900 shadow-sm"
-                        }`}>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={`text-[11px] font-bold truncate ${isCancelled ? "line-through" : ""}`} title={item.productName || item.name}>
+                        <div className="flex flex-col max-w-[220px]">
+                          <div className="flex items-center gap-2">
+                            <span className={`text-sm font-bold truncate ${isCancelled ? "line-through text-red-600" : "text-gray-900"}`} title={item.productName || item.name}>
                               {item.productName || item.name || "Medicine"}
                             </span>
-                            <span className="text-[10px] font-black bg-white/50 px-1.5 py-0.5 rounded border border-current/10">
+                            <span className="text-xs font-black text-gray-400">
                               x{quantity}
                             </span>
                           </div>
-                          <div className="mt-1 flex items-center gap-1.5">
-                            <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full border ${
-                              isCancelled 
-                                ? "bg-red-600 text-white border-red-600" 
-                                : itemStatus === "DELIVERED" 
-                                  ? "bg-emerald-600 text-white border-emerald-600"
-                                  : "bg-blue-600 text-white border-blue-600"
-                            }`}>
-                              {itemStatus}
-                            </span>
-                            <span className="text-[9px] font-medium opacity-60 ml-auto">
-                              ₹{unitPrice.toFixed(2)}/unit
-                            </span>
-                          </div>
+                          {isCancelled && (
+                            <div className="mt-1">
+                              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full border bg-red-600 text-white border-red-600">
+                                CANCELLED
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </td>
                       <td className="p-3">
