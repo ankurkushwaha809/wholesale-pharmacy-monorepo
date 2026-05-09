@@ -25,6 +25,7 @@ import {
   getOrderTracking,
   trackShipmentByAwb,
   updateOrderStatus,
+  updateBulkOrderStatus,
   checkServiceability,
 } from "../controllers/order.controller.js";
 import { cancelMyOrder } from "../controllers/payment.controller.js";
@@ -45,6 +46,7 @@ router.put(
   authorizeRoles("admin"),
   updateOrderStatus
 );
+router.put("/bulk-status", protect, authorizeRoles("admin"), updateBulkOrderStatus);
 router.post("/:orderId/cancel", protect, authorizeRoles("user", "vendor"), cancelMyOrder);
 
 export default router;

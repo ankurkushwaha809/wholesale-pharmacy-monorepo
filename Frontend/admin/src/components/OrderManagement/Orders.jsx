@@ -279,6 +279,49 @@ const Orders = () => {
     }
   };
 
+  const handleBulkStatusChange = async () => {
+    if (selectedOrders.length === 0) return;
+    
+    const targetStatus = window.prompt(
+      `Enter target status for ${selectedOrders.length} orders:\n(PLACED, CONFIRMED, DISPATCHED, DELIVERED, CANCELLED, RETURNED)`,
+      "CONFIRMED"
+    );
+
+    if (!targetStatus) return;
+    const normalizedTarget = normalizeStatus(targetStatus);
+    
+    if (!STATUS_OPTIONS.includes(normalizedTarget)) {
+      toast.error(`Invalid status: ${normalizedTarget}`);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // Assuming updateBulkOrderStatus is added to useContextApi or direct axios call
+      // For now, using the common pattern in the codebase
+      const { updateBulkOrderStatus: apiBulkUpdate } = useContextApi();
+      const result = await apiBulkUpdate(selectedOrders, normalizedTarget);
+      
+      const successCount = result?.results?.success?.length || 0;
+      const failedCount = result?.results?.failed?.length || 0;
+      
+      if (successCount > 0) {
+        toast.success(`Updated ${successCount} orders to ${normalizedTarget}`);
+        setSelectedOrders([]);
+        await fetchOrders();
+      }
+      
+      if (failedCount > 0) {
+        toast.error(`${failedCount} orders failed to update. Check logs.`);
+        console.error("Bulk update failures:", result.results.failed);
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Bulk update failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-6">
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -391,7 +434,7 @@ const Orders = () => {
             </div>
             <div className="flex items-center gap-2">
               <button 
-                onClick={() => toast.success(`Feature coming soon: Bulk update for ${selectedOrders.length} orders`)}
+                onClick={handleBulkStatusChange}
                 className="bg-white text-blue-600 text-xs font-bold px-4 py-1.5 rounded-lg hover:bg-blue-50 transition"
               >
                 Bulk Update Status

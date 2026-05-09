@@ -755,6 +755,23 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
+  const updateBulkOrderStatus = async (orderIds, status) => {
+    try {
+      const response = await axios.put(
+        `${BASE_URL}/orders/bulk-status`,
+        { orderIds, status },
+        { headers: getAuthHeaders() }
+      );
+      return response.data;
+    } catch (error) {
+      console.error(
+        "❌ Error updating bulk order status:",
+        error.response?.data || error,
+      );
+      throw error;
+    }
+  };
+
   const processOrderRefund = async (orderId) => {
     try {
       const response = await axios.post(
@@ -2141,6 +2158,7 @@ export const ContextProvider = ({ children }) => {
         createsubcategory,
         updatesubcategory,
         updateOrderStatus,
+        updateBulkOrderStatus,
         processOrderRefund,
         retryShiprocketCancel,
         generateOrderAwb,
