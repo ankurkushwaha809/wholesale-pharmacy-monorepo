@@ -2942,8 +2942,6 @@ export const processOrderRefund = async (req, res) => {
 
     if (walletUsed > 0 && !order.walletRefunded) {
       if (walletUsed > 0) {
-        // We always use the full wallet amount here for admin manual refund
-        // Unless it was already partially used? No, admin usually does full.
         const walletCredit = await creditWalletRefund({
           order,
           amount: walletUsed,
@@ -2953,8 +2951,6 @@ export const processOrderRefund = async (req, res) => {
       }
       order.walletRefunded = true;
     } else if (walletUsed > 0 && order.walletRefunded) {
-      refundedToWallet = walletUsed;
-    }
       refundedToWallet = walletUsed;
     }
 
