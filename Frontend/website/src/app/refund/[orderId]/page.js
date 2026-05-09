@@ -555,7 +555,7 @@ export default function RefundPage() {
                                                 );
                                             })()}
                                             {(() => {
-                                                const bankSteps = timeline.filter(s => (s.key === 'gateway' || s.key === 'processed' || s.key === 'credited') && s.done);
+                                                const bankSteps = timeline.filter(s => (s.key === 'processing' || s.key === 'gateway' || s.key === 'processed' || s.key === 'credited') && s.done);
                                                 if (bankSteps.length === 0) return null;
                                                 return (
                                                     <>
