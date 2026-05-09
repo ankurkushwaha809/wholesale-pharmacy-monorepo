@@ -8,13 +8,14 @@ import toast from "react-hot-toast";
 
 const TABS = [
   { key: "all", label: "All Orders" },
-  { key: "new", label: "🆕 New Orders" },
-  { key: "ready", label: "📦 Ready to Ship" },
-  { key: "transit", label: "🚚 In Transit" },
+  { key: "PLACED", label: "🆕 New Orders" },
+  { key: "CONFIRMED", label: "📦 Ready to Ship" },
+  { key: "DISPATCHED", label: "🚚 In Transit" },
   { key: "failed", label: "⚠️ Failed/Issues" },
   { key: "refunds", label: "💰 Refunds" },
   { key: "DELIVERED", label: "✅ Completed" },
   { key: "CANCELLED", label: "🚫 Cancelled" },
+  { key: "RETURNED", label: "🔄 Returned (RTO)" },
 ];
 
 const STATUS_OPTIONS = [
@@ -23,14 +24,16 @@ const STATUS_OPTIONS = [
   "DISPATCHED",
   "DELIVERED",
   "CANCELLED",
+  "RETURNED",
 ];
 
 const STATUS_TRANSITIONS = {
   PLACED: ["CONFIRMED", "CANCELLED"],
   CONFIRMED: ["DISPATCHED", "CANCELLED"],
-  DISPATCHED: ["DELIVERED", "CANCELLED"],
-  DELIVERED: [],
+  DISPATCHED: ["DELIVERED", "CANCELLED", "RETURNED"],
+  DELIVERED: ["RETURNED"],
   CANCELLED: [],
+  RETURNED: [],
 };
 
 const normalizeStatus = (status) => {
@@ -194,16 +197,13 @@ const Orders = () => {
     const rs = (o.refundStatus || "").toLowerCase();
 
     if (activeTab === "all") return true;
-    if (activeTab === "new") return s === "PLACED";
-    if (activeTab === "ready") return s === "CONFIRMED";
-    if (activeTab === "transit") return s === "DISPATCHED";
     if (activeTab === "refunds") return ps === "refund_pending" || rs === "processing";
     if (activeTab === "failed") {
       const hasBalanceIssue = /insufficient balance|minimum required balance|recharge|wallet/i.test(o.shiprocketBalanceWarning || o.shiprocketMessage || "");
       const hasPaymentIssue = ps === "unpaid" && (o.paymentMethod || "ONLINE") === "ONLINE" && s !== "PLACED";
       const hasRefundIssue = rs === "failed";
       return hasBalanceIssue || hasPaymentIssue || hasRefundIssue;
-    }
+    } 
     return s === activeTab;
   });
 
@@ -220,9 +220,9 @@ const Orders = () => {
 
   const tabCounts = {
     all: orders.length,
-    new: orders.filter((o) => (o.status || "").toUpperCase() === "PLACED").length,
-    ready: orders.filter((o) => (o.status || "").toUpperCase() === "CONFIRMED").length,
-    transit: orders.filter((o) => (o.status || "").toUpperCase() === "DISPATCHED").length,
+    PLACED: orders.filter((o) => (o.status || "").toUpperCase() === "PLACED").length,
+    CONFIRMED: orders.filter((o) => (o.status || "").toUpperCase() === "CONFIRMED").length,
+    DISPATCHED: orders.filter((o) => (o.status || "").toUpperCase() === "DISPATCHED").length,
     failed: orders.filter((o) => {
       const s = (o.status || "").toUpperCase();
       const ps = (o.paymentStatus || "").toLowerCase();
@@ -239,6 +239,7 @@ const Orders = () => {
     }).length,
     DELIVERED: orders.filter((o) => (o.status || "").toUpperCase() === "DELIVERED").length,
     CANCELLED: orders.filter((o) => (o.status || "").toUpperCase() === "CANCELLED").length,
+    RETURNED: orders.filter((o) => (o.status || "").toUpperCase() === "RETURNED").length,
   };
 
   const handleStatusChange = async (orderId, newStatus, currentStatus) => {
