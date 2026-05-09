@@ -141,8 +141,17 @@ export default function OrderedProductsPage() {
         loadOrders(page);
     }, [page, loadOrders]);
 
-    const handleCancelOrder = useCallback((orderId) => {
-        if (!window.confirm("Are you sure you want to cancel this order? This action cannot be undone.")) return;
+    const handleCancelOrder = useCallback((item) => {
+        const orderId = item.orderId;
+        const status = String(item.status || '').toUpperCase();
+        const shippingCharge = item.shiprocketCourierRate || item.shiprocketChargeAmount || 0;
+        
+        let confirmMsg = "Are you sure you want to cancel this order? This action cannot be undone.";
+        if (status === 'DISPATCHED') {
+            confirmMsg = `This order has already been dispatched. If you cancel now, shipping charges (₹${shippingCharge}) will be deducted from your refund. Do you want to proceed?`;
+        }
+
+        if (!window.confirm(confirmMsg)) return;
         
         setCancelling(orderId);
         api.cancelOrder(orderId)
@@ -334,9 +343,9 @@ export default function OrderedProductsPage() {
                                                             REFUND
                                                         </Link>
                                                     )}
-                                                    {['PLACED', 'CONFIRMED'].includes(String(item.status || '').toUpperCase()) && !isCancelled && !item.shiprocketAwb && (
+                                                    {['PLACED', 'CONFIRMED', 'DISPATCHED'].includes(String(item.status || '').toUpperCase()) && !isCancelled && (
                                                         <button
-                                                            onClick={() => handleCancelOrder(item.orderId)}
+                                                            onClick={() => handleCancelOrder(item)}
                                                             disabled={cancelling === item.orderId}
                                                             className="h-10 px-6 bg-slate-100 text-slate-600 text-[10px] font-black rounded-full hover:bg-rose-600 hover:text-white transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 active:scale-95"
                                                         >

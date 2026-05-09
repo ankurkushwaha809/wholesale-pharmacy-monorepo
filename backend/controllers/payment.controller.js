@@ -2233,7 +2233,7 @@ export const cancelMyOrder = async (req, res) => {
     }
 
     const previousStatus = normalizeOrderStatus(order.status);
-    if (!["PLACED", "CONFIRMED"].includes(previousStatus)) {
+    if (!["PLACED", "CONFIRMED", "DISPATCHED"].includes(previousStatus)) {
       return res.status(400).json({
         message: `Order cannot be cancelled in ${previousStatus} stage.`,
         code: "INVALID_CANCELLATION_STAGE",
@@ -2708,7 +2708,7 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
     // Deduction Logic for Dispatched Orders
     let deductionAmount = 0;
     if (String(previousStatus || "").toUpperCase() === "DISPATCHED") {
-      deductionAmount = roundCurrency(lockedOrder.shiprocketCourierRate || 0);
+      deductionAmount = roundCurrency(lockedOrder.shiprocketCourierRate || lockedOrder.shiprocketChargeAmount || 0);
       if (deductionAmount > 0) {
         lockedOrder.refundDeduction = deductionAmount;
         lockedOrder.refundDeductionReason = "Shipping fee for dispatched order";
