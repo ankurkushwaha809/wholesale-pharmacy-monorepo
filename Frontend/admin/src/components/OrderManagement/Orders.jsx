@@ -708,63 +708,27 @@ const Orders = () => {
                         )}
                       </td>
                       <td className="p-3">
-                      {(() => {
-                          const ps = String(order.paymentStatus || "unpaid").toLowerCase();
-                          const walletAmt = Number(order.walletAmount || 0);
-                          const razorpayAmt = Number(order.razorpayAmount || 0);
-                          const isSplit = walletAmt > 0 && razorpayAmt > 0;
-                          const isWalletOnly = walletAmt > 0 && razorpayAmt === 0;
-                          const walletCredited =
-                            Boolean(order.walletRefunded) ||
-                            (String(order.refundId || "").startsWith("WALLET-") &&
-                              String(order.refundCreditStatus || "").toLowerCase() === "credited");
-                          const creditStatus = String(order.refundCreditStatus || "none").toLowerCase();
-                          const gatewayStatus = String(order.refundGatewayStatus || "").toLowerCase();
- 
-                          // ── Split order refund: show two stacked badges ──
-                          if (isSplit && (ps === "refund_pending" || ps === "refunded")) {
-                            const walletBadge = walletCredited
-                              ? <span className="block px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-800">💜 Wallet ✓</span>
-                              : <span className="block px-2 py-0.5 rounded text-xs bg-purple-50 text-purple-600">💜 Wallet Pending</span>;
- 
-                            let bankLabel, bankCls;
-                            if (creditStatus === "credited" || ps === "refunded") {
-                              bankLabel = "🏦 Bank Credited ✓"; bankCls = "bg-emerald-100 text-emerald-800";
-                            } else if (creditStatus === "pending_credit" || gatewayStatus === "processed") {
-                              bankLabel = "🏦 Bank Pending"; bankCls = "bg-amber-100 text-amber-800";
-                            } else {
-                              bankLabel = "🏦 Processing"; bankCls = "bg-blue-100 text-blue-700";
-                            }
- 
-                            return (
-                              <div className="flex flex-col gap-1">
-                                {walletBadge}
-                                <span className={`block px-2 py-0.5 rounded text-xs ${bankCls}`}>{bankLabel}</span>
-                              </div>
-                            );
-                          }
- 
-                          // ── Standard single-badge logic ──
-                          let label, cls;
-                          if (ps === "refund_pending") {
-                            if (walletCredited && isWalletOnly) {
-                              label = "Wallet Credited"; cls = "bg-green-100 text-green-800";
-                            } else {
-                              label = "Refund Pending"; cls = "bg-orange-100 text-orange-800";
-                            }
-                          } else if (ps === "refunded") {
-                            label = "Refunded"; cls = "bg-green-100 text-green-800";
-                          } else if (ps === "paid") {
-                            label = "Paid"; cls = "bg-blue-100 text-blue-800";
-                          } else {
-                            label = "Unpaid"; cls = "bg-gray-100 text-gray-700";
-                          }
- 
-                          return (
-                            <span className={`px-2 py-0.5 rounded text-xs ${cls}`}>
-                              {label}
-                            </span>
-                          );
+                        {(() => {
+                           const ps = String(order.paymentStatus || "unpaid").toLowerCase();
+                           
+                           // If item is not cancelled, show original payment status (usually Paid)
+                           if (!isCancelled) {
+                             if (ps === "paid" || ps === "refund_pending") {
+                               return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-100">PAID</span>;
+                             }
+                             return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-gray-50 text-gray-700 border-gray-100">{ps.toUpperCase()}</span>;
+                           }
+
+                           // If item IS cancelled, show its specific refund status
+                           const itemRefundStatus = String(item.refundStatus || (ps === "refund_pending" ? "pending" : "none")).toLowerCase();
+                           
+                           if (itemRefundStatus === "completed" || ps === "refunded") {
+                             return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-100">REFUNDED</span>;
+                           } else if (itemRefundStatus !== "none") {
+                             return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-100">REFUND PENDING</span>;
+                           }
+                           
+                           return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-red-50 text-red-700 border-red-100">CANCELLED</span>;
                         })()}
                       </td>
                       <td className="p-3 text-gray-600">
