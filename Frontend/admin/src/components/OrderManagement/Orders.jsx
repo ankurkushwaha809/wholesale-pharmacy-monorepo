@@ -523,24 +523,29 @@ const Orders = () => {
                   </td>
                 </tr>
               ) : (
-                filteredOrders.map((order) => {
+                filteredOrders.flatMap((order) => {
+                  const items = (order.items && order.items.length > 0 ? order.items : order.cartItems || []).map(item => ({
+                    ...item,
+                    _parentOrder: order
+                  }));
+                  return items;
+                }).map((item, flatIdx) => {
+                  const order = item._parentOrder;
                   const isSelected = selectedOrders.includes(order._id);
                   const userName =
                     order.user?.name ||
                     order.user?.phone ||
                     (typeof order.user === "string" ? order.user : "-");
-                  const itemCount =
-                    (order.cartItems || []).reduce(
-                      (s, i) => s + (i.quantity || 0),
-                      0,
-                    ) || 0;
-                  const itemNames =
-                    (order.cartItems || [])
-                      .slice(0, 2)
-                      .map((i) => i.name || i.productId?.name || "Item")
-                      .join(", ") || "-";
+                  const isCancelled = item.isCancelled || String(item.status || "").toUpperCase() === "CANCELLED";
+                  const itemStatus = String(item.status || (isCancelled ? "CANCELLED" : order.status) || "PLACED").toUpperCase();
+                  
                   const status = (order.status || "PLACED").toUpperCase();
                   const isUpdating = updatingId === order._id;
+                  
+                  // Financials for this specific item
+                  const unitPrice = Number(item.price || item.unitPrice || 0);
+                  const quantity = Number(item.quantity || 0);
+                  const itemTotal = Number(item.lineTotal || (unitPrice * quantity) || 0);
                   const shiprocketCharge = Number(
                     order.shiprocketChargeAmount || 0,
                   );
@@ -631,8 +636,8 @@ const Orders = () => {
  
                   return (
                     <tr
-                      key={order._id}
-                      className={`border-t border-gray-100 align-top transition-colors ${isSelected ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`}
+                      key={`${order._id}-${item.productId || item._id}-${flatIdx}`}
+                      className={`border-t border-gray-100 align-top transition-colors ${isSelected ? 'bg-blue-50/50' : 'hover:bg-gray-50'} ${isCancelled ? 'bg-red-50/10' : ''}`}
                     >
                       <td className="p-3">
                         <input 
@@ -655,49 +660,42 @@ const Orders = () => {
                       </td>
                       <td className="p-3">{userName}</td>
                       <td className="p-3">
-                        <div className="flex flex-col gap-1 max-w-[200px]">
-                      {(order.items && order.items.length > 0 ? order.items : order.cartItems || []).map((item, idx) => {
-                        const isCancelled = item.isCancelled || String(item.status || "").toUpperCase() === "CANCELLED";
-                        const itemStatus = String(item.status || (isCancelled ? "CANCELLED" : order.status) || "PLACED").toUpperCase();
-                        
-                        return (
-                          <div key={idx} className={`flex flex-col p-2 rounded-lg border mb-1 last:mb-0 transition-all ${
-                            isCancelled 
-                              ? "bg-red-50 border-red-100 text-red-700 opacity-80" 
-                              : "bg-blue-50/50 border-blue-100 text-blue-900"
-                          }`}>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className={`text-[11px] font-bold truncate ${isCancelled ? "line-through" : ""}`}>
-                                {item.productName || item.name || "Medicine"}
-                              </span>
-                              <span className="text-[10px] font-black bg-white/50 px-1 rounded border border-current/10">
-                                x{item.quantity || 1}
-                              </span>
-                            </div>
-                            <div className="mt-1 flex items-center gap-1.5">
-                              <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full border ${
-                                isCancelled 
-                                  ? "bg-red-600 text-white border-red-600" 
-                                  : itemStatus === "DELIVERED" 
-                                    ? "bg-emerald-600 text-white border-emerald-600"
-                                    : "bg-blue-600 text-white border-blue-600"
-                              }`}>
-                                {itemStatus}
-                              </span>
-                              {item.lineTotal > 0 && (
-                                <span className="text-[9px] font-medium opacity-60 ml-auto">
-                                  ₹{item.lineTotal.toFixed(2)}
-                                </span>
-                              )}
-                            </div>
+                        <div className={`flex flex-col p-2 rounded-lg border transition-all max-w-[220px] ${
+                          isCancelled 
+                            ? "bg-red-50 border-red-100 text-red-700 opacity-80" 
+                            : "bg-blue-50/50 border-blue-100 text-blue-900 shadow-sm"
+                        }`}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`text-[11px] font-bold truncate ${isCancelled ? "line-through" : ""}`} title={item.productName || item.name}>
+                              {item.productName || item.name || "Medicine"}
+                            </span>
+                            <span className="text-[10px] font-black bg-white/50 px-1.5 py-0.5 rounded border border-current/10">
+                              x{quantity}
+                            </span>
                           </div>
-                        );
-                      })}
-                          {(order.items?.length === 0 && order.cartItems?.length === 0) && <span className="text-gray-400">No items</span>}
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full border ${
+                              isCancelled 
+                                ? "bg-red-600 text-white border-red-600" 
+                                : itemStatus === "DELIVERED" 
+                                  ? "bg-emerald-600 text-white border-emerald-600"
+                                  : "bg-blue-600 text-white border-blue-600"
+                            }`}>
+                              {itemStatus}
+                            </span>
+                            <span className="text-[9px] font-medium opacity-60 ml-auto">
+                              ₹{unitPrice.toFixed(2)}/unit
+                            </span>
+                          </div>
                         </div>
                       </td>
-                      <td className="p-3 font-medium">
-                        ₹{order.totalAmt ?? 0}
+                      <td className="p-3">
+                        <div className="flex flex-col font-medium">
+                           <span className={isCancelled ? "line-through text-gray-400" : "text-blue-700 font-bold"}>
+                             ₹{itemTotal.toFixed(2)}
+                           </span>
+                           <span className="text-[10px] text-gray-400">Order: ₹{order.payableAmount || 0}</span>
+                        </div>
                       </td>
                       <td className="p-3">
                         {Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) > 0 ? (
