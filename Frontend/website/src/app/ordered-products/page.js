@@ -53,6 +53,7 @@ export default function OrderedProductsPage() {
     const [trackingData, setTrackingData] = useState(null);
     const [trackingLoading, setTrackingLoading] = useState(false);
     const [cancelling, setCancelling] = useState(null);
+    const [activeFilter, setActiveFilter] = useState('ALL');
     const CACHE_DURATION = 5 * 60 * 1000;
 
     const getCacheKey = useCallback((pageNum) => `page_${pageNum}`, []);
@@ -118,8 +119,27 @@ export default function OrderedProductsPage() {
         loadOrders(page);
     }, [loadOrders, page]);
 
-    const orderedProducts = useMemo(() => flattenOrderedProducts(orders), [orders]);
-    const deliveredCount = orderedProducts.filter((item) => item.isDelivered).length;
+    const allProducts = useMemo(() => flattenOrderedProducts(orders), [orders]);
+    
+    const filteredProducts = useMemo(() => {
+        if (activeFilter === 'ALL') return allProducts;
+        if (activeFilter === 'ACTIVE') {
+            return allProducts.filter(item => 
+                !item.isCancelled && 
+                !item.isDelivered && 
+                ['PLACED', 'CONFIRMED', 'DISPATCHED'].includes(String(item.status || '').toUpperCase())
+            );
+        }
+        if (activeFilter === 'DELIVERED') {
+            return allProducts.filter(item => item.isDelivered && !item.isCancelled);
+        }
+        if (activeFilter === 'CANCELLED') {
+            return allProducts.filter(item => item.isCancelled);
+        }
+        return allProducts;
+    }, [allProducts, activeFilter]);
+
+    const deliveredCount = allProducts.filter((item) => item.isDelivered).length;
     const pendingCount = orderedProducts.length - deliveredCount;
 
     const handleDownloadInvoice = useCallback((orderId) => {
@@ -220,13 +240,40 @@ export default function OrderedProductsPage() {
                         </button>
                         <h1 className="text-2xl font-black text-slate-900 tracking-tight">Orders History</h1>
                         <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                            <span>{orderedProducts.length} Items</span>
+                            <span>{allProducts.length} Items</span>
                             <span className="text-slate-200">/</span>
                             <span className="text-emerald-600">{deliveredCount} Arrived</span>
-                            {total > orderedProducts.length && (
+                            {total > allProducts.length && (
                                 <span className="text-amber-500">{total} Total</span>
                             )}
                         </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 p-1.5 bg-white border border-slate-100 rounded-2xl shadow-sm overflow-x-auto no-scrollbar">
+                        {[
+                            { id: 'ALL', label: 'All Orders', icon: ShoppingBag },
+                            { id: 'ACTIVE', label: 'Processing', icon: RefreshCw },
+                            { id: 'DELIVERED', label: 'Delivered', icon: Truck },
+                            { id: 'CANCELLED', label: 'Cancelled', icon: X }
+                        ].map((tab) => (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveFilter(tab.id)}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
+                                    activeFilter === tab.id 
+                                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-100 scale-[1.02]" 
+                                        : "text-slate-400 hover:text-slate-900 hover:bg-slate-50"
+                                }`}
+                            >
+                                <tab.icon size={12} className={activeFilter === tab.id && tab.id === 'ACTIVE' ? "animate-spin-slow" : ""} />
+                                {tab.label}
+                                {activeFilter === tab.id && (
+                                    <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[8px] ${activeFilter === 'ALL' ? 'bg-indigo-500 text-white' : 'bg-white/20'}`}>
+                                        {filteredProducts.length}
+                                    </span>
+                                )}
+                            </button>
+                        ))}
                     </div>
 
                     <button
@@ -239,21 +286,22 @@ export default function OrderedProductsPage() {
                     </button>
                 </div>
 
-                {(loading && orderedProducts.length === 0) ? (
+                {(loading && filteredProducts.length === 0) ? (
                     <div className="space-y-4">
                         {[1, 2, 3].map((i) => (
                             <div key={i} className="h-40 animate-pulse rounded-2xl border border-slate-100 bg-white" />
                         ))}
                     </div>
-                ) : orderedProducts.length === 0 ? (
+                ) : filteredProducts.length === 0 ? (
                     <div className="bg-white rounded-3xl border border-slate-100 p-12 text-center max-w-xl mx-auto shadow-sm">
                         <PackageSearch className="w-16 h-16 mx-auto text-slate-200 mb-4" />
-                        <h2 className="text-2xl font-bold text-gray-900 mb-2">Empty Inbox</h2>
-                        <p className="text-slate-500 font-medium">Your purchase journey hasn't started yet.</p>
+                        <h2 className="text-2xl font-bold text-gray-900 mb-2">No results found</h2>
+                        <p className="text-slate-500 font-medium">Try changing your filter or sync your orders.</p>
+                        <button onClick={handleRefresh} className="mt-6 text-indigo-600 font-black text-xs uppercase tracking-widest hover:underline">Sync Now</button>
                     </div>
                 ) : (
                     <div className="space-y-4">
-                        {orderedProducts.map((item) => {
+                        {filteredProducts.map((item) => {
                             const meta = getOrderStatusMeta(item.status);
                             const isDelivered = item.isDelivered;
                             const isCancelled = String(item.status || '').toUpperCase() === 'CANCELLED';
