@@ -2604,6 +2604,23 @@ export const cancelMyOrderItem = async (req, res) => {
     if (activeCount === 0) {
       order.status = "CANCELLED";
       order.orderStatus = "CANCELLED";
+      
+      // Notify Shiprocket if dispatched
+      if (previousStatus === "DISPATCHED" && order.shiprocketShipmentId) {
+        try {
+          const cancelRes = await cancelShipment(order.shiprocketShipmentId);
+          if (cancelRes?.status === 200 || cancelRes?.status_code === 200 || cancelRes?.success) {
+            order.shiprocketCancelStatus = "success";
+          } else {
+            order.shiprocketCancelStatus = "failed";
+            order.shiprocketCancelError = cancelRes?.message || "Failed to cancel shipment on Shiprocket";
+          }
+        } catch (err) {
+          console.error("[CANCEL_SHIPMENT_ERROR]", err);
+          order.shiprocketCancelStatus = "failed";
+          order.shiprocketCancelError = err.message;
+        }
+      }
     }
 
     const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)) || 0);
@@ -2881,6 +2898,23 @@ export const updateOrderStatus = async (req, res) => {
           }
         }
 
+        // Notify Shiprocket if dispatched
+        if (previousStatus === "DISPATCHED" && order.shiprocketShipmentId) {
+          try {
+            const cancelRes = await cancelShipment(order.shiprocketShipmentId);
+            if (cancelRes?.status === 200 || cancelRes?.status_code === 200 || cancelRes?.success) {
+              order.shiprocketCancelStatus = "success";
+            } else {
+              order.shiprocketCancelStatus = "failed";
+              order.shiprocketCancelError = cancelRes?.message || "Failed to cancel shipment on Shiprocket";
+            }
+          } catch (err) {
+            console.error("[CANCEL_SHIPMENT_ERROR_ADMIN]", err);
+            order.shiprocketCancelStatus = "failed";
+            order.shiprocketCancelError = err.message;
+          }
+        }
+
         const paidAmount = inferPaidAmount(order);
         if (paidAmount > 0) {
           // Immediately initiate refund process
@@ -3124,10 +3158,18 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
 
     // If it was DISPATCHED or has AWB, and is now CANCELLED or RETURNED, we deduct shipping
     if ((prevStatus === "DISPATCHED" || hasAwb) && ["RETURNED", "CANCELLED"].includes(currentStatus)) {
-      deductionAmount = Number(lockedOrder.shiprocketChargeAmount || lockedOrder.shiprocketCourierRate || 0);
-      if (deductionAmount > 0) {
-        lockedOrder.refundDeduction = deductionAmount;
-        lockedOrder.refundDeductionReason = `Logistics fee deduction for ${currentStatus === "RETURNED" ? "RTO" : "Late Cancellation"}`;
+      // NEW: If cancellation was successful on Shiprocket, we assume no charge (Full refund for CX)
+      const srCancelled = lockedOrder.shiprocketCancelStatus === "success";
+
+      if (currentStatus === "CANCELLED" && srCancelled) {
+        deductionAmount = 0;
+        console.log(`[REFUND_PROCESS] Shiprocket cancellation was SUCCESS. Waiving deduction for order ${lockedOrder._id}`);
+      } else {
+        deductionAmount = Number(lockedOrder.shiprocketChargeAmount || lockedOrder.shiprocketCourierRate || 0);
+        if (deductionAmount > 0) {
+          lockedOrder.refundDeduction = deductionAmount;
+          lockedOrder.refundDeductionReason = `Logistics fee deduction for ${currentStatus === "RETURNED" ? "RTO" : "Late Cancellation"}`;
+        }
       }
     }
 
