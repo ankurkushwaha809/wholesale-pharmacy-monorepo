@@ -190,9 +190,19 @@ const Orders = () => {
     await Promise.allSettled([fetchOrders(), fetchWalletBalance()]);
   }, [fetchOrders, fetchWalletBalance]);
 
+  const [searchParams] = useSearchParams();
+  
   useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    if (tabParam) {
+      // Find the tab key that matches the label or key
+      const matchedTab = TABS.find(t => t.key === tabParam || t.label === tabParam);
+      if (matchedTab) {
+        setActiveTab(matchedTab.key);
+      }
+    }
     refreshAllData();
-  }, [refreshAllData]);
+  }, [searchParams, refreshAllData]);
 
   const filteredOrders = orders.filter((o) => {
     const s = (o.status || "").toUpperCase();

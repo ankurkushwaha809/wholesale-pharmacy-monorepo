@@ -2373,8 +2373,8 @@ export const cancelOrderItem = async (req, res) => {
     }
 
     // 3. Recalculate order totals
-    // Use a fresh check to see if there are any items left that are NOT cancelled
-    const activeItems = (order.items || []).filter(i => i.isCancelled === false);
+    // Use a robust check: any item that is NOT explicitly marked as cancelled is active
+    const activeItems = (order.items || []).filter(i => i.isCancelled !== true);
     
     if (activeItems.length === 0) {
       // If no items left, cancel the whole order
@@ -3130,7 +3130,7 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       }
     }
 
-    if (walletUsed > 0 && (!lockedOrder.walletRefunded || targetItem)) {
+    if (originalWallet > 0 && (!lockedOrder.walletRefunded || targetItem)) {
       if (finalWalletRefund > 0) {
         const walletCredit = await creditWalletRefund({
           order: lockedOrder,
@@ -3139,10 +3139,10 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
         });
         refundedToWallet = walletCredit.amount;
       } else {
-        console.log(`[REFUND_PROCESS] Wallet portion (${walletUsed}) fully consumed by deduction (${deductionAmount}) for order ${lockedOrder._id}`);
+        console.log(`[REFUND_PROCESS] Wallet portion (${originalWallet}) fully consumed by deduction (${deductionAmount}) for order ${lockedOrder._id}`);
       }
       if (!targetItem) lockedOrder.walletRefunded = true;
-    } else if (walletUsed > 0 && lockedOrder.walletRefunded) {
+    } else if (originalWallet > 0 && lockedOrder.walletRefunded) {
       refundedToWallet = finalWalletRefund;
     }
 
