@@ -713,7 +713,8 @@ const Orders = () => {
                            
                            // If item is not cancelled, show original payment status (usually Paid)
                            if (!isCancelled) {
-                             if (ps === "paid" || ps === "refund_pending") {
+                             // Even if order status is 'refunded' (partial), this specific item is still PAID
+                             if (ps === "paid" || ps === "refund_pending" || ps === "refunded") {
                                return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-100">PAID</span>;
                              }
                              return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-gray-50 text-gray-700 border-gray-100">{ps.toUpperCase()}</span>;

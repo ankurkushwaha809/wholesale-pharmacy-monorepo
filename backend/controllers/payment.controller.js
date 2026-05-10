@@ -3115,7 +3115,10 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
     } else {
       lockedOrder.refundProcessed = true;
       lockedOrder.refundAt = new Date();
-      lockedOrder.paymentStatus = "refunded";
+      // Only set global status to 'refunded' if it's NOT a partial (targetItem) refund
+      if (!targetItem) {
+        lockedOrder.paymentStatus = "refunded";
+      }
       lockedOrder.refundError = null;
       lockedOrder.refundStatus = "completed";
       lockedOrder.refundFailureReason = null;
