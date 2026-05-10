@@ -2112,196 +2112,46 @@ const inferPaidAmount = (order) => {
 };
 
 const attemptShiprocketCancellation = async (order) => {
-  const normalizedShipmentId = String(order.shiprocketShipmentId || "").split(",")[0].trim();
   const normalizedOrderId = String(order.shiprocketOrderId || "").trim();
-  if (!normalizedShipmentId && !normalizedOrderId) {
-    console.info("[shiprocket-cancel] skipped - no Shiprocket reference", {
-      orderId: String(order._id || ""),
-    });
-    return {
-      ok: true,
-      noAction: true,
-      message: "No Shiprocket reference found. Cancellation skipped on Shiprocket.",
-      stage: "none",
-    };
+  const normalizedShipmentId = String(order.shiprocketShipmentId || "").split(",")[0].trim();
+
+  if (!normalizedOrderId && !normalizedShipmentId) {
+    return { ok: true, noAction: true, message: "No Shiprocket reference found.", stage: "none" };
   }
 
-  const isAlreadyShippedError = (statusCode, message) => {
-    const text = String(message || "").toLowerCase();
-    return (
-      statusCode === 409 ||
-      statusCode === 422 ||
-      text.includes("already shipped") ||
-      text.includes("in transit") ||
-      text.includes("out for delivery") ||
-      text.includes("delivered")
-    );
-  };
-
-  const isNoRecordError = (statusCode, message) => {
-    const text = String(message || "").toLowerCase();
-    return statusCode === 404 || text.includes("not found") || text.includes("does not exist") || text.includes("already cancel");
-  };
-
-  const tryShipmentCancel = async () => {
-    if (!normalizedShipmentId) return null;
-    return cancelShipment(Number(normalizedShipmentId) || normalizedShipmentId);
-  };
-
-  const tryOrderCancel = async () => {
-    if (!normalizedOrderId) return null;
-    return cancelOrder(normalizedOrderId);
-  };
-
-  const extractMessage = (response) =>
-    response?.message || response?.status || response?.response?.message || response?.response?.status || "";
-
-  const logSuccess = (stage, message) => {
-    console.info("[shiprocket-cancel] success", {
-      stage,
-      orderId: String(order._id || ""),
-      shipmentId: normalizedShipmentId || null,
-      shiprocketOrderId: normalizedOrderId || null,
-      message,
-    });
-  };
-
-  const logFailure = (stage, message, payload = null) => {
-    console.error("[shiprocket-cancel] failure", {
-      stage,
-      orderId: String(order._id || ""),
-      shipmentId: normalizedShipmentId || null,
-      shiprocketOrderId: normalizedOrderId || null,
-      message,
-      payload,
-    });
-  };
-
-  order.shiprocketCancelAttempts = Number(order.shiprocketCancelAttempts || 0) + 1;
-  order.shiprocketCancelLastTriedAt = new Date();
-
   try {
-    if (normalizedShipmentId) {
-      try {
-        const shiprocketRes = await tryShipmentCancel();
-        const srMessage = extractMessage(shiprocketRes) || "Shipment cancelled on Shiprocket";
-        order.shiprocketCancelStatus = "success";
-        order.shiprocketCancelError = null;
-        logSuccess("cancel_shipment", srMessage);
-        return { ok: true, message: `Shipment cancelled on Shiprocket (${srMessage}).`, stage: "cancel_shipment" };
-      } catch (shipmentErr) {
-        const shipmentPayload = shipmentErr.shiprocket || shipmentErr.response?.data || { message: shipmentErr.message };
-        const shipmentStatusCode = Number(
-          shipmentPayload?.status || shipmentPayload?.response?.status || shipmentErr?.response?.status || 0
-        );
-        const shipmentMessage = extractShiprocketErrorMessage(shipmentPayload);
-
-        if (isAlreadyShippedError(shipmentStatusCode, shipmentMessage)) {
-          order.shiprocketCancelStatus = "failed";
-          order.shiprocketCancelError = "Order already shipped on Shiprocket. Cancellation prevented.";
-          logFailure("already_shipped", shipmentMessage, shipmentPayload);
-          return {
-            ok: false,
-            reason: "already_shipped",
-            message: "Order already shipped on Shiprocket. Cancellation prevented.",
-            shiprocketError: shipmentPayload,
-          };
-        }
-
-        const noShipmentRecord = isNoRecordError(shipmentStatusCode, shipmentMessage);
-        if (!noShipmentRecord) {
-          throw shipmentErr;
-        }
-
-        if (normalizedOrderId) {
-          const orderCancelRes = await tryOrderCancel();
-          const orderCancelMessage = extractMessage(orderCancelRes) || "Order cancelled on Shiprocket";
-          order.shiprocketCancelStatus = "success";
-          order.shiprocketCancelError = null;
-          logSuccess("cancel_order_fallback", orderCancelMessage);
-          return {
-            ok: true,
-            message: `Order cancelled on Shiprocket (${orderCancelMessage}).`,
-            stage: "cancel_order",
-          };
-        }
-
-        order.shiprocketCancelStatus = "not_required";
-        order.shiprocketCancelError = null;
-        console.info("[shiprocket-cancel] no-op", {
-          orderId: String(order._id || ""),
-          shipmentId: normalizedShipmentId || null,
-          shiprocketOrderId: normalizedOrderId || null,
-          message: shipmentMessage,
-        });
-        return {
-          ok: true,
-          noAction: true,
-          message: "No Shiprocket shipment/order exists. Nothing to cancel on Shiprocket.",
-          stage: "no_record",
-        };
-      }
-    }
-
-    if (normalizedOrderId) {
-      const orderCancelRes = await tryOrderCancel();
-      const orderCancelMessage = extractMessage(orderCancelRes) || "Order cancelled on Shiprocket";
+    const cancelRes = await cancelShiprocketOrders([normalizedOrderId || normalizedShipmentId]);
+    const srMessage = cancelRes?.message || "Order cancelled on Shiprocket";
+    if (cancelRes?.status === 200 || cancelRes?.status_code === 200 || cancelRes?.success) {
       order.shiprocketCancelStatus = "success";
       order.shiprocketCancelError = null;
-      logSuccess("cancel_order", orderCancelMessage);
-      return { ok: true, message: `Order cancelled on Shiprocket (${orderCancelMessage}).`, stage: "cancel_order" };
-    }
+      return { ok: true, message: `Cancelled on Shiprocket: ${srMessage}`, stage: "cancel_orders" };
+    } else {
+      const lowerMsg = String(srMessage).toLowerCase();
+      const isAlreadyShipped = lowerMsg.includes("already shipped") || lowerMsg.includes("delivered") || lowerMsg.includes("shipped");
 
-    order.shiprocketCancelStatus = "not_required";
-    order.shiprocketCancelError = null;
-    return {
-      ok: true,
-      noAction: true,
-      message: "No Shiprocket reference found. Cancellation skipped on Shiprocket.",
-      stage: "none",
-    };
+      if (isAlreadyShipped) {
+        order.shiprocketCancelStatus = "failed";
+        order.shiprocketCancelError = "Already shipped/delivered on Shiprocket.";
+        return { ok: false, reason: "already_shipped", message: order.shiprocketCancelError, shiprocketError: cancelRes };
+      }
+
+      const isNoRecord = lowerMsg.includes("not found") || lowerMsg.includes("does not exist") || lowerMsg.includes("already cancel");
+      if (isNoRecord) {
+        order.shiprocketCancelStatus = "success";
+        order.shiprocketCancelError = null;
+        return { ok: true, noAction: true, message: "No Shiprocket record or already cancelled.", stage: "no_record" };
+      }
+
+      order.shiprocketCancelStatus = "failed";
+      order.shiprocketCancelError = srMessage;
+      return { ok: false, message: srMessage, shiprocketError: cancelRes };
+    }
   } catch (err) {
     const payload = err.shiprocket || err.response?.data || { message: err.message };
-    const statusCode = Number(payload?.status || payload?.response?.status || err?.response?.status || 0);
-    const errMessage = extractShiprocketErrorMessage(payload);
-
-    if (isAlreadyShippedError(statusCode, errMessage)) {
-      order.shiprocketCancelStatus = "failed";
-      order.shiprocketCancelError = "Order already shipped on Shiprocket. Cancellation prevented.";
-      logFailure("already_shipped", errMessage, payload);
-      return {
-        ok: false,
-        reason: "already_shipped",
-        message: "Order already shipped on Shiprocket. Cancellation prevented.",
-        shiprocketError: payload,
-      };
-    }
-
-    if (isNoRecordError(statusCode, errMessage)) {
-      order.shiprocketCancelStatus = "not_required";
-      order.shiprocketCancelError = null;
-      console.info("[shiprocket-cancel] no-op", {
-        orderId: String(order._id || ""),
-        shipmentId: normalizedShipmentId || null,
-        shiprocketOrderId: normalizedOrderId || null,
-        message: errMessage,
-      });
-      return {
-        ok: true,
-        noAction: true,
-        message: "No Shiprocket shipment/order exists. Nothing to cancel on Shiprocket.",
-        stage: "no_record",
-      };
-    }
-
     order.shiprocketCancelStatus = "failed";
-    order.shiprocketCancelError = errMessage;
-    logFailure(normalizedShipmentId ? "cancel_shipment" : "cancel_order", errMessage, payload);
-    return {
-      ok: false,
-      message: `Shiprocket cancellation failed. Use retry action. Reason: ${errMessage}`,
-      shiprocketError: payload,
-    };
+    order.shiprocketCancelError = extractShiprocketErrorMessage(payload);
+    return { ok: false, message: order.shiprocketCancelError, shiprocketError: payload };
   }
 };
 
@@ -2829,7 +2679,7 @@ export const updateOrderStatus = async (req, res) => {
         });
       }
 
-      const transition = canTransitionOrderStatus(previousStatus, requestedStatus);
+      const transition = canTransitionOrderStatus(previousStatus, requestedStatus, { allowSame: false });
       if (!transition.ok) {
         return res.status(409).json({
           message: transition.message,
