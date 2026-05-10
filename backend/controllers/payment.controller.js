@@ -2409,6 +2409,8 @@ export const cancelOrderItem = async (req, res) => {
       } catch (refundErr) {
         console.error("[PARTIAL_REFUND_FAILED]", refundErr);
         order.paymentStatus = "refund_pending";
+        order.refundError = refundErr.message || "Partial refund failed";
+        order.refundFailureReason = refundErr.message || "Partial refund failed";
       }
     }
 
@@ -2527,6 +2529,8 @@ export const cancelMyOrderItem = async (req, res) => {
       } catch (refundErr) {
         console.error("[PARTIAL_REFUND_USER_FAILED]", refundErr);
         order.paymentStatus = "refund_pending";
+        order.refundError = refundErr.message || "Partial refund (user) failed";
+        order.refundFailureReason = refundErr.message || "Partial refund (user) failed";
       }
     }
 
@@ -3009,6 +3013,8 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
     let gatewayRefundAmount = 0;
     let finalWalletRefund = 0;
 
+    console.log(`[REFUND_PROCESS] Starting for order ${lockedOrder._id}. CustomAmount: ${customRefundAmount}, OriginalRazorpay: ${originalRazorpay}, OriginalWallet: ${originalWallet}`);
+
     if (customRefundAmount !== null) {
       // Partial Refund Distribution
       const refundToProcess = Number(customRefundAmount);
@@ -3016,10 +3022,12 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       gatewayRefundAmount = Math.min(refundToProcess, originalRazorpay);
       // Remaining goes to wallet
       finalWalletRefund = Math.max(0, refundToProcess - gatewayRefundAmount);
+      console.log(`[REFUND_PROCESS] Partial Distribution: gatewayRefundAmount=${gatewayRefundAmount}, finalWalletRefund=${finalWalletRefund}`);
     } else {
       // Full Refund Distribution
       gatewayRefundAmount = originalRazorpay;
       finalWalletRefund = originalWallet;
+      console.log(`[REFUND_PROCESS] Full Distribution: gatewayRefundAmount=${gatewayRefundAmount}, finalWalletRefund=${finalWalletRefund}`);
     }
 
     if (deductionAmount > 0) {
