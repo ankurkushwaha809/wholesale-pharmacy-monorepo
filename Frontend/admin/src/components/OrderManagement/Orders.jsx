@@ -377,8 +377,7 @@ const Orders = () => {
         if (isDispatched || hasAwb) {
           const confirmed = window.confirm(
             `⚠️ ATTENTION: This order is already DISPATCHED or has an AWB.\n\n` +
-            `Shiprocket logistics charges (Rs. ${charge.toFixed(2)}) have been paid and are NON-REFUNDABLE.\n\n` +
-            `If you proceed, this amount will be DEDUCTED from the customer's refund.\n\n` +
+            `If you cancel this order, a cancellation request will be sent to Shiprocket to recover the logistics charges (Rs. ${charge.toFixed(2)}).\n\n` +
             `Do you want to proceed with cancellation?`
           );
           if (!confirmed) return;
@@ -484,8 +483,7 @@ const Orders = () => {
         const confirmed = window.confirm(
           `⚠️ BULK CANCELLATION WARNING\n\n` +
           `${dispatchedOrders.length} of the ${selectedOrders.length} selected orders have already been DISPATCHED.\n\n` +
-          `Total non-refundable logistics charges: Rs. ${totalDeduction.toFixed(2)}\n\n` +
-          `This total amount will be DEDUCTED from the customer refunds.\n\n` +
+          `Cancellation requests will be sent to Shiprocket to recover the logistics charges (Rs. ${totalDeduction.toFixed(2)}).\n\n` +
           `Do you want to proceed?`
         );
         if (!confirmed) return;
