@@ -721,7 +721,7 @@ const Orders = () => {
                            }
 
                            // If item IS cancelled, show its specific refund status
-                           const itemRefundStatus = String(item.refundStatus || (ps === "refund_pending" ? "pending" : "none")).toLowerCase();
+                           const itemRefundStatus = String((item.refundStatus && item.refundStatus !== 'none') ? item.refundStatus : (ps === "refund_pending" ? "pending" : "none")).toLowerCase();
                            
                            if (itemRefundStatus === "completed" || ps === "refunded") {
                              return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-100">REFUNDED</span>;
@@ -738,16 +738,16 @@ const Orders = () => {
                       <td className="p-3">
                         <span
                           className={`px-2 py-0.5 rounded text-xs ${
-                            status === "DELIVERED"
+                            itemStatus === "DELIVERED"
                               ? "bg-green-100 text-green-800"
-                              : status === "CANCELLED"
+                              : itemStatus === "CANCELLED"
                                 ? "bg-red-100 text-red-800"
-                                : status === "DISPATCHED"
+                                : itemStatus === "DISPATCHED"
                                   ? "bg-blue-100 text-blue-800"
                                   : "bg-amber-100 text-amber-800"
                           }`}
                         >
-                          {status}
+                          {itemStatus}
                         </span>
                       </td>
                       <td className="p-3 text-xs text-gray-600 font-mono">

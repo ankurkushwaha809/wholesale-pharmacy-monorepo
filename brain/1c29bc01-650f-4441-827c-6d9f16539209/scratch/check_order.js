@@ -17,11 +17,6 @@ async function checkOrderState() {
         if (orders.length > 0) {
             console.log("ORDER STATE:");
             console.log(JSON.stringify(orders[0], null, 2));
-        } else {
-            // Try searching by _id if orderId is different
-            const allOrders = await Order.find().sort({ createdAt: -1 }).limit(1);
-            console.log("MOST RECENT ORDER STATE:");
-            console.log(JSON.stringify(allOrders[0], null, 2));
         }
 
         process.exit(0);
