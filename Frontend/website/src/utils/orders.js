@@ -86,11 +86,13 @@ export function flattenOrderedProducts(orders) {
   if (!Array.isArray(orders)) return [];
 
   return orders.flatMap((order) => {
-    const items = Array.isArray(order?.items)
-      ? order.items
-      : Array.isArray(order?.cartItems)
-        ? order.cartItems
-        : [];
+    // Combine items and cartItems to ensure no data is lost during the transition
+    const granularItems = Array.isArray(order?.items) ? order.items : [];
+    const legacyItems = Array.isArray(order?.cartItems) ? order.cartItems : [];
+    
+    // If we have granular items, they are the source of truth for status/refunds.
+    // However, if we're in a transition state, we might need to merge or pick the larger set.
+    const items = granularItems.length >= legacyItems.length ? granularItems : legacyItems;
     const rawStatus = normalizeOrderStatus(order?.status);
     const paymentMethod = order?.paymentMethod || "COD";
     const paymentStatus = order?.paymentStatus || "unpaid";

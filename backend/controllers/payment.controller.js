@@ -2427,9 +2427,13 @@ export const cancelMyOrderItem = async (req, res) => {
       return res.status(404).json({ message: "Order not found or not authorized" });
     }
 
-    const item = order.items.find(i => String(i.product) === String(productId) || String(i._id) === String(productId));
+    let item = order.items.find(i => String(i.product) === String(productId) || String(i._id) === String(productId));
+    if (!item && order.cartItems && order.cartItems.length > 0) {
+      item = order.cartItems.find(i => String(i.product) === String(productId) || String(i._id) === String(productId));
+    }
+
     if (!item) {
-      console.warn(`[CANCEL_ITEM_DEBUG] Item not found in order. ProductId: ${productId}, Items available: ${order.items.map(i => i.product)}`);
+      console.warn(`[CANCEL_ITEM_DEBUG] Item not found in order. ProductId: ${productId}`);
       return res.status(404).json({ message: "Item not found in order" });
     }
 
