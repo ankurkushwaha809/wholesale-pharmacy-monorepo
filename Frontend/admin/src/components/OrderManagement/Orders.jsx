@@ -225,14 +225,37 @@ const Orders = () => {
     const rs = (o.refundStatus || "").toLowerCase();
 
     if (activeTab === "all") return true;
-    if (activeTab === "refunds") return ps === "refund_pending" || rs === "processing";
+
+    // Get items to check granular statuses
+    const items = (o.items && o.items.length > 0 ? o.items : o.cartItems || []);
+    
+    if (activeTab === "CANCELLED") {
+      const hasCancelledItems = items.some(i => i.isCancelled === true || String(i.status || "").toUpperCase() === "CANCELLED");
+      return s === "CANCELLED" || hasCancelledItems;
+    }
+
+    if (activeTab === "refunds") {
+      const hasRefundPendingItems = items.some(i => ["processing", "pending"].includes(String(i.refundStatus || "").toLowerCase()));
+      return ps === "refund_pending" || rs === "processing" || hasRefundPendingItems;
+    }
+
     if (activeTab === "failed") {
       const hasBalanceIssue = /insufficient balance|minimum required balance|recharge|wallet/i.test(o.shiprocketBalanceWarning || o.shiprocketMessage || "");
       const hasPaymentIssue = ps === "unpaid" && (o.paymentMethod || "ONLINE") === "ONLINE" && s !== "PLACED";
       const hasRefundIssue = rs === "failed";
-      return hasBalanceIssue || hasPaymentIssue || hasRefundIssue;
+      const hasItemRefundIssue = items.some(i => String(i.refundStatus || "").toLowerCase() === "failed");
+      return hasBalanceIssue || hasPaymentIssue || hasRefundIssue || hasItemRefundIssue;
     } 
-    return s === activeTab;
+
+    // For other status tabs (PLACED, CONFIRMED, etc.)
+    // An order shows up if it has ANY item that is NOT cancelled and matches the status
+    const hasMatchingActiveItem = items.some(i => {
+      const isItemCancelled = i.isCancelled === true || String(i.status || "").toUpperCase() === "CANCELLED";
+      const itStatus = String(i.status || o.status || "PLACED").toUpperCase();
+      return itStatus === activeTab && !isItemCancelled;
+    });
+
+    return s === activeTab || hasMatchingActiveItem;
   });
 
   const stats = {
@@ -248,17 +271,32 @@ const Orders = () => {
 
   const tabCounts = {
     all: orders.length,
-    PLACED: orders.filter((o) => (o.status || "").toUpperCase() === "PLACED").length,
-    CONFIRMED: orders.filter((o) => (o.status || "").toUpperCase() === "CONFIRMED").length,
-    DISPATCHED: orders.filter((o) => (o.status || "").toUpperCase() === "DISPATCHED").length,
+    PLACED: orders.filter((o) => {
+      const items = (o.items && o.items.length > 0 ? o.items : o.cartItems || []);
+      return items.some(i => (String(i.status || o.status || "PLACED").toUpperCase() === "PLACED") && !(i.isCancelled || String(i.status).toUpperCase() === "CANCELLED"));
+    }).length,
+    CONFIRMED: orders.filter((o) => {
+      const items = (o.items && o.items.length > 0 ? o.items : o.cartItems || []);
+      return items.some(i => (String(i.status || o.status || "").toUpperCase() === "CONFIRMED") && !(i.isCancelled || String(i.status).toUpperCase() === "CANCELLED"));
+    }).length,
+    DISPATCHED: orders.filter((o) => {
+      const items = (o.items && o.items.length > 0 ? o.items : o.cartItems || []);
+      return items.some(i => (String(i.status || o.status || "").toUpperCase() === "DISPATCHED") && !(i.isCancelled || String(i.status).toUpperCase() === "CANCELLED"));
+    }).length,
     failed: orders.filter((o) => {
       const s = (o.status || "").toUpperCase();
       const ps = (o.paymentStatus || "").toLowerCase();
       const rs = (o.refundStatus || "").toLowerCase();
+      const items = (o.items && o.items.length > 0 ? o.items : o.cartItems || []);
       const hasBalanceIssue = /insufficient balance|minimum required balance|recharge|wallet/i.test(o.shiprocketBalanceWarning || o.shiprocketMessage || "");
       const hasPaymentIssue = ps === "unpaid" && (o.paymentMethod || "ONLINE") === "ONLINE" && s !== "PLACED";
       const hasRefundIssue = rs === "failed";
-      return hasBalanceIssue || hasPaymentIssue || hasRefundIssue;
+      const hasItemRefundIssue = items.some(i => String(i.refundStatus || "").toLowerCase() === "failed");
+      return hasBalanceIssue || hasPaymentIssue || hasRefundIssue || hasItemRefundIssue;
+    }).length,
+    CANCELLED: orders.filter((o) => {
+      const items = (o.items && o.items.length > 0 ? o.items : o.cartItems || []);
+      return (o.status || "").toUpperCase() === "CANCELLED" || items.some(i => i.isCancelled || String(i.status).toUpperCase() === "CANCELLED");
     }).length,
     refunds: orders.filter((o) => {
       const ps = (o.paymentStatus || "").toLowerCase();
@@ -579,7 +617,23 @@ const Orders = () => {
                     ...item,
                     _parentOrder: order
                   }));
-                  return items;
+                  
+                  // SECONDARY FILTER: Only show items that match the current tab's context
+                  if (activeTab === "all") return items;
+                  
+                  return items.filter(it => {
+                    const isItemCancelled = it.isCancelled === true || String(it.status || "").toUpperCase() === "CANCELLED";
+                    const itemRefundFailed = String(it.refundStatus || "").toUpperCase() === "FAILED";
+                    const itemRefundPending = ["PROCESSING", "PENDING"].includes(String(it.refundStatus || "").toUpperCase());
+                    
+                    if (activeTab === "CANCELLED") return isItemCancelled;
+                    if (activeTab === "FAILED/ISSUES") return itemRefundFailed;
+                    if (activeTab === "REFUNDS") return itemRefundPending;
+                    
+                    // For status tabs (PLACED, CONFIRMED, etc.)
+                    const itStatus = String(it.status || order.status || "PLACED").toUpperCase();
+                    return itStatus === activeTab && !isItemCancelled;
+                  });
                 }).map((item, flatIdx) => {
                   const order = item._parentOrder;
                   const isSelected = selectedOrders.includes(order._id);
