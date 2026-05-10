@@ -218,6 +218,19 @@ const Orders = () => {
     }
     refreshAllData();
   }, [searchParams, refreshAllData]);
+
+  // Auto-polling to keep data synchronized (User cancellations, etc.)
+  useEffect(() => {
+    const pollInterval = setInterval(() => {
+      // Only poll if the tab is visible to save resources
+      if (document.visibilityState === "visible") {
+        console.log("[DASHBOARD_SYNC] Background refresh triggered...");
+        refreshAllData();
+      }
+    }, 60000); // Every 60 seconds
+
+    return () => clearInterval(pollInterval);
+  }, [refreshAllData]);
   
   const getEffectiveItems = (order) => {
     // Backend routes map DB 'items' to 'cartItems' for the API response
