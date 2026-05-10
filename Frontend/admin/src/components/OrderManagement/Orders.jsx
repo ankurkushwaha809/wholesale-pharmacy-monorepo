@@ -828,9 +828,7 @@ const Orders = () => {
                           <select
                             value={status}
                              onChange={(e) => {
-                              // Force conversion to string to avoid [object Object]
-                              const rawId = item.product?._id || item.product || item.productId || item._id;
-                              const idToPass = rawId ? String(rawId._id || rawId) : null;
+                              const idToPass = String(item.product?._id || item.product || item.productId || "");
                               
                               handleStatusChange(
                                 order._id,
@@ -839,7 +837,7 @@ const Orders = () => {
                                 idToPass
                               );
                             }}
-                            disabled={isUpdating || updatingId === (item.product?._id || item.product || item.productId || item._id ? String((item.product?._id || item.product || item.productId || item._id)._id || (item.product?._id || item.product || item.productId || item._id)) : null)}
+                            disabled={isUpdating || updatingId === `${order._id}-${idToPass}`}
                             className="text-xs border rounded px-2 py-1 bg-white disabled:opacity-60"
                           >
                             {statusOptions.map((opt) => (
