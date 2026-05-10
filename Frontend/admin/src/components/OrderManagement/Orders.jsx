@@ -192,6 +192,21 @@ const Orders = () => {
 
   const [searchParams] = useSearchParams();
   
+  const getItemId = (item) => {
+    if (!item) return null;
+    const rawId = item.product?._id || item.product || item.productId || item._id;
+    if (!rawId) return null;
+    
+    if (typeof rawId === 'string' && rawId !== "[object Object]") return rawId;
+    
+    if (typeof rawId === 'object') {
+      if (rawId._id) return String(rawId._id);
+      const s = String(rawId);
+      if (s !== "[object Object]") return s;
+    }
+    
+    return String(rawId);
+  };
   useEffect(() => {
     const tabParam = searchParams.get("tab");
     if (tabParam) {
@@ -261,8 +276,8 @@ const Orders = () => {
 
     // CRITICAL: If a specific item is being cancelled, use the granular endpoint
     if (normalizedTarget === "CANCELLED") {
-      if (itemId) {
-        console.log(`[ACTION] Item-level cancellation for ${orderId}, item ${itemId}`);
+      if (itemId && String(itemId) !== "[object Object]") {
+        console.log(`[ACTION] Item-level cancellation for ${orderId}, item:`, itemId);
         setUpdatingId(`${orderId}-${itemId}`);
         try {
           const result = await cancelOrderItem(orderId, itemId);
@@ -276,8 +291,9 @@ const Orders = () => {
           setUpdatingId(null);
         }
       } else {
-        // Safety: If somehow itemId is missing, block the action to prevent global order cancellation
+        // Safety: If somehow itemId is missing or malformed, block the action
         toast.error("Could not identify specific item for cancellation. Please refresh and try again.");
+        console.error("[CANCEL_ERROR] Missing or invalid itemId:", itemId);
         return;
       }
     }
@@ -828,8 +844,7 @@ const Orders = () => {
                           <select
                             value={status}
                              onChange={(e) => {
-                              const idToPass = String(item.product?._id || item.product || item.productId || "");
-                              
+                              const idToPass = getItemId(item);
                               handleStatusChange(
                                 order._id,
                                 e.target.value,
@@ -837,7 +852,7 @@ const Orders = () => {
                                 idToPass
                               );
                             }}
-                            disabled={isUpdating || updatingId === `${order._id}-${idToPass}`}
+                            disabled={isUpdating || updatingId === `${order._id}-${getItemId(item)}`}
                             className="text-xs border rounded px-2 py-1 bg-white disabled:opacity-60"
                           >
                             {statusOptions.map((opt) => (
