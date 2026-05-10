@@ -2989,16 +2989,19 @@ export const updateOrderStatus = async (req, res) => {
         if (requestedStatus === "DISPATCHED") {
           const dispatchRes = await processShiprocketDispatch(order);
           if (!dispatchRes.ok) {
-             return res.status(400).json({
-               message: dispatchRes.message,
-               shiprocketError: dispatchRes.error
-             });
+            return res.status(400).json({
+              message: dispatchRes.message,
+              shiprocketError: dispatchRes.error
+            });
           }
           awbError = dispatchRes.awbError;
         }
+      } catch (err) {
+        return res.status(500).json({ message: err.message });
       }
-       }
     }
+  }
+}
 
     const excludedFields = ["status", "orderId", "forceCancel", "walletRefunded", "refundStatus", "paymentStatus", "refundAmount", "refundId"];
     Object.keys(fields).forEach((key) => {
