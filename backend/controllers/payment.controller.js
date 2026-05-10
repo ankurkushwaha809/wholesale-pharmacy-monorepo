@@ -269,9 +269,13 @@ async function processShiprocketDispatch(order) {
     applyShiprocketBalanceDeduction(order, shiprocketBalanceBefore, shiprocketBalanceAfter);
 
     if (!order.shiprocketAwb) {
-      return { ok: false, message: awbError?.message || "Failed to generate AWB on Shiprocket", error: awbError };
+      const msg = awbError?.message || "Failed to generate AWB on Shiprocket";
+      order.shiprocketMessage = msg;
+      await order.save();
+      return { ok: false, message: msg, error: awbError };
     }
 
+    order.shiprocketMessage = `Deduction: INR ${order.shiprocketChargeAmount || 0}`;
     await order.save();
     return { ok: true, awbError, order };
   } catch (err) {
@@ -2547,8 +2551,7 @@ export const updateBulkOrderStatus = async (req, res) => {
           continue;
         }
 
-        order.status = normalizedTarget;
-        order.orderStatus = normalizedTarget;
+        // REMOVED: order.status = normalizedTarget; (Moving this down to be atomic)
 
         // If cancelling, handle stock and refunds
         if (normalizedTarget === "CANCELLED") {
@@ -2611,13 +2614,17 @@ export const updateBulkOrderStatus = async (req, res) => {
             const dispatchResult = await processShiprocketDispatch(order);
             if (!dispatchResult.ok) {
               results.failed.push({ orderId, reason: dispatchResult.message });
+              // DO NOT SAVE the DISPATCHED status if it failed
               continue;
             }
             if (dispatchResult.awbError) {
-               // We log the AWB warning but count as success for status update
                console.warn(`[BULK_DISPATCH_AWB_WARNING] Order: ${orderId}`, dispatchResult.awbError);
             }
           }
+
+          // ONLY UPDATE STATUS IF ALL OTHER LOGIC (like dispatch) PASSED
+          order.status = normalizedTarget;
+          order.orderStatus = normalizedTarget;
         }
         
         await order.save();

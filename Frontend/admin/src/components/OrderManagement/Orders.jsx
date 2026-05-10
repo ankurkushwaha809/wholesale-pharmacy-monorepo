@@ -508,7 +508,9 @@ const Orders = () => {
       }
       
       if (failedCount > 0) {
-        toast.error(`${failedCount} orders failed to update. Check logs.`);
+        const firstError = result?.results?.failed?.[0];
+        const reason = firstError?.reason || "Check console for details";
+        toast.error(`${failedCount} orders failed: ${reason}`, { duration: 5000 });
         console.error("Bulk update failures:", result.results.failed);
       }
     } catch (error) {
