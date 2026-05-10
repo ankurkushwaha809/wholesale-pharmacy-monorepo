@@ -140,7 +140,7 @@ export default function OrderedProductsPage() {
     }, [allProducts, activeFilter]);
 
     const deliveredCount = allProducts.filter((item) => item.isDelivered).length;
-    const pendingCount = orderedProducts.length - deliveredCount;
+    const pendingCount = allProducts.length - deliveredCount;
 
     const handleDownloadInvoice = useCallback((orderId) => {
         const order = orders.find((entry) => String(entry?._id) === String(orderId));
