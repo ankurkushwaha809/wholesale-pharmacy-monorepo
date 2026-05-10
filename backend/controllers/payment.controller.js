@@ -2576,8 +2576,9 @@ export const updateBulkOrderStatus = async (req, res) => {
           continue;
         }
 
+        const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
         const normalizedTarget = normalizeOrderStatus(status);
-        const transition = canTransitionOrderStatus(order.status || order.orderStatus, normalizedTarget);
+        const transition = canTransitionOrderStatus(previousStatus, normalizedTarget);
         
         if (!transition.ok) {
           results.failed.push({ orderId, reason: transition.message });
@@ -2587,22 +2588,72 @@ export const updateBulkOrderStatus = async (req, res) => {
         order.status = normalizedTarget;
         order.orderStatus = normalizedTarget;
 
-        // Synchronize all active (non-cancelled) items with the new order status
-        if (order.items && order.items.length > 0) {
-          for (const item of order.items) {
-            if (!item.isCancelled && String(item.status || "").toUpperCase() !== "CANCELLED") {
-              item.status = normalizedTarget;
+        // If cancelling, handle stock and refunds
+        if (normalizedTarget === "CANCELLED") {
+          // 1. Restore Stock
+          if (!order.stockRestoredOnCancel) {
+            const itemsToProcess = (order.items && order.items.length > 0) ? order.items : (order.cartItems || []);
+            for (const item of itemsToProcess) {
+              const productId = item?.product?._id || item?.product;
+              if (productId) {
+                await Product.findByIdAndUpdate(productId, {
+                  $inc: { stockQuantity: Number(item.quantity || 1) },
+                });
+              }
+              // Mark item as cancelled
+              item.isCancelled = true;
+              item.status = "CANCELLED";
+            }
+            order.stockRestoredOnCancel = true;
+            if (order.items && order.items.length > 0) order.markModified('items');
+            if (order.cartItems && order.cartItems.length > 0) order.markModified('cartItems');
+          } else {
+             // Just ensure items are marked CANCELLED
+             const itemsToProcess = (order.items && order.items.length > 0) ? order.items : (order.cartItems || []);
+             for (const item of itemsToProcess) {
+               item.isCancelled = true;
+               item.status = "CANCELLED";
+             }
+             if (order.items && order.items.length > 0) order.markModified('items');
+             if (order.cartItems && order.cartItems.length > 0) order.markModified('cartItems');
+          }
+
+          // 2. Process Refund
+          const paidAmount = inferPaidAmount(order);
+          if (paidAmount > 0) {
+            try {
+              await order.save();
+              await processRefundInternal(
+                order,
+                req.user?._id || null,
+                req.user?._id || null,
+                req.headers,
+                req.ip,
+                previousStatus
+              );
+            } catch (refundErr) {
+              console.error(`[BULK_CANCEL_REFUND_FAILED] Order: ${orderId}`, refundErr);
+              // We continue even if refund fails (it will be in refund_pending)
             }
           }
-          order.markModified('items');
-        }
-        if (order.cartItems && order.cartItems.length > 0) {
-          for (const item of order.cartItems) {
-            if (!item.isCancelled && String(item.status || "").toUpperCase() !== "CANCELLED") {
-              item.status = normalizedTarget;
+        } else {
+          // For other statuses (CONFIRMED, DISPATCHED, etc.), just propagate to items
+          if (order.items && order.items.length > 0) {
+            for (const item of order.items) {
+              if (!item.isCancelled && String(item.status || "").toUpperCase() !== "CANCELLED") {
+                item.status = normalizedTarget;
+              }
             }
+            order.markModified('items');
           }
-          order.markModified('cartItems');
+          if (order.cartItems && order.cartItems.length > 0) {
+            for (const item of order.cartItems) {
+              if (!item.isCancelled && String(item.status || "").toUpperCase() !== "CANCELLED") {
+                item.status = normalizedTarget;
+              }
+            }
+            order.markModified('cartItems');
+          }
         }
         
         await order.save();
