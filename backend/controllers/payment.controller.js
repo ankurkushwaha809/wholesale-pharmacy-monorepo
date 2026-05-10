@@ -51,7 +51,6 @@ const resolveItemWeight = (weight) => {
 };
 
 const roundWeight = (weight) => Math.round(Number(weight || 0) * 100) / 100;
-const roundCurrency = (amount) => Math.round(Number(amount || 0) * 100) / 100;
 
 function timingSafeSignatureEqual(expectedHex, providedHex) {
   try {
