@@ -209,10 +209,12 @@ async function processShiprocketDispatch(order) {
 
     if (!order.shiprocketShipmentId) {
       try {
-        const srRes = await createShiprocketOrder(orderWithUser, selectedCourier);
-        if (srRes?.shipment_id) {
-          order.shiprocketShipmentId = String(srRes.shipment_id);
-          order.shiprocketOrderId = String(srRes.order_id);
+        const srRes = await createShiprocketOrder(courierSelection.payload, { selectedCourier });
+        if (srRes?.shipment_id || srRes?.data?.shipment_id) {
+          const sId = srRes?.shipment_id || srRes?.data?.shipment_id;
+          const oId = srRes?.order_id || srRes?.data?.order_id;
+          order.shiprocketShipmentId = String(sId);
+          order.shiprocketOrderId = String(oId);
         }
       } catch (srErr) {
         const payload = srErr.shiprocket || srErr.response?.data || {
