@@ -1448,47 +1448,41 @@ const extractShiprocketCharge = (payload) => {
   const parseNumber = (value) => {
     let numericValue = value;
     if (typeof value === "string") {
-      const cleaned = value
-        .replace(/,/g, "")
-        .replace(/[^0-9.-]/g, "")
-        .trim();
+      const cleaned = value.replace(/,/g, "").replace(/[^0-9.-]/g, "").trim();
       numericValue = cleaned;
     }
-
     const num = Number(numericValue);
     if (!Number.isFinite(num)) return null;
     if (num <= 0) return null;
     return Math.round(num * 100) / 100;
   };
 
-  for (const candidate of directCandidates) {
-    const amount = parseNumber(candidate);
-    if (amount != null) return { amount, currency };
-  }
-
   const visited = new Set();
-  const deepScan = (node) => {
+  const scan = (node) => {
     if (!node || typeof node !== "object") return null;
     if (visited.has(node)) return null;
     visited.add(node);
 
-    for (const [key, value] of Object.entries(node)) {
-      const lowerKey = String(key || "").toLowerCase();
-      if (/(charge|freight|shipping)/.test(lowerKey)) {
-        const amount = parseNumber(value);
-        if (amount != null) return amount;
-      }
-
-      if (value && typeof value === "object") {
-        const nested = deepScan(value);
-        if (nested != null) return nested;
-      }
+    const keys = [
+      "shipping_charges", "shipping_charge", "courier_charges", "courier_charge",
+      "freight_charge", "freight_charges", "total_charges", "rate", "courier_rate",
+      "estimated_freight_charge", "applied_weight_amount"
+    ];
+    for (const k of keys) {
+      const val = parseNumber(node[k]);
+      if (val != null) return val;
     }
 
+    for (const [key, val] of Object.entries(node)) {
+      if (val && typeof val === "object") {
+        const res = scan(val);
+        if (res != null) return res;
+      }
+    }
     return null;
   };
 
-  const amount = deepScan(payload);
+  const amount = scan(payload);
   if (amount != null) return { amount, currency };
   return null;
 };
