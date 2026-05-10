@@ -383,7 +383,16 @@ const Orders = () => {
       }
       await fetchOrders();
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to update status");
+      const errorData = error?.response?.data;
+      const isStaleData = errorData?.code === "INVALID_TRANSITION" || String(errorData?.message || "").toLowerCase().includes("invalid status transition");
+      
+      if (isStaleData) {
+        toast.error("Order state has changed. Syncing latest data...");
+        // Automatically refresh to show the true state (e.g., user cancelled it)
+        refreshAllData();
+      } else {
+        toast.error(errorData?.message || "Failed to update status");
+      }
     } finally {
       setUpdatingId(null);
     }
