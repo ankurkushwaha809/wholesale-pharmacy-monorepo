@@ -218,17 +218,26 @@ const Orders = () => {
     }
     refreshAllData();
   }, [searchParams, refreshAllData]);
+  
+  const getEffectiveItems = (order) => {
+    // Backend routes map DB 'items' to 'cartItems' for the API response
+    const rawItems = (order.cartItems && order.cartItems.length > 0) ? order.cartItems : (order.items || []);
+    return rawItems.map(it => {
+      const isCancelled = Boolean(it.isCancelled === true || String(it.status || "").toUpperCase() === "CANCELLED");
+      return { ...it, isCancelled, _parentOrder: order };
+    });
+  };
 
   const filteredOrders = orders.filter((o) => {
     const s = (o.status || "").toUpperCase();
     const ps = (o.paymentStatus || "").toLowerCase();
     const rs = (o.refundStatus || "").toLowerCase();
-    const items = (o.items && o.items.length > 0 ? o.items : o.cartItems || []);
+    const items = getEffectiveItems(o);
     
     if (activeTab === "all") return true;
 
     if (activeTab === "CANCELLED") {
-      return s === "CANCELLED" || items.some(i => i.isCancelled === true || String(i.status || "").toUpperCase() === "CANCELLED");
+      return s === "CANCELLED" || items.some(i => i.isCancelled);
     }
 
     if (activeTab === "refunds") {
@@ -246,9 +255,8 @@ const Orders = () => {
 
     const targetTab = activeTab.toUpperCase();
     const hasMatchingActiveItem = items.some(i => {
-      const isItemCancelled = i.isCancelled === true || String(i.status || "").toUpperCase() === "CANCELLED";
       const itStatus = String(i.status || o.status || "PLACED").toUpperCase();
-      return itStatus === targetTab && !isItemCancelled;
+      return itStatus === targetTab && !i.isCancelled;
     });
 
     return s === targetTab || hasMatchingActiveItem;
@@ -265,10 +273,10 @@ const Orders = () => {
     const target = tabKey.toUpperCase();
     return orders.filter((o) => {
       const s = (o.status || "").toUpperCase();
-      const items = (o.items && o.items.length > 0 ? o.items : o.cartItems || []);
+      const items = getEffectiveItems(o);
       
       if (tabKey === "CANCELLED") {
-        return s === "CANCELLED" || items.some(i => i.isCancelled || String(i.status).toUpperCase() === "CANCELLED");
+        return s === "CANCELLED" || items.some(i => i.isCancelled);
       }
       if (tabKey === "refunds") {
         const ps = (o.paymentStatus || "").toLowerCase();
@@ -288,9 +296,8 @@ const Orders = () => {
 
       // Default status match
       const hasMatchingActiveItem = items.some(i => {
-        const isItemCancelled = i.isCancelled || String(i.status).toUpperCase() === "CANCELLED";
         const itStatus = String(i.status || o.status || "PLACED").toUpperCase();
-        return itStatus === target && !isItemCancelled;
+        return itStatus === target && !i.isCancelled;
       });
       return s === target || hasMatchingActiveItem;
     }).length;
@@ -613,20 +620,16 @@ const Orders = () => {
                 </tr>
               ) : (
                 filteredOrders.flatMap((order) => {
-                  const items = (order.items && order.items.length > 0 ? order.items : order.cartItems || []).map(item => ({
-                    ...item,
-                    _parentOrder: order
-                  }));
+                  const items = getEffectiveItems(order);
                   
                   // SECONDARY FILTER: Only show items that match the current tab's context
                   if (activeTab === "all") return items;
                   
                   return items.filter(it => {
-                    const isItemCancelled = it.isCancelled === true || String(it.status || "").toUpperCase() === "CANCELLED";
                     const itemRefundFailed = String(it.refundStatus || "").toUpperCase() === "FAILED";
                     const itemRefundPending = ["PROCESSING", "PENDING"].includes(String(it.refundStatus || "").toUpperCase());
                     
-                    if (activeTab === "CANCELLED") return isItemCancelled;
+                    if (activeTab === "CANCELLED") return it.isCancelled;
                     if (activeTab === "refunds") return itemRefundPending;
                     if (activeTab === "failed") {
                       const ps = (order.paymentStatus || "").toLowerCase();
@@ -639,7 +642,7 @@ const Orders = () => {
                     // For status tabs (PLACED, CONFIRMED, etc.)
                     const targetTab = activeTab.toUpperCase();
                     const itStatus = String(it.status || order.status || "PLACED").toUpperCase();
-                    return itStatus === targetTab && !isItemCancelled;
+                    return itStatus === targetTab && !it.isCancelled;
                   });
                 }).map((item, flatIdx) => {
                   const order = item._parentOrder;
