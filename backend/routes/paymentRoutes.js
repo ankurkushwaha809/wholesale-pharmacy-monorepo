@@ -98,8 +98,12 @@ router.get("/orders", protect, authorizeRoles("admin"), async (req, res) => {
           quantity: it.quantity || 1,
           price: it.price || it.mrp || 0,
           weight: it.weight || 0.5,
-          productId: it.product?._id || it.product || null, // ADDED ACTUAL ID HERE
-          productInfo: { // Rename old productId to productInfo or similar if needed
+          productId: it.product?._id || it.product || null,
+          isCancelled: Boolean(it.isCancelled), // ADDED
+          status: it.status || "PLACED", // ADDED
+          refundStatus: it.refundStatus || "none", // ADDED
+          refundAmount: Number(it.refundAmount || 0), // ADDED
+          productInfo: {
             subCategory: [
               {
                 name:
@@ -215,7 +219,11 @@ router.get("/orders/:orderId", protect, authorizeRoles("admin"), async (req, res
         quantity: it.quantity || 1,
         price: it.price || it.mrp || 0,
         weight: it.weight || 0.5,
-        productId: it.product?._id || it.product || null, // ADDED ACTUAL ID HERE
+        productId: it.product?._id || it.product || null,
+        isCancelled: Boolean(it.isCancelled), // ADDED
+        status: it.status || "PLACED", // ADDED
+        refundStatus: it.refundStatus || "none", // ADDED
+        refundAmount: Number(it.refundAmount || 0), // ADDED
       })),
       shiprocketShipmentId: order.shiprocketShipmentId || null,
       shiprocketAwb: order.shiprocketAwb || null,
