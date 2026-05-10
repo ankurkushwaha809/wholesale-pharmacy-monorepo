@@ -30,7 +30,7 @@ const STATUS_OPTIONS = [
 const STATUS_TRANSITIONS = {
   PLACED: ["CONFIRMED", "CANCELLED"],
   CONFIRMED: ["DISPATCHED", "CANCELLED"],
-  DISPATCHED: ["DELIVERED", "CANCELLED", "RETURNED"],
+  DISPATCHED: ["DELIVERED", "RETURNED"],
   DELIVERED: ["RETURNED"],
   CANCELLED: [],
   RETURNED: [],
@@ -348,12 +348,8 @@ const Orders = () => {
         } finally {
           setUpdatingId(null);
         }
-      } else {
-        // Safety: If somehow itemId is missing or malformed, block the action
-        toast.error("Could not identify specific item for cancellation. Please refresh and try again.");
-        console.error("[CANCEL_ERROR] Missing or invalid itemId:", itemId);
-        return;
       }
+      // If no itemId is provided, it's an order-level cancellation. Fall through to order-level update.
     }
 
     // Default: Order-level status update
