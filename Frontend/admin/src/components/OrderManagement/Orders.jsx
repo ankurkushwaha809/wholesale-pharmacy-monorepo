@@ -367,6 +367,26 @@ const Orders = () => {
 
     setUpdatingId(orderId);
     try {
+      // PROMPT FOR CANCELLATION WARNING IF DISPATCHED
+      if (normalizedTarget === "CANCELLED") {
+        const order = orders.find((o) => o._id === orderId);
+        const isDispatched = normalizeStatus(order?.status) === "DISPATCHED";
+        const hasAwb = Boolean(String(order?.shiprocketAwb || "").trim());
+        const charge = Number(order?.shiprocketChargeAmount || order?.shiprocketCourierRate || 0);
+
+        if (isDispatched || hasAwb) {
+          const confirmed = window.confirm(
+            `⚠️ ATTENTION: This order is already DISPATCHED or has an AWB.\n\n` +
+            `Shiprocket logistics charges (Rs. ${charge.toFixed(2)}) have been paid and are NON-REFUNDABLE.\n\n` +
+            `If you proceed, this amount will be DEDUCTED from the customer's refund.\n\n` +
+            `Do you want to proceed with cancellation?`
+          );
+          if (!confirmed) return;
+        } else {
+          if (!window.confirm("Are you sure you want to cancel this order?")) return;
+        }
+      }
+
       const result = await updateOrderStatus(
         orderId,
         "status",
@@ -450,6 +470,29 @@ const Orders = () => {
     }
 
     setShowBulkModal(false);
+    
+    // PROMPT FOR BULK CANCELLATION WARNING
+    if (normalizedTarget === "CANCELLED") {
+      const selectedOrderObjs = orders.filter((o) => selectedOrders.includes(o._id));
+      const dispatchedOrders = selectedOrderObjs.filter(o => 
+        normalizeStatus(o.status) === "DISPATCHED" || Boolean(String(o.shiprocketAwb || "").trim())
+      );
+      
+      if (dispatchedOrders.length > 0) {
+        const totalDeduction = dispatchedOrders.reduce((acc, o) => acc + Number(o.shiprocketChargeAmount || o.shiprocketCourierRate || 0), 0);
+        const confirmed = window.confirm(
+          `⚠️ BULK CANCELLATION WARNING\n\n` +
+          `${dispatchedOrders.length} of the ${selectedOrders.length} selected orders have already been DISPATCHED.\n\n` +
+          `Total non-refundable logistics charges: Rs. ${totalDeduction.toFixed(2)}\n\n` +
+          `This total amount will be DEDUCTED from the customer refunds.\n\n` +
+          `Do you want to proceed?`
+        );
+        if (!confirmed) return;
+      } else {
+        if (!window.confirm(`Are you sure you want to cancel ${selectedOrders.length} orders?`)) return;
+      }
+    }
+
     setLoading(true);
     try {
       const result = await apiBulkUpdate(selectedOrders, normalizedTarget);

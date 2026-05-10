@@ -2562,8 +2562,14 @@ export const cancelMyOrderItem = async (req, res) => {
     }
 
     const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
-    if (["DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus)) {
+    const hasAwb = Boolean(String(order.shiprocketAwb || "").trim());
+
+    if (["DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus)) {
       return res.status(400).json({ message: `Cannot cancel item once order is ${previousStatus}` });
+    }
+    
+    if (previousStatus === "DISPATCHED" && hasAwb) {
+      return res.status(400).json({ message: "Cannot cancel item after AWB/Tracking is generated. Use RTO or Order-level cancellation if necessary." });
     }
 
     // 1. Mark item as cancelled
@@ -3110,18 +3116,18 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       };
     }
 
-    // Deduction Logic: Only for RTO/RETURNED orders where logistics costs are non-refundable
+    // Deduction Logic: Deduct logistics costs if Shiprocket has already charged us (DISPATCHED or AWB generated)
     let deductionAmount = 0;
     const currentStatus = String(lockedOrder.status || "").toUpperCase();
     const prevStatus = String(previousStatus || "").toUpperCase();
+    const hasAwb = Boolean(String(lockedOrder.shiprocketAwb || "").trim());
 
-    // If it was DISPATCHED and now it is RETURNED (RTO), we deduct shipping
-    // If it is CANCELLED, we assume Admin got refund from Shiprocket, so we don't deduct from User
-    if (prevStatus === "DISPATCHED" && currentStatus === "RETURNED") {
-      deductionAmount = roundCurrency(lockedOrder.shiprocketCourierRate || lockedOrder.shiprocketChargeAmount || 0);
+    // If it was DISPATCHED or has AWB, and is now CANCELLED or RETURNED, we deduct shipping
+    if ((prevStatus === "DISPATCHED" || hasAwb) && ["RETURNED", "CANCELLED"].includes(currentStatus)) {
+      deductionAmount = Number(lockedOrder.shiprocketChargeAmount || lockedOrder.shiprocketCourierRate || 0);
       if (deductionAmount > 0) {
         lockedOrder.refundDeduction = deductionAmount;
-        lockedOrder.refundDeductionReason = "Shipping fee for RTO (Return to Origin) order";
+        lockedOrder.refundDeductionReason = `Logistics fee deduction for ${currentStatus === "RETURNED" ? "RTO" : "Late Cancellation"}`;
       }
     }
 

@@ -878,9 +878,12 @@ export const handleShiprocketWebhook = async (req, res) => {
         order.stockRestoredOnCancel = true;
       }
 
-      // 2. Auto-Initiate Refund if Prepaid
+      // 2. Auto-Initiate Refund if Prepaid (Deducting Shiprocket charges if incurred)
       const { processRefundInternal } = await import("./payment.controller.js");
-      const paidAmount = Number(order.totalAmount || 0);
+      const paidAmount = Number(order.payableAmount || order.totalAmount || 0);
+      const srCharge = Number(order.shiprocketChargeAmount || 0);
+      const refundAmount = Math.max(0, paidAmount - srCharge);
+
       if (paidAmount > 0 && order.paymentStatus === "paid") {
         try {
           await processRefundInternal(
@@ -889,8 +892,13 @@ export const handleShiprocketWebhook = async (req, res) => {
             null, // No adminId (system automated)
             req.headers,
             req.ip,
-            previousStatus
+            previousStatus,
+            refundAmount // Deduct shipping from refund
           );
+          
+          if (srCharge > 0) {
+            order.refundMessage = `Refunded INR ${refundAmount.toFixed(2)} after deducting INR ${srCharge.toFixed(2)} Shiprocket charges.`;
+          }
         } catch (refundErr) {
           console.error(`[Shiprocket Webhook] Auto-refund failed for order ${order._id}:`, refundErr);
           order.refundError = refundErr.message;
