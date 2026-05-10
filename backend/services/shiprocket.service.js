@@ -663,7 +663,8 @@ const buildPayload = (orderDoc = {}) => {
   const orderId = pickFirstString(orderDoc.orderId, orderDoc._id);
   const pincode = digitsOnly(orderDoc.pincode || shippingAddress.pincode || orderDoc.delivery_address?.pincode);
   const totalAmount = Number(orderDoc.payableAmount ?? orderDoc.totalAmount ?? orderDoc.totalAmt ?? 0);
-  const items = Array.isArray(orderDoc.items) ? orderDoc.items : Array.isArray(orderDoc.cartItems) ? orderDoc.cartItems : [];
+  const items = (Array.isArray(orderDoc.items) ? orderDoc.items : Array.isArray(orderDoc.cartItems) ? orderDoc.cartItems : [])
+    .filter(item => item && item.isCancelled !== true && String(item.status || "").toUpperCase() !== "CANCELLED");
   const totalWeight = calculateTotalWeight(orderDoc, items);
 
   return {
