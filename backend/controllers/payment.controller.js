@@ -2285,6 +2285,9 @@ export const cancelMyOrder = async (req, res) => {
       }
     }
 
+    if (order.items && order.items.length > 0) order.markModified('items');
+    if (order.cartItems && order.cartItems.length > 0) order.markModified('cartItems');
+
     // 4. Handle Refund
     const paidAmount = inferPaidAmount(order);
     if (paidAmount > 0) {
@@ -2514,7 +2517,8 @@ export const cancelMyOrderItem = async (req, res) => {
 
     // 4. Partial Refund Logic (if paid)
     let refundProcessed = false;
-    if (String(order.paymentStatus).toLowerCase() === "paid" && itemTotal > 0) {
+    const ps = String(order.paymentStatus).toLowerCase();
+    if ((ps === "paid" || ps === "refund_pending") && itemTotal > 0) {
       try {
         await order.save();
         await processRefundInternal(
