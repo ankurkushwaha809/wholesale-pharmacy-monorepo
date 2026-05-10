@@ -200,8 +200,9 @@ async function processShiprocketDispatch(order) {
     // Create a temporary object for courier selection
     const orderWithUser = { ...order.toObject(), user };
 
-    // Capture balance before
-    shiprocketBalanceBefore = await getShiprocketWalletBalance();
+    // Capture balance before (Extracting only the number to prevent CastError)
+    const balanceData = await getShiprocketWalletBalance();
+    shiprocketBalanceBefore = Number(balanceData?.balance ?? balanceData?.balance_amount ?? balanceData?.data?.balance_amount ?? 0);
     order.shiprocketBalanceBefore = shiprocketBalanceBefore;
 
     const courierSelection = await getShiprocketCourierSelection(orderWithUser);
