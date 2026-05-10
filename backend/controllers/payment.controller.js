@@ -2459,10 +2459,23 @@ export const cancelMyOrderItem = async (req, res) => {
     }
 
     // 3. Recalculate order totals and check for global cancellation
-    const activeItems = (order.items || []).filter(i => !i.isCancelled);
-    const activeCartItems = (order.cartItems || []).filter(i => !i.isCancelled);
+    let activeCount = 0;
+    if (order.items) {
+      for (const i of order.items) {
+        if (!i.isCancelled && String(i.status).toUpperCase() !== "CANCELLED") activeCount++;
+      }
+    }
+    if (order.cartItems) {
+      for (const i of order.cartItems) {
+        // If it's already in items, don't double count if we're merging (but here they are separate arrays)
+        // Check if this specific item in cartItems is cancelled
+        if (!i.isCancelled && String(i.status).toUpperCase() !== "CANCELLED") activeCount++;
+      }
+    }
     
-    if (activeItems.length === 0 && activeCartItems.length === 0) {
+    console.log(`[CANCEL_ITEM_DEBUG] Order: ${orderId}, Total Active Items Remaining: ${activeCount}`);
+
+    if (activeCount === 0) {
       order.status = "CANCELLED";
       order.orderStatus = "CANCELLED";
     }
