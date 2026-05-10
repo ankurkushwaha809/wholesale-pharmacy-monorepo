@@ -104,6 +104,7 @@ const Orders = () => {
     setActiveTab: setGlobalActiveTab,
     setSelectedOrderId,
     getOrderById,
+    cancelOrderItem,
   } = useContextApi();
   const [orders, setOrders] = useState([]);
   const [selectedOrders, setSelectedOrders] = useState([]);
@@ -244,10 +245,26 @@ const Orders = () => {
     RETURNED: orders.filter((o) => (o.status || "").toUpperCase() === "RETURNED").length,
   };
 
-  const handleStatusChange = async (orderId, newStatus, currentStatus) => {
-    console.log("orderId", orderId);
+  const handleStatusChange = async (orderId, newStatus, currentStatus, itemId = null) => {
+    console.log("orderId", orderId, "itemId", itemId);
     const normalizedCurrent = normalizeStatus(currentStatus);
     const normalizedTarget = normalizeStatus(newStatus);
+
+    if (normalizedTarget === "CANCELLED" && itemId) {
+      // Specialized handler for item-level cancellation
+      setUpdatingId(`${orderId}-${itemId}`);
+      try {
+        const result = await cancelOrderItem(orderId, itemId);
+        toast.success(result?.message || "Item cancelled and refund initiated");
+        await fetchOrders();
+      } catch (error) {
+        toast.error(error?.response?.data?.message || "Failed to cancel item");
+      } finally {
+        setUpdatingId(null);
+      }
+      return;
+    }
+
     const allowedTargets = getAllowedStatusOptions(normalizedCurrent);
     if (!allowedTargets.includes(normalizedTarget)) {
       toast.error(
@@ -796,10 +813,11 @@ const Orders = () => {
                               handleStatusChange(
                                 order._id,
                                 e.target.value,
-                                status,
+                                itemStatus,
+                                item.product?._id || item.product
                               )
                             }
-                            disabled={isUpdating}
+                            disabled={isUpdating || updatingId === `${order._id}-${item.product?._id || item.product}`}
                             className="text-xs border rounded px-2 py-1 bg-white disabled:opacity-60"
                           >
                             {statusOptions.map((opt) => (
