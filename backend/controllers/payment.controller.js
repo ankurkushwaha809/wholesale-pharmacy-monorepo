@@ -257,10 +257,27 @@ async function processShiprocketDispatch(order) {
           try { await generateManifest(normalizedShipmentId); } catch (e) {}
           try { await schedulePickup(normalizedShipmentId); } catch (e) {}
         } else {
-          awbError = { message: extractShiprocketErrorMessage(awbRes), response: awbRes };
+          const errMsg = extractShiprocketErrorMessage(awbRes);
+          const awbMatch = errMsg.match(/Current AWB\s*(\d+)/i);
+          if (awbMatch && awbMatch[1]) {
+            order.shiprocketAwb = String(awbMatch[1]);
+            order.trackingUrl = `https://shiprocket.co/tracking/${encodeURIComponent(awbMatch[1])}`;
+            awbError = null;
+          } else {
+            awbError = { message: errMsg, response: awbRes };
+          }
         }
       } catch (awbErr) {
-        awbError = awbErr.shiprocket || awbErr.message || String(awbErr);
+        const payload = awbErr.shiprocket || awbErr.response?.data || { message: awbErr.message };
+        const errMsg = extractShiprocketErrorMessage(payload);
+        const awbMatch = errMsg.match(/Current AWB\s*(\d+)/i);
+        if (awbMatch && awbMatch[1]) {
+          order.shiprocketAwb = String(awbMatch[1]);
+          order.trackingUrl = `https://shiprocket.co/tracking/${encodeURIComponent(awbMatch[1])}`;
+          awbError = null;
+        } else {
+          awbError = payload;
+        }
       }
     }
 
