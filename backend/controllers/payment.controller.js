@@ -187,6 +187,94 @@ async function finalizePaidOrder({ order, userId, paymentId, bank, vpa }) {
   return order;
 }
 
+/**
+ * PROCESS SHIPROCKET DISPATCH (Helper)
+ * Handles shipment creation, AWB generation, label, manifest, and pickup.
+ */
+async function processShiprocketDispatch(order) {
+  let awbError = null;
+  let shiprocketBalanceBefore = null;
+
+  try {
+    // Populate user if needed
+    const orderWithUser = await Order.findById(order._id).populate("user", "name email phone");
+    if (!orderWithUser) return { ok: false, message: "Order not found during dispatch" };
+
+    // Capture balance before
+    shiprocketBalanceBefore = await getShiprocketBalanceAmount();
+    order.shiprocketBalanceBefore = shiprocketBalanceBefore;
+
+    const courierSelection = await getShiprocketCourierSelection(orderWithUser);
+    const selectedCourier = courierSelection.selectedCourier;
+
+    if (!order.shiprocketShipmentId) {
+      try {
+        const srRes = await createShiprocketOrder(orderWithUser, selectedCourier);
+        if (srRes?.shipment_id) {
+          order.shiprocketShipmentId = String(srRes.shipment_id);
+          order.shiprocketOrderId = String(srRes.order_id);
+        }
+      } catch (srErr) {
+        const payload = srErr.shiprocket || srErr.response?.data || {
+          message: srErr.message,
+          status: srErr.response?.status,
+        };
+        if (isShiprocketAccessError(payload)) {
+          awbError = payload;
+        } else {
+          return { ok: false, message: extractShiprocketErrorMessage(payload), error: payload };
+        }
+      }
+    }
+
+    const hasAwb = Boolean(String(order.shiprocketAwb || "").trim());
+    if (order.shiprocketShipmentId && !hasAwb) {
+      try {
+        const normalizedShipmentId = String(order.shiprocketShipmentId).split(",")[0].trim();
+        let awbRes = await generateAWB(normalizedShipmentId, order.shiprocketCourierId || selectedCourier?.courier_id);
+        if (Array.isArray(awbRes) && awbRes.length) {
+          awbRes = awbRes[0];
+        }
+
+        const awbCode = readAwbFromKnownKeys(awbRes);
+        if (awbCode) {
+          order.shiprocketAwb = String(awbCode);
+          order.shiprocketBalanceWarning = null;
+          order.trackingUrl = awbRes?.tracking_url ?? `https://shiprocket.co/tracking/${encodeURIComponent(awbCode)}`;
+
+          const awbCharge = extractShiprocketCharge(awbRes);
+          if (awbCharge) {
+            order.shiprocketChargeAmount = awbCharge.amount;
+            order.shiprocketChargeCurrency = awbCharge.currency;
+          }
+          
+          // Documents & Pickup
+          try { await generateLabel(normalizedShipmentId); } catch (e) {}
+          try { await generateManifest(normalizedShipmentId); } catch (e) {}
+          try { await schedulePickup(normalizedShipmentId); } catch (e) {}
+        } else {
+          awbError = { message: extractShiprocketErrorMessage(awbRes), response: awbRes };
+        }
+      } catch (awbErr) {
+        awbError = awbErr.shiprocket || awbErr.message || String(awbErr);
+      }
+    }
+
+    // Final balance check
+    const shiprocketBalanceAfter = await getShiprocketBalanceAmount();
+    order.shiprocketBalanceAfter = shiprocketBalanceAfter;
+    const balanceDeduction = applyShiprocketBalanceDeduction(order, shiprocketBalanceBefore, shiprocketBalanceAfter);
+    if (balanceDeduction != null && balanceDeduction > 0) {
+      order.shiprocketMessage = `Deduction: INR ${Number(balanceDeduction).toFixed(2)}`;
+    }
+
+    await order.save();
+    return { ok: true, awbError, order };
+  } catch (err) {
+    return { ok: false, message: err.message };
+  }
+}
+
 function getWebhookRawBody(req) {
   if (Buffer.isBuffer(req.body) && req.body.length) {
     return req.body;
@@ -2590,7 +2678,7 @@ export const updateBulkOrderStatus = async (req, res) => {
 
         // If cancelling, handle stock and refunds
         if (normalizedTarget === "CANCELLED") {
-          // 1. Restore Stock
+          // ... [existing cancellation logic] ...
           if (!order.stockRestoredOnCancel) {
             const itemsToProcess = (order.items && order.items.length > 0) ? order.items : (order.cartItems || []);
             for (const item of itemsToProcess) {
@@ -2600,7 +2688,6 @@ export const updateBulkOrderStatus = async (req, res) => {
                   $inc: { stockQuantity: Number(item.quantity || 1) },
                 });
               }
-              // Mark item as cancelled
               item.isCancelled = true;
               item.status = "CANCELLED";
             }
@@ -2608,7 +2695,6 @@ export const updateBulkOrderStatus = async (req, res) => {
             if (order.items && order.items.length > 0) order.markModified('items');
             if (order.cartItems && order.cartItems.length > 0) order.markModified('cartItems');
           } else {
-             // Just ensure items are marked CANCELLED
              const itemsToProcess = (order.items && order.items.length > 0) ? order.items : (order.cartItems || []);
              for (const item of itemsToProcess) {
                item.isCancelled = true;
@@ -2618,22 +2704,13 @@ export const updateBulkOrderStatus = async (req, res) => {
              if (order.cartItems && order.cartItems.length > 0) order.markModified('cartItems');
           }
 
-          // 2. Process Refund
           const paidAmount = inferPaidAmount(order);
           if (paidAmount > 0) {
             try {
               await order.save();
-              await processRefundInternal(
-                order,
-                req.user?._id || null,
-                req.user?._id || null,
-                req.headers,
-                req.ip,
-                previousStatus
-              );
+              await processRefundInternal(order, req.user?._id || null, req.user?._id || null, req.headers, req.ip, previousStatus);
             } catch (refundErr) {
               console.error(`[BULK_CANCEL_REFUND_FAILED] Order: ${orderId}`, refundErr);
-              // We continue even if refund fails (it will be in refund_pending)
             }
           }
         } else {
@@ -2653,6 +2730,19 @@ export const updateBulkOrderStatus = async (req, res) => {
               }
             }
             order.markModified('cartItems');
+          }
+
+          // IF DISPATCHED IN BULK, TRIGGER SHIPROCKET
+          if (normalizedTarget === "DISPATCHED") {
+            const dispatchResult = await processShiprocketDispatch(order);
+            if (!dispatchResult.ok) {
+              results.failed.push({ orderId, reason: dispatchResult.message });
+              continue;
+            }
+            if (dispatchResult.awbError) {
+               // We log the AWB warning but count as success for status update
+               console.warn(`[BULK_DISPATCH_AWB_WARNING] Order: ${orderId}`, dispatchResult.awbError);
+            }
           }
         }
         
@@ -2894,91 +2984,20 @@ export const updateOrderStatus = async (req, res) => {
                 };
               }
             }
-          } catch (srErr) {
-            const payload = srErr.shiprocket || srErr.response?.data || {
-              message: srErr.message,
-              status: srErr.response?.status,
-            };
-
-            if (isShiprocketAccessError(payload)) {
-              awbError = payload;
-            } else {
-              return res.status(400).json({
-                message: extractShiprocketErrorMessage(payload),
-                shiprocketError: payload,
-              });
-            }
-          }
-        }
-
-        const hasAwb = Boolean(String(order.shiprocketAwb || "").trim());
-        if (requestedStatus === "DISPATCHED" && order.shiprocketShipmentId && !hasAwb) {
-          try {
-            const normalizedShipmentId = String(order.shiprocketShipmentId).split(",")[0].trim();
-            let awbRes = await generateAWB(normalizedShipmentId, order.shiprocketCourierId || selectedCourier?.courier_id);
-            if (Array.isArray(awbRes) && awbRes.length) {
-              awbRes = awbRes[0];
-            }
-
-            const awbCode = readAwbFromKnownKeys(awbRes);
-            if (awbCode) {
-              order.shiprocketAwb = String(awbCode);
-              order.shiprocketBalanceWarning = null;
-              order.trackingUrl =
-                awbRes?.tracking_url ??
-                awbRes?.tracking ??
-                awbRes?.data?.tracking_url ??
-                awbRes?.response?.tracking_url ??
-                awbRes?.response?.data?.tracking_url ??
-                awbRes?.tracking_url_short ??
-                `https://shiprocket.co/tracking/${encodeURIComponent(awbCode)}`;
-
-              const awbCharge = extractShiprocketCharge(awbRes);
-              if (awbCharge) {
-                order.shiprocketChargeAmount = awbCharge.amount;
-                order.shiprocketChargeCurrency = awbCharge.currency;
-              }
-              if (Number(order.shiprocketChargeAmount || 0) > 0) {
-                order.shiprocketMessage = `Shiprocket charge deducted: ${String(order.shiprocketChargeCurrency || "INR").toUpperCase()} ${Number(order.shiprocketChargeAmount).toFixed(2)}`;
-              }
-
-              try {
-                const labelRes = await generateLabel(normalizedShipmentId);
-                if (labelRes?.label_url) {
-                  order.shiprocketLabelUrl = labelRes.label_url;
-                }
-              } catch {
-              }
-
-              try {
-                await generateManifest(normalizedShipmentId);
-              } catch {
-              }
-
-              try {
-                await schedulePickup(normalizedShipmentId);
-              } catch {
-              }
-            } else {
-              const detail = extractShiprocketErrorMessage(awbRes);
-              awbError = {
-                message: mapFriendlyAwbErrorMessage(detail),
-                response: awbRes,
-              };
-            }
-          } catch (awbErr) {
-            awbError = awbErr.shiprocket || awbErr.message || String(awbErr);
-          }
-        }
-      }
+        await order.save();
 
         if (requestedStatus === "DISPATCHED") {
-          const shiprocketBalanceAfter = await getShiprocketBalanceAmount();
-          const balanceDeduction = applyShiprocketBalanceDeduction(order, shiprocketBalanceBefore, shiprocketBalanceAfter);
-          if (balanceDeduction != null && balanceDeduction > 0) {
-            order.shiprocketMessage = `Deduction = Previous Balance - Current Balance: INR ${Number(order.shiprocketBalanceBefore).toFixed(2)} - INR ${Number(order.shiprocketBalanceAfter).toFixed(2)} = INR ${Number(balanceDeduction).toFixed(2)}`;
+          const dispatchRes = await processShiprocketDispatch(order);
+          if (!dispatchRes.ok) {
+             return res.status(400).json({
+               message: dispatchRes.message,
+               shiprocketError: dispatchRes.error
+             });
           }
+          awbError = dispatchRes.awbError;
         }
+      }
+       }
     }
 
     const excludedFields = ["status", "orderId", "forceCancel", "walletRefunded", "refundStatus", "paymentStatus", "refundAmount", "refundId"];
