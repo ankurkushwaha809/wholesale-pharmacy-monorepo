@@ -93,27 +93,31 @@ router.get("/orders", protect, authorizeRoles("admin"), async (req, res) => {
         _id: o._id,
         orderDate: o.createdAt,
         totalAmt: o.payableAmount ?? o.totalAmount ?? 0,
-        cartItems: (o.items || []).map((it) => ({
-          name: it.productName || it.product?.productName || "",
-          quantity: it.quantity || 1,
-          price: it.price || it.mrp || 0,
-          weight: it.weight || 0.5,
-          productId: it.product?._id || it.product || null,
-          isCancelled: Boolean(it.isCancelled), // ADDED
-          status: it.status || "PLACED", // ADDED
-          refundStatus: it.refundStatus || "none", // ADDED
-          refundAmount: Number(it.refundAmount || 0), // ADDED
-          productInfo: {
-            subCategory: [
-              {
-                name:
-                  (typeof it.product?.category === "object" && it.product?.category?.name) ||
-                  "General",
-              },
-            ],
+        cartItems: (o.items || []).map((it) => {
+          const isItemCancelled = Boolean(it.isCancelled || String(it.status || "").toUpperCase() === "CANCELLED");
+          return {
             name: it.productName || it.product?.productName || "",
-          },
-        })),
+            quantity: it.quantity || 1,
+            price: it.price || it.mrp || 0,
+            weight: it.weight || 0.5,
+            productId: it.product?._id || it.product || null,
+            isCancelled: isItemCancelled,
+            status: it.status || "PLACED",
+            refundStatus: it.refundStatus || "none",
+            refundAmount: Number(it.refundAmount || 0),
+            paymentStatus: isItemCancelled ? "CANCELLED" : (o.paymentStatus || "unpaid"), // DERIVED
+            productInfo: {
+              subCategory: [
+                {
+                  name:
+                    (typeof it.product?.category === "object" && it.product?.category?.name) ||
+                    "General",
+                },
+              ],
+              name: it.productName || it.product?.productName || "",
+            },
+          };
+        }),
         user: o.user,
         status: normalizeOrderStatus(o.status),
         paymentStatus: o.paymentStatus || "unpaid",
@@ -214,17 +218,21 @@ router.get("/orders/:orderId", protect, authorizeRoles("admin"), async (req, res
         state: order.shippingAddress?.state || "",
         pincode: order.shippingAddress?.pincode || "",
       },
-      cartItems: (order.items || []).map((it) => ({
-        name: it.productName || it.product?.productName || "",
-        quantity: it.quantity || 1,
-        price: it.price || it.mrp || 0,
-        weight: it.weight || 0.5,
-        productId: it.product?._id || it.product || null,
-        isCancelled: Boolean(it.isCancelled), // ADDED
-        status: it.status || "PLACED", // ADDED
-        refundStatus: it.refundStatus || "none", // ADDED
-        refundAmount: Number(it.refundAmount || 0), // ADDED
-      })),
+      cartItems: (order.items || []).map((it) => {
+        const isItemCancelled = Boolean(it.isCancelled || String(it.status || "").toUpperCase() === "CANCELLED");
+        return {
+          name: it.productName || it.product?.productName || "",
+          quantity: it.quantity || 1,
+          price: it.price || it.mrp || 0,
+          weight: it.weight || 0.5,
+          productId: it.product?._id || it.product || null,
+          isCancelled: isItemCancelled,
+          status: it.status || "PLACED",
+          refundStatus: it.refundStatus || "none",
+          refundAmount: Number(it.refundAmount || 0),
+          paymentStatus: isItemCancelled ? "CANCELLED" : (order.paymentStatus || "unpaid"), // DERIVED
+        };
+      }),
       shiprocketShipmentId: order.shiprocketShipmentId || null,
       shiprocketAwb: order.shiprocketAwb || null,
       shiprocketLabelUrl: order.shiprocketLabelUrl || null,

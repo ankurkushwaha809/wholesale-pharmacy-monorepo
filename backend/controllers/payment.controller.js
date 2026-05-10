@@ -2398,13 +2398,12 @@ export const cancelOrderItem = async (req, res) => {
         await order.save();
         const updatedOrder = await processRefundInternal(
           order,
-          order.user?._id || order.user, // userId (the customer)
-          req.user?._id || null,         // adminId (the admin performing action)
+          order.user?._id || order.user,
+          req.user?._id || null,
           req.headers,
           req.ip,
           previousStatus,
-          itemTotal,
-          item // targetItem
+          item // targetItem (7th argument)
         );
         refundProcessed = true;
         // The processRefundInternal saves the order, so we refetch or use updatedOrder
@@ -3171,6 +3170,13 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       // Only set global status to 'refunded' if it's NOT a partial (targetItem) refund
       if (!targetItem) {
         lockedOrder.paymentStatus = "refunded";
+      } else {
+        // For partial refunds, keep it 'paid' or 'refund_pending' depending on gateway status
+        // If it was already paid, we keep it in a 'paid' state conceptually at the order level
+        // or set to 'paid' if it was refund_pending and now finished.
+        if (lockedOrder.paymentStatus === "refund_pending" && !gatewayRefundPending) {
+           lockedOrder.paymentStatus = "paid";
+        }
       }
       lockedOrder.refundError = null;
       lockedOrder.refundStatus = "completed";
