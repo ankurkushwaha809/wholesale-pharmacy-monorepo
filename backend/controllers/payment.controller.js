@@ -3098,7 +3098,7 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       }
     }
 
-    if (walletUsed > 0 && !lockedOrder.walletRefunded) {
+    if (walletUsed > 0 && (!lockedOrder.walletRefunded || targetItem)) {
       if (finalWalletRefund > 0) {
         const walletCredit = await creditWalletRefund({
           order: lockedOrder,
@@ -3109,7 +3109,7 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       } else {
         console.log(`[REFUND_PROCESS] Wallet portion (${walletUsed}) fully consumed by deduction (${deductionAmount}) for order ${lockedOrder._id}`);
       }
-      lockedOrder.walletRefunded = true;
+      if (!targetItem) lockedOrder.walletRefunded = true;
     } else if (walletUsed > 0 && lockedOrder.walletRefunded) {
       refundedToWallet = finalWalletRefund;
     }
