@@ -2262,9 +2262,13 @@ export const cancelMyOrder = async (req, res) => {
     order.status = "CANCELLED";
     order.orderStatus = "CANCELLED";
 
-    // 3. Restore stock
+    // 3. Restore stock and mark all items as cancelled
     if (!order.stockRestoredOnCancel) {
       for (const item of order.items || []) {
+        // Mark item as cancelled
+        item.isCancelled = true;
+        item.status = "CANCELLED";
+        
         const productId = item?.product?._id || item?.product;
         if (productId) {
           await Product.findByIdAndUpdate(productId, {
@@ -2273,6 +2277,12 @@ export const cancelMyOrder = async (req, res) => {
         }
       }
       order.stockRestoredOnCancel = true;
+    } else {
+      // Even if stock already restored, ensure items are marked CANCELLED
+      for (const item of order.items || []) {
+        item.isCancelled = true;
+        item.status = "CANCELLED";
+      }
     }
 
     // 4. Handle Refund
@@ -2671,6 +2681,10 @@ export const updateOrderStatus = async (req, res) => {
 
         if (!order.stockRestoredOnCancel) {
           for (const item of order.items || []) {
+            // Mark item as cancelled
+            item.isCancelled = true;
+            item.status = "CANCELLED";
+            
             const productId = item?.product?._id || item?.product;
             if (productId) {
               await Product.findByIdAndUpdate(productId, {
@@ -2679,6 +2693,12 @@ export const updateOrderStatus = async (req, res) => {
             }
           }
           order.stockRestoredOnCancel = true;
+        } else {
+          // Ensure items are marked CANCELLED
+          for (const item of order.items || []) {
+            item.isCancelled = true;
+            item.status = "CANCELLED";
+          }
         }
 
         const paidAmount = inferPaidAmount(order);
