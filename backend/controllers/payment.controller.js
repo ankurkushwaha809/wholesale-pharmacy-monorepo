@@ -2949,21 +2949,35 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       }
     }
 
-    const originalPayableAmount = customRefundAmount !== null ? customRefundAmount : roundCurrency(lockedOrder.payableAmount || lockedOrder.totalAmount || 0);
-    const walletUsed = customRefundAmount !== null ? 0 : roundCurrency(lockedOrder.walletAmount || 0); // Simplified for partial
-    
-    // Calculate final amount to be refunded after deduction
-    // Split deduction: subtract from gateway first, then wallet if needed
-    let gatewayRefundAmount = customRefundAmount !== null ? customRefundAmount : roundCurrency(lockedOrder.razorpayAmount || Math.max(0, originalPayableAmount - walletUsed));
-    let finalWalletRefund = walletUsed;
+    // Calculate how much was paid via each method
+    const originalPayable = Number(lockedOrder.payableAmount || 0);
+    const originalRazorpay = Number(lockedOrder.razorpayAmount || 0);
+    const originalWallet = Number(lockedOrder.walletAmount || 0);
+
+    let gatewayRefundAmount = 0;
+    let finalWalletRefund = 0;
+
+    if (customRefundAmount !== null) {
+      // Partial Refund Distribution
+      const refundToProcess = Number(customRefundAmount);
+      // We prioritize gateway refund but cap it at the original razorpay amount
+      gatewayRefundAmount = Math.min(refundToProcess, originalRazorpay);
+      // Remaining goes to wallet
+      finalWalletRefund = Math.max(0, refundToProcess - gatewayRefundAmount);
+    } else {
+      // Full Refund Distribution
+      gatewayRefundAmount = originalRazorpay;
+      finalWalletRefund = originalWallet;
+    }
 
     if (deductionAmount > 0) {
+      // Subtract deduction from gateway first, then wallet
       if (gatewayRefundAmount >= deductionAmount) {
-        gatewayRefundAmount = roundCurrency(gatewayRefundAmount - deductionAmount);
+        gatewayRefundAmount = Number((gatewayRefundAmount - deductionAmount).toFixed(2));
       } else {
-        const remainingDeduction = roundCurrency(deductionAmount - gatewayRefundAmount);
+        const remainingDeduction = Number((deductionAmount - gatewayRefundAmount).toFixed(2));
         gatewayRefundAmount = 0;
-        finalWalletRefund = roundCurrency(Math.max(0, walletUsed - remainingDeduction));
+        finalWalletRefund = Number(Math.max(0, finalWalletRefund - remainingDeduction).toFixed(2));
       }
     }
 
@@ -3125,10 +3139,15 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       deduction: deductionAmount,
     });
 
-    return lockedOrder;
-  } catch (err) {
     lockedOrder.refundInProgress = false;
     await lockedOrder.save();
+    return lockedOrder;
+  } catch (err) {
+    console.error("[PROCESS_REFUND_INTERNAL_FATAL]", err);
+    if (lockedOrder) {
+      lockedOrder.refundInProgress = false;
+      try { await lockedOrder.save(); } catch (e) {}
+    }
     throw err;
   }
 };
