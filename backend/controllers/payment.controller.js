@@ -2447,7 +2447,10 @@ export const cancelOrderItem = async (req, res) => {
     }
 
     const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
-    if (["DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus)) {
+    const hasAwb = Boolean(String(order.shiprocketAwb || "").trim());
+    
+    // Allow cancellation if DISPATCHED but NO AWB exists (means it hasn't actually left)
+    if (["DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus) || (previousStatus === "DISPATCHED" && hasAwb)) {
       return res.status(400).json({ message: `Cannot cancel item when order is in ${previousStatus} stage` });
     }
 
