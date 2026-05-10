@@ -895,7 +895,8 @@ const Orders = () => {
                           >
                             View
                           </button>
-                          <select
+                          {!isCancelled && (
+                            <select
                             value={status}
                              onChange={(e) => {
                               const idToPass = getItemId(item);
@@ -914,7 +915,8 @@ const Orders = () => {
                                 {opt}
                               </option>
                             ))}
-                          </select>
+                            </select>
+                          )}
                           {isUpdating && (
                             <Loader2
                               size={14}
