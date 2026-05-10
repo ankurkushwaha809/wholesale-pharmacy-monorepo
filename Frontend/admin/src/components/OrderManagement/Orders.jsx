@@ -260,19 +260,25 @@ const Orders = () => {
     const normalizedTarget = normalizeStatus(newStatus);
 
     // CRITICAL: If a specific item is being cancelled, use the granular endpoint
-    if (normalizedTarget === "CANCELLED" && itemId) {
-      console.log(`[ACTION] Item-level cancellation for ${orderId}, item ${itemId}`);
-      setUpdatingId(`${orderId}-${itemId}`);
-      try {
-        const result = await cancelOrderItem(orderId, itemId);
-        toast.success(result?.message || "Item cancelled and refund initiated");
-        await fetchOrders();
-        return; // EXIT EARLY to avoid order-level update
-      } catch (error) {
-        toast.error(error?.response?.data?.message || "Failed to cancel item");
-        return; // EXIT EARLY
-      } finally {
-        setUpdatingId(null);
+    if (normalizedTarget === "CANCELLED") {
+      if (itemId) {
+        console.log(`[ACTION] Item-level cancellation for ${orderId}, item ${itemId}`);
+        setUpdatingId(`${orderId}-${itemId}`);
+        try {
+          const result = await cancelOrderItem(orderId, itemId);
+          toast.success(result?.message || "Item cancelled and refund initiated");
+          await fetchOrders();
+          return; // EXIT EARLY to avoid order-level update
+        } catch (error) {
+          toast.error(error?.response?.data?.message || "Failed to cancel item");
+          return; // EXIT EARLY
+        } finally {
+          setUpdatingId(null);
+        }
+      } else {
+        // Safety: If somehow itemId is missing, block the action to prevent global order cancellation
+        toast.error("Could not identify specific item for cancellation. Please refresh and try again.");
+        return;
       }
     }
 
@@ -821,15 +827,20 @@ const Orders = () => {
                           </button>
                           <select
                             value={status}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              // Ensure we extract a valid string ID
+                              const idToPass = item._id || 
+                                              (typeof item.product === 'string' ? item.product : item.product?._id || item.product?.toString()) || 
+                                              item.productId;
+                              
                               handleStatusChange(
                                 order._id,
                                 e.target.value,
                                 itemStatus,
-                                item.product?._id || item.product || item.productId
-                              )
-                            }
-                            disabled={isUpdating || updatingId === `${order._id}-${item.product?._id || item.product || item.productId}`}
+                                idToPass
+                              );
+                            }}
+                            disabled={isUpdating || updatingId === (item._id || (typeof item.product === 'string' ? item.product : item.product?._id || item.product?.toString()) || item.productId)}
                             className="text-xs border rounded px-2 py-1 bg-white disabled:opacity-60"
                           >
                             {statusOptions.map((opt) => (
