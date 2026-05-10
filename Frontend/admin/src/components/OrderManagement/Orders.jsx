@@ -246,25 +246,27 @@ const Orders = () => {
   };
 
   const handleStatusChange = async (orderId, newStatus, currentStatus, itemId = null) => {
-    console.log("orderId", orderId, "itemId", itemId);
     const normalizedCurrent = normalizeStatus(currentStatus);
     const normalizedTarget = normalizeStatus(newStatus);
 
+    // CRITICAL: If a specific item is being cancelled, use the granular endpoint
     if (normalizedTarget === "CANCELLED" && itemId) {
-      // Specialized handler for item-level cancellation
+      console.log(`[ACTION] Item-level cancellation for ${orderId}, item ${itemId}`);
       setUpdatingId(`${orderId}-${itemId}`);
       try {
         const result = await cancelOrderItem(orderId, itemId);
         toast.success(result?.message || "Item cancelled and refund initiated");
         await fetchOrders();
+        return; // EXIT EARLY to avoid order-level update
       } catch (error) {
         toast.error(error?.response?.data?.message || "Failed to cancel item");
+        return; // EXIT EARLY
       } finally {
         setUpdatingId(null);
       }
-      return;
     }
 
+    // Default: Order-level status update
     const allowedTargets = getAllowedStatusOptions(normalizedCurrent);
     if (!allowedTargets.includes(normalizedTarget)) {
       toast.error(
@@ -814,10 +816,10 @@ const Orders = () => {
                                 order._id,
                                 e.target.value,
                                 itemStatus,
-                                item.product?._id || item.product
+                                item._id || item.product?._id || item.product
                               )
                             }
-                            disabled={isUpdating || updatingId === `${order._id}-${item.product?._id || item.product}`}
+                            disabled={isUpdating || updatingId === `${order._id}-${item._id || item.product?._id || item.product}`}
                             className="text-xs border rounded px-2 py-1 bg-white disabled:opacity-60"
                           >
                             {statusOptions.map((opt) => (
