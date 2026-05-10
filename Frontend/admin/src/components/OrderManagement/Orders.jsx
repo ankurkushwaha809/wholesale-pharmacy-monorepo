@@ -460,9 +460,10 @@ const Orders = () => {
     setShowBulkModal(true);
   };
 
-  const executeBulkStatusChange = async () => {
-    if (!bulkTargetStatus) return;
-    const normalizedTarget = normalizeStatus(bulkTargetStatus);
+  const executeBulkStatusChange = async (overrideStatus = null) => {
+    const target = overrideStatus || bulkTargetStatus;
+    if (!target) return;
+    const normalizedTarget = normalizeStatus(target);
     
     if (!STATUS_OPTIONS.includes(normalizedTarget)) {
       toast.error(`Invalid status: ${normalizedTarget}`);
@@ -1029,35 +1030,41 @@ const Orders = () => {
                 Please select the target status below:
               </p>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                    Target Status
-                  </label>
-                  <select
-                    value={bulkTargetStatus}
-                    onChange={(e) => setBulkTargetStatus(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"
-                  >
-                    {availableStatuses.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {availableStatuses.map((opt) => {
+                  let bgColor = "bg-slate-100 text-slate-700 hover:bg-slate-200";
+                  let icon = "📦";
+                  
+                  if (opt === "CONFIRMED") { bgColor = "bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100"; icon = "✅"; }
+                  if (opt === "DISPATCHED") { bgColor = "bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-100"; icon = "🚚"; }
+                  if (opt === "CANCELLED") { bgColor = "bg-red-50 text-red-700 border-red-100 hover:bg-red-100"; icon = "🚫"; }
+                  if (opt === "DELIVERED") { bgColor = "bg-teal-50 text-teal-700 border-teal-100 hover:bg-teal-100"; icon = "🏁"; }
+                  if (opt === "RETURNED") { bgColor = "bg-amber-50 text-amber-700 border-amber-100 hover:bg-amber-100"; icon = "🔄"; }
+
+                  return (
+                    <button
+                      key={opt}
+                      onClick={() => {
+                        setBulkTargetStatus(opt);
+                        // Using a small timeout to allow state to settle if needed, 
+                        // but actually we can just pass the opt directly to a modified function
+                        setTimeout(() => executeBulkStatusChange(opt), 50);
+                      }}
+                      className={`flex items-center justify-center gap-3 px-4 py-3 border rounded-xl font-bold transition-all transform hover:scale-[1.02] active:scale-[0.98] ${bgColor}`}
+                    >
+                      <span className="text-xl">{icon}</span>
+                      <span>{opt}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="mt-8 flex gap-3">
+              <div className="mt-6">
                 <button
                   onClick={() => setShowBulkModal(false)}
-                  className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 transition"
+                  className="w-full px-4 py-2 text-slate-500 font-medium hover:text-slate-700 transition"
                 >
                   Cancel
-                </button>
-                <button
-                  onClick={executeBulkStatusChange}
-                  className="flex-1 px-4 py-2.5 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-200 transition"
-                >
-                  Update {selectedOrders.length} Orders
                 </button>
               </div>
             </div>
