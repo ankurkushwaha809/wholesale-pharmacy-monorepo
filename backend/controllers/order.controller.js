@@ -19,6 +19,7 @@ import {
   getShiprocketCourierSelection,
   getShiprocketServiceability,
   trackShipment,
+  cancelShipment,
 } from "../services/shiprocket.service.js";
 import { calculateLinePricing } from "../utils/pricing.js";
 import {
@@ -1053,14 +1054,15 @@ export const updateBulkOrderStatus = async (req, res) => {
 
     for (const orderId of orderIds) {
       try {
-        const order = await Order.findById(orderId);
+        const order = await Order.findById(orderId).populate("user");
         if (!order) {
           results.failed.push({ orderId, reason: "Order not found" });
           continue;
         }
 
         const normalizedTarget = normalizeOrderStatus(status);
-        const transition = canTransitionOrderStatus(order.status || order.orderStatus, normalizedTarget);
+        const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
+        const transition = canTransitionOrderStatus(previousStatus, normalizedTarget);
         
         if (!transition.ok) {
           results.failed.push({ orderId, reason: transition.message });
@@ -1069,6 +1071,49 @@ export const updateBulkOrderStatus = async (req, res) => {
 
         order.status = normalizedTarget;
         order.orderStatus = normalizedTarget;
+
+        // SIDE EFFECTS: If moving to CANCELLED
+        if (normalizedTarget === "CANCELLED") {
+          // 1. Restore Stock
+          if (!order.stockRestoredOnCancel) {
+            for (const item of order.items || []) {
+              const pId = item.product?._id || item.product;
+              if (pId) {
+                await Product.findByIdAndUpdate(pId, {
+                  $inc: { stockQuantity: Number(item.quantity || 0) },
+                });
+              }
+            }
+            order.stockRestoredOnCancel = true;
+          }
+
+          // 2. Notify Shiprocket if Dispatched
+          if (previousStatus === "DISPATCHED" && order.shiprocketShipmentId) {
+            try {
+              const cancelRes = await cancelShipment(order.shiprocketShipmentId);
+              if (cancelRes?.status === 200 || cancelRes?.status_code === 200 || cancelRes?.success) {
+                order.shiprocketCancelStatus = "success";
+              } else {
+                order.shiprocketCancelStatus = "failed";
+              }
+            } catch (err) {
+              console.error(`[BULK_CANCEL_SR_ERR] Order ${orderId}:`, err.message);
+              order.shiprocketCancelStatus = "failed";
+            }
+          }
+
+          // 3. Initiate Refund
+          const { processRefundInternal } = await import("./payment.controller.js");
+          const paidAmount = Number(order.payableAmount || order.totalAmount || 0);
+          if (paidAmount > 0 && String(order.paymentStatus).toLowerCase() === "paid") {
+            try {
+              await order.save(); // Save state before refund
+              await processRefundInternal(order, order.user?._id || order.user, req.user?._id, req.headers, req.ip, previousStatus);
+            } catch (refErr) {
+              console.error(`[BULK_CANCEL_REFUND_ERR] Order ${orderId}:`, refErr.message);
+            }
+          }
+        }
         
         await order.save();
         results.success.push(orderId);
