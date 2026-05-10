@@ -16,6 +16,7 @@ import {
   getShiprocketWalletBalance,
   getShiprocketCourierSelection,
   cancelShiprocketOrders,
+  cancelShiprocketAwb,
 } from "../services/shiprocket.service.js";
 import { calculateLinePricing } from "../utils/pricing.js";
 import { getValidatedRazorpayConfig } from "../utils/razorpayConfig.js";
@@ -2136,14 +2137,32 @@ const inferPaidAmount = (order) => {
 const attemptShiprocketCancellation = async (order) => {
   const normalizedOrderId = String(order.shiprocketOrderId || "").trim();
   const normalizedShipmentId = String(order.shiprocketShipmentId || "").split(",")[0].trim();
+  const normalizedAwb = String(order.shiprocketAwb || "").trim();
 
-  if (!normalizedOrderId && !normalizedShipmentId) {
+  if (!normalizedOrderId && !normalizedShipmentId && !normalizedAwb) {
     return { ok: true, noAction: true, message: "No Shiprocket reference found.", stage: "none" };
   }
 
   try {
-    const cancelRes = await cancelShiprocketOrders([normalizedOrderId || normalizedShipmentId]);
-    const srMessage = cancelRes?.message || "Order cancelled on Shiprocket";
+    let cancelRes;
+    let srMessage = "";
+
+    // If AWB exists, cancel the AWB first to get immediate refund
+    if (normalizedAwb) {
+      try {
+        cancelRes = await cancelShiprocketAwb([normalizedAwb]);
+        srMessage = cancelRes?.message || "AWB cancelled successfully on Shiprocket";
+      } catch (awbErr) {
+        console.warn("[SHIPROCKET_AWB_CANCEL_FAILED]", awbErr.message);
+        // Fallback to order cancel if AWB cancel fails
+        cancelRes = await cancelShiprocketOrders([normalizedOrderId || normalizedShipmentId]);
+        srMessage = cancelRes?.message || "Order cancelled on Shiprocket";
+      }
+    } else {
+      cancelRes = await cancelShiprocketOrders([normalizedOrderId || normalizedShipmentId]);
+      srMessage = cancelRes?.message || "Order cancelled on Shiprocket";
+    }
+
     if (cancelRes?.status === 200 || cancelRes?.status_code === 200 || cancelRes?.success) {
       order.shiprocketCancelStatus = "success";
       order.shiprocketCancelError = null;

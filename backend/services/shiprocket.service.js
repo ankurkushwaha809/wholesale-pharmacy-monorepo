@@ -1053,6 +1053,25 @@ export const cancelShiprocketOrders = async (shiprocketOrderIds = []) => {
   }
 };
 
+export const cancelShiprocketAwb = async (awbs = []) => {
+  if (!Array.isArray(awbs) || awbs.length === 0) return { success: false, message: "No AWBs provided" };
+  
+  try {
+    const response = await shiprocketRequest((token) =>
+      axios.post(
+        `${SHIPROCKET_API_BASE}/orders/cancel/awb`,
+        { awbs: awbs },
+        { headers: { Authorization: `Bearer ${token}` } },
+      ),
+    );
+
+    return response?.data ?? response ?? {};
+  } catch (error) {
+    logShiprocketError("cancel_awb", error, { awbs });
+    throw raiseShiprocketError("cancel_awb", error, "Failed to cancel AWB on Shiprocket");
+  }
+};
+
 export const normalizeShiprocketStatus = (value) => {
   const text = lowerText(value);
   if (!text) return "";
