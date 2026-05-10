@@ -2458,16 +2458,21 @@ export const cancelMyOrderItem = async (req, res) => {
       });
     }
 
-    // 3. Recalculate order totals
-    const activeItems = order.items.filter(i => !i.isCancelled);
-    if (activeItems.length === 0) {
+    // 3. Recalculate order totals and check for global cancellation
+    const activeItems = (order.items || []).filter(i => !i.isCancelled);
+    const activeCartItems = (order.cartItems || []).filter(i => !i.isCancelled);
+    
+    if (activeItems.length === 0 && activeCartItems.length === 0) {
       order.status = "CANCELLED";
       order.orderStatus = "CANCELLED";
     }
 
-    const itemTotal = Number(item.lineTotal || 0);
+    const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)) || 0);
     order.totalAmount = Math.max(0, Number(order.totalAmount || 0) - itemTotal);
     order.payableAmount = Math.max(0, Number(order.payableAmount || 0) - itemTotal);
+    
+    if (order.items && order.items.length > 0) order.markModified('items');
+    if (order.cartItems && order.cartItems.length > 0) order.markModified('cartItems');
     order.totalWeight = Math.max(0.01, Number(order.totalWeight || 0) - (Number(item.weight || 0.5) * Number(item.quantity || 1)));
 
     // 4. Partial Refund Logic (if paid)
