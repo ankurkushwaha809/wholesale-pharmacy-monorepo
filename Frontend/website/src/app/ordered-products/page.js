@@ -394,7 +394,7 @@ export default function OrderedProductsPage() {
                                                             CANCEL ITEM
                                                         </button>
                                                     )}
-                                                    {['PLACED', 'CONFIRMED', 'DISPATCHED'].includes(String(item.status || '').toUpperCase()) && !isCancelled && (
+                                                    {['PLACED', 'CONFIRMED', 'DISPATCHED'].includes(String(item.status || '').toUpperCase()) && !isCancelled && !item.isCancelled && (
                                                         <button
                                                             onClick={() => handleCancelOrder(item)}
                                                             disabled={cancelling === item.orderId}
