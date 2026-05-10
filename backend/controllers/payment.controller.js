@@ -2586,6 +2586,24 @@ export const updateBulkOrderStatus = async (req, res) => {
 
         order.status = normalizedTarget;
         order.orderStatus = normalizedTarget;
+
+        // Synchronize all active (non-cancelled) items with the new order status
+        if (order.items && order.items.length > 0) {
+          for (const item of order.items) {
+            if (!item.isCancelled && String(item.status || "").toUpperCase() !== "CANCELLED") {
+              item.status = normalizedTarget;
+            }
+          }
+          order.markModified('items');
+        }
+        if (order.cartItems && order.cartItems.length > 0) {
+          for (const item of order.cartItems) {
+            if (!item.isCancelled && String(item.status || "").toUpperCase() !== "CANCELLED") {
+              item.status = normalizedTarget;
+            }
+          }
+          order.markModified('cartItems');
+        }
         
         await order.save();
         results.success.push(orderId);
