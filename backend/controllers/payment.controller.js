@@ -2403,7 +2403,8 @@ export const cancelOrderItem = async (req, res) => {
           req.headers,
           req.ip,
           previousStatus,
-          item // targetItem (7th argument)
+          Number(item.lineTotal || 0), // 7th: customRefundAmount
+          item                        // 8th: targetItem
         );
         refundProcessed = true;
         // The processRefundInternal saves the order, so we refetch or use updatedOrder
