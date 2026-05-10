@@ -2421,7 +2421,14 @@ export const cancelMyOrderItem = async (req, res) => {
       return res.status(400).json({ message: "orderId and productId are required" });
     }
 
-    const order = await Order.findOne({ _id: orderId, user: req.user._id });
+    // Support both Mongoose _id and custom orderId field
+    const order = await Order.findOne({ 
+      $or: [
+        { _id: mongoose.isValidObjectId(orderId) ? orderId : null },
+        { orderId: orderId }
+      ],
+      user: req.user._id 
+    });
     if (!order) {
       console.warn(`[CANCEL_ITEM_DEBUG] Order not found or unauthorized. OrderId: ${orderId}, User: ${req.user?._id}`);
       return res.status(404).json({ message: "Order not found or not authorized" });

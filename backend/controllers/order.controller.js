@@ -350,7 +350,7 @@ export const getMyOrders = async (req, res) => {
       status: { $ne: "PENDING_PAYMENT" },
       $or: [
         { paymentMethod: "COD" },
-        { paymentStatus: "paid" },
+        { paymentStatus: { $in: ["paid", "refund_pending", "refunded"] } },
         { status: { $ne: "PLACED" } }
       ]
     };
