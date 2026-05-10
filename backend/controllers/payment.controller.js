@@ -193,12 +193,15 @@ async function processShiprocketDispatch(order) {
   let shiprocketBalanceBefore = null;
 
   try {
-    // Populate user if needed
-    const orderWithUser = await Order.findById(order._id).populate("user", "name email phone");
-    if (!orderWithUser) return { ok: false, message: "Order not found during dispatch" };
+    // Fetch user data for courier selection without re-fetching entire order
+    const user = await User.findById(order.user?._id || order.user).select("name email phone");
+    if (!user) return { ok: false, message: "User not found during dispatch" };
+
+    // Create a temporary object for courier selection
+    const orderWithUser = { ...order.toObject(), user };
 
     // Capture balance before
-    shiprocketBalanceBefore = await getShiprocketBalanceAmount();
+    shiprocketBalanceBefore = await getShiprocketWalletBalance();
     order.shiprocketBalanceBefore = shiprocketBalanceBefore;
 
     const courierSelection = await getShiprocketCourierSelection(orderWithUser);
@@ -235,6 +238,7 @@ async function processShiprocketDispatch(order) {
           awbRes = awbRes[0];
         }
 
+        console.log(`[SHIPROCKET_AWB_RES] Order ${order.orderId}:`, JSON.stringify(awbRes, null, 2));
         const awbCode = readAwbFromKnownKeys(awbRes);
         if (awbCode) {
           order.shiprocketAwb = String(awbCode);
@@ -262,9 +266,10 @@ async function processShiprocketDispatch(order) {
     // Final balance check
     const shiprocketBalanceAfter = await getShiprocketBalanceAmount();
     order.shiprocketBalanceAfter = shiprocketBalanceAfter;
-    const balanceDeduction = applyShiprocketBalanceDeduction(order, shiprocketBalanceBefore, shiprocketBalanceAfter);
-    if (balanceDeduction != null && balanceDeduction > 0) {
-      order.shiprocketMessage = `Deduction: INR ${Number(balanceDeduction).toFixed(2)}`;
+    applyShiprocketBalanceDeduction(order, shiprocketBalanceBefore, shiprocketBalanceAfter);
+
+    if (!order.shiprocketAwb) {
+      return { ok: false, message: awbError?.message || "Failed to generate AWB on Shiprocket", error: awbError };
     }
 
     await order.save();
@@ -3020,14 +3025,21 @@ export const updateOrderStatus = async (req, res) => {
                 };
               }
             }
-        await order.save();
+            
+            // CRITICAL: Save IDs to DB so processShiprocketDispatch can find them when it re-fetches
+            await order.save();
 
         if (requestedStatus === "DISPATCHED") {
           const dispatchRes = await processShiprocketDispatch(order);
           if (!dispatchRes.ok) {
+            // Revert status if dispatch failed
+            order.status = previousStatus;
+            order.orderStatus = previousStatus;
+            await order.save();
+            
             return res.status(400).json({
-              message: dispatchRes.message,
-              shiprocketError: dispatchRes.error
+              message: dispatchRes.message || "Dispatch failed at Shiprocket level",
+              shiprocketError: dispatchRes.error || dispatchRes.awbError
             });
           }
           awbError = dispatchRes.awbError;
