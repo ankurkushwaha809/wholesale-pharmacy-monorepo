@@ -15,11 +15,8 @@ import {
   schedulePickup,
   getShiprocketWalletBalance,
   getShiprocketCourierSelection,
+  cancelShiprocketOrders,
 } from "../services/shiprocket.service.js";
-import {
-  cancelShipment,
-  cancelOrder,
-} from "../config/shiprocket.js";
 import { calculateLinePricing } from "../utils/pricing.js";
 import { getValidatedRazorpayConfig } from "../utils/razorpayConfig.js";
 import {
@@ -2606,14 +2603,14 @@ export const cancelMyOrderItem = async (req, res) => {
       order.orderStatus = "CANCELLED";
       
       // Notify Shiprocket if dispatched
-      if (previousStatus === "DISPATCHED" && order.shiprocketShipmentId) {
+      if (previousStatus === "DISPATCHED" && order.shiprocketOrderId) {
         try {
-          const cancelRes = await cancelShipment(order.shiprocketShipmentId);
+          const cancelRes = await cancelShiprocketOrders([order.shiprocketOrderId]);
           if (cancelRes?.status === 200 || cancelRes?.status_code === 200 || cancelRes?.success) {
             order.shiprocketCancelStatus = "success";
           } else {
             order.shiprocketCancelStatus = "failed";
-            order.shiprocketCancelError = cancelRes?.message || "Failed to cancel shipment on Shiprocket";
+            order.shiprocketCancelError = cancelRes?.message || "Failed to cancel order on Shiprocket";
           }
         } catch (err) {
           console.error("[CANCEL_SHIPMENT_ERROR]", err);
@@ -2899,14 +2896,14 @@ export const updateOrderStatus = async (req, res) => {
         }
 
         // Notify Shiprocket if dispatched
-        if (previousStatus === "DISPATCHED" && order.shiprocketShipmentId) {
+        if (previousStatus === "DISPATCHED" && order.shiprocketOrderId) {
           try {
-            const cancelRes = await cancelShipment(order.shiprocketShipmentId);
+            const cancelRes = await cancelShiprocketOrders([order.shiprocketOrderId]);
             if (cancelRes?.status === 200 || cancelRes?.status_code === 200 || cancelRes?.success) {
               order.shiprocketCancelStatus = "success";
             } else {
               order.shiprocketCancelStatus = "failed";
-              order.shiprocketCancelError = cancelRes?.message || "Failed to cancel shipment on Shiprocket";
+              order.shiprocketCancelError = cancelRes?.message || "Failed to cancel order on Shiprocket";
             }
           } catch (err) {
             console.error("[CANCEL_SHIPMENT_ERROR_ADMIN]", err);

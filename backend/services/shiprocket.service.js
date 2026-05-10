@@ -1034,20 +1034,22 @@ export const trackShipmentByOrderId = async (orderId) => {
   }
 };
 
-export const cancelShipment = async (shipmentId) => {
+export const cancelShiprocketOrders = async (shiprocketOrderIds = []) => {
+  if (!Array.isArray(shiprocketOrderIds) || shiprocketOrderIds.length === 0) return { success: false, message: "No IDs provided" };
+  
   try {
     const response = await shiprocketRequest((token) =>
       axios.post(
-        `${SHIPROCKET_API_BASE}/orders/cancel/shipment`,
-        { shipment_id: shipmentId },
+        `${SHIPROCKET_API_BASE}/orders/cancel`,
+        { ids: shiprocketOrderIds },
         { headers: { Authorization: `Bearer ${token}` } },
       ),
     );
 
     return response?.data ?? response ?? {};
   } catch (error) {
-    logShiprocketError("cancel", error, { shipmentId });
-    throw raiseShiprocketError("cancel_shipment", error, "Failed to cancel shipment");
+    logShiprocketError("cancel_orders", error, { shiprocketOrderIds });
+    throw raiseShiprocketError("cancel_orders", error, "Failed to cancel orders on Shiprocket");
   }
 };
 

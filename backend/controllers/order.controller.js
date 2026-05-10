@@ -19,7 +19,7 @@ import {
   getShiprocketCourierSelection,
   getShiprocketServiceability,
   trackShipment,
-  cancelShipment,
+  cancelShiprocketOrders,
 } from "../services/shiprocket.service.js";
 import { calculateLinePricing } from "../utils/pricing.js";
 import {
@@ -1088,9 +1088,9 @@ export const updateBulkOrderStatus = async (req, res) => {
           }
 
           // 2. Notify Shiprocket if Dispatched
-          if (previousStatus === "DISPATCHED" && order.shiprocketShipmentId) {
+          if (previousStatus === "DISPATCHED" && order.shiprocketOrderId) {
             try {
-              const cancelRes = await cancelShipment(order.shiprocketShipmentId);
+              const cancelRes = await cancelShiprocketOrders([order.shiprocketOrderId]);
               if (cancelRes?.status === 200 || cancelRes?.status_code === 200 || cancelRes?.success) {
                 order.shiprocketCancelStatus = "success";
               } else {
