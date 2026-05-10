@@ -627,12 +627,19 @@ const Orders = () => {
                     const itemRefundPending = ["PROCESSING", "PENDING"].includes(String(it.refundStatus || "").toUpperCase());
                     
                     if (activeTab === "CANCELLED") return isItemCancelled;
-                    if (activeTab === "FAILED/ISSUES") return itemRefundFailed;
-                    if (activeTab === "REFUNDS") return itemRefundPending;
+                    if (activeTab === "refunds") return itemRefundPending;
+                    if (activeTab === "failed") {
+                      const ps = (order.paymentStatus || "").toLowerCase();
+                      const rs = (order.refundStatus || "").toLowerCase();
+                      const hasBalanceIssue = /insufficient balance|minimum required balance|recharge|wallet/i.test(order.shiprocketBalanceWarning || order.shiprocketMessage || "");
+                      const hasPaymentIssue = ps === "unpaid" && (order.paymentMethod || "ONLINE") === "ONLINE" && (order.status || "").toUpperCase() !== "PLACED";
+                      return hasBalanceIssue || hasPaymentIssue || rs === "failed" || itemRefundFailed;
+                    }
                     
                     // For status tabs (PLACED, CONFIRMED, etc.)
+                    const targetTab = activeTab.toUpperCase();
                     const itStatus = String(it.status || order.status || "PLACED").toUpperCase();
-                    return itStatus === activeTab && !isItemCancelled;
+                    return itStatus === targetTab && !isItemCancelled;
                   });
                 }).map((item, flatIdx) => {
                   const order = item._parentOrder;
