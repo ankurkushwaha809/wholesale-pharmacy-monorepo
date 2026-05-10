@@ -98,7 +98,8 @@ router.get("/orders", protect, authorizeRoles("admin"), async (req, res) => {
           quantity: it.quantity || 1,
           price: it.price || it.mrp || 0,
           weight: it.weight || 0.5,
-          productId: {
+          productId: it.product?._id || it.product || null, // ADDED ACTUAL ID HERE
+          productInfo: { // Rename old productId to productInfo or similar if needed
             subCategory: [
               {
                 name:
@@ -214,6 +215,7 @@ router.get("/orders/:orderId", protect, authorizeRoles("admin"), async (req, res
         quantity: it.quantity || 1,
         price: it.price || it.mrp || 0,
         weight: it.weight || 0.5,
+        productId: it.product?._id || it.product || null, // ADDED ACTUAL ID HERE
       })),
       shiprocketShipmentId: order.shiprocketShipmentId || null,
       shiprocketAwb: order.shiprocketAwb || null,
