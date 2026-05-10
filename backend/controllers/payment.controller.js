@@ -3142,18 +3142,15 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
     console.log(`[REFUND_PROCESS] Starting for order ${lockedOrder._id}. CustomAmount: ${customRefundAmount}, OriginalRazorpay: ${originalRazorpay}, OriginalWallet: ${originalWallet}`);
 
     if (customRefundAmount !== null) {
-      // Partial Refund Distribution
-      const refundToProcess = Number(customRefundAmount);
-      // We prioritize gateway refund but cap it at the original razorpay amount
-      gatewayRefundAmount = Math.min(refundToProcess, originalRazorpay);
-      // Remaining goes to wallet
-      finalWalletRefund = Math.max(0, refundToProcess - gatewayRefundAmount);
-      console.log(`[REFUND_PROCESS] Partial Distribution: gatewayRefundAmount=${gatewayRefundAmount}, finalWalletRefund=${finalWalletRefund}`);
+      // Partial Refund: Route everything to wallet for instant access
+      finalWalletRefund = Number(customRefundAmount);
+      gatewayRefundAmount = 0;
+      console.log(`[REFUND_PROCESS] Partial Distribution (Wallet-Only): finalWalletRefund=${finalWalletRefund}`);
     } else {
-      // Full Refund Distribution
-      gatewayRefundAmount = originalRazorpay;
-      finalWalletRefund = originalWallet;
-      console.log(`[REFUND_PROCESS] Full Distribution: gatewayRefundAmount=${gatewayRefundAmount}, finalWalletRefund=${finalWalletRefund}`);
+      // Full Refund: Route everything to wallet (minus deductions handled below)
+      finalWalletRefund = originalPayable;
+      gatewayRefundAmount = 0;
+      console.log(`[REFUND_PROCESS] Full Distribution (Wallet-Only): finalWalletRefund=${finalWalletRefund}`);
     }
 
     if (deductionAmount > 0) {
@@ -3254,7 +3251,7 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       }
     }
 
-    if (originalWallet > 0 && (!lockedOrder.walletRefunded || targetItem)) {
+    if (finalWalletRefund > 0 && (!lockedOrder.walletRefunded || targetItem)) {
       if (finalWalletRefund > 0) {
         const walletCredit = await creditWalletRefund({
           order: lockedOrder,
