@@ -2373,7 +2373,9 @@ export const cancelOrderItem = async (req, res) => {
     }
 
     // 3. Recalculate order totals
-    const activeItems = order.items.filter(i => !i.isCancelled);
+    // Use a fresh check to see if there are any items left that are NOT cancelled
+    const activeItems = (order.items || []).filter(i => i.isCancelled === false);
+    
     if (activeItems.length === 0) {
       // If no items left, cancel the whole order
       order.status = "CANCELLED";

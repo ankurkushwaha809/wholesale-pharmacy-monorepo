@@ -816,10 +816,10 @@ const Orders = () => {
                                 order._id,
                                 e.target.value,
                                 itemStatus,
-                                item._id || item.product?._id || item.product
+                                item.product?._id || item.product || item.productId
                               )
                             }
-                            disabled={isUpdating || updatingId === `${order._id}-${item._id || item.product?._id || item.product}`}
+                            disabled={isUpdating || updatingId === `${order._id}-${item.product?._id || item.product || item.productId}`}
                             className="text-xs border rounded px-2 py-1 bg-white disabled:opacity-60"
                           >
                             {statusOptions.map((opt) => (
