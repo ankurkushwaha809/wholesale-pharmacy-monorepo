@@ -219,7 +219,10 @@ const Orders = () => {
     total: tabCounts.all,
     processing: tabCounts.PLACED + tabCounts.CONFIRMED,
     shipped: tabCounts.DISPATCHED,
-    revenue: orders.reduce((sum, o) => sum + Number(o.payableAmount || o.totalAmt || 0), 0)
+    revenue: orders.reduce((sum, o) => {
+      const val = Number(o.totalAmt || o.payableAmount || o.totalAmount || 0);
+      return sum + (isNaN(val) ? 0 : val);
+    }, 0)
   };
 
   return (

@@ -1828,6 +1828,13 @@ export const getOrderShippingEstimate = async (req, res) => {
     if (!order) return res.status(404).json({ message: "Order not found" });
 
     const result = await getShiprocketCourierSelection(order);
+    console.log("[SHIPPING_ESTIMATE_RESULT]", {
+      orderId: order._id,
+      hasPayload: !!result.payload,
+      hasServiceability: !!result.serviceability,
+      hasSelectedCourier: !!result.selectedCourier,
+      couriersCount: result.serviceability?.couriers?.length || 0
+    });
     return res.json(result);
   } catch (error) {
     console.error("[GET_SHIPPING_ESTIMATE_FAILED]", error);
