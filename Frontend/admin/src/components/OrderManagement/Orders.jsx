@@ -103,8 +103,7 @@ const Orders = () => {
   const handleGetEstimate = async (orderId) => {
     try {
       setUpdatingId(`estimate-${orderId}`);
-      const res = await getOrderShippingEstimate(orderId);
-      const data = res?.data;
+      const data = await getOrderShippingEstimate(orderId);
       
       if (data?.selectedCourier) {
         const best = data.selectedCourier;
