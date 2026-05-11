@@ -219,6 +219,11 @@ const Orders = () => {
     refreshAllData();
   }, [searchParams, refreshAllData]);
 
+  // Clear selected orders when switching tabs to prevent state leakage
+  useEffect(() => {
+    setSelectedOrders([]);
+  }, [activeTab]);
+
   // Auto-polling to keep data synchronized (User cancellations, etc.)
   useEffect(() => {
     const pollInterval = setInterval(() => {
@@ -616,7 +621,7 @@ const Orders = () => {
       <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow relative">
         {/* Bulk Actions Toolbar */}
         {selectedOrders.length > 0 && (
-          <div className="absolute top-0 left-0 right-0 z-20 bg-blue-600 text-white p-3 flex items-center justify-between animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="bg-blue-600 text-white p-3 flex items-center justify-between animate-in fade-in slide-in-from-top-4 duration-300">
             <div className="flex items-center gap-4">
               <span className="text-sm font-bold">{selectedOrders.length} orders selected</span>
               <button 
