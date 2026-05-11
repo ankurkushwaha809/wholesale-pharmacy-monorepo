@@ -704,7 +704,8 @@ const Orders = () => {
                     // For status tabs (PLACED, CONFIRMED, etc.)
                     const targetTab = activeTab.toUpperCase();
                     const itStatus = String(it.status || order.status || "PLACED").toUpperCase();
-                    return itStatus === targetTab && !it.isCancelled;
+                    const orderStatus = String(order.status || "PLACED").toUpperCase();
+                    return (itStatus === targetTab || orderStatus === targetTab) && !it.isCancelled;
                   });
                 }).map((item, flatIdx) => {
                   const order = item._parentOrder;
