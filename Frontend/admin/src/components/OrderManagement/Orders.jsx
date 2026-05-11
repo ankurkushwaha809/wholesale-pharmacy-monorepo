@@ -85,6 +85,7 @@ const Orders = () => {
     threshold: 100,
     message: "",
   });
+  const [estimates, setEstimates] = useState({});
   const [walletLoading, setWalletLoading] = useState(false);
   const [, setSearchParams] = useSearchParams();
 
@@ -107,6 +108,7 @@ const Orders = () => {
       
       if (data?.selectedCourier) {
         const best = data.selectedCourier;
+        setEstimates(prev => ({ ...prev, [orderId]: best.rate }));
         toast.success(`Estimated Shipping: ₹${best.rate} via ${best.courier_name}`, { duration: 6000, icon: '🚚' });
       } else {
         toast.error("No shipping estimates available.");
@@ -336,8 +338,12 @@ const Orders = () => {
                             {isExpanded ? "Hide Items" : `View ${items.length} Items`}
                           </button>
                           {!isCancelled && !validAwb && (
-                            <button onClick={() => handleGetEstimate(order._id)} disabled={updatingId === `estimate-${order._id}`} className="text-emerald-600 hover:text-emerald-800 font-medium text-xs px-2 py-1 border rounded bg-white hover:bg-emerald-50">
-                              {updatingId === `estimate-${order._id}` ? "..." : "Estimate"}
+                            <button 
+                              onClick={() => handleGetEstimate(order._id)} 
+                              disabled={updatingId === `estimate-${order._id}`} 
+                              className="px-3 py-1.5 text-xs font-medium bg-green-50 text-green-700 border border-green-200 rounded-lg hover:bg-green-100 disabled:opacity-50 transition-colors"
+                            >
+                              {updatingId === `estimate-${order._id}` ? "..." : (estimates[order._id] ? `₹${estimates[order._id]}` : "Estimate")}
                             </button>
                           )}
                           <select value={order.status} onChange={(e) => handleStatusChange(order._id, e.target.value)} className="text-xs border rounded px-1 py-1 bg-white">
