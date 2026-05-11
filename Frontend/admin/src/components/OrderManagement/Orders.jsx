@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, Loader2, X } from "lucide-react";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import { useContextApi } from "../../hooks/useContextApi";
 import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -189,13 +189,13 @@ const Orders = () => {
     }
   };
 
-  const ordersToRender = orders.filter(order => {
+  const ordersToRender = useMemo(() => orders.filter(order => {
     const status = normalizeStatus(order.status);
     if (activeTab === "all") return true;
     if (activeTab === "failed") return order.shiprocketBalanceWarning || order.shiprocketMessage?.toLowerCase().includes("error");
     if (activeTab === "refunds") return order.refundStatus && order.refundStatus !== 'none';
     return status === activeTab;
-  });
+  }), [orders, activeTab]);
 
   const tabCounts = {
     all: orders.length,
