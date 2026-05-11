@@ -219,11 +219,14 @@ const Orders = () => {
     total: tabCounts.all,
     processing: tabCounts.PLACED + tabCounts.CONFIRMED,
     shipped: tabCounts.DISPATCHED,
-    revenue: orders.reduce((sum, o) => {
+    revenue: ordersToRender.reduce((sum, o) => {
       const val = Number(o.totalAmt || o.payableAmount || o.totalAmount || 0);
       return sum + (isNaN(val) ? 0 : val);
     }, 0),
-    totalShipping: Object.values(estimates).reduce((sum, val) => sum + Number(val || 0), 0)
+    totalShipping: ordersToRender.reduce((sum, o) => {
+      const val = estimates[o._id];
+      return sum + Number(val || 0);
+    }, 0)
   };
 
   useEffect(() => {
