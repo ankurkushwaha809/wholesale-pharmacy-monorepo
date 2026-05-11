@@ -451,16 +451,27 @@ const Orders = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {STATUS_OPTIONS.filter(opt => {
                   const target = normalizeStatus(opt);
-                  // Don't show current statuses of any selected orders
                   const currentStatuses = new Set(
                     orders.filter(o => selectedOrders.includes(o._id)).map(o => normalizeStatus(o.status))
                   );
+                  
                   if (currentStatuses.has(target)) return false;
                   
-                  // Simple logic: If any selected is CONFIRMED, don't allow going back to PLACED
-                  if (target === "PLACED" && currentStatuses.has("CONFIRMED")) return false;
-                  if (target === "PLACED" && currentStatuses.has("DISPATCHED")) return false;
-                  if (target === "CONFIRMED" && currentStatuses.has("DISPATCHED")) return false;
+                  // Strict Flow Control
+                  if (currentStatuses.has("PLACED")) {
+                    // From PLACED, only allow CONFIRMED or CANCELLED
+                    return ["CONFIRMED", "CANCELLED"].includes(target);
+                  }
+                  
+                  if (currentStatuses.has("CONFIRMED")) {
+                    // From CONFIRMED, only allow DISPATCHED or CANCELLED
+                    return ["DISPATCHED", "CANCELLED"].includes(target);
+                  }
+                  
+                  if (currentStatuses.has("DISPATCHED")) {
+                    // From DISPATCHED, allow DELIVERED, RETURNED, or CANCELLED
+                    return ["DELIVERED", "RETURNED", "CANCELLED"].includes(target);
+                  }
                   
                   return true;
                 }).map((opt) => (
