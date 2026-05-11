@@ -161,6 +161,20 @@ const Orders = () => {
     refreshAllData();
   }, [refreshAllData]);
 
+  const handleCancelItem = async (orderId, productIndex) => {
+    if (!window.confirm("Are you sure you want to cancel this item?")) return;
+    setUpdatingId(`cancel-item-${orderId}-${productIndex}`);
+    try {
+      await cancelOrderItem(orderId, productIndex);
+      toast.success("Item cancelled successfully");
+      await fetchOrders();
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Failed to cancel item");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   const handleStatusChange = async (orderId, newStatus) => {
     setUpdatingId(orderId);
     try {
@@ -410,18 +424,41 @@ const Orders = () => {
                           <div className="p-4 border-l-4 border-blue-500 mx-4 my-2 rounded-r-lg bg-white shadow-inner">
                             <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Order Items</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              {items.map((item, idx) => (
-                                <div key={idx} className="flex items-center gap-3 p-2 rounded border bg-gray-50">
-                                  <div className="h-10 w-10 bg-gray-200 rounded flex items-center justify-center text-[10px] text-gray-400 font-bold uppercase">MED</div>
-                                  <div className="flex-1">
-                                    <p className="text-sm font-bold text-gray-900">{item.productName || item.name}</p>
-                                    <p className="text-[10px] text-gray-500">Qty: {item.quantity} • Weight: {item.weight || 0.1}kg • Price: ₹{item.price}</p>
+                              {items.map((item, idx) => {
+                                const isItemCancelled = item.isCancelled;
+                                return (
+                                  <div key={idx} className={`flex items-center gap-3 p-2 rounded border ${isItemCancelled ? "bg-red-50/50 border-red-100 opacity-70" : "bg-gray-50 border-gray-100"}`}>
+                                    <div className={`h-10 w-10 rounded flex items-center justify-center text-[10px] font-bold uppercase ${isItemCancelled ? "bg-red-100 text-red-400" : "bg-gray-200 text-gray-400"}`}>
+                                      {isItemCancelled ? "CAN" : "MED"}
+                                    </div>
+                                    <div className="flex-1">
+                                      <div className="flex items-center gap-2">
+                                        <p className={`text-sm font-bold ${isItemCancelled ? "text-red-700 line-through" : "text-gray-900"}`}>
+                                          {item.productName || item.name}
+                                        </p>
+                                        {isItemCancelled && (
+                                          <span className="text-[10px] font-bold text-red-600 bg-red-100 px-1 rounded">Cancelled</span>
+                                        )}
+                                      </div>
+                                      <p className="text-[10px] text-gray-500">Qty: {item.quantity} • Weight: {item.weight || 0.1}kg • Price: ₹{item.price}</p>
+                                    </div>
+                                    <div className="text-right flex flex-col items-end gap-1">
+                                      <p className={`text-xs font-bold ${isItemCancelled ? "text-red-400" : "text-blue-700"}`}>
+                                        ₹{(item.lineTotal || (item.price * item.quantity)).toFixed(2)}
+                                      </p>
+                                      {!isItemCancelled && !isCancelled && !validAwb && (
+                                        <button 
+                                          onClick={() => handleCancelItem(order._id, idx)}
+                                          disabled={updatingId === `cancel-item-${order._id}-${idx}`}
+                                          className="text-[10px] text-red-500 hover:text-red-700 font-bold underline transition-colors"
+                                        >
+                                          {updatingId === `cancel-item-${order._id}-${idx}` ? "..." : "Cancel"}
+                                        </button>
+                                      )}
+                                    </div>
                                   </div>
-                                  <div className="text-right">
-                                    <p className="text-xs font-bold text-blue-700">₹{(item.lineTotal || (item.price * item.quantity)).toFixed(2)}</p>
-                                  </div>
-                                </div>
-                              ))}
+                                );
+                              })}
                             </div>
                           </div>
                         </td>
