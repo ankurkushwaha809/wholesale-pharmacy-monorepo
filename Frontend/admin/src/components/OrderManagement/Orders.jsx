@@ -109,7 +109,6 @@ const Orders = () => {
       if (data?.selectedCourier) {
         const best = data.selectedCourier;
         setEstimates(prev => ({ ...prev, [orderId]: best.rate }));
-        toast.success(`Estimated Shipping: ₹${best.rate} via ${best.courier_name}`, { duration: 6000, icon: '🚚' });
       } else {
         toast.error("No shipping estimates available.");
       }
@@ -226,6 +225,22 @@ const Orders = () => {
     }, 0)
   };
 
+  useEffect(() => {
+    const fetchVisibleEstimates = async () => {
+      const confirmedOrders = ordersToRender.filter(o => 
+        normalizeStatus(o.status) === "CONFIRMED" && !estimates[o._id] && !o.shiprocketAwb
+      );
+      
+      for (const order of confirmedOrders) {
+        handleGetEstimate(order._id);
+      }
+    };
+    
+    if (activeTab === "CONFIRMED") {
+      fetchVisibleEstimates();
+    }
+  }, [activeTab, ordersToRender, estimates, handleGetEstimate]);
+
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-6 text-slate-900">
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -328,7 +343,17 @@ const Orders = () => {
                             <span className="text-[10px] text-gray-500">Weight: {order.totalWeight?.toFixed(2)}kg</span>
                           </div>
                         ) : (
-                          <span className="text-gray-400 text-xs italic">Not Dispatched</span>
+                          <div className="flex flex-col">
+                            <span className="text-gray-400 text-xs italic">Not Dispatched</span>
+                            {estimates[order._id] && (
+                              <span className="text-emerald-600 text-xs font-bold mt-1 animate-in fade-in zoom-in duration-300">
+                                Est: ₹{estimates[order._id]}
+                              </span>
+                            )}
+                            {updatingId === `estimate-${order._id}` && (
+                              <span className="text-blue-500 text-[10px] animate-pulse mt-1 italic">Fetching rate...</span>
+                            )}
+                          </div>
                         )}
                         {validAwb && <div className="text-[10px] font-mono mt-1 text-gray-400">AWB: {validAwb}</div>}
                       </td>
@@ -337,15 +362,6 @@ const Orders = () => {
                           <button onClick={() => toggleOrderExpansion(order._id)} className="text-gray-500 hover:text-blue-600 font-medium text-xs px-2 py-1 border rounded bg-white hover:bg-blue-50">
                             {isExpanded ? "Hide Items" : `View ${items.length} Items`}
                           </button>
-                          {!isCancelled && !validAwb && (
-                            <button 
-                              onClick={() => handleGetEstimate(order._id)} 
-                              disabled={updatingId === `estimate-${order._id}`} 
-                              className="px-3 py-1.5 text-xs font-medium bg-green-50 text-green-700 border border-green-200 rounded-lg hover:bg-green-100 disabled:opacity-50 transition-colors"
-                            >
-                              {updatingId === `estimate-${order._id}` ? "..." : (estimates[order._id] ? `₹${estimates[order._id]}` : "Estimate")}
-                            </button>
-                          )}
                           <select value={order.status} onChange={(e) => handleStatusChange(order._id, e.target.value)} className="text-xs border rounded px-1 py-1 bg-white">
                             {STATUS_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
                           </select>
