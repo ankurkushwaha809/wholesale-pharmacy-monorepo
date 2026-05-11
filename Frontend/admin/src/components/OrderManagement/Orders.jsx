@@ -451,34 +451,32 @@ const Orders = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {STATUS_OPTIONS.filter(opt => {
                   const target = normalizeStatus(opt);
-                  const currentStatuses = new Set(
-                    orders.filter(o => selectedOrders.includes(o._id)).map(o => normalizeStatus(o.status))
-                  );
+                  const selectedOrderData = orders.filter(o => selectedOrders.includes(o._id));
                   
-                  if (currentStatuses.has(target)) return false;
-                  
-                  // Strict Flow Control
-                  if (currentStatuses.has("PLACED")) {
-                    // From PLACED, only allow CONFIRMED or CANCELLED
-                    return ["CONFIRMED", "CANCELLED"].includes(target);
-                  }
-                  
-                  if (currentStatuses.has("CONFIRMED")) {
-                    // From CONFIRMED, only allow DISPATCHED or CANCELLED
-                    return ["DISPATCHED", "CANCELLED"].includes(target);
-                  }
-                  
-                  if (currentStatuses.has("DISPATCHED")) {
-                    // From DISPATCHED, allow DELIVERED, RETURNED, or CANCELLED
-                    return ["DELIVERED", "RETURNED", "CANCELLED"].includes(target);
-                  }
-                  
-                  return true;
+                  // For each selected order, check if 'target' is a valid next step
+                  return selectedOrderData.every(order => {
+                    const current = normalizeStatus(order.status);
+                    if (current === target) return false;
+                    return STATUS_TRANSITIONS[current]?.includes(target);
+                  });
                 }).map((opt) => (
                   <button key={opt} onClick={() => executeBulkStatusChange(opt)} className="px-4 py-3 border rounded-xl font-bold hover:bg-blue-50 hover:border-blue-200 text-slate-700 transition-all active:scale-95">
                     {opt}
                   </button>
                 ))}
+                {/* If no options are valid for all selected, show a small message */}
+                {STATUS_OPTIONS.filter(opt => {
+                  const target = normalizeStatus(opt);
+                  const selectedOrderData = orders.filter(o => selectedOrders.includes(o._id));
+                  return selectedOrderData.every(order => {
+                    const current = normalizeStatus(order.status);
+                    return current !== target && STATUS_TRANSITIONS[current]?.includes(target);
+                  });
+                }).length === 0 && (
+                  <div className="col-span-2 py-4 text-center text-sm text-slate-500 italic">
+                    No valid bulk transitions for this selection
+                  </div>
+                )}
               </div>
               <div className="mt-6">
                 <button onClick={() => setShowBulkModal(false)} className="w-full px-4 py-2 text-slate-500 font-medium">Cancel</button>
