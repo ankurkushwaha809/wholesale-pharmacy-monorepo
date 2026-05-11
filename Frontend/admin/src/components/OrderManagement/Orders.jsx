@@ -809,239 +809,167 @@ const Orders = () => {
                     : "";
                   const shipmentId = String(order.shiprocketShipmentId || "")
                     .split(",")[0]
-                    .trim();
-                  const legacyShiprocketMessage =
-                    extractLegacyShiprocketMessage(order);
-                  const statusOptions = getAllowedStatusOptions(status);
-                  const courierSummary = order.shiprocketCourierName
-                    ? `${order.shiprocketCourierName}${Number.isFinite(shiprocketEstimatedDeliveryDays) ? ` · EDD ${shiprocketEstimatedDeliveryDays}d` : ""}`
-                    : "";
- 
-                  let messageContent = "-";
-                  let messageClass = "text-gray-600";
- 
-                  if (order.shiprocketBalanceWarning) {
-                    messageContent = chargeText
-                      ? `${order.shiprocketBalanceWarning} (${chargeText})`
-                      : order.shiprocketBalanceWarning;
-                    messageClass = "text-red-700";
-                  } else if (legacyShiprocketMessage) {
-                    messageContent = chargeText
-                      ? `${legacyShiprocketMessage} (${chargeText})`
-                      : legacyShiprocketMessage;
-                    messageClass = "text-red-700";
-                  } else if (status === "DISPATCHED" && chargeText) {
-                    messageContent = chargeText;
-                    messageClass = "text-emerald-700";
-                  } else if (order.shiprocketMessage) {
-                    messageContent = chargeText
-                      ? `${order.shiprocketMessage} (${chargeText})`
-                      : order.shiprocketMessage;
-                    messageClass = "text-amber-700";
-                  }
- 
-                  return (
-                    <tr
-                      key={`${order._id}-${item.productId || item._id}-${flatIdx}`}
-                      className={`border-t border-gray-100 align-top transition-colors ${isSelected ? 'bg-blue-50/50' : 'hover:bg-gray-50'} ${isCancelled ? 'bg-red-50/10' : ''}`}
-                    >
-                      <td className="p-3">
-                        <input 
-                          type="checkbox" 
-                          className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                          checked={isSelected}
-                          onChange={() => {
-                            setSelectedOrders(prev => 
-                              prev.includes(order._id) 
-                                ? prev.filter(id => id !== order._id) 
-                                : [...prev, order._id]
-                            );
-                          }}
-                        />
-                      </td>
-                      <td className="p-3">
-                        <span className="font-mono text-xs text-gray-600">
-                          {String(order._id).slice(-8)}
-                        </span>
-                      </td>
-                      <td className="p-3">{userName}</td>
-                      <td className="p-3">
-                        <div className="flex flex-col max-w-[220px]">
-                          <div className="flex items-center gap-2">
-                            <span className={`text-sm font-bold truncate ${isCancelled ? "line-through text-red-600" : "text-gray-900"}`} title={item.productName || item.name}>
-                              {item.productName || item.name || "Medicine"}
-                            </span>
-                            <span className="text-xs font-black text-gray-400">
-                              x{quantity}
-                            </span>
-                          </div>
-                          {isCancelled && (
-                            <div className="mt-1">
-                              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full border bg-red-600 text-white border-red-600">
-                                CANCELLED
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-3">
-                        <div className="flex flex-col font-medium">
-                           <span className={isCancelled ? "line-through text-gray-400" : "text-blue-700 font-bold"}>
-                             ₹{itemTotal.toFixed(2)}
-                           </span>
-                           <span className="text-[10px] text-gray-400">Order: ₹{order.payableAmount || 0}</span>
-                        </div>
-                      </td>
-                      <td className="p-3">
-                        {Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) > 0 ? (
-                          <span className="px-2 py-0.5 rounded text-xs bg-indigo-100 text-indigo-800">
-                            Wallet + UPI
-                          </span>
-                        ) : Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) === 0 ? (
-                          <span className="px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-800">
-                            Wallet
-                          </span>
-                        ) : (
-                          <span
-                            className={`px-2 py-0.5 rounded text-xs ${
-                              (order.paymentMethod || "ONLINE") === "ONLINE"
-                                ? "bg-green-100 text-green-800"
-                                : "bg-amber-100 text-amber-800"
-                            }`}
-                          >
-                            {order.paymentMethod || "ONLINE"}
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-3">
-                        {(() => {
-                           const ps = String(order.paymentStatus || "unpaid").toLowerCase();
-                           
-                           // If item is not cancelled, show original payment status (usually Paid)
-                           if (!isCancelled) {
-                             // Even if order status is 'refunded' (partial), this specific item is still PAID
-                             if (ps === "paid" || ps === "refund_pending" || ps === "refunded") {
-                               return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-100">PAID</span>;
-                             }
-                             return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-gray-50 text-gray-700 border-gray-100">{ps.toUpperCase()}</span>;
-                           }
+  const [expandedOrders, setExpandedOrders] = useState([]);
 
-                           // If item IS cancelled, show its specific refund status
-                           const itemRefundStatus = String((item.refundStatus && item.refundStatus !== 'none') ? item.refundStatus : (ps === "refund_pending" ? "pending" : "none")).toLowerCase();
-                           
-                           if (itemRefundStatus === "completed" || ps === "refunded") {
-                             return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-100">REFUNDED</span>;
-                           } else if (itemRefundStatus !== "none") {
-                             return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-100">REFUND PENDING</span>;
-                           }
-                           
-                           return <span className="px-2 py-1 rounded-full text-[10px] font-bold border bg-red-50 text-red-700 border-red-100">CANCELLED</span>;
-                        })()}
-                      </td>
-                      <td className="p-3 text-gray-600">
-                        {formatDate(order.orderDate || order.createdAt)}
-                      </td>
-                      <td className="p-3">
-                        <span
-                          className={`px-2 py-0.5 rounded text-xs ${
-                            itemStatus === "DELIVERED"
-                              ? "bg-green-100 text-green-800"
-                              : itemStatus === "CANCELLED"
-                                ? "bg-red-100 text-red-800"
-                                : itemStatus === "DISPATCHED"
-                                  ? "bg-blue-100 text-blue-800"
-                                  : "bg-amber-100 text-amber-800"
-                          }`}
-                        >
-                          {itemStatus}
-                        </span>
-                      </td>
-                      <td className="p-3 text-xs text-gray-600 font-mono">
-                        {shipmentId ? (
-                          <span title={`AWB: ${validAwb || "—"}`}>
-                            ID: {shipmentId}
-                            {validAwb ? ` · AWB: ${validAwb}` : ""}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                        {courierSummary ? (
-                          <div className="mt-1 text-[11px] font-sans text-gray-500">
-                            {courierSummary}
-                            {Number.isFinite(shiprocketCourierRate)
-                              ? ` · ₹${shiprocketCourierRate.toFixed(2)}`
-                              : ""}
-                            {Number.isFinite(shiprocketCourierRating)
-                              ? ` · Rating ${shiprocketCourierRating.toFixed(1)}`
-                              : ""}
-                            {Number.isFinite(shiprocketChargeableWeight)
-                              ? ` · ${shiprocketChargeableWeight.toFixed(2)} kg`
-                              : ""}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="max-w-[320px] p-3 text-xs">
-                        <p
-                          className={`${messageClass} line-clamp-3`}
-                          title={messageContent}
-                        >
-                          {messageContent}
-                        </p>
-                      </td>
-                      <td className="p-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            onClick={() => handleViewOrder(order._id)}
-                            className="text-blue-600 text-xs hover:text-blue-800 font-medium px-2 py-1 hover:bg-blue-50 rounded transition"
-                          >
-                            View
+  const toggleOrderExpansion = (orderId) => {
+    setExpandedOrders(prev => 
+      prev.includes(orderId) ? prev.filter(id => id !== orderId) : [...prev, orderId]
+    );
+  };
+
+  const ordersToRender = orders.filter(order => {
+    if (activeTab === "all") return true;
+    if (activeTab === "failed") return order.shiprocketBalanceWarning || order.shiprocketMessage?.includes("Error");
+    if (activeTab === "refunds") return order.refundStatus && order.refundStatus !== 'none';
+    return normalizeStatus(order.status) === activeTab;
+  });
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-4 md:p-6">
+      <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Order Management</h1>
+          <p className="text-gray-500">Track and manage all orders with complete details</p>
+        </div>
+        <button onClick={refreshAllData} disabled={loading || walletLoading} className="inline-flex items-center justify-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-100 disabled:opacity-70">
+          {loading || walletLoading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Refresh
+        </button>
+      </div>
+
+      <div className="mb-6 overflow-x-auto pb-1">
+        <div className="flex min-w-max gap-2">
+          {TABS.map(({ key, label }) => (
+            <button key={key} onClick={() => setActiveTab(key)} className={`rounded-lg px-4 py-2 text-sm font-medium transition ${activeTab === key ? "bg-blue-600 text-white" : "border bg-white text-gray-700 hover:bg-gray-100"}`}>
+              {label} ({tabCounts[key] ?? 0})
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Wallet Banner */}
+      <div className={`mb-6 rounded-xl border p-5 ${walletData.isLowBalance === true ? "border-red-200 bg-red-50" : "border-emerald-200 bg-emerald-50"}`}>
+        <div className="flex justify-between items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase text-gray-500">Shiprocket Wallet</p>
+            <h3 className="text-2xl font-bold">{walletLoading ? "..." : `${walletData.currency} ${walletData.balanceLabel}`}</h3>
+          </div>
+          <span className={`px-3 py-1 rounded-full text-xs font-bold ${walletData.isLowBalance ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>
+            {walletData.isLowBalance ? "Low Balance" : "Healthy Balance"}
+          </span>
+        </div>
+      </div>
+
+      {/* Order Table */}
+      <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-gray-50 text-xs font-semibold uppercase text-gray-600 border-b">
+              <th className="p-4 w-10">
+                <input type="checkbox" onChange={(e) => setSelectedOrders(e.target.checked ? ordersToRender.map(o => o._id) : [])} checked={selectedOrders.length === ordersToRender.length && ordersToRender.length > 0} className="rounded" />
+              </th>
+              <th className="p-4">Order Details</th>
+              <th className="p-4">Customer</th>
+              <th className="p-4">Total Amount</th>
+              <th className="p-4">Status</th>
+              <th className="p-4">Logistics</th>
+              <th className="p-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100 text-sm">
+            {ordersToRender.map((order) => {
+              const isExpanded = expandedOrders.includes(order._id);
+              const items = order.cartItems || order.items || [];
+              const isCancelled = order.status === "CANCELLED";
+              const validAwb = order.shiprocketAwb;
+              const shippingCharge = order.shiprocketChargeAmount;
+
+              return (
+                <React.Fragment key={order._id}>
+                  <tr className={`hover:bg-gray-50 transition-colors ${isExpanded ? "bg-blue-50/30" : ""}`}>
+                    <td className="p-4">
+                      <input type="checkbox" checked={selectedOrders.includes(order._id)} onChange={() => setSelectedOrders(prev => prev.includes(order._id) ? prev.filter(id => id !== order._id) : [...prev, order._id])} className="rounded" />
+                    </td>
+                    <td className="p-4">
+                      <div className="flex flex-col">
+                        <span className="font-mono text-xs font-bold text-gray-400">#{order._id.slice(-8).toUpperCase()}</span>
+                        <span className="text-xs text-gray-500 mt-1">{formatDate(order.orderDate)}</span>
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <div className="flex flex-col">
+                        <span className="font-bold text-gray-900">{order.user?.name || "Customer"}</span>
+                        <span className="text-xs text-gray-500">{order.user?.phone}</span>
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <div className="flex flex-col">
+                        <span className="text-blue-700 font-extrabold text-base">₹{order.payableAmount?.toFixed(2)}</span>
+                        <span className="text-[10px] uppercase text-gray-400 font-bold">{order.paymentMethod} • {order.paymentStatus}</span>
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <span className={`px-2 py-1 rounded-full text-[10px] font-black uppercase ${order.status === "CANCELLED" ? "bg-red-100 text-red-700" : order.status === "DELIVERED" ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"}`}>
+                        {order.status}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      {shippingCharge > 0 ? (
+                        <div className="flex flex-col">
+                          <span className="text-emerald-700 font-bold">Charge: ₹{shippingCharge.toFixed(2)}</span>
+                          <span className="text-[10px] text-gray-500">Weight: {order.totalWeight?.toFixed(2)}kg</span>
+                        </div>
+                      ) : (
+                        <span className="text-gray-400 text-xs italic">Not Dispatched</span>
+                      )}
+                      {validAwb && <div className="text-[10px] font-mono mt-1 text-gray-400">AWB: {validAwb}</div>}
+                    </td>
+                    <td className="p-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <button onClick={() => toggleOrderExpansion(order._id)} className="text-gray-500 hover:text-blue-600 font-medium text-xs px-2 py-1 border rounded bg-white hover:bg-blue-50">
+                          {isExpanded ? "Hide Items" : `View ${items.length} Items`}
+                        </button>
+                        {!isCancelled && !validAwb && (
+                          <button onClick={() => handleGetEstimate(order._id)} className="text-emerald-600 hover:text-emerald-800 font-medium text-xs px-2 py-1 border rounded bg-white hover:bg-emerald-50">
+                            Estimate
                           </button>
-                          {!isCancelled && !validAwb && (
-                            <button
-                              onClick={() => handleGetEstimate(order._id)}
-                              disabled={updatingId === `estimate-${order._id}`}
-                              className="text-emerald-600 text-xs hover:text-emerald-800 font-medium px-2 py-1 hover:bg-emerald-50 rounded transition disabled:opacity-50"
-                            >
-                              {updatingId === `estimate-${order._id}` ? "..." : "Estimate"}
-                            </button>
-                          )}
-                          {!isCancelled && (
-                            <select
-                            value={status}
-                             onChange={(e) => {
-                              const idToPass = getItemId(item);
-                              handleStatusChange(
-                                order._id,
-                                e.target.value,
-                                itemStatus,
-                                idToPass
-                              );
-                            }}
-                            disabled={isUpdating || updatingId === `${order._id}-${getItemId(item)}`}
-                            className="text-xs border rounded px-2 py-1 bg-white disabled:opacity-60"
-                          >
-                            {statusOptions.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
-                              </option>
+                        )}
+                        <select value={order.status} onChange={(e) => handleStatusChange(order._id, e.target.value)} className="text-xs border rounded px-1 py-1 bg-white">
+                          {STATUS_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                        </select>
+                        <button onClick={() => handleViewOrder(order._id)} className="p-1 hover:bg-gray-100 rounded">
+                           <Loader2 size={16} className="text-gray-400" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                  {isExpanded && (
+                    <tr className="bg-gray-50/50">
+                      <td colSpan="7" className="p-0">
+                        <div className="p-4 border-l-4 border-blue-500 mx-4 my-2 rounded-r-lg bg-white shadow-inner">
+                          <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Order Items</h4>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {items.map((item, idx) => (
+                              <div key={idx} className="flex items-center gap-3 p-2 rounded border bg-gray-50">
+                                <div className="h-10 w-10 bg-gray-200 rounded flex items-center justify-center text-[10px] text-gray-400 font-bold uppercase">IMG</div>
+                                <div className="flex-1">
+                                  <p className="text-sm font-bold text-gray-900">{item.productName || item.name}</p>
+                                  <p className="text-[10px] text-gray-500">Qty: {item.quantity} • Weight: {item.weight || 0.1}kg • Price: ₹{item.price}</p>
+                                </div>
+                                <div className="text-right">
+                                  <p className="text-xs font-bold text-blue-700">₹{(item.lineTotal || (item.price * item.quantity)).toFixed(2)}</p>
+                                </div>
+                              </div>
                             ))}
-                            </select>
-                          )}
-                          {isUpdating && (
-                            <Loader2
-                              size={14}
-                              className="inline ml-1 animate-spin text-blue-500"
-                            />
-                          )}
+                          </div>
                         </div>
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
 
       {/* Bulk Status Update Modal */}
