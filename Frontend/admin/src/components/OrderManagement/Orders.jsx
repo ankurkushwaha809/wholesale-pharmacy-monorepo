@@ -103,11 +103,12 @@ const Orders = () => {
   const handleGetEstimate = async (orderId) => {
     try {
       setUpdatingId(`estimate-${orderId}`);
-      const data = await getOrderShippingEstimate(orderId);
+      const res = await getOrderShippingEstimate(orderId);
+      const data = res?.data;
       
-      if (data?.status === 200 && data?.data?.available_courier_companies?.length > 0) {
-        const bestCourier = data.data.available_courier_companies[0];
-        toast.success(`Estimated Shipping: ₹${bestCourier.rate} via ${bestCourier.courier_name}`, { duration: 6000, icon: '🚚' });
+      if (data?.selectedCourier) {
+        const best = data.selectedCourier;
+        toast.success(`Estimated Shipping: ₹${best.rate} via ${best.courier_name}`, { duration: 6000, icon: '🚚' });
       } else {
         toast.error("No shipping estimates available.");
       }
@@ -208,11 +209,17 @@ const Orders = () => {
     refunds: orders.filter(o => o.refundStatus && o.refundStatus !== 'none').length,
   };
 
+  useEffect(() => {
+    if (orders.length > 0) {
+      console.log("First Order Data Sample:", orders[0]);
+    }
+  }, [orders]);
+
   const stats = {
     total: tabCounts.all,
     processing: tabCounts.PLACED + tabCounts.CONFIRMED,
     shipped: tabCounts.DISPATCHED,
-    revenue: orders.reduce((sum, o) => sum + (o.payableAmount || 0), 0)
+    revenue: orders.reduce((sum, o) => sum + Number(o.payableAmount || o.totalAmt || 0), 0)
   };
 
   return (
