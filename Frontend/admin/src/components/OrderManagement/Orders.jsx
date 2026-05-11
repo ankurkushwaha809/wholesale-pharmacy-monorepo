@@ -282,7 +282,7 @@ const Orders = () => {
         <StatCard title="Processing" value={stats.processing} />
         <StatCard title="Shipped" value={stats.shipped} />
         <StatCard title="Total Revenue" value={`₹${stats.revenue.toFixed(0)}`} />
-        <StatCard title="Est. Shipping" value={`₹${stats.totalShipping.toFixed(0)}`} />
+        <StatCard title="Total Deduction" value={`₹${stats.totalShipping.toFixed(2)}`} />
       </div>
 
       <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
@@ -297,7 +297,7 @@ const Orders = () => {
                 <th className="p-4">Customer</th>
                 <th className="p-4">Total Amount</th>
                 <th className="p-4">Status</th>
-                <th className="p-4">Delivery (Cost)</th>
+                <th className="p-4">Deduction (Total)</th>
                 <th className="p-4 text-right">Actions</th>
               </tr>
             </thead>
