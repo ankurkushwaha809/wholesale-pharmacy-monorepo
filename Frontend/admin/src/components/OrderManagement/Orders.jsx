@@ -67,6 +67,7 @@ const Orders = () => {
     setActiveTab: setGlobalActiveTab,
     setSelectedOrderId,
     getOrderShippingEstimate,
+    cancelOrderItem,
   } = useContextApi();
 
   const [orders, setOrders] = useState([]);
@@ -161,11 +162,11 @@ const Orders = () => {
     refreshAllData();
   }, [refreshAllData]);
 
-  const handleCancelItem = async (orderId, productIndex) => {
+  const handleCancelItem = async (orderId, productId) => {
     if (!window.confirm("Are you sure you want to cancel this item?")) return;
-    setUpdatingId(`cancel-item-${orderId}-${productIndex}`);
+    setUpdatingId(`cancel-item-${orderId}-${productId}`);
     try {
-      await cancelOrderItem(orderId, productIndex);
+      await cancelOrderItem(orderId, productId);
       toast.success("Item cancelled successfully");
       await fetchOrders();
     } catch (error) {
@@ -448,11 +449,11 @@ const Orders = () => {
                                       </p>
                                       {!isItemCancelled && !isCancelled && !validAwb && (
                                         <button 
-                                          onClick={() => handleCancelItem(order._id, idx)}
-                                          disabled={updatingId === `cancel-item-${order._id}-${idx}`}
+                                          onClick={() => handleCancelItem(order._id, item.product?._id || item.product)}
+                                          disabled={updatingId === `cancel-item-${order._id}-${item.product?._id || item.product}`}
                                           className="text-[10px] text-red-500 hover:text-red-700 font-bold underline transition-colors"
                                         >
-                                          {updatingId === `cancel-item-${order._id}-${idx}` ? "..." : "Cancel"}
+                                          {updatingId === `cancel-item-${order._id}-${item.product?._id || item.product}` ? "..." : "Cancel"}
                                         </button>
                                       )}
                                     </div>
