@@ -1872,9 +1872,6 @@ export const ContextProvider = ({ children }) => {
       throw error;
     }
   };
-      throw error;
-    }
-  };
 
   const getReferralsTracking = async () => {
     try {
