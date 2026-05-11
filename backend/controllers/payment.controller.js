@@ -15,6 +15,7 @@ import {
   schedulePickup,
   getShiprocketWalletBalance,
   getShiprocketCourierSelection,
+  getShiprocketServiceability,
   cancelShiprocketOrders,
   cancelShiprocketAwb,
 } from "../services/shiprocket.service.js";
@@ -1826,8 +1827,8 @@ export const getOrderShippingEstimate = async (req, res) => {
     const order = await Order.findById(orderId);
     if (!order) return res.status(404).json({ message: "Order not found" });
 
-    const estimate = await getShiprocketServiceability(order);
-    return res.json(estimate);
+    const result = await getShiprocketCourierSelection(order);
+    return res.json(result);
   } catch (error) {
     console.error("[GET_SHIPPING_ESTIMATE_FAILED]", error);
     return res.status(500).json({ message: error.message || "Failed to fetch shipping estimate" });
