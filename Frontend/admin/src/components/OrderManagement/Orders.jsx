@@ -295,7 +295,7 @@ const Orders = () => {
                 <th className="p-4">Customer</th>
                 <th className="p-4">Total Amount</th>
                 <th className="p-4">Status</th>
-                <th className="p-4">Logistics</th>
+                <th className="p-4">Logistics (Est.)</th>
                 <th className="p-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -343,16 +343,22 @@ const Orders = () => {
                             <span className="text-[10px] text-gray-500">Weight: {order.totalWeight?.toFixed(2)}kg</span>
                           </div>
                         ) : (
-                          <div className="flex flex-col">
-                            <span className="text-gray-400 text-xs italic">Not Dispatched</span>
-                            {estimates[order._id] && (
-                              <span className="text-emerald-600 text-xs font-bold mt-1 animate-in fade-in zoom-in duration-300">
-                                Est: ₹{estimates[order._id]}
-                              </span>
-                            )}
-                            {updatingId === `estimate-${order._id}` && (
-                              <span className="text-blue-500 text-[10px] animate-pulse mt-1 italic">Fetching rate...</span>
-                            )}
+                          <div className="flex flex-col gap-1">
+                            <span className="text-gray-400 text-[10px] italic">Not Dispatched</span>
+                            {estimates[order._id] ? (
+                              <>
+                                <div className="flex justify-between items-center text-[11px]">
+                                  <span className="text-gray-500">Shipping:</span>
+                                  <span className="text-emerald-600 font-bold">₹{estimates[order._id]}</span>
+                                </div>
+                                <div className="flex justify-between items-center text-[11px] border-t border-gray-100 pt-1">
+                                  <span className="text-gray-900 font-semibold">Net Total:</span>
+                                  <span className="text-blue-600 font-extrabold">₹{(Number(order.totalAmt || order.payableAmount || 0) + Number(estimates[order._id])).toFixed(2)}</span>
+                                </div>
+                              </>
+                            ) : updatingId === `estimate-${order._id}` ? (
+                              <span className="text-blue-500 text-[10px] animate-pulse italic">Fetching rate...</span>
+                            ) : null}
                           </div>
                         )}
                         {validAwb && <div className="text-[10px] font-mono mt-1 text-gray-400">AWB: {validAwb}</div>}
