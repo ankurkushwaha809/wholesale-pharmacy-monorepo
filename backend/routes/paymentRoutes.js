@@ -16,6 +16,7 @@ import {
   updateOrderStatus,
   updateBulkOrderStatus,
   cancelOrderItem,
+  getOrderShippingEstimate,
   getRazorpayPaymentDetails,
 } from "../controllers/payment.controller.js";
 
@@ -324,6 +325,7 @@ router.post("/orders/:orderId/shiprocket/generate-awb", protect, authorizeRoles(
 router.post("/orders/:orderId/process-refund", protect, authorizeRoles("admin"), processOrderRefund);
 router.post("/orders/:orderId/retry-shiprocket-cancel", protect, authorizeRoles("admin"), retryShiprocketCancel);
 router.get("/orders/:orderId/razorpay-details", protect, authorizeRoles("admin"), getRazorpayPaymentDetails);
+router.get("/shipping-estimate/:orderId", protect, authorizeRoles("admin"), getOrderShippingEstimate);
 
 router.post("/webhook", handleRazorpayWebhook);
 router.post("/create-order", protect, requireKycApproved, createPaymentOrder);

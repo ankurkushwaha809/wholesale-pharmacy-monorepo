@@ -98,6 +98,7 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 0.01,
+      max: 5.0, // Prevent extreme charges like 18kg for a tablet strip
     },
 
     // 📂 Category ref (from Category table)

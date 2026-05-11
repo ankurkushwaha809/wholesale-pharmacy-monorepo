@@ -1861,6 +1861,21 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
+  const getOrderShippingEstimate = async (orderId) => {
+    try {
+      const response = await axios.get(`${BASE_URL}/payment/shipping-estimate/${orderId}`, {
+        headers: getAuthHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error getting shipping estimate:", error.response?.data || error);
+      throw error;
+    }
+  };
+      throw error;
+    }
+  };
+
   const getReferralsTracking = async () => {
     try {
       const response = await axios.get(`${BASE_URL}/agents/referrals`, {
@@ -2177,6 +2192,7 @@ export const ContextProvider = ({ children }) => {
         processOrderRefund,
         retryShiprocketCancel,
         generateOrderAwb,
+        getOrderShippingEstimate,
         getAllEnquiries,
         logout,
         logoutWithConfirmation,

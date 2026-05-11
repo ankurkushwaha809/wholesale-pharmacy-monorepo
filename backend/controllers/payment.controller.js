@@ -1815,6 +1815,25 @@ const createRazorpayRefund = async ({ paymentId, amountRupee, orderId }) => {
   }
 };
 
+/**
+ * GET SHIPPING ESTIMATE (Before Dispatch)
+ */
+export const getOrderShippingEstimate = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    if (!orderId) return res.status(400).json({ message: "orderId is required" });
+
+    const order = await Order.findById(orderId);
+    if (!order) return res.status(404).json({ message: "Order not found" });
+
+    const estimate = await getShiprocketServiceability(order);
+    return res.json(estimate);
+  } catch (error) {
+    console.error("[GET_SHIPPING_ESTIMATE_FAILED]", error);
+    return res.status(500).json({ message: error.message || "Failed to fetch shipping estimate" });
+  }
+};
+
 const creditWalletRefund = async ({ order, amount, description }) => {
   const roundedAmount = roundCurrency(amount);
   if (roundedAmount <= 0) return { amount: 0, balance: null };
@@ -2363,6 +2382,14 @@ export const cancelOrderItem = async (req, res) => {
       // If no items left, cancel the whole order
       order.status = "CANCELLED";
       order.orderStatus = "CANCELLED";
+      
+      // CRITICAL FIX: Trigger Shiprocket cancellation if order becomes empty
+      try {
+        await attemptShiprocketCancellation(order);
+        console.log(`[CANCEL_ITEM_SYNC] Shiprocket cancellation triggered for order ${order._id}`);
+      } catch (srErr) {
+        console.error(`[CANCEL_ITEM_SYNC_FAILED] Failed to cancel Shiprocket for order ${order._id}`, srErr);
+      }
     }
 
     const oldPayable = Number(order.payableAmount || 0);
@@ -2565,7 +2592,6 @@ export const updateBulkOrderStatus = async (req, res) => {
     if (!status) {
       return res.status(400).json({ message: "status is required" });
     }
-
     const results = {
       success: [],
       failed: [],
@@ -2582,17 +2608,27 @@ export const updateBulkOrderStatus = async (req, res) => {
         const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
         const normalizedTarget = normalizeOrderStatus(status);
         const transition = canTransitionOrderStatus(previousStatus, normalizedTarget);
-        
+
         if (!transition.ok) {
           results.failed.push({ orderId, reason: transition.message });
           continue;
         }
 
-        // REMOVED: order.status = normalizedTarget; (Moving this down to be atomic)
+        // Atomic status update for all types
+        order.status = normalizedTarget;
+        order.orderStatus = normalizedTarget;
 
         // If cancelling, handle stock and refunds
         if (normalizedTarget === "CANCELLED") {
-          // ... [existing cancellation logic] ...
+          // If DISPATCHED IN BULK CANCEL, TRIGGER SHIPROCKET CANCELLATION FIRST
+          if (previousStatus === "DISPATCHED" || order.shiprocketAwb) {
+             const cancelResult = await attemptShiprocketCancellation(order);
+             if (!cancelResult.ok && cancelResult.reason === "already_shipped") {
+                results.failed.push({ orderId, reason: "Already shipped on Shiprocket. Cannot cancel." });
+                continue; 
+             }
+          }
+
           if (!order.stockRestoredOnCancel) {
             const itemsToProcess = (order.items && order.items.length > 0) ? order.items : (order.cartItems || []);
             for (const item of itemsToProcess) {
@@ -2611,8 +2647,8 @@ export const updateBulkOrderStatus = async (req, res) => {
           } else {
              const itemsToProcess = (order.items && order.items.length > 0) ? order.items : (order.cartItems || []);
              for (const item of itemsToProcess) {
-               item.isCancelled = true;
-               item.status = "CANCELLED";
+                item.isCancelled = true;
+                item.status = "CANCELLED";
              }
              if (order.items && order.items.length > 0) order.markModified('items');
              if (order.cartItems && order.cartItems.length > 0) order.markModified('cartItems');
@@ -2621,6 +2657,7 @@ export const updateBulkOrderStatus = async (req, res) => {
           const paidAmount = inferPaidAmount(order);
           if (paidAmount > 0) {
             try {
+              // Ensure order is saved with CANCELLED status before refund
               await order.save();
               await processRefundInternal(order, req.user?._id || null, req.user?._id || null, req.headers, req.ip, previousStatus);
             } catch (refundErr) {
@@ -2658,12 +2695,8 @@ export const updateBulkOrderStatus = async (req, res) => {
                console.warn(`[BULK_DISPATCH_AWB_WARNING] Order: ${orderId}`, dispatchResult.awbError);
             }
           }
-
-          // ONLY UPDATE STATUS IF ALL OTHER LOGIC (like dispatch) PASSED
-          order.status = normalizedTarget;
-          order.orderStatus = normalizedTarget;
         }
-        
+
         await order.save();
         results.success.push(orderId);
       } catch (err) {

@@ -105,6 +105,7 @@ const Orders = () => {
     setSelectedOrderId,
     getOrderById,
     cancelOrderItem,
+    getOrderShippingEstimate,
   } = useContextApi();
   const [orders, setOrders] = useState([]);
   const [selectedOrders, setSelectedOrders] = useState([]);
@@ -126,6 +127,26 @@ const Orders = () => {
     setSelectedOrderId(orderId);
     setGlobalActiveTab("Order Detail");
     setSearchParams({ tab: "Order Detail", id: orderId });
+  };
+
+  const handleGetEstimate = async (orderId) => {
+    try {
+      setUpdatingId(`estimate-${orderId}`);
+      const data = await getOrderShippingEstimate(orderId);
+      
+      if (data?.status === 200 && data?.data?.available_courier_companies?.length > 0) {
+        const bestCourier = data.data.available_courier_companies[0];
+        const rate = bestCourier.rate;
+        const courier = bestCourier.courier_name;
+        toast.success(`Estimated Shipping: ₹${rate} via ${courier}`, { duration: 6000, icon: '🚚' });
+      } else {
+        toast.error("No shipping estimates available for this address.");
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Failed to fetch shipping estimate");
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   const fetchOrderById = async (orderId) => {
@@ -975,6 +996,15 @@ const Orders = () => {
                           >
                             View
                           </button>
+                          {!isCancelled && !validAwb && (
+                            <button
+                              onClick={() => handleGetEstimate(order._id)}
+                              disabled={updatingId === `estimate-${order._id}`}
+                              className="text-emerald-600 text-xs hover:text-emerald-800 font-medium px-2 py-1 hover:bg-emerald-50 rounded transition disabled:opacity-50"
+                            >
+                              {updatingId === `estimate-${order._id}` ? "..." : "Estimate"}
+                            </button>
+                          )}
                           {!isCancelled && (
                             <select
                             value={status}
