@@ -269,10 +269,11 @@ const Orders = () => {
     const targetTab = activeTab.toUpperCase();
     const hasMatchingActiveItem = items.some(i => {
       const itStatus = String(i.status || o.status || "PLACED").toUpperCase();
-      return itStatus === targetTab && !i.isCancelled;
+      const orderStatus = String(o.status || "PLACED").toUpperCase();
+      return (itStatus === targetTab || orderStatus === targetTab) && !i.isCancelled;
     });
 
-    return s === targetTab || hasMatchingActiveItem;
+    return hasMatchingActiveItem;
   });
 
   const stats = {
@@ -310,9 +311,10 @@ const Orders = () => {
       // Default status match
       const hasMatchingActiveItem = items.some(i => {
         const itStatus = String(i.status || o.status || "PLACED").toUpperCase();
-        return itStatus === target && !i.isCancelled;
+        const orderStatus = String(o.status || "PLACED").toUpperCase();
+        return (itStatus === target || orderStatus === target) && !i.isCancelled;
       });
-      return s === target || hasMatchingActiveItem;
+      return hasMatchingActiveItem;
     }).length;
   };
 
