@@ -285,6 +285,25 @@ const Orders = () => {
         <StatCard title="Total Deduction" value={`₹${stats.totalShipping.toFixed(2)}`} />
       </div>
 
+      {selectedOrders.length > 0 && (
+        <div className="mb-6 flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-sm animate-in slide-in-from-top-2 duration-300">
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white font-bold">
+              {selectedOrders.length}
+            </div>
+            <span className="font-semibold text-blue-900">Orders selected</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setSelectedOrders([])} className="rounded-lg px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-100">
+              Clear Selection
+            </button>
+            <button onClick={() => setShowBulkModal(true)} className="rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition">
+              Bulk Actions
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
