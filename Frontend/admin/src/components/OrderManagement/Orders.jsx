@@ -219,11 +219,17 @@ const Orders = () => {
     total: tabCounts.all,
     processing: tabCounts.PLACED + tabCounts.CONFIRMED,
     shipped: tabCounts.DISPATCHED,
-    revenue: ordersToRender.reduce((sum, o) => {
+    revenue: (selectedOrders.length > 0 
+      ? orders.filter(o => selectedOrders.includes(o._id)) 
+      : ordersToRender
+    ).reduce((sum, o) => {
       const val = Number(o.totalAmt || o.payableAmount || o.totalAmount || 0);
       return sum + (isNaN(val) ? 0 : val);
     }, 0),
-    totalShipping: ordersToRender.reduce((sum, o) => {
+    totalShipping: (selectedOrders.length > 0 
+      ? orders.filter(o => selectedOrders.includes(o._id)) 
+      : ordersToRender
+    ).reduce((sum, o) => {
       const val = estimates[o._id];
       return sum + Number(val || 0);
     }, 0)
@@ -281,11 +287,11 @@ const Orders = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <StatCard title="Total Orders" value={stats.total} />
+        <StatCard title={selectedOrders.length > 0 ? "Selected Orders" : "Total Orders"} value={selectedOrders.length > 0 ? selectedOrders.length : stats.total} />
         <StatCard title="Processing" value={stats.processing} />
         <StatCard title="Shipped" value={stats.shipped} />
-        <StatCard title="Total Revenue" value={`₹${stats.revenue.toFixed(0)}`} />
-        <StatCard title="Total Deduction" value={`₹${stats.totalShipping.toFixed(2)}`} />
+        <StatCard title={selectedOrders.length > 0 ? "Selected Revenue" : "Total Revenue"} value={`₹${stats.revenue.toFixed(2)}`} />
+        <StatCard title={selectedOrders.length > 0 ? "Selected Deduction" : "Total Deduction"} value={`₹${stats.totalShipping.toFixed(2)}`} />
       </div>
 
       {selectedOrders.length > 0 && (
