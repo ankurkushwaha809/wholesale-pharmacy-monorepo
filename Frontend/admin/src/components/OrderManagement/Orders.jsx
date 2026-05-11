@@ -222,7 +222,8 @@ const Orders = () => {
     revenue: orders.reduce((sum, o) => {
       const val = Number(o.totalAmt || o.payableAmount || o.totalAmount || 0);
       return sum + (isNaN(val) ? 0 : val);
-    }, 0)
+    }, 0),
+    totalShipping: Object.values(estimates).reduce((sum, val) => sum + Number(val || 0), 0)
   };
 
   useEffect(() => {
@@ -281,6 +282,7 @@ const Orders = () => {
         <StatCard title="Processing" value={stats.processing} />
         <StatCard title="Shipped" value={stats.shipped} />
         <StatCard title="Total Revenue" value={`₹${stats.revenue.toFixed(0)}`} />
+        <StatCard title="Est. Shipping" value={`₹${stats.totalShipping.toFixed(0)}`} />
       </div>
 
       <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
