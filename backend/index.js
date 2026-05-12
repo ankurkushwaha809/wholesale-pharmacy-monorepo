@@ -95,7 +95,7 @@ app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 // Test Route
 app.get("/", (req, res) => {
-  res.send("CI/CD deployed successfully 103🚀");
+  res.send("KureMedi Backend: LIVE [Ver: 2026-05-12 19:40] 🚀");
 });
 // app.get("/", (req, res) => {
 //   res.send("Server is running  on port 5000🚀");
