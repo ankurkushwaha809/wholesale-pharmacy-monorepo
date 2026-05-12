@@ -1238,9 +1238,10 @@ export const parseShiprocketWebhookPayload = (payload) => {
 
 export const isShiprocketStatusRefundable = (statusId) => {
   const sid = Number(statusId);
-  // Refundable: 1 (New), 2 (Invoiced), 3 (Ready to Ship), 4 (Pickup Scheduled), 17 (AWB Assigned), 18 (Label Generated), 19 (Pickup Scheduled)
-  // Non-Refundable: 6 (Shipped), 24 (Picked Up), 5 (In Transit), 7 (Out for Delivery), 8 (Delivered), 10 (RTO)
-  const refundableStatuses = [1, 2, 3, 4, 17, 18, 19, 42, 43, 46]; 
+  // 1: NEW, 2: LABEL GENERATED, 3: READY TO SHIP, 4: PICKUP SCHEDULED, 
+  // 8: CANCELED, 17: AWB ASSIGNED, 18: LABEL GENERATED, 19: PICKUP SCHEDULED,
+  // 42: PICKUP EXCEPTION, 43: PICKUP DELAYED, 44: PICKUP RESCHEDULED, 46: OUT FOR PICKUP
+  const refundableStatuses = [1, 2, 3, 4, 8, 17, 18, 19, 42, 43, 44, 46]; 
   return refundableStatuses.includes(sid);
 };
 

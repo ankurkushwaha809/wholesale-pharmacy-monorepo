@@ -2182,7 +2182,7 @@ export const cancelMyOrderPreview = async (req, res) => {
     }
 
     let canCancelFree = true;
-    let shippingCharge = order.shiprocketCourierRate || order.shippingCharge || 0;
+    let shippingCharge = order.shiprocketChargeAmount || order.shiprocketCourierRate || order.shippingCharge || 0;
     let shiprocketStatus = null;
 
     if (currentStatus === "DISPATCHED" && order.shiprocketOrderId) {
@@ -2300,7 +2300,7 @@ export const cancelMyOrder = async (req, res) => {
 
     // 1. Check if it's free to cancel (post-dispatch only)
     let canCancelFree = true;
-    let shippingCharge = order.shiprocketCourierRate || order.shippingCharge || 0;
+    let shippingCharge = order.shiprocketChargeAmount || order.shiprocketCourierRate || order.shippingCharge || 0;
     
     if (previousStatus === "DISPATCHED" && order.shiprocketOrderId) {
       try {
