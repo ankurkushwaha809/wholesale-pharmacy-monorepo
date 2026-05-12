@@ -2341,6 +2341,17 @@ export const cancelMyOrder = async (req, res) => {
   }
 };
 
+async function getMinimumCheckoutAmountValue() {
+  try {
+    const doc = await Config.findOne({ key: MIN_CHECKOUT_AMOUNT_KEY }).lean();
+    const value = Number(doc?.value);
+    return !Number.isFinite(value) || value < 0 ? 0 : Math.round(value * 100) / 100;
+  } catch (err) {
+    console.error("[GET_MIN_AMOUNT_ERROR]", err);
+    return 0;
+  }
+}
+
 export const cancelOrderItem = async (req, res) => {
   try {
     const { orderId, productId } = req.params;
@@ -2363,11 +2374,10 @@ export const cancelOrderItem = async (req, res) => {
     }
 
     const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
-    const hasAwb = Boolean(String(order.shiprocketAwb || "").trim());
     
-    // Allow cancellation if DISPATCHED but NO AWB exists (means it hasn't actually left)
-    if (["DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus) || (previousStatus === "DISPATCHED" && hasAwb)) {
-      return res.status(400).json({ message: `Cannot cancel item when order is in ${previousStatus} stage` });
+    // STRICT BLOCK: Cannot cancel after dispatch
+    if (["DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus)) {
+      return res.status(400).json({ message: `Cannot cancel item once order is ${previousStatus}` });
     }
 
     // 1. Mark item as cancelled
@@ -2382,19 +2392,30 @@ export const cancelOrderItem = async (req, res) => {
       });
     }
 
-    // 3. Recalculate order totals
-    // Use a robust check: any item that is NOT explicitly marked as cancelled is active
+    // 3. Recalculate order totals and validate minimum amount
     const activeItems = (order.items || []).filter(i => i.isCancelled !== true);
-    
+    const itemTotal = Number(item.lineTotal || 0);
+    const newTotalAmount = Math.max(0, Number(order.totalAmount || 0) - itemTotal);
+
+    if (activeItems.length > 0) {
+      const minAmount = await getMinimumCheckoutAmountValue();
+      if (newTotalAmount < minAmount) {
+        // Rollback cancellation markers for error response (not yet saved to DB)
+        item.isCancelled = false;
+        item.status = previousStatus;
+        return res.status(400).json({ 
+          message: `Cannot cancel item. Remaining order total (₹${newTotalAmount.toFixed(2)}) would be below the minimum required amount of ₹${minAmount.toFixed(2)}. Consider cancelling the entire order instead.` 
+        });
+      }
+    }
+
     if (activeItems.length === 0) {
       // If no items left, cancel the whole order
       order.status = "CANCELLED";
       order.orderStatus = "CANCELLED";
       
-      // CRITICAL FIX: Trigger Shiprocket cancellation if order becomes empty
       try {
         await attemptShiprocketCancellation(order);
-        console.log(`[CANCEL_ITEM_SYNC] Shiprocket cancellation triggered for order ${order._id}`);
       } catch (srErr) {
         console.error(`[CANCEL_ITEM_SYNC_FAILED] Failed to cancel Shiprocket for order ${order._id}`, srErr);
       }
@@ -2484,14 +2505,10 @@ export const cancelMyOrderItem = async (req, res) => {
     }
 
     const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);
-    const hasAwb = Boolean(String(order.shiprocketAwb || "").trim());
 
-    if (["DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus)) {
+    // STRICT BLOCK: Cannot cancel after dispatch
+    if (["DISPATCHED", "DELIVERED", "CANCELLED", "RETURNED"].includes(previousStatus)) {
       return res.status(400).json({ message: `Cannot cancel item once order is ${previousStatus}` });
-    }
-    
-    if (previousStatus === "DISPATCHED" && hasAwb) {
-      return res.status(400).json({ message: "Cannot cancel item after AWB/Tracking is generated. Use RTO or Order-level cancellation if necessary." });
     }
 
     // 1. Mark item as cancelled
@@ -2506,28 +2523,30 @@ export const cancelMyOrderItem = async (req, res) => {
       });
     }
 
-    // 3. Recalculate order totals and check for global cancellation
-    let activeCount = 0;
-    if (order.items) {
-      for (const i of order.items) {
-        if (!i.isCancelled && String(i.status).toUpperCase() !== "CANCELLED") activeCount++;
-      }
-    }
-    if (order.cartItems) {
-      for (const i of order.cartItems) {
-        // If it's already in items, don't double count if we're merging (but here they are separate arrays)
-        // Check if this specific item in cartItems is cancelled
-        if (!i.isCancelled && String(i.status).toUpperCase() !== "CANCELLED") activeCount++;
-      }
-    }
+    // 3. Recalculate order totals and validate minimum amount
+    const activeItems = (order.items || []).concat(order.cartItems || []).filter(i => !i.isCancelled && String(i.status).toUpperCase() !== "CANCELLED" && String(i._id) !== String(item._id));
+    const activeCount = activeItems.length;
     
-    console.log(`[CANCEL_ITEM_DEBUG] Order: ${orderId}, Total Active Items Remaining: ${activeCount}`);
+    const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)) || 0);
+    const newTotalAmount = Math.max(0, Number(order.totalAmount || 0) - itemTotal);
+
+    if (activeCount > 0) {
+      const minAmount = await getMinimumCheckoutAmountValue();
+      if (newTotalAmount < minAmount) {
+        // Rollback cancellation markers for error response
+        item.isCancelled = false;
+        item.status = previousStatus;
+        return res.status(400).json({ 
+          message: `Cannot cancel item. Remaining order total (₹${newTotalAmount.toFixed(2)}) would be below the minimum required amount of ₹${minAmount.toFixed(2)}. Consider cancelling the entire order instead.` 
+        });
+      }
+    }
 
     if (activeCount === 0) {
       order.status = "CANCELLED";
       order.orderStatus = "CANCELLED";
       
-      // Notify Shiprocket if dispatched
+      // Notify Shiprocket if dispatched (though we block this above, keeping for safety)
       if (previousStatus === "DISPATCHED" && order.shiprocketOrderId) {
         try {
           const cancelRes = await cancelShiprocketOrders([order.shiprocketOrderId]);

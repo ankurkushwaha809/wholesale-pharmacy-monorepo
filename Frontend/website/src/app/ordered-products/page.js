@@ -167,7 +167,22 @@ export default function OrderedProductsPage() {
                 handleRefresh();
             })
             .catch((err) => {
-                alert(err?.message || "Failed to cancel order.");
+                alert(err?.response?.data?.message || err?.message || "Failed to cancel order.");
+            })
+            .finally(() => setCancelling(null));
+    }, [handleRefresh]);
+
+    const handleCancelItem = useCallback((orderId, productId, productName) => {
+        if (!window.confirm(`Are you sure you want to cancel "${productName}" from this order?`)) return;
+        
+        setCancelling(orderId);
+        api.cancelOrderItem(orderId, productId)
+            .then(() => {
+                alert("Item cancelled successfully.");
+                handleRefresh();
+            })
+            .catch((err) => {
+                alert(err?.response?.data?.message || err?.message || "Failed to cancel item.");
             })
             .finally(() => setCancelling(null));
     }, [handleRefresh]);
@@ -338,13 +353,23 @@ export default function OrderedProductsPage() {
                                                                     <span className="ml-2 px-2 py-0.5 bg-rose-50 text-rose-600 text-[10px] rounded uppercase tracking-widest font-black">Item Cancelled</span>
                                                                 )}
                                                             </div>
-                                                            <div className="flex items-center gap-2">
+                                                            <div className="flex items-center gap-3">
                                                                 <Link 
                                                                     href={`/products/${item.product?._id || item.product}`}
                                                                     className="text-[10px] font-black text-indigo-600 uppercase tracking-widest hover:underline flex items-center gap-1"
                                                                 >
                                                                     View Details <ChevronRight size={12} />
                                                                 </Link>
+                                                                
+                                                                {!item.isCancelled && !isCancelled && ["PLACED", "CONFIRMED"].includes(status) && (
+                                                                    <button
+                                                                        onClick={() => handleCancelItem(order._id, item.product?._id || item.product, item.productName)}
+                                                                        disabled={cancelling === order._id}
+                                                                        className="text-[10px] font-black text-rose-600 uppercase tracking-widest hover:bg-rose-50 px-2 py-0.5 rounded transition-colors disabled:opacity-50"
+                                                                    >
+                                                                        {cancelling === order._id ? "Processing..." : "Cancel Item"}
+                                                                    </button>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     </div>
