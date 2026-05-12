@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, Calendar, Check, CheckCircle2, ChevronRight, Clock, ExternalLink, FileImage, FileText, Info, MapPin, Package, PackageSearch, RefreshCw, RotateCcw, ShoppingBag, Truck, X, Eye, Wallet, ClipboardList, Home } from 'lucide-react';
 import { useAppContext } from '@/context/context';
 import * as api from '@/api';
+import { toast } from 'react-hot-toast';
 import { downloadOrderInvoicePdf } from '@/utils/invoice';
 import {
     flattenOrderedProducts,
@@ -54,6 +55,7 @@ export default function OrderedProductsPage() {
     const [trackingLoading, setTrackingLoading] = useState(false);
     const [cancelling, setCancelling] = useState(null);
     const [activeFilter, setActiveFilter] = useState('ALL');
+    const [confirmModal, setConfirmModal] = useState({ show: false, title: '', message: '', onConfirm: null, loading: false });
     const CACHE_DURATION = 5 * 60 * 1000;
 
     const getCacheKey = useCallback((pageNum) => `page_${pageNum}`, []);
@@ -150,50 +152,61 @@ export default function OrderedProductsPage() {
 
     const handleCancelOrder = useCallback(async (order) => {
         const orderId = order._id;
-        const status = normalizeOrderStatus(order.status);
         
         setCancelling(orderId);
         try {
-            // 1. Get Cancellation Preview
             const preview = await api.cancelOrderPreview(orderId);
             
-            let confirmMsg = "Are you sure you want to cancel this entire order? This action cannot be undone.";
+            let title = "Cancel Entire Order?";
+            let msg = "Are you sure you want to cancel this entire order? This action cannot be undone.";
+            
             if (!preview.canCancelFree) {
-                confirmMsg = `⚠️ WARNING: ${preview.message}\n\nDo you still want to proceed with the cancellation?`;
-            } else if (status === 'DISPATCHED') {
-                confirmMsg = "Your order is prepared for dispatch. If you cancel now, we will attempt to stop the shipment. Are you sure?";
+                title = "⚠️ Logistics Penalty Warning";
+                msg = `${preview.message}. Since the parcel was already handed over to the courier, these charges are non-refundable. Do you still wish to proceed?`;
             }
 
-            if (!window.confirm(confirmMsg)) {
-                setCancelling(null);
-                return;
-            }
-
-            // 2. Perform actual cancellation
-            await api.cancelOrder(orderId);
-            alert("Order cancelled successfully.");
-            handleRefresh();
+            setConfirmModal({
+                show: true,
+                title,
+                message: msg,
+                onConfirm: async () => {
+                    setConfirmModal(prev => ({ ...prev, loading: true }));
+                    try {
+                        await api.cancelOrder(orderId);
+                        toast.success("Order cancelled successfully");
+                        handleRefresh();
+                    } catch (err) {
+                        toast.error(err?.response?.data?.message || "Failed to cancel order");
+                    } finally {
+                        setConfirmModal({ show: false, title: '', message: '', onConfirm: null, loading: false });
+                        setCancelling(null);
+                    }
+                }
+            });
         } catch (err) {
-            console.error("Cancellation error:", err);
-            alert(err?.response?.data?.message || err?.message || "Failed to cancel order.");
-        } finally {
+            toast.error("Unable to process cancellation check.");
             setCancelling(null);
         }
     }, [handleRefresh]);
 
     const handleCancelItem = useCallback((orderId, productId, productName) => {
-        if (!window.confirm(`Are you sure you want to cancel "${productName}" from this order?`)) return;
-        
-        setCancelling(orderId);
-        api.cancelOrderItem(orderId, productId)
-            .then(() => {
-                alert("Item cancelled successfully.");
-                handleRefresh();
-            })
-            .catch((err) => {
-                alert(err?.response?.data?.message || err?.message || "Failed to cancel item.");
-            })
-            .finally(() => setCancelling(null));
+        setConfirmModal({
+            show: true,
+            title: "Cancel Item?",
+            message: `Are you sure you want to cancel "${productName}" from this order?`,
+            onConfirm: async () => {
+                setConfirmModal(prev => ({ ...prev, loading: true }));
+                try {
+                    await api.cancelOrderItem(orderId, productId);
+                    toast.success("Item cancelled successfully");
+                    handleRefresh();
+                } catch (err) {
+                    toast.error(err?.response?.data?.message || "Failed to cancel item");
+                } finally {
+                    setConfirmModal({ show: false, title: '', message: '', onConfirm: null, loading: false });
+                }
+            }
+        });
     }, [handleRefresh]);
 
     useEffect(() => {
@@ -578,6 +591,45 @@ export default function OrderedProductsPage() {
                                     <p className="text-slate-500 font-bold">Tracking information will be available once the order is picked up.</p>
                                 </div>
                             )}
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Premium Confirmation Modal */}
+            {confirmModal.show && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-md p-4">
+                    <div className="bg-white rounded-[40px] w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-300">
+                        <div className="p-10 text-center">
+                            <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-8 ${confirmModal.title.includes('⚠️') ? 'bg-rose-50 text-rose-600' : 'bg-indigo-50 text-indigo-600'}`}>
+                                {confirmModal.title.includes('⚠️') ? <Info size={40} /> : <X size={40} />}
+                            </div>
+                            <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-4">{confirmModal.title}</h3>
+                            <p className="text-slate-500 font-bold leading-relaxed mb-10">{confirmModal.message}</p>
+                            
+                            <div className="grid grid-cols-2 gap-4">
+                                <button 
+                                    onClick={() => setConfirmModal({ show: false, title: '', message: '', onConfirm: null, loading: false })}
+                                    disabled={confirmModal.loading}
+                                    className="h-14 rounded-2xl bg-slate-100 text-slate-600 font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all disabled:opacity-50"
+                                >
+                                    Go Back
+                                </button>
+                                <button 
+                                    onClick={confirmModal.onConfirm}
+                                    disabled={confirmModal.loading}
+                                    className={`h-14 rounded-2xl text-white font-black text-xs uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 ${
+                                        confirmModal.title.includes('⚠️') 
+                                            ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-100' 
+                                            : 'bg-slate-900 hover:bg-black shadow-slate-200'
+                                    }`}
+                                >
+                                    {confirmModal.loading ? (
+                                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                    ) : (
+                                        "Confirm"
+                                    )}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
