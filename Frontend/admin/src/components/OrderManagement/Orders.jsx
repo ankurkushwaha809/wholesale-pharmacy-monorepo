@@ -21,6 +21,7 @@ const TABS = [
 const STATUS_OPTIONS = [
   "PLACED",
   "CONFIRMED",
+  "DISPATCHED",
   "DELIVERED",
   "CANCELLED",
   "RETURNED",
@@ -29,7 +30,7 @@ const STATUS_OPTIONS = [
 const STATUS_TRANSITIONS = {
   PLACED: ["CONFIRMED", "CANCELLED"],
   CONFIRMED: ["DISPATCHED", "CANCELLED"],
-  DISPATCHED: ["DELIVERED", "RETURNED"],
+  DISPATCHED: ["DELIVERED", "RETURNED", "CANCELLED"],
   DELIVERED: ["RETURNED"],
   CANCELLED: [],
   RETURNED: [],
@@ -414,7 +415,7 @@ const Orders = () => {
                       </td>
                       <td className="p-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          {!validAwb && normalizeStatus(order.status) === "DISPATCHED" && (
+                          {!validAwb && (normalizeStatus(order.status) === "CONFIRMED" || normalizeStatus(order.status) === "DISPATCHED") && (
                             <button 
                               onClick={async () => {
                                 setUpdatingId(`awb-${order._id}`);
@@ -431,7 +432,7 @@ const Orders = () => {
                               disabled={updatingId === `awb-${order._id}`}
                               className="text-[10px] bg-blue-600 text-white px-2 py-1 rounded font-bold hover:bg-blue-700 transition active:scale-95"
                             >
-                              {updatingId === `awb-${order._id}` ? "..." : "Generate AWB"}
+                              {updatingId === `awb-${order._id}` ? "..." : (normalizeStatus(order.status) === "CONFIRMED" ? "Dispatch Order" : "Generate AWB")}
                             </button>
                           )}
                           <button onClick={() => toggleOrderExpansion(order._id)} className="text-gray-500 hover:text-blue-600 font-medium text-xs px-2 py-1 border rounded bg-white hover:bg-blue-50">

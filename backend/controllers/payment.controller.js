@@ -1956,9 +1956,9 @@ export const generateOrderAwb = async (req, res) => {
     const normalizedStatus = String(order.status || "").toUpperCase() === "PENDING"
       ? "PLACED"
       : String(order.status || "").toUpperCase();
-    if (!["DISPATCHED", "DELIVERED"].includes(normalizedStatus)) {
+    if (!["CONFIRMED", "DISPATCHED", "DELIVERED"].includes(normalizedStatus)) {
       return res.status(409).json({
-        message: "AWB can only be generated after order is dispatched",
+        message: "AWB can only be generated for orders that are CONFIRMED, DISPATCHED, or DELIVERED",
         code: "INVALID_AWB_SEQUENCE",
       });
     }

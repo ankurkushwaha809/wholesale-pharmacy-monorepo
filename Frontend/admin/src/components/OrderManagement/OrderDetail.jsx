@@ -20,7 +20,7 @@ const STATUS_OPTIONS = [
 const STATUS_TRANSITIONS = {
     PLACED: ["CONFIRMED", "CANCELLED"],
     CONFIRMED: ["DISPATCHED", "CANCELLED"],
-    DISPATCHED: ["DELIVERED", "RETURNED"],
+    DISPATCHED: ["DELIVERED", "RETURNED", "CANCELLED"],
     DELIVERED: ["RETURNED"],
     CANCELLED: [],
     RETURNED: [],
@@ -626,7 +626,7 @@ const OrderDetail = () => {
                                 title={disabledReason}
                                 className={`mt-2 inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium text-white ${isDisabled ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"}`}
                             >
-                                {updating ? "Generating..." : order.shiprocketAwb ? "Regenerate AWB" : "Generate AWB"}
+                                {updating ? "Generating..." : order.shiprocketAwb ? "Regenerate AWB" : (normalizeStatus(order.status) === "CONFIRMED" ? "Dispatch Order" : "Generate AWB")}
                             </button>
                         );
                     })()}

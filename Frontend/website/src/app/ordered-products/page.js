@@ -420,10 +420,10 @@ export default function OrderedProductsPage() {
                                                         <div className="mt-8 mb-12 px-2">
                                                             {(() => {
                                                                 const stages = [
-                                                                    { key: "PLACED", label: "Processed", icon: ClipboardList },
-                                                                    { key: "CONFIRMED", label: "Shipped", icon: Package },
-                                                                    { key: "DISPATCHED", label: "En Route", icon: Truck },
-                                                                    { key: "DELIVERED", label: "Arrived", icon: Home }
+                                                                    { key: "PLACED", label: "Order Placed", icon: ClipboardList },
+                                                                    { key: "CONFIRMED", label: "Order Confirmed", icon: Package },
+                                                                    { key: "DISPATCHED", label: "Shipped", icon: Truck },
+                                                                    { key: "DELIVERED", label: "Delivered", icon: Home }
                                                                 ];
                                                                 const statusMap = { "PLACED": 0, "CONFIRMED": 1, "DISPATCHED": 2, "DELIVERED": 3 };
                                                                 const currentIdx = statusMap[status] ?? 0;

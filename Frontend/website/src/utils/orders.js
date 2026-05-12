@@ -25,7 +25,7 @@ function normalizeImageCandidate(value) {
 const ORDER_STATUS_META = {
   PLACED: { label: "Placed", tone: "blue" },
   CONFIRMED: { label: "Confirmed", tone: "teal" },
-  DISPATCHED: { label: "Delivering", tone: "indigo" },
+  DISPATCHED: { label: "Shipped", tone: "indigo" },
   DELIVERED: { label: "Delivered", tone: "emerald" },
   CANCELLED: { label: "Cancelled", tone: "rose" },
   RETURNED: { label: "Returned", tone: "amber" },
@@ -63,8 +63,8 @@ export function getOrderProgressLabel(status) {
   if (normalized === "RETURNED") return "Returned (RTO)";
   if (normalized === "CANCELLED") return "Cancelled";
   if (normalized === "DELIVERED") return "Delivered";
-  if (normalized === "DISPATCHED") return "Delivering";
-  if (normalized === "CONFIRMED") return "Confirmed";
+  if (normalized === "DISPATCHED") return "Shipped";
+  if (normalized === "CONFIRMED") return "Order Confirmed";
   return "Order placed";
 }
 
