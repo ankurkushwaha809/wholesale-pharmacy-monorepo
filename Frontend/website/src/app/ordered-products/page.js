@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, Check, CheckCircle2, ChevronRight, Clock, ExternalLink, FileImage, FileText, Info, MapPin, Package, PackageSearch, RefreshCw, RotateCcw, ShoppingBag, Truck, X, Eye, Wallet } from 'lucide-react';
+import { ArrowLeft, Calendar, Check, CheckCircle2, ChevronRight, Clock, ExternalLink, FileImage, FileText, Info, MapPin, Package, PackageSearch, RefreshCw, RotateCcw, ShoppingBag, Truck, X, Eye, Wallet, ClipboardList, Home } from 'lucide-react';
 import { useAppContext } from '@/context/context';
 import * as api from '@/api';
 import { downloadOrderInvoicePdf } from '@/utils/invoice';
@@ -41,7 +41,7 @@ const formatIndianDate = (value) => {
 
 
 export default function OrderedProductsPage() {
-    const { token, user, authLoading } = useAppContext();
+    const { token, user, authLoading, getProductImageUrl } = useAppContext();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -310,14 +310,16 @@ export default function OrderedProductsPage() {
                                         <div className="grid grid-cols-1 gap-8">
                                             {orderItems.map((item, idx) => {
                                                 const product = item.product;
-                                                const productImage = product?.images?.[0] || item.productImage || "/placeholder.png";
+                                                const imgPath = product?.images?.[0] || product?.productImages?.[0] || item.productImage || "";
+                                                const productImage = getProductImageUrl(imgPath);
+
                                                 return (
                                                     <div key={idx} className="flex gap-6 items-start">
-                                                        <div className="w-24 h-24 rounded-2xl border border-slate-100 bg-slate-50 p-2 flex items-center justify-center overflow-hidden shrink-0">
+                                                        <div className="w-24 h-24 rounded-2xl border border-slate-100 bg-white p-2 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                                                             <img 
                                                                 src={productImage} 
                                                                 alt={item.productName} 
-                                                                className="w-full h-full object-contain mix-blend-multiply group-hover:scale-110 transition-transform duration-500"
+                                                                className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-110"
                                                                 onError={(e) => { e.target.src = "https://placehold.co/200x200?text=MED"; }}
                                                             />
                                                         </div>
@@ -367,45 +369,75 @@ export default function OrderedProductsPage() {
                                                             )}
                                                         </div>
                                                         
-                                                        {/* Stepper */}
-                                                        <div className="relative pt-2 pb-6 px-1">
-                                                            <div className="absolute top-[14px] left-0 right-0 h-1 bg-slate-100 rounded-full" />
+                                                        {/* Pixel-Perfect Reference Stepper */}
+                                                        <div className="mt-8 mb-12 px-2">
                                                             {(() => {
                                                                 const stages = [
-                                                                    { key: "PLACED", label: "Placed", icon: ShoppingBag },
-                                                                    { key: "CONFIRMED", label: "Confirmed", icon: Check },
-                                                                    { key: "DISPATCHED", label: "Shipped", icon: Truck },
-                                                                    { key: "DELIVERED", label: "Delivered", icon: CheckCircle2 }
+                                                                    { key: "PLACED", label: "Processed", icon: ClipboardList },
+                                                                    { key: "CONFIRMED", label: "Shipped", icon: Package },
+                                                                    { key: "DISPATCHED", label: "En Route", icon: Truck },
+                                                                    { key: "DELIVERED", label: "Arrived", icon: Home }
                                                                 ];
                                                                 const statusMap = { "PLACED": 0, "CONFIRMED": 1, "DISPATCHED": 2, "DELIVERED": 3 };
                                                                 const currentIdx = statusMap[status] ?? 0;
+
                                                                 return (
-                                                                    <>
-                                                                        <div 
-                                                                            className="absolute top-[14px] left-0 h-1 bg-emerald-500 rounded-full transition-all duration-1000 shadow-[0_0_12px_rgba(16,185,129,0.3)]" 
-                                                                            style={{ width: `${(currentIdx / 3) * 100}%` }} 
-                                                                        />
-                                                                        <div className="flex justify-between items-center relative z-10">
-                                                                            {stages.map((stage, idx) => {
-                                                                                const isDone = idx <= currentIdx;
-                                                                                const isCurrent = idx === currentIdx;
-                                                                                return (
-                                                                                    <div key={stage.key} className="flex flex-col items-center">
-                                                                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center border-4 transition-all duration-500 ${
-                                                                                            isDone 
-                                                                                                ? "bg-emerald-500 border-white text-white shadow-lg" 
-                                                                                                : "bg-slate-50 border-white text-slate-300"
-                                                                                        } ${isCurrent ? "scale-125 shadow-emerald-200" : ""}`}>
-                                                                                            {isDone ? <Check size={14} /> : <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />}
+                                                                    <div className="relative">
+                                                                        {/* Progress Bar Row */}
+                                                                        <div className="relative h-14 flex items-center mb-6">
+                                                                            {/* Background Track */}
+                                                                            <div className="absolute left-[12.5%] right-[12.5%] h-2 bg-slate-100 rounded-full" />
+                                                                            
+                                                                            {/* Active Track */}
+                                                                            <div 
+                                                                                className="absolute left-[12.5%] h-2 bg-indigo-600 rounded-full transition-all duration-1000 shadow-[0_0_10px_rgba(79,70,229,0.3)]"
+                                                                                style={{ width: `${Math.max(0, (currentIdx / 3) * 75)}%` }}
+                                                                            />
+
+                                                                            {/* Nodes Row */}
+                                                                            <div className="grid grid-cols-4 w-full relative z-10">
+                                                                                {stages.map((stage, idx) => {
+                                                                                    const isPassed = idx <= currentIdx;
+                                                                                    return (
+                                                                                        <div key={stage.key} className="flex justify-center">
+                                                                                            <div className={`w-10 h-10 rounded-full border-[4px] border-white shadow-xl flex items-center justify-center transition-all duration-500 ${
+                                                                                                isPassed ? "bg-indigo-600 shadow-indigo-100" : "bg-white shadow-slate-100"
+                                                                                            }`}>
+                                                                                                {isPassed ? (
+                                                                                                    <div className="w-4 h-4 rounded-full border-2 border-white flex items-center justify-center">
+                                                                                                        <Check size={8} className="text-white stroke-[4]" />
+                                                                                                    </div>
+                                                                                                ) : (
+                                                                                                    <div className="w-3 h-3 rounded-full border-2 border-slate-200" />
+                                                                                                )}
+                                                                                            </div>
                                                                                         </div>
-                                                                                        <span className={`text-[9px] font-black mt-3 uppercase tracking-tighter ${isDone ? "text-slate-900" : "text-slate-300"}`}>
-                                                                                            {stage.label}
-                                                                                        </span>
+                                                                                    );
+                                                                                })}
+                                                                            </div>
+                                                                        </div>
+
+                                                                        {/* Icons & Labels Row */}
+                                                                        <div className="grid grid-cols-4 w-full">
+                                                                            {stages.map((stage, idx) => {
+                                                                                const isPassed = idx <= currentIdx;
+                                                                                const Icon = stage.icon;
+                                                                                return (
+                                                                                    <div key={stage.key} className={`flex flex-col items-center transition-all duration-500 ${isPassed ? "opacity-100" : "opacity-30"}`}>
+                                                                                        <div className={`p-4 rounded-[20px] mb-3 transition-colors ${isPassed ? "bg-indigo-50 text-indigo-700" : "bg-slate-50 text-slate-400"}`}>
+                                                                                            <Icon size={24} />
+                                                                                        </div>
+                                                                                        <div className="text-center">
+                                                                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Order</p>
+                                                                                            <p className={`text-xs font-black tracking-tight ${isPassed ? "text-slate-900" : "text-slate-400"}`}>
+                                                                                                {stage.label}
+                                                                                            </p>
+                                                                                        </div>
                                                                                     </div>
                                                                                 );
                                                                             })}
                                                                         </div>
-                                                                    </>
+                                                                    </div>
                                                                 );
                                                             })()}
                                                         </div>
