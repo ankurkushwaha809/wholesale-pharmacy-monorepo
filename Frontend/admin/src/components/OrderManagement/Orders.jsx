@@ -649,7 +649,6 @@ const Orders = () => {
             </div>
           </div>
         </div>
-        </div>
       )}
 
       {/* 2-Step Dispatch Confirmation Modal */}
