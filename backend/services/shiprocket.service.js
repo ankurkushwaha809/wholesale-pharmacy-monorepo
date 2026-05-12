@@ -520,13 +520,12 @@ const normalizeServiceabilityCourier = (item = {}) => {
     rate = (baseRate + (codCharges || 0)) * 1.18;
   }
   
-  // Safety Buffer: Add 25% to cover max possible additional charges:
-  // - Fuel surcharge: ~10%
-  // - Weight discrepancy (courier re-weighs): ~10%
-  // - Handling/COD variation: ~5%
+  // Safety Buffer: Add 20% to cover max possible additional charges (Prepaid only, no COD):
+  // - Fuel surcharge: ~10% (changes daily)
+  // - Weight re-measurement at courier hub: ~10%
   // This ensures estimate shown >= actual deducted, always.
   if (rate) {
-    rate = Math.round(rate * 1.25 * 100) / 100;
+    rate = Math.round(rate * 1.20 * 100) / 100;
   }
   
   const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);
