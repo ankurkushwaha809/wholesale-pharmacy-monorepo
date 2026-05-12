@@ -18,6 +18,7 @@ import {
   schedulePickup,
   getShiprocketCourierSelection,
   getShiprocketServiceability,
+  getShiprocketToken,
   trackShipment,
   cancelShiprocketOrders,
 } from "../services/shiprocket.service.js";
@@ -657,9 +658,103 @@ export const updateOrderStatus = async (req, res) => {
   }
 };
 
-export const dispatchOrder = async (req, res) => {
+/**
+ * STEP 1 of 2-step dispatch:
+ * Creates Shiprocket order, fetches exact assigned courier + rate.
+ * Does NOT generate AWB, does NOT deduct money.
+ * Returns exact shipping cost to admin for confirmation.
+ */
+export const prepareDispatch = async (req, res) => {
   try {
-    const { orderId, force = false } = req.body || {};
+    const targetOrderId = req.params.orderId;
+    if (!targetOrderId) return res.status(400).json({ message: "orderId is required" });
+
+    const order = await Order.findById(targetOrderId).populate("user", "name email phone");
+    if (!order) return res.status(404).json({ message: "Order not found" });
+
+    const currentStatus = normalizeOrderStatus(order.status);
+    if (!["CONFIRMED", "DISPATCHED"].includes(currentStatus)) {
+      return res.status(409).json({
+        message: "Order must be CONFIRMED before dispatch",
+        code: "INVALID_DISPATCH_SEQUENCE",
+      });
+    }
+
+    // If already fully dispatched, return existing data
+    if (order.shiprocketShipmentId && order.shiprocketAwb) {
+      return res.json({
+        alreadyDispatched: true,
+        shipmentId: order.shiprocketShipmentId,
+        awb: order.shiprocketAwb,
+        courierName: order.shiprocketCourierName,
+        exactRate: order.shiprocketChargeAmount || order.shiprocketCourierRate,
+      });
+    }
+
+    // Step 1a: Create Shiprocket order (no AWB, no money deducted)
+    const payload = mapOrderToShiprocketPayload(order);
+    let createResponse;
+    try {
+      createResponse = await createShiprocketOrder(payload);
+    } catch (err) {
+      return res.status(400).json({ message: err.message || "Failed to create Shiprocket order" });
+    }
+
+    const shipmentId = extractShiprocketShipmentId(createResponse);
+    if (!shipmentId) {
+      return res.status(400).json({ message: "Shiprocket did not return shipment_id" });
+    }
+
+    // Step 1b: Fetch order details from Shiprocket to get exact assigned courier + rate
+    let exactRate = null;
+    let courierName = null;
+    let courierId = null;
+    let chargeableWeight = null;
+
+    try {
+      const token = await getShiprocketToken();
+      const { default: axios } = await import("axios");
+      const detailRes = await axios.get(
+        `https://apiv2.shiprocket.in/v1/external/orders/show/${createResponse?.data?.order_id || createResponse?.order_id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const orderData = detailRes?.data?.data || detailRes?.data || {};
+      exactRate = Number(orderData.shipping_charges || orderData.net_total || orderData.freight_charge || 0) || null;
+      courierName = orderData.courier_name || null;
+      courierId = orderData.courier_id || null;
+      chargeableWeight = orderData.chargeable_weight || null;
+    } catch (detailErr) {
+      // Fallback to serviceability estimate if order details API fails
+      try {
+        const courierSelection = await getShiprocketCourierSelection(order);
+        exactRate = courierSelection?.selectedCourier?.rate || null;
+        courierName = courierSelection?.selectedCourier?.courier_name || null;
+        courierId = courierSelection?.selectedCourier?.courier_id || null;
+      } catch (_) {}
+    }
+
+    return res.json({
+      success: true,
+      shipmentId,
+      exactRate,
+      courierName,
+      courierId,
+      chargeableWeight,
+      weight: payload.weight,
+      dimensions: { length: payload.length, breadth: payload.breadth, height: payload.height },
+      message: exactRate
+        ? `Shiprocket will deduct approx ₹${exactRate} for this shipment`
+        : "Rate could not be determined. Proceed with caution.",
+    });
+  } catch (err) {
+    console.error("[PREPARE_DISPATCH_ERROR]", err);
+    res.status(500).json({ message: "Server error during dispatch preparation" });
+  }
+};
+
+
+  try {
+    const { orderId, force = false, confirmedShipmentId } = req.body || {};
     const targetOrderId = orderId || req.params.orderId;
 
     if (!targetOrderId) {
@@ -699,6 +794,42 @@ export const dispatchOrder = async (req, res) => {
     }
 
     let courierSelection;
+    // If admin already confirmed with a pre-created shipmentId (from prepareDispatch), skip re-creation
+    if (confirmedShipmentId) {
+      const shipmentId = confirmedShipmentId;
+      syncShiprocketFields(order, { shipmentId, status: "DISPATCHED" });
+      let awbResponse = null;
+      let awbCode = null;
+      const warnings = [];
+      try {
+        awbResponse = await generateAWB(shipmentId, order.shiprocketCourierId);
+        awbCode = extractShiprocketAwbCode(awbResponse);
+        if (awbCode) {
+          syncShiprocketFields(order, {
+            shipmentId, awbCode,
+            trackingUrl: awbResponse?.tracking_url || awbResponse?.data?.tracking_url || null,
+            status: "DISPATCHED",
+          });
+        } else {
+          warnings.push({ stage: "awb", message: "Shiprocket did not return a valid AWB code" });
+        }
+      } catch (error) {
+        warnings.push({ stage: "awb", message: error.message });
+      }
+      try { const lr = await generateLabel(shipmentId); if (lr?.label_url) order.shiprocketLabelUrl = lr.label_url; } catch (_) {}
+      try { await generateManifest(shipmentId); } catch (_) {}
+      try { await schedulePickup(shipmentId); } catch (_) {}
+      await order.save();
+      return res.json({
+        success: true,
+        message: awbCode ? "Order dispatched successfully" : "Order created but AWB pending",
+        awb: awbCode,
+        shipmentId,
+        warnings,
+        order,
+      });
+    }
+
     try {
       courierSelection = await getShiprocketCourierSelection(order);
     } catch (selectionError) {

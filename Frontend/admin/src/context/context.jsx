@@ -834,6 +834,34 @@ export const ContextProvider = ({ children }) => {
     }
   };
 
+  const prepareOrderDispatch = async (orderId) => {
+    try {
+      const response = await axios.post(
+        `${BASE_URL}/orders/${orderId}/prepare-dispatch`,
+        {},
+        { headers: getAuthHeaders() },
+      );
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error preparing dispatch:", error.response?.data || error);
+      throw error;
+    }
+  };
+
+  const confirmOrderDispatch = async (orderId, confirmedShipmentId) => {
+    try {
+      const response = await axios.post(
+        `${BASE_URL}/orders/${orderId}/dispatch`,
+        { confirmedShipmentId },
+        { headers: getAuthHeaders() },
+      );
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error confirming dispatch:", error.response?.data || error);
+      throw error;
+    }
+  };
+
   const getOrderById = async (orderId) => {
     try {
       const response = await axios.get(
@@ -2189,6 +2217,8 @@ export const ContextProvider = ({ children }) => {
         processOrderRefund,
         retryShiprocketCancel,
         generateOrderAwb,
+        prepareOrderDispatch,
+        confirmOrderDispatch,
         getOrderShippingEstimate,
         getAllEnquiries,
         logout,
