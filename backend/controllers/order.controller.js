@@ -752,7 +752,7 @@ export const prepareDispatch = async (req, res) => {
   }
 };
 
-
+export const dispatchOrder = async (req, res) => {
   try {
     const { orderId, force = false, confirmedShipmentId } = req.body || {};
     const targetOrderId = orderId || req.params.orderId;
