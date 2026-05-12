@@ -719,17 +719,25 @@ export const prepareDispatch = async (req, res) => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       const orderData = detailRes?.data?.data || detailRes?.data || {};
-      exactRate = Number(orderData.shipping_charges || orderData.net_total || orderData.freight_charge || 0) || null;
+      // IMPORTANT: Only use shipping_charges or freight_charge — NOT net_total (that is the order product value, not shipping cost)
+      const shiprocketShippingRate = Number(orderData.shipping_charges || orderData.freight_charge || 0);
+      if (shiprocketShippingRate > 0) {
+        exactRate = shiprocketShippingRate;
+      }
       courierName = orderData.courier_name || null;
       courierId = orderData.courier_id || null;
       chargeableWeight = orderData.chargeable_weight || null;
     } catch (detailErr) {
-      // Fallback to serviceability estimate if order details API fails
+      // Silently fall through to serviceability estimate below
+    }
+
+    // Always try serviceability estimate as fallback (or primary if order details had no shipping rate)
+    if (!exactRate) {
       try {
         const courierSelection = await getShiprocketCourierSelection(order);
         exactRate = courierSelection?.selectedCourier?.rate || null;
-        courierName = courierSelection?.selectedCourier?.courier_name || null;
-        courierId = courierSelection?.selectedCourier?.courier_id || null;
+        if (!courierName) courierName = courierSelection?.selectedCourier?.courier_name || null;
+        if (!courierId) courierId = courierSelection?.selectedCourier?.courier_id || null;
       } catch (_) {}
     }
 
