@@ -2394,10 +2394,11 @@ export const cancelOrderItem = async (req, res) => {
 
     // 3. Recalculate order totals and validate minimum amount
     const activeItems = (order.items || []).filter(i => i.isCancelled !== true);
+    const activeCount = activeItems.length;
     const itemTotal = Number(item.lineTotal || 0);
     const newTotalAmount = Math.max(0, Number(order.totalAmount || 0) - itemTotal);
 
-    if (activeItems.length > 0) {
+    if (activeCount > 0) {
       const minAmount = await getMinimumCheckoutAmountValue();
       if (newTotalAmount < minAmount) {
         // Rollback cancellation markers for error response (not yet saved to DB)
@@ -2409,7 +2410,7 @@ export const cancelOrderItem = async (req, res) => {
       }
     }
 
-    if (activeItems.length === 0) {
+    if (activeCount === 0) {
       // If no items left, cancel the whole order
       order.status = "CANCELLED";
       order.orderStatus = "CANCELLED";
@@ -2523,7 +2524,13 @@ export const cancelMyOrderItem = async (req, res) => {
     }
 
     // 3. Recalculate order totals and validate minimum amount
-    const activeItems = (order.items || []).concat(order.cartItems || []).filter(i => !i.isCancelled && String(i.status).toUpperCase() !== "CANCELLED" && String(i._id) !== String(item._id));
+    // Use product ID for comparison because subdocuments might not have _id
+    const targetProductId = String(item.product?._id || item.product);
+    const activeItems = (order.items || []).concat(order.cartItems || []).filter(i => {
+      if (i.isCancelled || String(i.status).toUpperCase() === "CANCELLED") return false;
+      const currentProductId = String(i.product?._id || i.product);
+      return currentProductId !== targetProductId;
+    });
     const activeCount = activeItems.length;
     
     const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)) || 0);
