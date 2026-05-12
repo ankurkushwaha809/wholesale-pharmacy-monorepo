@@ -156,6 +156,7 @@ const Orders = () => {
   }, [getShiprocketWalletBalance]);
 
   const refreshAllData = useCallback(async () => {
+    setEstimates({}); // Clear cached estimates to force re-fetch
     await Promise.allSettled([fetchOrders(), fetchWalletBalance()]);
   }, [fetchOrders, fetchWalletBalance]);
 
