@@ -14,14 +14,16 @@ const STATUS_OPTIONS = [
     "DISPATCHED",
     "DELIVERED",
     "CANCELLED",
+    "RETURNED",
 ];
 
 const STATUS_TRANSITIONS = {
     PLACED: ["CONFIRMED", "CANCELLED"],
     CONFIRMED: ["DISPATCHED", "CANCELLED"],
-    DISPATCHED: ["DELIVERED"],
-    DELIVERED: [],
+    DISPATCHED: ["DELIVERED", "RETURNED"],
+    DELIVERED: ["RETURNED"],
     CANCELLED: [],
+    RETURNED: [],
 };
 
 const normalizeStatus = (status) => {
