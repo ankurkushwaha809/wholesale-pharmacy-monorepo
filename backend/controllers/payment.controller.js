@@ -2189,7 +2189,7 @@ export const cancelMyOrderPreview = async (req, res) => {
       try {
         const srDetails = await getShiprocketOrderDetails(order.shiprocketOrderId);
         shiprocketStatus = srDetails?.status;
-        canCancelFree = isShiprocketStatusRefundable(srDetails?.status_code);
+        canCancelFree = isShiprocketStatusRefundable(srDetails?.status_code || srDetails?.status);
       } catch (err) {
         console.error("[CANCEL_PREVIEW_SR_ERROR]", err.message);
         // If we can't fetch SR status, assume it's NOT free to be safe? 
@@ -2305,7 +2305,7 @@ export const cancelMyOrder = async (req, res) => {
     if (previousStatus === "DISPATCHED" && order.shiprocketOrderId) {
       try {
         const srDetails = await getShiprocketOrderDetails(order.shiprocketOrderId);
-        canCancelFree = isShiprocketStatusRefundable(srDetails?.status_code);
+        canCancelFree = isShiprocketStatusRefundable(srDetails?.status_code || srDetails?.status);
       } catch (err) {
         console.warn("[CANCEL_MY_ORDER_SR_STATUS_CHECK_FAILED]", err.message);
       }

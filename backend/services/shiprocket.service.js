@@ -1236,13 +1236,19 @@ export const parseShiprocketWebhookPayload = (payload) => {
   };
 };
 
-export const isShiprocketStatusRefundable = (statusId) => {
-  const sid = Number(statusId);
-  // 1: NEW, 2: LABEL GENERATED, 3: READY TO SHIP, 4: PICKUP SCHEDULED, 
-  // 8: CANCELED, 17: AWB ASSIGNED, 18: LABEL GENERATED, 19: PICKUP SCHEDULED,
-  // 42: PICKUP EXCEPTION, 43: PICKUP DELAYED, 44: PICKUP RESCHEDULED, 46: OUT FOR PICKUP
-  const refundableStatuses = [1, 2, 3, 4, 8, 17, 18, 19, 42, 43, 44, 46]; 
-  return refundableStatuses.includes(sid);
+export const isShiprocketStatusRefundable = (statusIdOrName) => {
+  if (!statusIdOrName) return true; // Default to free if unknown
+  
+  const refundableStatuses = [1, 2, 3, 4, 8, 17, 18, 19, 42, 43, 44, 46];
+  const refundableNames = ["canceled", "cancelled", "new", "pickup scheduled", "awb assigned", "label generated", "ready to ship"];
+
+  const sid = Number(statusIdOrName);
+  if (!isNaN(sid)) {
+    return refundableStatuses.includes(sid);
+  }
+
+  const sname = String(statusIdOrName).toLowerCase();
+  return refundableNames.some(name => sname.includes(name));
 };
 
 export const getShiprocketOrderDetails = async (shiprocketOrderId) => {
