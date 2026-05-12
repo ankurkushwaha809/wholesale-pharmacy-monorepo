@@ -28,7 +28,7 @@ import {
   updateBulkOrderStatus,
   checkServiceability,
 } from "../controllers/order.controller.js";
-import { cancelMyOrder, cancelMyOrderItem } from "../controllers/payment.controller.js";
+import { cancelMyOrder, cancelMyOrderItem, cancelMyOrderPreview } from "../controllers/payment.controller.js";
 
 const router = express.Router();
 
@@ -47,6 +47,7 @@ router.put(
   updateOrderStatus
 );
 router.put("/bulk-status", protect, authorizeRoles("admin"), updateBulkOrderStatus);
+router.get("/:orderId/cancel-preview", protect, authorizeRoles("user", "vendor"), cancelMyOrderPreview);
 router.post("/:orderId/cancel", protect, authorizeRoles("user", "vendor"), cancelMyOrder);
 router.post("/:orderId/items/:productId/cancel", protect, authorizeRoles("user", "vendor"), cancelMyOrderItem);
 

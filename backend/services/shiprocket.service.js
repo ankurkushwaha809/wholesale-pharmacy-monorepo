@@ -1235,3 +1235,28 @@ export const parseShiprocketWebhookPayload = (payload) => {
     trackingUrl,
   };
 };
+
+export const isShiprocketStatusRefundable = (statusId) => {
+  const sid = Number(statusId);
+  // Refundable: 1 (New), 2 (Invoiced), 3 (Ready to Ship), 4 (Pickup Scheduled), 17 (AWB Assigned), 18 (Label Generated), 19 (Pickup Scheduled)
+  // Non-Refundable: 6 (Shipped), 24 (Picked Up), 5 (In Transit), 7 (Out for Delivery), 8 (Delivered), 10 (RTO)
+  const refundableStatuses = [1, 2, 3, 4, 17, 18, 19, 42, 43, 46]; 
+  return refundableStatuses.includes(sid);
+};
+
+export const getShiprocketOrderDetails = async (shiprocketOrderId) => {
+  try {
+    const response = await shiprocketRequest((token) =>
+      axios.get(`${SHIPROCKET_API_BASE}/orders/show/${shiprocketOrderId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }),
+    );
+    return response?.data?.data || response?.data || response;
+  } catch (error) {
+    logShiprocketError("get_order_details", error, { shiprocketOrderId });
+    throw raiseShiprocketError("get_order_details", error, "Failed to fetch Shiprocket order details");
+  }
+};
+

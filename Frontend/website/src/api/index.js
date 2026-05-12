@@ -138,6 +138,9 @@ export const getOrderTracking = (orderId) =>
 export const cancelOrder = (orderId) =>
   apiPost(`/orders/${orderId}/cancel`);
 
+export const cancelOrderPreview = (orderId) =>
+  apiGet(`/orders/${orderId}/cancel-preview`);
+
 export const cancelOrderItem = (orderId, productId) =>
   apiPost(`/orders/${orderId}/items/${productId}/cancel`);
 

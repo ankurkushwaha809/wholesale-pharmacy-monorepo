@@ -148,28 +148,37 @@ export default function OrderedProductsPage() {
         loadOrders(page);
     }, [page, loadOrders]);
 
-    const handleCancelOrder = useCallback((order) => {
+    const handleCancelOrder = useCallback(async (order) => {
         const orderId = order._id;
         const status = normalizeOrderStatus(order.status);
-        const shippingCharge = Number(order.shiprocketCourierRate || order.shiprocketChargeAmount || 0);
-        
-        let confirmMsg = "Are you sure you want to cancel this entire order? This action cannot be undone.";
-        if (status === 'DISPATCHED' && shippingCharge > 0) {
-            confirmMsg = `This order is already in the dispatch phase. If the shipment cannot be voided by the courier, a logistics fee of ₹${shippingCharge.toFixed(2)} might be deducted from your refund. Do you want to proceed?`;
-        }
-
-        if (!window.confirm(confirmMsg)) return;
         
         setCancelling(orderId);
-        api.cancelOrder(orderId)
-            .then(() => {
-                alert("Order cancelled successfully.");
-                handleRefresh();
-            })
-            .catch((err) => {
-                alert(err?.response?.data?.message || err?.message || "Failed to cancel order.");
-            })
-            .finally(() => setCancelling(null));
+        try {
+            // 1. Get Cancellation Preview
+            const preview = await api.cancelOrderPreview(orderId);
+            
+            let confirmMsg = "Are you sure you want to cancel this entire order? This action cannot be undone.";
+            if (!preview.canCancelFree) {
+                confirmMsg = `⚠️ WARNING: ${preview.message}\n\nDo you still want to proceed with the cancellation?`;
+            } else if (status === 'DISPATCHED') {
+                confirmMsg = "Your order is prepared for dispatch. If you cancel now, we will attempt to stop the shipment. Are you sure?";
+            }
+
+            if (!window.confirm(confirmMsg)) {
+                setCancelling(null);
+                return;
+            }
+
+            // 2. Perform actual cancellation
+            await api.cancelOrder(orderId);
+            alert("Order cancelled successfully.");
+            handleRefresh();
+        } catch (err) {
+            console.error("Cancellation error:", err);
+            alert(err?.response?.data?.message || err?.message || "Failed to cancel order.");
+        } finally {
+            setCancelling(null);
+        }
     }, [handleRefresh]);
 
     const handleCancelItem = useCallback((orderId, productId, productName) => {

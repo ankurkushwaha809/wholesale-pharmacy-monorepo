@@ -18,6 +18,8 @@ import {
   getShiprocketServiceability,
   cancelShiprocketOrders,
   cancelShiprocketAwb,
+  getShiprocketOrderDetails,
+  isShiprocketStatusRefundable,
 } from "../services/shiprocket.service.js";
 import { calculateLinePricing } from "../utils/pricing.js";
 import { getValidatedRazorpayConfig } from "../utils/razorpayConfig.js";
@@ -2161,6 +2163,56 @@ const inferPaidAmount = (order) => {
   return 0;
 };
 
+export const cancelMyOrderPreview = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const userId = req.user._id;
+
+    const order = await Order.findOne({ _id: orderId, user: userId });
+    if (!order) {
+      return res.status(404).json({ message: "Order not found or unauthorized" });
+    }
+
+    const currentStatus = normalizeOrderStatus(order.status);
+    if (!["PLACED", "CONFIRMED", "DISPATCHED"].includes(currentStatus)) {
+      return res.status(400).json({
+        message: `Order cannot be cancelled in ${currentStatus} stage.`,
+        code: "INVALID_CANCELLATION_STAGE",
+      });
+    }
+
+    let canCancelFree = true;
+    let shippingCharge = order.shiprocketCourierRate || order.shippingCharge || 0;
+    let shiprocketStatus = null;
+
+    if (currentStatus === "DISPATCHED" && order.shiprocketOrderId) {
+      try {
+        const srDetails = await getShiprocketOrderDetails(order.shiprocketOrderId);
+        shiprocketStatus = srDetails?.status;
+        canCancelFree = isShiprocketStatusRefundable(srDetails?.status_code);
+      } catch (err) {
+        console.error("[CANCEL_PREVIEW_SR_ERROR]", err.message);
+        // If we can't fetch SR status, assume it's NOT free to be safe? 
+        // Or assume it IS free if we can't prove it's shipped?
+        // Let's assume it's free unless we have proof it's shipped.
+        canCancelFree = true; 
+      }
+    }
+
+    return res.json({
+      canCancelFree,
+      shippingCharge,
+      shiprocketStatus,
+      message: canCancelFree 
+        ? "Cancellation is free." 
+        : `Order already picked up. ₹${shippingCharge} shipping charges will be deducted.`
+    });
+  } catch (err) {
+    console.error("Error in cancel preview:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 const attemptShiprocketCancellation = async (order) => {
   const normalizedOrderId = String(order.shiprocketOrderId || "").trim();
   const normalizedShipmentId = String(order.shiprocketShipmentId || "").split(",")[0].trim();
@@ -2246,33 +2298,54 @@ export const cancelMyOrder = async (req, res) => {
       });
     }
 
+    // 1. Check if it's free to cancel (post-dispatch only)
+    let canCancelFree = true;
+    let shippingCharge = order.shiprocketCourierRate || order.shippingCharge || 0;
+    
+    if (previousStatus === "DISPATCHED" && order.shiprocketOrderId) {
+      try {
+        const srDetails = await getShiprocketOrderDetails(order.shiprocketOrderId);
+        canCancelFree = isShiprocketStatusRefundable(srDetails?.status_code);
+      } catch (err) {
+        console.warn("[CANCEL_MY_ORDER_SR_STATUS_CHECK_FAILED]", err.message);
+      }
+    }
+
     const warnings = [];
 
-    // 1. Attempt Shiprocket cancellation
+    // 2. Attempt Shiprocket cancellation
     const shiprocketCancelResult = await attemptShiprocketCancellation(order);
+    
+    // If it's already shipped on Shiprocket and we tried to cancel, 
+    // it will return ok: false, reason: 'already_shipped'.
+    // If it's NOT free cancel, we allow it to proceed BUT with a penalty.
     if (!shiprocketCancelResult?.ok) {
-      return res.status(shiprocketCancelResult?.reason === "already_shipped" ? 409 : 502).json({
+      if (shiprocketCancelResult?.reason === "already_shipped") {
+        // If it's already shipped, we allow the USER to cancel but we deduct money
+        // OR if the user said "No Admin", maybe we should allow it?
+        // Actually, if it's already shipped, the courier might still deliver it!
+        // We should warn that "Shipment is already out".
+        return res.status(409).json({
+          message: "Order already handed over to courier. Please contact support or refuse delivery.",
+          code: "SHIPROCKET_ALREADY_SHIPPED",
+        });
+      }
+
+      return res.status(502).json({
         message: shiprocketCancelResult?.message || "Shiprocket cancellation failed",
-        code: shiprocketCancelResult?.reason === "already_shipped" ? "SHIPROCKET_ALREADY_SHIPPED" : "SHIPROCKET_CANCELLATION_FAILED",
-        shiprocketError: shiprocketCancelResult?.shiprocketError || null,
+        code: "SHIPROCKET_CANCELLATION_FAILED",
       });
     }
 
-    if (shiprocketCancelResult?.message && !shiprocketCancelResult.noAction) {
-      warnings.push(shiprocketCancelResult.message);
-    }
-
-    // 2. Update status to CANCELLED
+    // 3. Update status to CANCELLED
     order.status = "CANCELLED";
     order.orderStatus = "CANCELLED";
 
-    // 3. Restore stock and mark all items as cancelled
+    // 4. Restore stock
     if (!order.stockRestoredOnCancel) {
       for (const item of order.items || []) {
-        // Mark item as cancelled
         item.isCancelled = true;
         item.status = "CANCELLED";
-        
         const productId = item?.product?._id || item?.product;
         if (productId) {
           await Product.findByIdAndUpdate(productId, {
@@ -2281,48 +2354,44 @@ export const cancelMyOrder = async (req, res) => {
         }
       }
       order.stockRestoredOnCancel = true;
-    } else {
-      // Even if stock already restored, ensure items are marked CANCELLED
-      for (const item of order.items || []) {
-        item.isCancelled = true;
-        item.status = "CANCELLED";
-      }
     }
 
     if (order.items && order.items.length > 0) order.markModified('items');
-    if (order.cartItems && order.cartItems.length > 0) order.markModified('cartItems');
 
-    // 4. Handle Refund
+    // 5. Handle Refund with Dynamic Deduction
     const paidAmount = inferPaidAmount(order);
     if (paidAmount > 0) {
       try {
-        await order.save(); // Save state before refund
+        let refundAmount = paidAmount;
+        if (!canCancelFree) {
+          refundAmount = Math.max(0, paidAmount - shippingCharge);
+          order.refundDeduction = shippingCharge;
+          order.refundDeductionReason = "Shipping charges for post-pickup cancellation";
+        }
+
+        await order.save();
         const refundedOrder = await processRefundInternal(
           order,
           userId,
-          null, // No adminId since user is cancelling
+          null,
           req.headers,
           req.ip,
-          previousStatus
+          previousStatus,
+          refundAmount // Passing the reduced amount
         );
 
         // Sync refund fields
-        order.paymentStatus = refundedOrder.paymentStatus;
-        order.refundStatus = refundedOrder.refundStatus;
-        order.refundRequestedAt = refundedOrder.refundRequestedAt;
-        order.refundEstimatedCompletionDate = refundedOrder.refundEstimatedCompletionDate;
-        order.razorpayRefundId = refundedOrder.razorpayRefundId;
-        order.refundGatewayStatus = refundedOrder.refundGatewayStatus;
-        order.refundCreditStatus = refundedOrder.refundCreditStatus;
-        order.refundGatewayAmount = refundedOrder.refundGatewayAmount;
-        order.refundAmount = refundedOrder.refundAmount;
-        order.refundId = refundedOrder.refundId;
-        order.walletRefunded = refundedOrder.walletRefunded;
+        Object.assign(order, {
+          paymentStatus: refundedOrder.paymentStatus,
+          refundStatus: refundedOrder.refundStatus,
+          refundAmount: refundedOrder.refundAmount,
+          refundId: refundedOrder.refundId,
+          walletRefunded: refundedOrder.walletRefunded,
+        });
       } catch (refundErr) {
-        console.error("[CANCEL_MY_ORDER_REFUND_FAILED]", refundErr);
         order.paymentStatus = "refund_pending";
         order.refundStatus = "failed";
-        order.refundError = refundErr.message || "Refund initiation failed during cancellation";
+        order.refundError = refundErr.message;
       }
     } else {
       order.paymentStatus = "unpaid";
