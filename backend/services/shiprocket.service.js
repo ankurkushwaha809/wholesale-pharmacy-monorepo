@@ -123,39 +123,55 @@ const calculateDimensions = (orderDoc = {}, items = []) => {
   // Priority 1: Stored dimensions on the order document
   if (orderDoc.length && orderDoc.breadth && orderDoc.height) {
     return {
-      length: Math.max(1, Number(orderDoc.length)),
-      breadth: Math.max(1, Number(orderDoc.breadth)),
-      height: Math.max(1, Number(orderDoc.height)),
+      length: Math.max(0.5, Number(orderDoc.length)),
+      breadth: Math.max(0.5, Number(orderDoc.breadth)),
+      height: Math.max(0.5, Number(orderDoc.height)),
     };
   }
 
-  // Priority 2: Calculate from items
-  let maxLength = 10;
-  let maxBreadth = 10;
-  let totalHeight = 0;
-
-  const validItems = Array.isArray(items) ? items : [];
-  
+  const validItems = (Array.isArray(items) ? items : []).filter(item => item && !item.isCancelled);
   if (validItems.length === 0) {
     return { length: 10, breadth: 10, height: 5 };
   }
 
+  let totalVolume = 0;
+  let maxL = 0;
+  let maxB = 0;
+  let maxH = 0;
+
   validItems.forEach(item => {
-    // Check item snapshot or populated productId
     const l = Number(item?.length || item?.productId?.length || 10);
     const b = Number(item?.breadth || item?.productId?.breadth || 10);
     const h = Number(item?.height || item?.productId?.height || 5);
     const qty = Number(item?.quantity || item?.units || 1);
 
-    maxLength = Math.max(maxLength, l);
-    maxBreadth = Math.max(maxBreadth, b);
-    totalHeight += h * qty;
+    totalVolume += (l * b * h * qty);
+    maxL = Math.max(maxL, l);
+    maxB = Math.max(maxB, b);
+    maxH = Math.max(maxH, h);
   });
 
+  // Smart Bulk Packing Logic:
+  // We assume the items are packed into a box that tries to be efficient.
+  // 1. Start with the dimensions of the largest single item.
+  let finalL = maxL;
+  let finalB = maxB;
+  let finalH = maxH;
+
+  // 2. If the total volume is greater than our starting box, we expand it.
+  const currentVolume = finalL * finalB * finalH;
+  if (totalVolume > currentVolume) {
+    const multiplier = Math.pow(totalVolume / currentVolume, 1/3);
+    finalL = Math.round(finalL * multiplier * 10) / 10;
+    finalB = Math.round(finalB * multiplier * 10) / 10;
+    finalH = Math.round(finalH * multiplier * 10) / 10;
+  }
+
+  // Ensure minimums for Shiprocket
   return {
-    length: Math.max(1, maxLength),
-    breadth: Math.max(1, maxBreadth),
-    height: Math.max(1, totalHeight),
+    length: Math.max(maxL, finalL, 0.5),
+    breadth: Math.max(maxB, finalB, 0.5),
+    height: Math.max(maxH, finalH, 0.5),
   };
 };
 
