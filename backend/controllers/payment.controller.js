@@ -2190,11 +2190,15 @@ export const cancelMyOrderPreview = async (req, res) => {
         const srDetails = await getShiprocketOrderDetails(order.shiprocketOrderId);
         shiprocketStatus = srDetails?.status;
         canCancelFree = isShiprocketStatusRefundable(srDetails?.status_code || srDetails?.status);
+
+        // Fallback for shipping charge if missing in DB
+        if (shippingCharge <= 0 && srDetails?.shipping_charges) {
+          shippingCharge = Number(srDetails.shipping_charges);
+        } else if (shippingCharge <= 0 && srDetails?.order_items?.[0]?.shipping_charges) {
+          shippingCharge = Number(srDetails.order_items[0].shipping_charges);
+        }
       } catch (err) {
         console.error("[CANCEL_PREVIEW_SR_ERROR]", err.message);
-        // If we can't fetch SR status, assume it's NOT free to be safe? 
-        // Or assume it IS free if we can't prove it's shipped?
-        // Let's assume it's free unless we have proof it's shipped.
         canCancelFree = true; 
       }
     }
