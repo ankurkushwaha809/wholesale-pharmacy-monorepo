@@ -21,7 +21,6 @@ const TABS = [
 const STATUS_OPTIONS = [
   "PLACED",
   "CONFIRMED",
-  "DISPATCHED",
   "DELIVERED",
   "CANCELLED",
   "RETURNED",
@@ -67,6 +66,7 @@ const Orders = () => {
     setActiveTab: setGlobalActiveTab,
     setSelectedOrderId,
     getOrderShippingEstimate,
+    generateOrderAwb,
     cancelOrderItem,
   } = useContextApi();
 
@@ -414,6 +414,26 @@ const Orders = () => {
                       </td>
                       <td className="p-4 text-right">
                         <div className="flex items-center justify-end gap-2">
+                          {!validAwb && normalizeStatus(order.status) === "DISPATCHED" && (
+                            <button 
+                              onClick={async () => {
+                                setUpdatingId(`awb-${order._id}`);
+                                try {
+                                  await generateOrderAwb(order._id);
+                                  toast.success("AWB Generated");
+                                  await fetchOrders();
+                                } catch (err) {
+                                  toast.error(err?.response?.data?.message || "AWB generation failed");
+                                } finally {
+                                  setUpdatingId(null);
+                                }
+                              }}
+                              disabled={updatingId === `awb-${order._id}`}
+                              className="text-[10px] bg-blue-600 text-white px-2 py-1 rounded font-bold hover:bg-blue-700 transition active:scale-95"
+                            >
+                              {updatingId === `awb-${order._id}` ? "..." : "Generate AWB"}
+                            </button>
+                          )}
                           <button onClick={() => toggleOrderExpansion(order._id)} className="text-gray-500 hover:text-blue-600 font-medium text-xs px-2 py-1 border rounded bg-white hover:bg-blue-50">
                             {isExpanded ? "Hide Items" : `View ${items.length} Items`}
                           </button>

@@ -2789,6 +2789,13 @@ export const updateOrderStatus = async (req, res) => {
         });
       }
 
+      if (requestedStatus === "DISPATCHED") {
+        return res.status(400).json({
+          message: "Use the Dispatch/Generate AWB button to mark as DISPATCHED. This ensures Shiprocket synchronization and AWB generation.",
+          code: "USE_DISPATCH_PROCESS",
+        });
+      }
+
       const transition = canTransitionOrderStatus(previousStatus, requestedStatus, { allowSame: false });
       if (!transition.ok) {
         return res.status(409).json({
