@@ -496,13 +496,15 @@ const normalizeServiceabilityCourier = (item = {}) => {
   const totalRate = parsePositiveNumber(item.total_charges, item.net_rate);
   const codCharges = parsePositiveNumber(item.cod_charges, item.cod_fees, item.cod_charge);
   
-  // Use totalRate if available, otherwise baseRate + 18% GST + COD charges
+  // Rule: If Shiprocket gives totalRate, it's already inclusive of everything (tax+surcharges)
   let rate = totalRate;
+  
   if (!rate && baseRate) {
-    rate = Math.round(baseRate * 1.18 * 100) / 100;
-    if (codCharges) {
-      rate = Math.round((rate + codCharges) * 100) / 100;
-    }
+    // If totalRate is missing, we calculate: (Base + COD) + 18% GST
+    // Note: We also assume a small 5-10% buffer for fuel surcharges if using baseRate
+    const baseWithFees = baseRate + (codCharges || 0);
+    const withFsc = baseWithFees * 1.10; // 10% average Fuel Surcharge buffer
+    rate = Math.round(withFsc * 1.18 * 100) / 100;
   }
   
   const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);
