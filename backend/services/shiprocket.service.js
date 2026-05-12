@@ -662,6 +662,9 @@ export const getShiprocketCourierSelection = async (orderDoc, { pickupPincode } 
     deliveryPincode,
     weight: payload.weight,
     cod,
+    length: payload.length,
+    breadth: payload.breadth,
+    height: payload.height,
   });
   const selectedCourier = selectBestShiprocketCourier(serviceability.couriers);
 

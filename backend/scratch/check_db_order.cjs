@@ -4,10 +4,7 @@ const path = require('path');
 
 dotenv.config({ path: path.join(__dirname, '../.env') });
 
-// Define schema with _id as String to prevent casting errors
-const OrderSchema = new mongoose.Schema({
-    _id: String
-}, { strict: false });
+const OrderSchema = new mongoose.Schema({}, { strict: false });
 const Order = mongoose.model('Order', OrderSchema);
 
 async function checkDb() {
@@ -15,23 +12,27 @@ async function checkDb() {
         const uri = process.env.MONGO_URI;
         await mongoose.connect(uri, { dbName: "kuremedi" });
         
-        const order = await Order.findOne({ 
-            _id: { $in: ["D772662D", "ORD-d772662d", "ORD-D772662D", "d772662d"] } 
-        }).lean();
+        const arg = process.argv[2];
+        let query = {};
+        
+        if (arg) {
+            if (mongoose.Types.ObjectId.isValid(arg)) {
+                query = { _id: arg };
+            } else {
+                query = { orderId: arg };
+            }
+        }
+        
+        const order = arg ? await Order.findOne(query).lean() : null;
         
         if (!order) {
             console.log("Order not found. Recent orders:");
-            const orders = await Order.find({}).sort({ createdAt: -1 }).limit(5).lean();
-            orders.forEach(o => console.log(o._id, o.status));
+            const orders = await Order.find({}).sort({ createdAt: -1 }).limit(10).lean();
+            orders.forEach(o => console.log(o._id, o.status, o.orderId || 'no-id'));
             return;
         }
         
-        console.log("--- DB Order Details ---");
-        console.log("ID:", order._id);
-        console.log("Status:", order.status);
-        console.log("SR Order ID:", order.shiprocketOrderId);
-        console.log("Charge Amount:", order.shiprocketChargeAmount);
-        console.log("------------------------");
+        console.log(JSON.stringify(order, null, 2));
     } catch (err) {
         console.error(err);
     } finally {
