@@ -99,14 +99,14 @@ export default function CheckoutPage() {
     shopName: "",
   });
 
-  const totalPaise =
+  const totalInclGstPaise =
     cartItems?.reduce((s, i) => s + toPaise(i.price) * (Number(i.qty) || 0), 0) ?? 0;
   const totalGstPaise =
     cartItems?.reduce((sum, item) => {
       const lineGstPaise = toPaise(getLineGstAmount(item));
       return sum + lineGstPaise;
     }, 0) ?? 0;
-  const totalInclGstPaise = totalPaise + totalGstPaise;
+  const totalPaise = totalInclGstPaise - totalGstPaise;
   const total = totalPaise / 100;
   const totalGst = totalGstPaise / 100;
   const totalInclGst = totalInclGstPaise / 100;
