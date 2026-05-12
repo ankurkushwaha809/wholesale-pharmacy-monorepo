@@ -511,6 +511,7 @@ const OrderDetail = () => {
                     })()}
 
                     <Info label="Total Amount" value={`₹${order.totalAmt}`} />
+                    <Info label="Total Weight (Calculated)" value={order.totalWeight != null ? `${Number(order.totalWeight).toFixed(3)} kg` : "—"} />
                     <Info label="Status" value={(order.status || "PLACED").toUpperCase()} />
 
                     {/* Refund Status */}
