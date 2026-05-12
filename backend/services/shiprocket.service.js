@@ -506,7 +506,7 @@ const normalizeServiceabilityCourier = (item = {}) => {
   }
   
   if (rate) {
-    rate = Math.round(rate * 1.10 * 100) / 100; // 10% Safety Buffer
+    rate = Math.round(rate * 1.20 * 100) / 100; // 20% Safety Buffer
   }
   
   const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);
