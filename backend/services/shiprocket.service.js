@@ -436,7 +436,12 @@ const parseEstimatedDeliveryDays = (...values) => {
 const normalizeServiceabilityCourier = (item = {}) => {
   const courierId = normalizeText(item.courier_company_id ?? item.courier_id ?? item.id);
   const courierName = normalizeText(item.courier_name ?? item.courier_company_name ?? item.name);
-  const rate = parsePositiveNumber(item.rate, item.freight_charge, item.shipping_charge, item.courier_charge, item.total_charges);
+  const baseRate = parsePositiveNumber(item.rate, item.freight_charge, item.shipping_charge, item.courier_charge);
+  const totalRate = parsePositiveNumber(item.total_charges, item.net_rate);
+  
+  // Use totalRate if available, otherwise baseRate + 18% GST
+  const rate = totalRate || (baseRate ? Math.round(baseRate * 1.18 * 100) / 100 : null);
+  
   const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);
   const chargeableWeight = parsePositiveNumber(item.charge_weight, item.chargeable_weight, item.weight);
   const maxDeliveryDays = parseEstimatedDeliveryDays(item.estimated_delivery_days, item.delivery_days, item.transit_time, item.etd, item.delivery_date);
