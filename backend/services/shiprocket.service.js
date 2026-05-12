@@ -576,23 +576,18 @@ export const selectBestShiprocketCourier = (couriers = []) => {
 
   if (!normalized.length) return null;
 
-  const ranked = [...normalized].sort((a, b) => {
-    const rateA = Number.isFinite(a.rate) ? a.rate : Number.POSITIVE_INFINITY;
-    const rateB = Number.isFinite(b.rate) ? b.rate : Number.POSITIVE_INFINITY;
-    if (rateA !== rateB) return rateA - rateB;
+  // Sort by rate ascending
+  const ranked = [...normalized]
+    .filter(c => Number.isFinite(c.rate) && c.rate > 0)
+    .sort((a, b) => a.rate - b.rate);
 
-    const ratingA = Number.isFinite(a.rating) ? a.rating : 0;
-    const ratingB = Number.isFinite(b.rating) ? b.rating : 0;
-    if (ratingA !== ratingB) return ratingB - ratingA;
+  if (!ranked.length) return normalized[0] || null;
 
-    const daysA = Number.isFinite(a.estimated_delivery_days) ? a.estimated_delivery_days : Number.POSITIVE_INFINITY;
-    const daysB = Number.isFinite(b.estimated_delivery_days) ? b.estimated_delivery_days : Number.POSITIVE_INFINITY;
-    if (daysA !== daysB) return daysA - daysB;
-
-    return String(a.courier_name || "").localeCompare(String(b.courier_name || ""));
-  });
-
-  return ranked[0] || null;
+  // Shiprocket assigns couriers based on its own internal algorithm - not always cheapest.
+  // Selecting the cheapest (index 0) consistently underestimates the actual cost.
+  // We pick the courier at the ~40th percentile as a realistic estimate of what Shiprocket will assign.
+  const idx = Math.min(Math.floor(ranked.length * 0.4), ranked.length - 1);
+  return ranked[idx] || ranked[0];
 };
 
 export const getShiprocketServiceability = async ({
