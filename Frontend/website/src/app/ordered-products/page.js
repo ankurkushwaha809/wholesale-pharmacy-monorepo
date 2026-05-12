@@ -370,7 +370,7 @@ export default function OrderedProductsPage() {
                                                                     View Details <ChevronRight size={12} />
                                                                 </Link>
                                                                 
-                                                                {!item.isCancelled && !isCancelled && ["PLACED", "CONFIRMED"].includes(status) && (
+                                                                {!item.isCancelled && !isCancelled && ["PLACED", "CONFIRMED", "DISPATCHED"].includes(status) && (
                                                                     <button
                                                                         onClick={() => handleCancelItem(order._id, item.product?._id || item.product, item.productName)}
                                                                         disabled={cancelling === order._id}
@@ -478,7 +478,7 @@ export default function OrderedProductsPage() {
                                                     </div>
 
                                                     <div className="flex items-center gap-3">
-                                                        {status === 'PLACED' || status === 'CONFIRMED' ? (
+                                                        {status === 'PLACED' || status === 'CONFIRMED' || status === 'DISPATCHED' ? (
                                                             <button
                                                                 onClick={() => handleCancelOrder(order)}
                                                                 disabled={cancelling === order._id}
