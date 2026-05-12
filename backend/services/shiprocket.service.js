@@ -494,9 +494,16 @@ const normalizeServiceabilityCourier = (item = {}) => {
   const courierName = normalizeText(item.courier_name ?? item.courier_company_name ?? item.name);
   const baseRate = parsePositiveNumber(item.rate, item.freight_charge, item.shipping_charge, item.courier_charge);
   const totalRate = parsePositiveNumber(item.total_charges, item.net_rate);
+  const codCharges = parsePositiveNumber(item.cod_charges, item.cod_fees, item.cod_charge);
   
-  // Use totalRate if available, otherwise baseRate + 18% GST
-  const rate = totalRate || (baseRate ? Math.round(baseRate * 1.18 * 100) / 100 : null);
+  // Use totalRate if available, otherwise baseRate + 18% GST + COD charges
+  let rate = totalRate;
+  if (!rate && baseRate) {
+    rate = Math.round(baseRate * 1.18 * 100) / 100;
+    if (codCharges) {
+      rate = Math.round((rate + codCharges) * 100) / 100;
+    }
+  }
   
   const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);
   const chargeableWeight = parsePositiveNumber(item.charge_weight, item.chargeable_weight, item.weight);
