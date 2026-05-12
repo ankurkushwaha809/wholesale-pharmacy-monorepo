@@ -1069,11 +1069,6 @@ export const updateBulkOrderStatus = async (req, res) => {
           continue;
         }
 
-        if (normalizedTarget === "DISPATCHED") {
-          results.failed.push({ orderId, reason: "Use Dispatch/Generate AWB button for DISPATCHED status to ensure Shiprocket sync." });
-          continue;
-        }
-
         order.status = normalizedTarget;
         order.orderStatus = normalizedTarget;
 
