@@ -2422,7 +2422,6 @@ export const cancelOrderItem = async (req, res) => {
     }
 
     const oldPayable = Number(order.payableAmount || 0);
-    const itemTotal = Number(item.lineTotal || 0);
 
     // Update totals
     order.totalAmount = Math.max(0, Number(order.totalAmount || 0) - itemTotal);
@@ -2564,7 +2563,7 @@ export const cancelMyOrderItem = async (req, res) => {
       }
     }
 
-    const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)) || 0);
+
     order.totalAmount = Math.max(0, Number(order.totalAmount || 0) - itemTotal);
     order.payableAmount = Math.max(0, Number(order.payableAmount || 0) - itemTotal);
     
