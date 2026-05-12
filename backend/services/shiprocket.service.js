@@ -493,7 +493,7 @@ const normalizeServiceabilityCourier = (item = {}) => {
   const courierId = normalizeText(item.courier_company_id ?? item.courier_id ?? item.id);
   const courierName = normalizeText(item.courier_name ?? item.courier_company_name ?? item.name);
   const baseRate = parsePositiveNumber(item.rate, item.freight_charge, item.shipping_charge, item.courier_charge);
-  const totalRate = parsePositiveNumber(item.total_charges, item.net_rate);
+  const totalRate = parsePositiveNumber(item.total_charges, item.total_charge, item.net_rate);
   const codCharges = parsePositiveNumber(item.cod_charges, item.cod_fees, item.cod_charge);
   
   // Rule: If Shiprocket gives totalRate, it's already inclusive of everything (tax+surcharges)
