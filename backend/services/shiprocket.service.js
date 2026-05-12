@@ -169,9 +169,9 @@ const calculateDimensions = (orderDoc = {}, items = []) => {
 
   // Ensure minimums for Shiprocket
   return {
-    length: Math.max(maxL, finalL, 0.5),
-    breadth: Math.max(maxB, finalB, 0.5),
-    height: Math.max(maxH, finalH, 0.5),
+    length: Math.ceil(Math.max(maxL, finalL, 0.5)),
+    breadth: Math.ceil(Math.max(maxB, finalB, 0.5)),
+    height: Math.ceil(Math.max(maxH, finalH, 0.5)),
   };
 };
 
@@ -496,17 +496,32 @@ const normalizeServiceabilityCourier = (item = {}) => {
   const totalRate = parsePositiveNumber(item.total_charges, item.total_charge, item.net_rate);
   const codCharges = parsePositiveNumber(item.cod_charges, item.cod_fees, item.cod_charge);
   
-  // Rule: If Shiprocket gives totalRate, it's usually inclusive of everything but might miss dynamic surcharges.
-  // We apply a 10% safety buffer to account for Fuel Surcharges and GST variations.
-  let rate = totalRate;
+  // Rule: Shiprocket's freight_charge usually includes GST, but 'surge' charges might be separate.
+  // We calculate: Total = freight_charge + (sum of all surges) + cod_charges
+  let rate = parsePositiveNumber(item.total_charges, item.total_charge, item.net_rate);
+  const freight = parsePositiveNumber(item.freight_charge, item.rate, item.shipping_charge);
+  const surges = Array.isArray(item.surge) ? item.surge.reduce((sum, s) => sum + (parsePositiveNumber(s.charge) || 0), 0) : 0;
   
+  if (!rate) {
+    // If no total_charges, we build it from components
+    rate = (freight || 0) + surges;
+    
+    // If we only have base rate without GST (rare), add it
+    // But usually freight_charge already has it.
+  } else {
+    // Even if we have rate, some surcharges might be missing from 'total_charges' in certain API versions
+    // We take the MAX of provided total and our calculated components to be safe
+    rate = Math.max(rate, (freight || 0) + surges);
+  }
+
+  // Final check: If it's still 0, fallback to baseRate logic
   if (!rate && baseRate) {
-    const baseWithFees = baseRate + (codCharges || 0);
-    rate = baseWithFees * 1.18; // Add GST
+    rate = (baseRate + (codCharges || 0)) * 1.18;
   }
   
+  // Note: We removed the 20% manual buffer 'jugad' and replaced it with real surge/freight logic.
   if (rate) {
-    rate = Math.round(rate * 1.20 * 100) / 100; // 20% Safety Buffer
+    rate = Math.round(rate * 100) / 100;
   }
   
   const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);
