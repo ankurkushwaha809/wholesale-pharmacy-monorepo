@@ -140,9 +140,10 @@ const calculateDimensions = (orderDoc = {}, items = []) => {
   let maxH = 0;
 
   validItems.forEach(item => {
-    const l = Number(item?.length || item?.productId?.length || 10);
-    const b = Number(item?.breadth || item?.productId?.breadth || 10);
-    const h = Number(item?.height || item?.productId?.height || 5);
+    const product = item?.product || item?.productId || {};
+    const l = Number(product?.length || item?.length || 10);
+    const b = Number(product?.breadth || item?.breadth || 10);
+    const h = Number(product?.height || item?.height || 5);
     const qty = Number(item?.quantity || item?.units || 1);
 
     totalVolume += (l * b * h * qty);

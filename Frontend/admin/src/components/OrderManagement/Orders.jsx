@@ -110,7 +110,12 @@ const Orders = () => {
       
       if (data?.selectedCourier) {
         const best = data.selectedCourier;
-        setEstimates(prev => ({ ...prev, [orderId]: best.rate }));
+        const dims = data.payload ? `${data.payload.length}x${data.payload.breadth}x${data.payload.height}` : null;
+        setEstimates(prev => ({ 
+          ...prev, 
+          [orderId]: best.rate,
+          [orderId + '_dims']: dims 
+        }));
       } else {
         toast.error("No shipping estimates available.");
       }
@@ -423,9 +428,20 @@ const Orders = () => {
                       <td className="p-4">
                         <div className="flex flex-col gap-1">
                           {/* Always show DB weight if available */}
-                          <div className="flex items-center gap-1">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Weight:</span>
-                            <span className="text-[11px] font-black text-slate-700">{(order.totalWeight || 0).toFixed(2)}kg</span>
+                          <div className="flex flex-col gap-0.5">
+                            <div className="flex items-center gap-1">
+                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Weight:</span>
+                              <span className="text-[11px] font-black text-slate-700">{(order.totalWeight || 0).toFixed(2)}kg</span>
+                            </div>
+                            {/* Display calculated dimensions if available in estimate or order */}
+                            {(estimates[order._id + '_dims'] || order.shiprocketLength) && (
+                              <div className="flex items-center gap-1">
+                                <span className="text-[9px] font-medium text-slate-400 uppercase tracking-tight">Box:</span>
+                                <span className="text-[10px] font-bold text-slate-500">
+                                  {estimates[order._id + '_dims'] || `${order.shiprocketLength}x${order.shiprocketBreadth}x${order.shiprocketHeight}`} cm
+                                </span>
+                              </div>
+                            )}
                           </div>
 
                           {shippingCharge > 0 ? (
