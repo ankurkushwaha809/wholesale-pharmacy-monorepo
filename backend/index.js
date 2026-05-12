@@ -165,6 +165,10 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: err.message || "Server error" });
 });
 
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", deployedAt: "2026-05-12 19:15:00", version: "1.0.5" });
+});
+
 // 404 Handler
 app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });
