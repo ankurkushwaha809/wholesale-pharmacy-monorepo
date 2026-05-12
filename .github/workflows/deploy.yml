@@ -13,7 +13,8 @@ on:
     branches:
       - main
     paths:
-      - 'backend/**' # Only trigger if backend folder changes
+      - 'backend/**'
+      - '.github/workflows/**' # Trigger if workflow itself changes
   workflow_dispatch:
 
 jobs:
