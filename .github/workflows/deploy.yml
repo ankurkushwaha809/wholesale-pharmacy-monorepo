@@ -70,12 +70,13 @@ jobs:
 
             # 🚀 ZERO DOWNTIME START/RELOAD
             # Check if backend is already running in PM2
-            if pm2 list | grep -q "backend"; then
-              echo "Reloading backend for zero downtime..."
-              pm2 reload backend --update-env
+            PM2_NAME="KureMedi_Backend"
+            if pm2 list | grep -q "$PM2_NAME"; then
+              echo "Reloading $PM2_NAME for zero downtime..."
+              pm2 reload "$PM2_NAME" --update-env
             else
-              echo "Starting backend for the first time..."
-              pm2 start index.js --name backend
+              echo "Starting $PM2_NAME for the first time..."
+              pm2 start index.js --name "$PM2_NAME"
             fi
 
             pm2 save
