@@ -101,6 +101,25 @@ const productSchema = new mongoose.Schema(
       max: 5.0, // Prevent extreme charges like 18kg for a tablet strip
     },
 
+    // Dimensions in cm for Shiprocket volumetric weight calculation
+    length: {
+      type: Number,
+      default: 10,
+      min: 0.1,
+    },
+
+    breadth: {
+      type: Number,
+      default: 10,
+      min: 0.1,
+    },
+
+    height: {
+      type: Number,
+      default: 5,
+      min: 0.1,
+    },
+
     // 📂 Category ref (from Category table)
     category: {
       type: mongoose.Schema.Types.ObjectId,

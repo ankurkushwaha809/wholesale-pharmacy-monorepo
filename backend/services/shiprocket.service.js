@@ -119,6 +119,46 @@ const calculateTotalWeight = (orderDoc = {}, items = []) => {
   return Math.max(0.01, roundWeight(total));
 };
 
+const calculateDimensions = (orderDoc = {}, items = []) => {
+  // Priority 1: Stored dimensions on the order document
+  if (orderDoc.length && orderDoc.breadth && orderDoc.height) {
+    return {
+      length: Math.max(1, Number(orderDoc.length)),
+      breadth: Math.max(1, Number(orderDoc.breadth)),
+      height: Math.max(1, Number(orderDoc.height)),
+    };
+  }
+
+  // Priority 2: Calculate from items
+  let maxLength = 10;
+  let maxBreadth = 10;
+  let totalHeight = 0;
+
+  const validItems = Array.isArray(items) ? items : [];
+  
+  if (validItems.length === 0) {
+    return { length: 10, breadth: 10, height: 5 };
+  }
+
+  validItems.forEach(item => {
+    // Check item snapshot or populated productId
+    const l = Number(item?.length || item?.productId?.length || 10);
+    const b = Number(item?.breadth || item?.productId?.breadth || 10);
+    const h = Number(item?.height || item?.productId?.height || 5);
+    const qty = Number(item?.quantity || item?.units || 1);
+
+    maxLength = Math.max(maxLength, l);
+    maxBreadth = Math.max(maxBreadth, b);
+    totalHeight += h * qty;
+  });
+
+  return {
+    length: Math.max(1, maxLength),
+    breadth: Math.max(1, maxBreadth),
+    height: Math.max(1, totalHeight),
+  };
+};
+
 const inferCity = (shippingAddress = {}) => {
   const direct = pickFirstString(shippingAddress.city);
   if (direct) return direct;
@@ -671,6 +711,7 @@ const buildPayload = (orderDoc = {}) => {
   const items = (Array.isArray(orderDoc.items) ? orderDoc.items : Array.isArray(orderDoc.cartItems) ? orderDoc.cartItems : [])
     .filter(item => item && item.isCancelled !== true && String(item.status || "").toUpperCase() !== "CANCELLED");
   const totalWeight = calculateTotalWeight(orderDoc, items);
+  const dims = calculateDimensions(orderDoc, items);
 
   return {
     order_id: orderId,
@@ -681,6 +722,7 @@ const buildPayload = (orderDoc = {}) => {
     billing_address: pickFirstString(orderDoc.address, shippingAddress.address, shippingAddress.shopName, "Address not provided"),
     billing_city: pickFirstString(shippingAddress.city, inferCity(shippingAddress)),
     billing_pincode: pincode || "",
+    billing_address_2: "",
     billing_state: pickFirstString(shippingAddress.state, inferState(shippingAddress)),
     billing_country: "India",
     billing_email: pickFirstString(orderDoc.user?.email, orderDoc.userId?.email, "noemail@example.com"),
@@ -704,9 +746,9 @@ const buildPayload = (orderDoc = {}) => {
     })),
     payment_method: normalizePaymentMode(orderDoc),
     sub_total: totalAmount,
-    length: Number(orderDoc.length || 10),
-    breadth: Number(orderDoc.breadth || 10),
-    height: Number(orderDoc.height || 5),
+    length: dims.length,
+    breadth: dims.breadth,
+    height: dims.height,
     weight: totalWeight,
     cod_amount: normalizePaymentMode(orderDoc) === "COD" ? totalAmount : 0,
   };

@@ -167,6 +167,9 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         mrp: "",
         sellingPrice: "",
         weight: "",
+        length: 10,
+        breadth: 10,
+        height: 5,
         composition: "",
         ingredients: "",
         keyUses: "",
@@ -251,6 +254,9 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
                         mrp: item.mrp || "",
                         sellingPrice: item.sellingPrice || "",
                         weight: item.weight ?? "",
+                        length: item.length ?? 10,
+                        breadth: item.breadth ?? 10,
+                        height: item.height ?? 5,
                         composition: item.composition || "",
                         ingredients: item.ingredients || "",
                         keyUses: item.keyUses || "",
@@ -283,6 +289,9 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
                         mrp: "",
                         sellingPrice: "",
                         weight: "",
+                        length: 10,
+                        breadth: 10,
+                        height: 5,
                         composition: "",
                         ingredients: "",
                         keyUses: "",
@@ -417,6 +426,9 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
         fd.append("mrp", String(formData.mrp || 0));
         fd.append("sellingPrice", String(formData.sellingPrice || 0));
         fd.append("weight", String(formData.weight || 0));
+        fd.append("length", String(formData.length || 10));
+        fd.append("breadth", String(formData.breadth || 10));
+        fd.append("height", String(formData.height || 5));
         fd.append("composition", formData.composition || "");
         fd.append("ingredients", formData.ingredients || "");
         fd.append("keyUses", formData.keyUses || "");
@@ -718,6 +730,35 @@ const AddProductModal = ({ onClose, onSuccess, productId, product }) => {
                                 value={formData.weight}
                                 onChange={handleChange}
                                 placeholder="e.g. 0.5"
+                                required
+                            />
+                        </div>
+                        <div className="grid grid-cols-3 gap-4">
+                            <InputField
+                                label="Length (cm)"
+                                name="length"
+                                type="number"
+                                value={formData.length}
+                                onChange={handleChange}
+                                placeholder="e.g. 10"
+                                required
+                            />
+                            <InputField
+                                label="Breadth (cm)"
+                                name="breadth"
+                                type="number"
+                                value={formData.breadth}
+                                onChange={handleChange}
+                                placeholder="e.g. 10"
+                                required
+                            />
+                            <InputField
+                                label="Height (cm)"
+                                name="height"
+                                type="number"
+                                value={formData.height}
+                                onChange={handleChange}
+                                placeholder="e.g. 5"
                                 required
                             />
                         </div>
