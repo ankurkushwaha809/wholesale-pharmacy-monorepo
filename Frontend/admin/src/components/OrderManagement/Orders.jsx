@@ -21,7 +21,6 @@ const TABS = [
 const STATUS_OPTIONS = [
   "PLACED",
   "CONFIRMED",
-  "DISPATCHED",
   "DELIVERED",
   "CANCELLED",
   "RETURNED",

@@ -2128,6 +2128,10 @@ export const generateOrderAwb = async (req, res) => {
       warnings.push({ stage: "pickup", message: pickupErr.message });
     }
 
+    // UPDATE STATUS TO DISPATCHED
+    order.status = "DISPATCHED";
+    order.orderStatus = "DISPATCHED";
+
     await order.save();
 
     return res.json({
