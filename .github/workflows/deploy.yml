@@ -91,9 +91,9 @@ jobs:
             sleep 5
             echo "Performing local health check..."
             # Check if the process is actually online
-            if ! pm2 list | grep "backend" | grep -q "online"; then
+            if ! pm2 list | grep -i "$PM2_NAME" | grep -q "online"; then
               echo "❌ Error: Backend is not online in PM2!"
-              pm2 logs backend --lines 20 --no-colors
+              pm2 logs "$PM2_NAME" --lines 20
               exit 1
             fi
 
