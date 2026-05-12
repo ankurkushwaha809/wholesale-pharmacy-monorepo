@@ -43,15 +43,14 @@ jobs:
             echo "--- STARTING BACKEND DEPLOYMENT ---"
             
             # 🔍 AUTO-DETECT PROJECT DIRECTORY
-            echo "Searching for project directory..."
-            ls -la /home/ubuntu
+            echo "Searching for project root..."
+            POSSIBLE_DIR=$(find /home/ubuntu -maxdepth 2 -name "backend" -type d | grep -v "node_modules" | head -n 1 | xargs dirname)
             
-            # Try to find the directory, fallback to hardcoded if not found
-            PROJECT_DIR=$(find /home/ubuntu -maxdepth 1 -type d -name "*-KUREMEDI-LUCENT-Project*" | head -n 1)
-            
-            if [ -z "$PROJECT_DIR" ]; then
-              echo "⚠️ Could not auto-detect. Using fallback path."
+            if [ -z "$POSSIBLE_DIR" ]; then
+              echo "⚠️ Fallback to hardcoded path."
               PROJECT_DIR="/home/ubuntu/-KUREMEDI-LUCENT-Project"
+            else
+              PROJECT_DIR="$POSSIBLE_DIR"
             fi
             
             echo "Target Directory: $PROJECT_DIR"
@@ -80,16 +79,10 @@ jobs:
               echo "No dependency changes. Skipping npm install."
             fi
 
-            # 🚀 ZERO DOWNTIME START/RELOAD
-            # Check if backend is already running in PM2
+            # 🚀 RESTART BACKEND
             PM2_NAME="KureMedi_Backend"
-            if pm2 list | grep -q "$PM2_NAME"; then
-              echo "Reloading $PM2_NAME for zero downtime..."
-              pm2 reload "$PM2_NAME" --update-env
-            else
-              echo "Starting $PM2_NAME for the first time..."
-              pm2 start index.js --name "$PM2_NAME"
-            fi
+            echo "Restarting $PM2_NAME..."
+            pm2 restart "$PM2_NAME" --update-env || pm2 start index.js --name "$PM2_NAME"
 
             pm2 save
             
