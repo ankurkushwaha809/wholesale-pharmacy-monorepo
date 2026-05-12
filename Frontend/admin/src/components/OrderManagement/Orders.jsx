@@ -382,28 +382,35 @@ const Orders = () => {
                         </span>
                       </td>
                       <td className="p-4">
-                        {shippingCharge > 0 ? (
-                          <div className="flex flex-col">
-                            <span className="text-emerald-700 font-bold">Charge: ₹{shippingCharge.toFixed(2)}</span>
-                            <span className="text-[10px] text-gray-500">Weight: {order.totalWeight?.toFixed(2)}kg</span>
+                        <div className="flex flex-col gap-1">
+                          {/* Always show DB weight if available */}
+                          <div className="flex items-center gap-1">
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Weight:</span>
+                            <span className="text-[11px] font-black text-slate-700">{(order.totalWeight || 0).toFixed(2)}kg</span>
                           </div>
-                        ) : (
-                          <div className="flex flex-col">
-                            <span className="text-gray-400 text-xs italic">Not Dispatched</span>
-                            {estimates[order._id] && (
-                              <div className="mt-1 flex flex-col gap-0.5 animate-in fade-in zoom-in duration-300">
-                                <span className="text-emerald-700 text-xs font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 w-fit">
-                                  Shipping: ₹{estimates[order._id]}
-                                </span>
-                                <span className="text-[10px] text-gray-500 italic">Expected deduction</span>
-                              </div>
-                            )}
-                            {updatingId === `estimate-${order._id}` && (
-                              <span className="text-blue-500 text-[10px] animate-pulse mt-1 italic">Fetching rate...</span>
-                            )}
-                          </div>
-                        )}
-                        {validAwb && <div className="text-[10px] font-mono mt-1 text-gray-400">AWB: {validAwb}</div>}
+
+                          {shippingCharge > 0 ? (
+                            <div className="flex flex-col">
+                              <span className="text-emerald-700 font-bold">Charge: ₹{shippingCharge.toFixed(2)}</span>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col">
+                              <span className="text-gray-400 text-[10px] italic">Not Dispatched</span>
+                              {estimates[order._id] && (
+                                <div className="mt-1 flex flex-col gap-0.5 animate-in fade-in zoom-in duration-300">
+                                  <span className="text-emerald-700 text-xs font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 w-fit">
+                                    Shipping: ₹{estimates[order._id]}
+                                  </span>
+                                  <span className="text-[10px] text-gray-500 italic">Expected deduction</span>
+                                </div>
+                              )}
+                              {updatingId === `estimate-${order._id}` && (
+                                <span className="text-blue-500 text-[10px] animate-pulse mt-1 italic">Fetching rate...</span>
+                              )}
+                            </div>
+                          )}
+                          {validAwb && <div className="text-[10px] font-mono text-gray-400">AWB: {validAwb}</div>}
+                        </div>
                       </td>
                       <td className="p-4 text-right">
                         <div className="flex items-center justify-end gap-2">
