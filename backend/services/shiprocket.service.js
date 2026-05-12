@@ -512,9 +512,9 @@ export const getShiprocketServiceability = async ({
   deliveryPincode,
   weight,
   cod,
-  length = 20,
-  breadth = 15,
-  height = 10,
+  length = 10,
+  breadth = 10,
+  height = 5,
 }) => {
   const pickup = digitsOnly(pickupPincode);
   const delivery = digitsOnly(deliveryPincode);
@@ -699,7 +699,7 @@ const buildPayload = (orderDoc = {}) => {
     })),
     payment_method: normalizePaymentMode(orderDoc),
     sub_total: totalAmount,
-    length: Number(orderDoc.length || 15),
+    length: Number(orderDoc.length || 10),
     breadth: Number(orderDoc.breadth || 10),
     height: Number(orderDoc.height || 5),
     weight: totalWeight,
