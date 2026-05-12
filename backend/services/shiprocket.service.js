@@ -520,9 +520,13 @@ const normalizeServiceabilityCourier = (item = {}) => {
     rate = (baseRate + (codCharges || 0)) * 1.18;
   }
   
-  // Note: We removed the 20% manual buffer 'jugad' and replaced it with real surge/freight logic.
+  // Safety Buffer: Add 25% to cover max possible additional charges:
+  // - Fuel surcharge: ~10%
+  // - Weight discrepancy (courier re-weighs): ~10%
+  // - Handling/COD variation: ~5%
+  // This ensures estimate shown >= actual deducted, always.
   if (rate) {
-    rate = Math.round(rate * 100) / 100;
+    rate = Math.round(rate * 1.25 * 100) / 100;
   }
   
   const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);

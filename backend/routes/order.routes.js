@@ -19,7 +19,6 @@ import { protect } from "../middleware/protect.js";
 import { authorizeRoles, requireKycApproved } from "../middleware/authorize.js";
 import {
   dispatchOrder,
-  prepareDispatch,
   placeOrder,
   getMyOrders,
   getAllOrders,
@@ -40,7 +39,6 @@ router.get("/all", protect, authorizeRoles("admin"), getAllOrders);
 router.get("/serviceability/:pincode", checkServiceability);
 router.get("/track/:awb", trackShipmentByAwb);
 router.get("/:orderId/tracking", protect, authorizeRoles("user", "vendor"), getOrderTracking);
-router.post("/:orderId/prepare-dispatch", protect, authorizeRoles("admin"), prepareDispatch);
 router.post("/:orderId/dispatch", protect, authorizeRoles("admin"), dispatchOrder);
 router.put(
   "/:orderId/status",

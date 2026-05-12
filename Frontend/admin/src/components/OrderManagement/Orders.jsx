@@ -68,8 +68,6 @@ const Orders = () => {
     setSelectedOrderId,
     getOrderShippingEstimate,
     generateOrderAwb,
-    prepareOrderDispatch,
-    confirmOrderDispatch,
     cancelOrderItem,
   } = useContextApi();
 
@@ -92,8 +90,6 @@ const Orders = () => {
   const [estimates, setEstimates] = useState({});
   const [walletLoading, setWalletLoading] = useState(false);
   const [, setSearchParams] = useSearchParams();
-  // 2-step dispatch modal state
-  const [dispatchModal, setDispatchModal] = useState(null); // { orderId, shipmentId, exactRate, courierName, weight, dimensions }
 
   const toggleOrderExpansion = (orderId) => {
     setExpandedOrders(prev => 
@@ -212,49 +208,6 @@ const Orders = () => {
       toast.error("Bulk update failed");
     } finally {
       setLoading(false);
-    }
-  };
-
-  // STEP 1: Prepare dispatch - show exact rate to admin before AWB generation
-  const handlePrepareDispatch = async (orderId) => {
-    setUpdatingId(`awb-${orderId}`);
-    try {
-      const data = await prepareOrderDispatch(orderId);
-      if (data?.alreadyDispatched) {
-        toast.success("Order already dispatched!");
-        await fetchOrders();
-        return;
-      }
-      // Show confirmation modal with exact rate
-      setDispatchModal({
-        orderId,
-        shipmentId: data.shipmentId,
-        exactRate: data.exactRate,
-        courierName: data.courierName,
-        weight: data.weight,
-        dimensions: data.dimensions,
-      });
-    } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to prepare dispatch");
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
-  // STEP 2: Admin confirmed - generate AWB and deduct money
-  const handleConfirmDispatch = async () => {
-    if (!dispatchModal) return;
-    const { orderId, shipmentId } = dispatchModal;
-    setUpdatingId(`confirm-${orderId}`);
-    try {
-      await confirmOrderDispatch(orderId, shipmentId);
-      toast.success("✅ Order dispatched! AWB generated.");
-      setDispatchModal(null);
-      await fetchOrders();
-    } catch (err) {
-      toast.error(err?.response?.data?.message || "Dispatch failed");
-    } finally {
-      setUpdatingId(null);
     }
   };
 
@@ -521,7 +474,9 @@ const Orders = () => {
                               onClick={async () => {
                                 setUpdatingId(`awb-${order._id}`);
                                 try {
-                                  await handlePrepareDispatch(order._id);
+                                  await generateOrderAwb(order._id);
+                                  toast.success("AWB Generated");
+                                  await fetchOrders();
                                 } catch (err) {
                                   toast.error(err?.response?.data?.message || "AWB generation failed");
                                 } finally {
@@ -531,7 +486,7 @@ const Orders = () => {
                               disabled={updatingId === `awb-${order._id}`}
                               className="text-[10px] bg-blue-600 text-white px-2 py-1 rounded font-bold hover:bg-blue-700 transition active:scale-95"
                             >
-                              {updatingId === `awb-${order._id}` ? <span className="flex items-center gap-1"><Loader2 size={10} className="animate-spin" /> Preparing...</span> : (normalizeStatus(order.status) === "CONFIRMED" ? "Dispatch Order" : "Generate AWB")}
+                              {updatingId === `awb-${order._id}` ? "..." : (normalizeStatus(order.status) === "CONFIRMED" ? "Dispatch Order" : "Generate AWB")}
                             </button>
                           )}
                           <button onClick={() => toggleOrderExpansion(order._id)} className="text-gray-500 hover:text-blue-600 font-medium text-xs px-2 py-1 border rounded bg-white hover:bg-blue-50">
@@ -646,70 +601,6 @@ const Orders = () => {
               <div className="mt-6">
                 <button onClick={() => setShowBulkModal(false)} className="w-full px-4 py-2 text-slate-500 font-medium">Cancel</button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2-Step Dispatch Confirmation Modal */}
-      {dispatchModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-gray-900">🚚 Confirm Dispatch</h2>
-              <button onClick={() => setDispatchModal(null)} className="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100">
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-4 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Courier Assigned:</span>
-                <span className="text-sm font-semibold text-gray-900">{dispatchModal.courierName || "Auto-assigned by Shiprocket"}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Package Weight:</span>
-                <span className="text-sm font-semibold text-gray-900">{dispatchModal.weight ? `${dispatchModal.weight} kg` : "—"}</span>
-              </div>
-              {dispatchModal.dimensions && (
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">Box Size:</span>
-                  <span className="text-sm font-semibold text-gray-900">
-                    {dispatchModal.dimensions.length}×{dispatchModal.dimensions.breadth}×{dispatchModal.dimensions.height} cm
-                  </span>
-                </div>
-              )}
-              <div className="border-t border-blue-200 pt-2 mt-2 flex justify-between items-center">
-                <span className="text-sm font-bold text-gray-700">Shiprocket will deduct:</span>
-                <span className={`text-lg font-extrabold ${dispatchModal.exactRate ? "text-red-600" : "text-gray-400"}`}>
-                  {dispatchModal.exactRate ? `₹${Number(dispatchModal.exactRate).toFixed(2)}` : "Rate N/A"}
-                </span>
-              </div>
-              {!dispatchModal.exactRate && (
-                <p className="text-xs text-amber-600 bg-amber-50 rounded p-2 mt-1">
-                  ⚠️ Exact rate could not be fetched. Shiprocket will deduct its assigned rate on confirmation.
-                </p>
-              )}
-            </div>
-
-            <p className="text-xs text-gray-500 mb-4">
-              Shiprocket order has been created (Shipment ID: <span className="font-mono">{dispatchModal.shipmentId}</span>). Confirming will generate the AWB and deduct the above amount from your Shiprocket wallet.
-            </p>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => setDispatchModal(null)}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm transition"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmDispatch}
-                disabled={!!updatingId}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold text-sm transition disabled:opacity-60 flex items-center justify-center gap-2"
-              >
-                {updatingId ? <><Loader2 size={14} className="animate-spin" /> Dispatching...</> : "✅ Confirm & Generate AWB"}
-              </button>
             </div>
           </div>
         </div>
