@@ -81,6 +81,17 @@ const dedupeBrands = (list) => {
   return result;
 };
 
+const HEALTH_CONCERNS = [
+  { name: "Diabetes", icon: "🩸", color: "bg-red-50", text: "text-red-600" },
+  { name: "Heart Care", icon: "❤️", color: "bg-pink-50", text: "text-pink-600" },
+  { name: "Pain Relief", icon: "⚡", color: "bg-orange-50", text: "text-orange-600" },
+  { name: "Stomach Care", icon: "🦠", color: "bg-green-50", text: "text-green-600" },
+  { name: "Skin Care", icon: "✨", color: "bg-blue-50", text: "text-blue-600" },
+  { name: "Vitamins", icon: "💊", color: "bg-yellow-50", text: "text-yellow-600" },
+  { name: "Cold & Cough", icon: "🤧", color: "bg-cyan-50", text: "text-cyan-600" },
+  { name: "Baby Care", icon: "👶", color: "bg-indigo-50", text: "text-indigo-600" },
+];
+
 const HomePage = () => {
   const router = useRouter();
   const {
@@ -662,6 +673,27 @@ const HomePage = () => {
           )}
         </section>
 
+        {/* --- 4. SHOP BY HEALTH CONCERN --- */}
+        <section className="pt-4">
+          <div className="flex justify-between items-center mb-6 px-1">
+            <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+              Shop by Health Concern
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
+            {HEALTH_CONCERNS.map((concern, idx) => (
+              <Link
+                key={`concern-${idx}`}
+                href={`/products?search=${concern.name}`}
+                className={`group flex flex-col items-center p-4 rounded-2xl border border-transparent transition-all duration-300 hover:border-slate-200 hover:bg-white hover:shadow-md ${concern.color}`}
+              >
+                <span className="text-3xl mb-2 group-hover:scale-110 transition-transform">{concern.icon}</span>
+                <span className={`text-[11px] font-bold text-center ${concern.text}`}>{concern.name}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
         {/* 5. PRODUCT SECTIONS */}
         {productsLoading && products.length === 0 ? (
           <div className="space-y-8">
@@ -811,6 +843,70 @@ const HomePage = () => {
                   )}
                 </div>
               )}
+            </section>
+
+            {/* --- 6. WHY CHOOSE US (Trust Section) --- */}
+            <section className="pt-12 pb-6 border-t border-slate-100">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                {[
+                  { icon: <ShieldCheck className="w-6 h-6" />, title: "100% Genuine", desc: "Quality products directly from top brands" },
+                  { icon: <Zap className="w-6 h-6" />, title: "Fast Delivery", desc: "Express shipping for all orders" },
+                  { icon: <Star className="w-6 h-6" />, title: "Best Prices", desc: "Get MNC quality at local prices" },
+                  { icon: <Smartphone className="w-6 h-6" />, title: "Secure Payments", desc: "Fully encrypted transaction system" },
+                ].map((item, idx) => (
+                  <div key={`trust-${idx}`} className="flex flex-col items-center text-center p-4 rounded-2xl bg-white border border-slate-50 shadow-sm">
+                    <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+                      {item.icon}
+                    </div>
+                    <h3 className="text-sm font-bold text-slate-800 mb-1">{item.title}</h3>
+                    <p className="text-[10px] text-slate-500 leading-relaxed px-2">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* --- 7. APP DOWNLOAD BANNER --- */}
+            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 p-8 md:p-12 text-white shadow-xl">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+              <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div className="max-w-xl text-center md:text-left">
+                  <h2 className="text-3xl md:text-4xl font-black mb-4 leading-tight">Order medicines from <br/><span className="text-blue-300">your phone.</span></h2>
+                  <p className="text-blue-100 mb-8 text-sm md:text-base font-medium opacity-90">Download the KureMedi app for exclusive bulk offers, real-time tracking, and one-click refills.</p>
+                  <div className="flex flex-wrap justify-center md:justify-start gap-4">
+                    <Link href="https://play.google.com/store/apps/details?id=com.digimese.kuremedi" target="_blank" className="flex items-center gap-2 bg-white text-slate-900 px-6 py-3 rounded-xl font-bold transition-transform hover:scale-105 active:scale-95 shadow-lg">
+                      <Image src="/google-play.svg" width={24} height={24} alt="Play Store" className="w-6 h-6" unoptimized />
+                      <div className="text-left">
+                        <p className="text-[10px] uppercase opacity-60 leading-none">Get it on</p>
+                        <p className="text-sm leading-none mt-0.5">Google Play</p>
+                      </div>
+                    </Link>
+                    <div className="flex items-center gap-3 px-4 border-l border-white/20 ml-2">
+                      <div className="text-right">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Coming Soon</p>
+                        <p className="text-xs font-medium opacity-60">on Apple App Store</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="relative hidden lg:block">
+                   <div className="w-64 h-64 bg-blue-500/20 rounded-full blur-2xl absolute inset-0" />
+                   {/* Placeholder for Phone Mockup */}
+                   <div className="w-56 h-[400px] bg-slate-800 border-4 border-slate-700 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
+                      <div className="absolute top-0 left-0 right-0 h-6 bg-slate-900 flex justify-center items-end pb-1">
+                        <div className="w-16 h-1 rounded-full bg-slate-800" />
+                      </div>
+                      <div className="p-4 pt-10 space-y-4">
+                        <div className="h-3 w-2/3 bg-blue-500/30 rounded" />
+                        <div className="h-32 w-full bg-slate-700 rounded-xl" />
+                        <div className="space-y-2">
+                          <div className="h-2 w-full bg-slate-700 rounded" />
+                          <div className="h-2 w-5/6 bg-slate-700 rounded" />
+                        </div>
+                        <div className="h-8 w-full bg-blue-600 rounded-lg mt-8" />
+                      </div>
+                   </div>
+                </div>
+              </div>
             </section>
           </>
         )}
