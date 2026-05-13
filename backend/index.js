@@ -52,6 +52,14 @@ if (!fs.existsSync("uploads/banners"))
   fs.mkdirSync("uploads/banners", { recursive: true });
 
 const app = express();
+
+// 🕵️ REQUEST LOGGER (SPY)
+app.use((req, res, next) => {
+  const logMessage = `[${new Date().toISOString()}] ${req.method} ${req.url} - IP: ${req.ip}\n`;
+  fs.appendFileSync(path.join(__dirname, 'access.log'), logMessage);
+  next();
+});
+
 const PORT = process.env.PORT || 5000;
 
 // Middleware to define allowed origins (includes both correct and typo domains)
