@@ -185,19 +185,50 @@ const Orders = () => {
 
   const handleStatusChange = async (orderId, newStatus) => {
     if (newStatus === "CANCELLED") {
-      if (!window.confirm("Are you sure you want to cancel this order?")) {
-        await fetchOrders(); // Reset UI
-        return;
-      }
+      toast((t) => (
+        <div className="flex flex-col gap-3 min-w-[250px]">
+          <div className="flex items-center gap-2 text-red-600">
+            <X size={20} />
+            <p className="font-bold">Cancel this order?</p>
+          </div>
+          <p className="text-sm text-gray-600">This action cannot be undone. Are you sure?</p>
+          <div className="flex justify-end gap-2">
+            <button 
+              className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-bold transition"
+              onClick={async () => {
+                toast.dismiss(t.id);
+                await fetchOrders(); // Reset UI
+              }}
+            >
+              No, Keep it
+            </button>
+            <button 
+              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-lg shadow-red-200 transition"
+              onClick={async () => {
+                toast.dismiss(t.id);
+                await performStatusUpdate(orderId, newStatus);
+              }}
+            >
+              Yes, Cancel
+            </button>
+          </div>
+        </div>
+      ), { duration: 6000, position: "top-center" });
+      return;
     }
 
+    await performStatusUpdate(orderId, newStatus);
+  };
+
+  const performStatusUpdate = async (orderId, newStatus) => {
     setUpdatingId(orderId);
     try {
       await updateOrderStatus(orderId, "status", newStatus);
-      toast.success("Status updated");
+      toast.success("Status updated successfully");
       await fetchOrders();
     } catch (error) {
       toast.error(error?.response?.data?.message || "Failed to update status");
+      await fetchOrders(); // Reset UI on error
     } finally {
       setUpdatingId(null);
     }
@@ -259,8 +290,33 @@ const Orders = () => {
   const handleBulkCancel = async () => {
     const targetOrders = selectedOrders.filter(id => ordersToRender.some(o => o._id === id));
     if (targetOrders.length === 0) return;
-    if (!window.confirm(`Are you sure you want to cancel ${targetOrders.length} selected orders?`)) return;
-    await executeBulkStatusChange("CANCELLED", targetOrders);
+    
+    toast((t) => (
+      <div className="flex flex-col gap-3 min-w-[280px]">
+        <div className="flex items-center gap-2 text-red-600">
+          <X size={20} />
+          <p className="font-bold text-base">Bulk Cancel {targetOrders.length} Orders?</p>
+        </div>
+        <p className="text-sm text-gray-600">This will cancel all selected orders in this tab. Proceed?</p>
+        <div className="flex justify-end gap-2">
+          <button 
+            className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-bold transition"
+            onClick={() => toast.dismiss(t.id)}
+          >
+            No, Abort
+          </button>
+          <button 
+            className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-lg shadow-red-200 transition"
+            onClick={async () => {
+              toast.dismiss(t.id);
+              await executeBulkStatusChange("CANCELLED", targetOrders);
+            }}
+          >
+            Yes, Cancel All
+          </button>
+        </div>
+      </div>
+    ), { duration: 6000, position: "top-center" });
   };
 
   const ordersToRender = useMemo(() => orders.filter(order => {
