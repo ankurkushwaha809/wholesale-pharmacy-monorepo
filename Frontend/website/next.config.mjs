@@ -50,9 +50,6 @@ function buildRemotePatterns() {
 }
 
 const nextConfig = {
-  turbopack: {
-    root: workspaceRoot,
-  },
   images: {
     remotePatterns: buildRemotePatterns(),
   },
