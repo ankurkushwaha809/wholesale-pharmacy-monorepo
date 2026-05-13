@@ -520,12 +520,12 @@ const normalizeServiceabilityCourier = (item = {}) => {
     rate = (baseRate + (codCharges || 0)) * 1.18;
   }
   
-  // Removed the 20% safety buffer because we are now explicitly forcing Shiprocket
-  // to use the exact same courier (ranked[0]) during AWB generation.
-  // The serviceability API already includes freight, surge, and GST in the total rate.
-  // Therefore, the estimated rate will exactly match the actual wallet deduction.
+  // Safety Buffer: Add 20% to cover max possible additional charges (Prepaid only, no COD):
+  // - Fuel surcharge: ~10% (changes daily)
+  // - Courier fallback/Weight re-measurement at courier hub: ~10%
+  // This ensures estimate shown >= actual deducted, always.
   if (rate) {
-    rate = Math.round(rate * 100) / 100;
+    rate = Math.round(rate * 1.20 * 100) / 100;
   }
   
   const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);
@@ -586,10 +586,11 @@ export const selectBestShiprocketCourier = (couriers = []) => {
 
   if (!ranked.length) return normalized[0] || null;
 
-  // Shiprocket assigns couriers based on its own internal algorithm, but if we pass a courier ID during AWB generation,
-  // it forces that specific courier. To ensure the MINIMUM actual deduction from the wallet, we MUST select the absolute cheapest courier here.
-  // The UI estimate is protected by the 20% safety buffer added in normalizeServiceabilityCourier.
-  return ranked[0];
+  // Shiprocket assigns couriers based on its own internal algorithm - not always cheapest.
+  // Selecting the cheapest (index 0) consistently underestimates the actual cost.
+  // We pick the courier at the ~40th percentile as a realistic estimate of what Shiprocket will assign.
+  const idx = Math.min(Math.floor(ranked.length * 0.4), ranked.length - 1);
+  return ranked[idx] || ranked[0];
 };
 
 export const getShiprocketServiceability = async ({
