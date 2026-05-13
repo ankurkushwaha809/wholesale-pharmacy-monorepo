@@ -666,25 +666,6 @@ const OrderDetail = () => {
                     />
                 </Card>
 
-                {/* Simple Bank Refund Trigger for Admin */}
-                {isSplit && !order.refundProcessed && normalizedPaymentStatus !== "refunded" && (
-                    <Card title="Refund Operations">
-                        <div className="p-4 border border-gray-200 rounded-lg bg-gray-50 flex items-center justify-between">
-                            <div>
-                                <p className="font-semibold text-gray-900 text-sm">Process Bank Refund</p>
-                                <p className="text-xs text-gray-600 mt-1">Initiate Razorpay transfer for UPI portion</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={handleProcessRefund}
-                                disabled={updating || !canProcessRefund}
-                                className="inline-flex items-center rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
-                            >
-                                {isRefundProcessing ? "Processing..." : "Process Bank Refund"}
-                            </button>
-                        </div>
-                    </Card>
-                )}
 
                 <Card title="Shipping Address">
                     <p className="text-sm text-gray-700 leading-relaxed">
