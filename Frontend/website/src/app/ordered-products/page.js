@@ -508,6 +508,7 @@ export default function OrderedProductsPage() {
                                                             </Link>
                                                         ) : null}
                                                     </div>
+                                                    </div>
                                                 </div>
                                             )}
 
