@@ -96,32 +96,9 @@ app.use("/api/payment/webhook", express.raw({ type: "application/json" }));
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
-// 🕵️ REQUEST LOGGER (SPY)
-app.use((req, res, next) => {
-  const logMessage = `[${new Date().toISOString()}] ${req.method} ${req.url} 
-  - IP: ${req.ip}
-  - Agent: ${req.headers['user-agent']}
-  - Body: ${JSON.stringify(req.body)}\n`;
-  fs.appendFileSync(path.join(__dirname, 'access.log'), logMessage);
-  next();
-});
-
 // Test Route
 app.get("/", (req, res) => {
-  res.send("KureMedi Backend: LIVE [Ver: 2026-05-13 09:40] 🚀");
-});
-
-app.get("/test-webhook-alive", (req, res) => {
-  res.status(200).send("ALIVE");
-});
-
-app.get("/view-spy-logs", (req, res) => {
-  const logPath = path.join(__dirname, 'access.log');
-  if (fs.existsSync(logPath)) {
-    res.sendFile(logPath);
-  } else {
-    res.send("No logs found yet.");
-  }
+  res.send("KureMedi Backend: LIVE [Ver: 2026-05-13 12:45] 🚀");
 });
 // app.get("/", (req, res) => {
 //   res.send("Server is running  on port 5000🚀");
