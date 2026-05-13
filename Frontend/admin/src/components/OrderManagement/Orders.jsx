@@ -246,10 +246,10 @@ const Orders = () => {
     try {
       await updateOrderStatus(orderId, "status", newStatus);
       toast.success("Status updated successfully");
-      await fetchOrders();
+      await refreshAllData();
     } catch (error) {
       toast.error(error?.response?.data?.message || "Failed to update status");
-      await fetchOrders(); // Reset UI on error
+      await refreshAllData(); // Reset UI on error
     } finally {
       setUpdatingId(null);
     }
@@ -263,7 +263,7 @@ const Orders = () => {
       await apiBulkUpdate(targets, status);
       toast.success(`Updated ${targets.length} orders`);
       setSelectedOrders([]);
-      await fetchOrders();
+      await refreshAllData();
     } catch (error) {
       toast.error("Bulk update failed");
     } finally {
@@ -297,7 +297,7 @@ const Orders = () => {
       }
     }
 
-    await fetchOrders();
+    await refreshAllData();
     setSelectedOrders([]);
     
     if (failCount === 0) {
@@ -614,7 +614,7 @@ const Orders = () => {
                               <button 
                                 onClick={async () => {
                                   setUpdatingId(`awb-${order._id}`);
-                                  try { await generateOrderAwb(order._id); toast.success("AWB Generated"); await fetchOrders(); }
+                                  try { await generateOrderAwb(order._id); toast.success("AWB Generated"); await refreshAllData(); }
                                   catch (err) { toast.error(err?.response?.data?.message || "AWB failed"); }
                                   finally { setUpdatingId(null); }
                                 }}
