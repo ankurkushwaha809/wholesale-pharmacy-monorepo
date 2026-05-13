@@ -319,7 +319,7 @@ export default function OrderedProductsPage() {
                                             <div className="h-8 w-px bg-slate-200 hidden sm:block" />
                                             <div>
                                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total Amount</p>
-                                                <p className="text-sm font-black text-indigo-600">{formatMoney(order.totalAmt || order.payableAmount)}</p>
+                                                <p className="text-indigo-600 font-black text-sm tracking-tight">{formatMoney(Number(order.walletAmount || 0) + Number(order.razorpayAmount || 0))}</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3">
@@ -383,7 +383,7 @@ export default function OrderedProductsPage() {
                                                                     View Details <ChevronRight size={12} />
                                                                 </Link>
 
-                                                                {item.isCancelled && (
+                                                                {item.isCancelled && !isCancelled && (
                                                                     <Link 
                                                                         href={`/refund/${order._id}?lineItem=${item.product?._id || item.product}`}
                                                                         className="text-[10px] font-black text-emerald-600 uppercase tracking-widest hover:underline flex items-center gap-1"
@@ -548,8 +548,8 @@ export default function OrderedProductsPage() {
                                                             </div>
                                                             <p className="text-xs font-bold text-slate-500 leading-relaxed mb-4">
                                                                 {order.refundStatus === 'completed' 
-                                                                    ? `A full refund of ${formatMoney(order.refundAmount || order.payableAmount)} has been successfully credited to your original payment source. Click to view details.`
-                                                                    : `Your refund of ${formatMoney(order.refundAmount || order.payableAmount)} is being processed. It usually takes 5-7 business days to reflect in your account.`
+                                                                    ? `A full refund of ${formatMoney(order.refundAmount || (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)) || order.payableAmount)} has been successfully credited to your original payment source. Click to view details.`
+                                                                    : `Your refund of ${formatMoney(order.refundAmount || (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)) || order.payableAmount)} is being processed. It usually takes 5-7 business days to reflect in your account.`
                                                                 }
                                                             </p>
                                                             

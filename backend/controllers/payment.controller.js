@@ -3248,17 +3248,19 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
 
     const refundToDistribute = customRefundAmount !== null ? Number(customRefundAmount) : originalPayable;
     
-    if (originalPayable > 0) {
-      // Pro-rata distribution: If 60% was Bank, 60% of refund goes to Bank
-      const bankRatio = originalRazorpay / originalPayable;
-      gatewayRefundAmount = Number((refundToDistribute * bankRatio).toFixed(2));
-      finalWalletRefund = Number((refundToDistribute - gatewayRefundAmount).toFixed(2));
-      
-      console.log(`[REFUND_PROCESS] Distributed: Total=${refundToDistribute}, Bank(${ (bankRatio*100).toFixed(1) }%)=${gatewayRefundAmount}, Wallet=${finalWalletRefund}`);
-    } else {
-      finalWalletRefund = refundToDistribute;
-      gatewayRefundAmount = 0;
+    // Sequential Distribution: Drain Wallet pool first, then Bank pool
+    const remainingWalletPool = Math.max(0, originalWallet - Number(lockedOrder.walletAmountRefunded || 0));
+    const remainingBankPool = Math.max(0, originalRazorpay - Number(lockedOrder.razorpayAmountRefunded || 0));
+
+    finalWalletRefund = Math.min(refundToDistribute, remainingWalletPool);
+    gatewayRefundAmount = Math.max(0, refundToDistribute - finalWalletRefund);
+
+    // Ensure we don't exceed bank pool
+    if (gatewayRefundAmount > remainingBankPool) {
+      gatewayRefundAmount = remainingBankPool;
     }
+
+    console.log(`[REFUND_PROCESS] Sequential: Total=${refundToDistribute}, WalletAlloc=${finalWalletRefund}, BankAlloc=${gatewayRefundAmount} (Pools: W:${remainingWalletPool}, B:${remainingBankPool})`);
 
     if (deductionAmount > 0) {
       // Subtract deduction from gateway first, then wallet
@@ -3380,6 +3382,11 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
     lockedOrder.refundAmount = totalRefunded;
     lockedOrder.refundWalletAmount = refundedToWallet;
     lockedOrder.refundGatewayAmount = refundedViaRazorpay;
+    
+    // Update global pools
+    lockedOrder.walletAmountRefunded = (lockedOrder.walletAmountRefunded || 0) + refundedToWallet;
+    lockedOrder.razorpayAmountRefunded = (lockedOrder.razorpayAmountRefunded || 0) + refundedViaRazorpay;
+
     lockedOrder.refundInProgress = false;
     
     if (razorpayRefundId) {
@@ -3687,18 +3694,6 @@ export const processOrderRefund = async (req, res) => {
     return res.json({
       message: "Refund processed successfully.",
       order,
-      refundId: order.refundId,
-      refundTime: order.refundAt,
-      refundStatus: order.refundStatus,
-      refundAmount: Number(order.refundAmount || 0),
-      paymentStatus: order.paymentStatus,
-      refundGatewayStatus: order.refundGatewayStatus || null,
-      refundGatewayAmount: Number(order.refundGatewayAmount || 0),
-      refundCreditStatus: order.refundCreditStatus || "none",
-      refundCreditedAt: order.refundCreditedAt || null,
-      refundEstimatedCompletionDate: order.refundEstimatedCompletionDate || null,
-      refundRequestedAt: order.refundRequestedAt || null,
-      refundFailureReason: order.refundFailureReason || null,
     });
   } catch (err) {
     order.refundInProgress = false;
