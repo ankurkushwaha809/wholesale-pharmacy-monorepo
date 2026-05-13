@@ -3246,16 +3246,18 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
 
     console.log(`[REFUND_PROCESS] Starting for order ${lockedOrder._id}. CustomAmount: ${customRefundAmount}, OriginalRazorpay: ${originalRazorpay}, OriginalWallet: ${originalWallet}`);
 
-    if (customRefundAmount !== null) {
-      // Partial Refund: Route everything to wallet for instant access
-      finalWalletRefund = Number(customRefundAmount);
-      gatewayRefundAmount = 0;
-      console.log(`[REFUND_PROCESS] Partial Distribution (Wallet-Only): finalWalletRefund=${finalWalletRefund}`);
+    const refundToDistribute = customRefundAmount !== null ? Number(customRefundAmount) : originalPayable;
+    
+    if (originalPayable > 0) {
+      // Pro-rata distribution: If 60% was Bank, 60% of refund goes to Bank
+      const bankRatio = originalRazorpay / originalPayable;
+      gatewayRefundAmount = Number((refundToDistribute * bankRatio).toFixed(2));
+      finalWalletRefund = Number((refundToDistribute - gatewayRefundAmount).toFixed(2));
+      
+      console.log(`[REFUND_PROCESS] Distributed: Total=${refundToDistribute}, Bank(${ (bankRatio*100).toFixed(1) }%)=${gatewayRefundAmount}, Wallet=${finalWalletRefund}`);
     } else {
-      // Full Refund: Route everything to wallet (minus deductions handled below)
-      finalWalletRefund = originalPayable;
+      finalWalletRefund = refundToDistribute;
       gatewayRefundAmount = 0;
-      console.log(`[REFUND_PROCESS] Full Distribution (Wallet-Only): finalWalletRefund=${finalWalletRefund}`);
     }
 
     if (deductionAmount > 0) {
@@ -3376,6 +3378,8 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
     const totalRefunded = roundCurrency(refundedViaRazorpay + refundedToWallet);
     
     lockedOrder.refundAmount = totalRefunded;
+    lockedOrder.refundWalletAmount = refundedToWallet;
+    lockedOrder.refundGatewayAmount = refundedViaRazorpay;
     lockedOrder.refundInProgress = false;
     
     if (razorpayRefundId) {
@@ -3420,6 +3424,8 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
         if (itemIdx !== -1) {
             lockedOrder.items[itemIdx].refundId = lockedOrder.refundId;
             lockedOrder.items[itemIdx].refundAmount = totalRefunded;
+            lockedOrder.items[itemIdx].refundWalletAmount = refundedToWallet;
+            lockedOrder.items[itemIdx].refundGatewayAmount = refundedViaRazorpay;
             lockedOrder.items[itemIdx].refundStatus = lockedOrder.refundStatus;
             lockedOrder.items[itemIdx].refundGatewayStatus = lockedOrder.refundGatewayStatus;
             lockedOrder.items[itemIdx].refundCreditStatus = gatewayRefundPending ? "pending_credit" : "credited";

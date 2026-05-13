@@ -82,6 +82,8 @@ const orderItemSchema = new mongoose.Schema(
     refundCreditedAt: { type: Date, default: null },
     refundRequestedAt: { type: Date, default: null },
     refundTime: { type: Date, default: null },
+    refundWalletAmount: { type: Number, default: 0 },
+    refundGatewayAmount: { type: Number, default: 0 },
   },
   { _id: false },
 );
@@ -246,6 +248,8 @@ const orderSchema = new mongoose.Schema(
     refundId: { type: String, default: null },
     refundProcessed: { type: Boolean, default: false },
     refundAmount: { type: Number, default: 0 },
+    refundWalletAmount: { type: Number, default: 0 },
+    refundGatewayAmount: { type: Number, default: 0 },
     refundAt: { type: Date, default: null },
     refundCreditedAt: { type: Date, default: null },
     refundRequestedAt: { type: Date, default: null },

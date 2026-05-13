@@ -236,11 +236,14 @@ export default function RefundPage() {
     const razorpayAmount = Number(order?.razorpayAmount || 0);
     const refundId = selectedItem?.refundId || order?.refundId || "";
     
-    const isRazorpayRefund = String(refundId).startsWith("rfnd_") || (razorpayAmount > 0 && !String(refundId).startsWith("WALLET-"));
-    const isWalletDone = order?.walletRefunded || String(refundId).startsWith("WALLET-");
+    const refundWalletAmount = Number(selectedItem?.refundWalletAmount || order?.refundWalletAmount || 0);
+    const refundGatewayAmount = Number(selectedItem?.refundGatewayAmount || order?.refundGatewayAmount || 0);
+
+    const isRazorpayRefund = String(refundId).startsWith("rfnd_") || (refundGatewayAmount > 0);
+    const isWalletDone = order?.walletRefunded || String(refundId).startsWith("WALLET-") || refundWalletAmount > 0;
     
-    const isWalletOnly = String(refundId).startsWith("WALLET-") || (walletAmount > 0 && !isRazorpayRefund);
-    const isSplit = walletAmount > 0 && isRazorpayRefund && !String(refundId).startsWith("WALLET-");
+    const isWalletOnly = refundWalletAmount > 0 && refundGatewayAmount === 0;
+    const isSplit = refundWalletAmount > 0 && refundGatewayAmount > 0;
 
     const refundMethod = isWalletOnly
         ? 'Kure Medi Wallet'
@@ -414,9 +417,9 @@ export default function RefundPage() {
                                             <p className="text-sm text-gray-600">Refund Amount</p>
                                             <div className="flex flex-col mt-1">
                                                 <p className="text-lg font-bold text-gray-900">{formatMoney(refundAmount)}</p>
-                                                {Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0 && (
+                                                {refundWalletAmount > 0 && refundGatewayAmount > 0 && (
                                                     <p className="text-[11px] font-bold text-slate-400">
-                                                        ({formatMoney(order.walletAmount)} + {formatMoney(order.razorpayAmount)})
+                                                        ({formatMoney(refundWalletAmount)} Wallet + {formatMoney(refundGatewayAmount)} Bank)
                                                     </p>
                                                 )}
                                             </div>
