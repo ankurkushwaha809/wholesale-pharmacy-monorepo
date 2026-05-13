@@ -844,7 +844,8 @@ export const handleShiprocketWebhook = async (req, res) => {
     }
 
     if (query.$or.length === 0) {
-      return res.status(400).json({ message: "Webhook payload did not include a shipment reference" });
+      console.log("[Shiprocket Webhook] Received empty or test payload");
+      return res.status(200).json({ message: "Shiprocket webhook endpoint is active (Test Success)" });
     }
 
     const order = await Order.findOne(query);
