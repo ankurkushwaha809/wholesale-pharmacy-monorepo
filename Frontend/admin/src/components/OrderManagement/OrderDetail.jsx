@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { useContextApi } from "../../hooks/useContextApi";
 import RazorpayRefundSection from "./RazorpayRefundSection";
 import WalletPaymentSection from "./WalletPaymentSection";
+import PaymentTimelineSection from "./PaymentTimelineSection";
 import { ADMIN_API_BASE_URL } from "../../lib/baseUrl";
 
 const STATUS_OPTIONS = [
@@ -680,12 +681,19 @@ const OrderDetail = () => {
             {/* Refund Operations Card moved to sidebar unified tracker */}
 
             {/* Razorpay Refund Section */}
-            <div className="mt-6">
-                <RazorpayRefundSection 
-                    orderId={selectedOrderId} 
-                    baseURL={ADMIN_API_BASE_URL}
-                    order={order}
-                />
+            <div className="mt-6 grid md:grid-cols-2 gap-6">
+                <div>
+                    <RazorpayRefundSection 
+                        orderId={selectedOrderId} 
+                        baseURL={ADMIN_API_BASE_URL}
+                        order={order}
+                    />
+                </div>
+                <div>
+                    <Card title="Order Audit Logs">
+                        <PaymentTimelineSection timeline={order.paymentTimeline} />
+                    </Card>
+                </div>
             </div>
         </div>
     );

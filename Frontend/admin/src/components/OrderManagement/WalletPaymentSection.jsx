@@ -177,10 +177,30 @@ const WalletPaymentSection = ({
           </div>
         </div>
 
-        {/* Payment Source Reference (Small) */}
-        <div className="px-5 py-2 bg-gray-50 border-t border-gray-100 flex gap-4 text-[9px] text-gray-400 font-medium">
-           <span>Paid via Wallet: ₹{walletAmount.toFixed(2)}</span>
-           {isSplit && <span>Paid via Bank: ₹{razorpayAmount.toFixed(2)}</span>}
+        {/* Payment Source Reference (Small) & Ratio Analysis */}
+        <div className="px-5 py-3 bg-gray-50 border-t border-gray-100">
+           <div className="flex gap-4 text-[9px] text-gray-400 font-medium mb-2">
+              <span>Paid via Wallet: ₹{walletAmount.toFixed(2)}</span>
+              {isSplit && <span>Paid via Bank: ₹{razorpayAmount.toFixed(2)}</span>}
+           </div>
+           
+           {isSplit && (
+              <div className="flex items-center gap-2">
+                 <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden flex">
+                    <div 
+                       className="h-full bg-purple-500" 
+                       style={{ width: `${(walletAmount / totalPaid * 100).toFixed(2)}%` }} 
+                    />
+                    <div 
+                       className="h-full bg-teal-500" 
+                       style={{ width: `${(razorpayAmount / totalPaid * 100).toFixed(2)}%` }} 
+                    />
+                 </div>
+                 <span className="text-[8px] font-black text-gray-400 uppercase">
+                    Ratio: {(walletAmount / totalPaid * 100).toFixed(0)} / {(razorpayAmount / totalPaid * 100).toFixed(0)}
+                 </span>
+              </div>
+           )}
         </div>
       </div>
 

@@ -163,6 +163,7 @@ router.get("/orders", protect, authorizeRoles("admin"), async (req, res) => {
         walletAmountRefunded: Number(o.walletAmountRefunded || 0),
         razorpayAmountRefunded: Number(o.razorpayAmountRefunded || 0),
         walletRefunded: Boolean(o.walletRefunded),
+        paymentTimeline: o.paymentTimeline || [],
       };
     });
 
@@ -274,6 +275,7 @@ router.get("/orders/:orderId", protect, authorizeRoles("admin"), async (req, res
       razorpayAmountRefunded: Number(order.razorpayAmountRefunded || 0),
       walletRefunded: Boolean(order.walletRefunded),
       userWalletBalance: userWalletBalance,
+      paymentTimeline: order.paymentTimeline || [],
     };
 
     res.json({ data: mapped });

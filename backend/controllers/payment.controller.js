@@ -136,6 +136,27 @@ async function fetchRazorpayPaymentRefunds({ keyId, keySecret, paymentId }) {
   return { ok: response.ok, status: response.status, data };
 }
 
+async function recordPaymentEvent(order, eventData) {
+  if (!order) return;
+  try {
+    order.paymentTimeline = order.paymentTimeline || [];
+    order.paymentTimeline.push({
+      event: eventData.event,
+      status: eventData.status || "success",
+      message: eventData.message,
+      amount: eventData.amount,
+      method: eventData.method,
+      reference: eventData.reference,
+      timestamp: new Date()
+    });
+    if (order.paymentTimeline.length > 30) {
+      order.paymentTimeline = order.paymentTimeline.slice(-30);
+    }
+  } catch (err) {
+    console.warn("[recordPaymentEvent] Failed to log event:", err.message);
+  }
+}
+
 async function finalizePaidOrder({ order, userId, paymentId, bank, vpa }) {
   if (!order) return order;
 
@@ -150,7 +171,14 @@ async function finalizePaidOrder({ order, userId, paymentId, bank, vpa }) {
   order.razorpayPaymentId = paymentId;
   if (bank) order.razorpayBank = bank;
   if (vpa) order.razorpayVpa = vpa;
-  await order.save();
+
+  await recordPaymentEvent(order, {
+    event: "GATEWAY_SUCCESS",
+    message: `Payment captured via ${bank || vpa || "online"}`,
+    amount: order.razorpayAmount,
+    method: "RAZORPAY",
+    reference: paymentId,
+  });
 
   const walletAmount = order.walletAmount ?? 0;
   if (walletAmount > 0) {
@@ -166,8 +194,32 @@ async function finalizePaidOrder({ order, userId, paymentId, bank, vpa }) {
         balanceAfter: wallet.balance,
       });
       await wallet.save();
+
+      await recordPaymentEvent(order, {
+        event: "WALLET_DEBITED",
+        message: "Wallet portion debited successfully",
+        amount: debitAmount,
+        method: "WALLET",
+        balanceAfter: wallet.balance,
+      });
+    } else {
+      await recordPaymentEvent(order, {
+        event: "WALLET_FAILED",
+        status: "failed",
+        message: "Wallet balance insufficient at time of finalization",
+        amount: walletAmount,
+        method: "WALLET",
+      });
     }
   }
+
+  await recordPaymentEvent(order, {
+    event: "FINALIZED",
+    message: "Order payment process completed",
+    status: "success",
+  });
+
+  await order.save();
 
   for (const item of order.items) {
     const product = item.product;
@@ -451,6 +503,15 @@ export const handleRazorpayWebhook = async (req, res) => {
           refundOrder.refundFailureReason = refundEntity?.error_description || refundEntity?.error_reason || refundEntity?.error || "Refund failed on Razorpay";
           refundOrder.refundError = refundOrder.refundFailureReason;
           refundOrder.refundInProgress = false;
+
+          await recordPaymentEvent(refundOrder, {
+            event: "REFUND_FAILED",
+            status: "failed",
+            message: `Gateway refund failed: ${refundEntity?.error_description || "unknown error"}`,
+            amount: refundOrder.refundGatewayAmount,
+            method: "RAZORPAY",
+            reference: refundLookupId,
+          });
         } else if (String(refundEntity?.status || "").toLowerCase() === "processed" || eventName === "refund.processed") {
           const processedOn = refundProcessedAt || new Date();
           
@@ -478,6 +539,23 @@ export const handleRazorpayWebhook = async (req, res) => {
           refundOrder.refundError = null;
           refundOrder.refundFailureReason = null;
           refundOrder.refundInProgress = false;
+
+          await recordPaymentEvent(refundOrder, {
+            event: "REFUND_SUCCESS",
+            message: `Gateway refund processed: ₹${(refundOrder.refundGatewayAmount || 0).toFixed(2)}`,
+            amount: refundOrder.refundGatewayAmount,
+            method: "RAZORPAY",
+            reference: refundLookupId,
+          });
+
+          if (refundOrder.walletRefunded) {
+             await recordPaymentEvent(refundOrder, {
+                event: "REFUND_SUCCESS",
+                message: `Wallet refund credited: ₹${(refundOrder.walletAmount || 0).toFixed(2)}`,
+                amount: refundOrder.walletAmount,
+                method: "WALLET",
+             });
+          }
 
 
         } else {
@@ -943,6 +1021,27 @@ export const createPaymentOrder = async (req, res) => {
       cart.items = [];
       await cart.save();
 
+      await recordPaymentEvent(order, {
+        event: "INITIATED",
+        message: "Order initiated (Wallet only)",
+        amount: walletAmount,
+        method: "WALLET",
+      });
+
+      await recordPaymentEvent(order, {
+        event: "WALLET_DEBITED",
+        message: "Wallet payment successful",
+        amount: walletAmount,
+        method: "WALLET",
+      });
+
+      await recordPaymentEvent(order, {
+        event: "FINALIZED",
+        message: "Order placed successfully via wallet",
+      });
+
+      await order.save();
+
       return res.status(201).json({
         message: "Order placed successfully (Wallet)",
         orderId: order._id,
@@ -1035,6 +1134,17 @@ export const createPaymentOrder = async (req, res) => {
     }
 
     order.razorpayOrderId = razorpayOrder.id;
+    
+    await recordPaymentEvent(order, {
+      event: "INITIATED",
+      message: order.walletAmount > 0 
+        ? `Order initiated with split payment (₹${order.walletAmount} Wallet + ₹${order.razorpayAmount} Online)`
+        : "Order initiated (Online only)",
+      amount: order.payableAmount,
+      method: order.walletAmount > 0 ? "SPLIT" : "RAZORPAY",
+      reference: razorpayOrder.id,
+    });
+
     await order.save();
 
     res.status(201).json({
@@ -3276,31 +3386,57 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
 
     const refundToDistribute = customRefundAmount !== null ? Number(customRefundAmount) : originalPayable;
     
-    // Sequential Distribution: Drain Wallet pool first, then Bank pool
+    // MNC Standard: Proportional (Ratio-based) Distribution
+    // This ensures money returns to sources in the exact proportion they were paid.
+    const walletRatio = originalPayable > 0 ? (originalWallet / originalPayable) : 0;
+    
+    // 1. Calculate initial split based on ratio
+    let targetWalletRefund = roundCurrency(refundToDistribute * walletRatio);
+    let targetBankRefund = roundCurrency(refundToDistribute - targetWalletRefund);
+
+    // 2. Balancing & Clamping: Ensure we don't exceed available pools
     const currentWalletRefunded = Number(lockedOrder.walletAmountRefunded || 0);
     const remainingWalletPool = Math.max(0, roundCurrency(originalWallet - currentWalletRefunded));
+    
+    const currentBankRefunded = Number(lockedOrder.razorpayAmountRefunded || 0);
+    const remainingBankPool = Math.max(0, roundCurrency(originalRazorpay - currentBankRefunded));
 
-    finalWalletRefund = Math.min(refundToDistribute, remainingWalletPool);
-    gatewayRefundAmount = Math.max(0, roundCurrency(refundToDistribute - finalWalletRefund));
-
-    console.log(`[REFUND_DEBUG] Distributing ₹${refundToDistribute}: Wallet ₹${finalWalletRefund}, Gateway ₹${gatewayRefundAmount}. Remaining Pool was ₹${remainingWalletPool}`);
-    const remainingBankPool = Math.max(0, roundCurrency(originalRazorpay - Number(lockedOrder.razorpayAmountRefunded || 0)));
-
-    // Ensure we don't exceed bank pool
-    if (gatewayRefundAmount > remainingBankPool) {
-      gatewayRefundAmount = remainingBankPool;
+    // 3. HYPER-SMART GUARD: Handle tiny bank refunds (< ₹1)
+    // Razorpay and most gateways don't allow refunds less than ₹1 (100 paise).
+    // If the proportional bank refund is too small, we push it to Wallet for instant success.
+    if (targetBankRefund > 0 && targetBankRefund < 1.00 && remainingWalletPool >= targetBankRefund) {
+      console.log(`[REFUND_GUARD] Bank refund ₹${targetBankRefund} is below ₹1 threshold. Shifting to Wallet.`);
+      targetWalletRefund = roundCurrency(targetWalletRefund + targetBankRefund);
+      targetBankRefund = 0;
     }
 
-    console.log(`[REFUND_PROCESS] Sequential: Total=${refundToDistribute}, WalletAlloc=${finalWalletRefund}, BankAlloc=${gatewayRefundAmount} (Pools: W:${remainingWalletPool}, B:${remainingBankPool})`);
+    // 4. OVERFLOW HANDLING: Push excess to the other pool
+    if (targetBankRefund > remainingBankPool) {
+      const overflow = roundCurrency(targetBankRefund - remainingBankPool);
+      targetBankRefund = remainingBankPool;
+      targetWalletRefund = roundCurrency(targetWalletRefund + overflow);
+    }
+
+    if (targetWalletRefund > remainingWalletPool) {
+      const overflow = roundCurrency(targetWalletRefund - remainingWalletPool);
+      targetWalletRefund = remainingWalletPool;
+      targetBankRefund = roundCurrency(targetBankRefund + overflow);
+    }
+
+    // Final precision clamping
+    finalWalletRefund = Math.min(targetWalletRefund, remainingWalletPool);
+    gatewayRefundAmount = Math.min(targetBankRefund, remainingBankPool);
+
+    console.log(`[REFUND_PROCESS] Smart Proportional (Ratio: ${(walletRatio * 100).toFixed(2)}%): Total=${refundToDistribute}, WalletAlloc=${finalWalletRefund}, BankAlloc=${gatewayRefundAmount}`);
 
     if (deductionAmount > 0) {
-      // Subtract deduction from gateway first, then wallet
+      // Deduct from gateway first (to save fees), then wallet
       if (gatewayRefundAmount >= deductionAmount) {
-        gatewayRefundAmount = Number((gatewayRefundAmount - deductionAmount).toFixed(2));
+        gatewayRefundAmount = roundCurrency(gatewayRefundAmount - deductionAmount);
       } else {
-        const remainingDeduction = Number((deductionAmount - gatewayRefundAmount).toFixed(2));
+        const remainingDeduction = roundCurrency(deductionAmount - gatewayRefundAmount);
         gatewayRefundAmount = 0;
-        finalWalletRefund = Number(Math.max(0, finalWalletRefund - remainingDeduction).toFixed(2));
+        finalWalletRefund = Math.max(0, roundCurrency(finalWalletRefund - remainingDeduction));
       }
     }
 

@@ -274,6 +274,21 @@ const orderSchema = new mongoose.Schema(
     refundRetryCount: { type: Number, default: 0, min: 0 },
     refundDeduction: { type: Number, default: 0 },
     refundDeductionReason: { type: String, default: null },
+    paymentTimeline: [
+      {
+        event: { 
+          type: String, 
+          enum: ['INITIATED', 'GATEWAY_SUCCESS', 'GATEWAY_FAILED', 'WALLET_DEBITED', 'WALLET_FAILED', 'FINALIZED', 'REFUND_INITIATED', 'REFUND_SUCCESS', 'REFUND_FAILED'],
+          required: true 
+        },
+        status: String,
+        message: String,
+        amount: Number,
+        method: String, // 'WALLET', 'RAZORPAY', 'COD'
+        reference: String,
+        timestamp: { type: Date, default: Date.now }
+      }
+    ],
   },
   { timestamps: true },
 );

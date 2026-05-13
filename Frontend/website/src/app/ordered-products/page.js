@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, Check, CheckCircle2, ChevronRight, Clock, ExternalLink, FileImage, FileText, Info, MapPin, Package, PackageSearch, RefreshCw, RotateCcw, ShoppingBag, Truck, X, Eye, Wallet, ClipboardList, Home } from 'lucide-react';
+import { ArrowLeft, Calendar, Check, CheckCircle2, ChevronRight, Clock, ExternalLink, FileImage, FileText, Info, MapPin, Package, PackageSearch, RefreshCw, RotateCcw, ShoppingBag, Truck, X, Eye, Wallet, ClipboardList, Home, CreditCard, ShieldCheck } from 'lucide-react';
 import { useAppContext } from '@/context/context';
 import * as api from '@/api';
 import { toast } from 'react-hot-toast';
@@ -319,7 +319,15 @@ export default function OrderedProductsPage() {
                                             <div className="h-8 w-px bg-slate-200 hidden sm:block" />
                                             <div>
                                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total Amount</p>
-                                                <p className="text-indigo-600 font-black text-sm tracking-tight">{formatMoney(Number(order.walletAmount || 0) + Number(order.razorpayAmount || 0))}</p>
+                                                <div className="flex flex-col">
+                                                    <p className="text-indigo-600 font-black text-sm tracking-tight">{formatMoney(Number(order.walletAmount || 0) + Number(order.razorpayAmount || 0))}</p>
+                                                    {(order.walletAmount > 0 && order.razorpayAmount > 0) && (
+                                                        <div className="flex items-center gap-2 mt-0.5">
+                                                        <span className="text-[8px] font-black bg-slate-100 text-slate-500 px-1 rounded flex items-center gap-0.5"><Wallet size={8}/> {formatMoney(order.walletAmount)}</span>
+                                                        <span className="text-[8px] font-black bg-slate-100 text-slate-500 px-1 rounded flex items-center gap-0.5"><CreditCard size={8}/> {formatMoney(order.razorpayAmount)}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3">
@@ -517,82 +525,107 @@ export default function OrderedProductsPage() {
                                                             </Link>
                                                         ) : null}
                                                     </div>
-                                                    </div>
                                                 </div>
-                                            )}
 
-                                            {isCancelled && (
-                                                <Link 
-                                                    href={`/refund/${order._id}`}
-                                                    className="mt-8 block overflow-hidden rounded-[24px] border border-slate-100 bg-white shadow-sm hover:shadow-md hover:border-indigo-100 transition-all active:scale-[0.98] cursor-pointer"
-                                                >
-                                                    <div className="p-6 flex items-start gap-4">
-                                                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                                                            order.refundStatus === 'completed' ? 'bg-emerald-50 text-emerald-600' :
-                                                            order.refundStatus === 'failed' ? 'bg-rose-50 text-rose-600' :
-                                                            'bg-indigo-50 text-indigo-600'
-                                                        }`}>
-                                                            {order.refundStatus === 'completed' ? <CheckCircle2 size={24} /> : 
-                                                             order.refundStatus === 'failed' ? <X size={24} /> : 
-                                                             <RefreshCw className="animate-spin-slow" size={24} />}
+                                                {/* Payment Smart Tracking Timeline */}
+                                                {order.paymentTimeline && order.paymentTimeline.length > 0 && (
+                                                    <div className="mt-8 pt-8 border-t border-slate-50">
+                                                        <div className="flex items-center gap-2 mb-4">
+                                                            <ShieldCheck className="text-emerald-500" size={16} />
+                                                            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Payment Audit Trail</h4>
                                                         </div>
-                                                        <div className="flex-1">
-                                                            <div className="flex items-center justify-between mb-1">
-                                                                <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-                                                                    {order.refundStatus === 'completed' ? 'Refund Credited' : 
-                                                                     order.refundStatus === 'processing' ? 'Refund in Progress' : 
-                                                                     order.refundStatus === 'failed' ? 'Refund Failed' : 'Refund Initiated'}
-                                                                    <ChevronRight size={14} className="text-slate-300" />
-                                                                </h4>
-                                                                <span className="text-[10px] font-black text-slate-400 font-mono">ID: {order.refundId || order.razorpayRefundId || 'N/A'}</span>
-                                                            </div>
-                                                            <p className="text-xs font-bold text-slate-500 leading-relaxed mb-4">
-                                                                {order.refundStatus === 'completed' 
-                                                                    ? `A full refund of ${formatMoney(
-                                                                        (order.status === 'CANCELLED' || order.orderStatus === 'CANCELLED') 
-                                                                        ? (Number(order.walletAmount || 0) + Number(order.razorpayAmount || 0))
-                                                                        : ((Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)) || order.refundAmount)
-                                                                      )} has been successfully credited to your original payment source. Click to view details.`
-                                                                    : `Your refund of ${formatMoney(
-                                                                        (order.status === 'CANCELLED' || order.orderStatus === 'CANCELLED') 
-                                                                        ? (Number(order.walletAmount || 0) + Number(order.razorpayAmount || 0))
-                                                                        : ((Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)) || order.refundAmount)
-                                                                      )} is being processed. It usually takes 5-7 business days to reflect in your account.`
-                                                                }
-                                                            </p>
-                                                            
-                                                            {/* Refund Timeline */}
-                                                            {order.refundStatus !== 'completed' && order.refundStatus !== 'none' && (
-                                                                <div className="flex items-center gap-6 py-3 px-4 bg-slate-50 rounded-xl">
-                                                                    <div>
-                                                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Estimated Credit</p>
-                                                                        <p className="text-[11px] font-bold text-slate-700">
-                                                                            {order.refundExpectedCreditEndDate 
-                                                                                ? new Date(order.refundExpectedCreditEndDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-                                                                                : 'Within 7 Days'}
-                                                                        </p>
-                                                                    </div>
-                                                                    <div className="h-6 w-px bg-slate-200" />
-                                                                    <div>
-                                                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Source</p>
-                                                                        <p className="text-[11px] font-bold text-slate-700">{order.razorpayVpa || order.razorpayBank || 'Original Source'}</p>
+                                                        <div className="bg-slate-50/50 rounded-2xl p-4 space-y-3">
+                                                            {order.paymentTimeline.map((evt, eIdx) => (
+                                                                <div key={eIdx} className="flex items-start gap-3">
+                                                                    <div className={`mt-1 w-2 h-2 rounded-full shrink-0 ${evt.status === 'failed' ? 'bg-rose-500' : 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]'}`} />
+                                                                    <div className="flex-1">
+                                                                        <div className="flex items-center justify-between">
+                                                                            <p className="text-[10px] font-black text-slate-800 uppercase tracking-tight">{evt.event.replace(/_/g, ' ')}</p>
+                                                                            <span className="text-[9px] font-bold text-slate-400">{new Date(evt.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                                        </div>
+                                                                        <p className="text-[10px] font-bold text-slate-500">{evt.message}</p>
+                                                                        {evt.reference && (
+                                                                            <p className="text-[8px] font-mono text-slate-400 mt-0.5">Ref: {evt.reference}</p>
+                                                                        )}
                                                                     </div>
                                                                 </div>
-                                                            )}
+                                                            ))}
                                                         </div>
                                                     </div>
-                                                    {order.refundStatus === 'failed' && (
-                                                        <div className="px-6 py-3 bg-rose-50 border-t border-rose-100 flex items-center justify-between">
-                                                            <p className="text-[10px] font-black text-rose-600 uppercase tracking-widest">Reason: {order.refundFailureReason || 'Bank gateway timeout'}</p>
-                                                            <span className="text-[10px] font-black text-rose-600 underline">Contact Support</span>
+                                                )}
+
+                                                {isCancelled && (
+                                                    <Link 
+                                                        href={`/refund/${order._id}`}
+                                                        className="mt-8 block overflow-hidden rounded-[24px] border border-slate-100 bg-white shadow-sm hover:shadow-md hover:border-indigo-100 transition-all active:scale-[0.98] cursor-pointer"
+                                                    >
+                                                        <div className="p-6 flex items-start gap-4">
+                                                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                                                                order.refundStatus === 'completed' ? 'bg-emerald-50 text-emerald-600' :
+                                                                order.refundStatus === 'failed' ? 'bg-rose-50 text-rose-600' :
+                                                                'bg-indigo-50 text-indigo-600'
+                                                            }`}>
+                                                                {order.refundStatus === 'completed' ? <CheckCircle2 size={24} /> : 
+                                                                    order.refundStatus === 'failed' ? <X size={24} /> : 
+                                                                    <RefreshCw className="animate-spin-slow" size={24} />}
+                                                            </div>
+                                                            <div className="flex-1">
+                                                                <div className="flex items-center justify-between mb-1">
+                                                                    <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
+                                                                        {order.refundStatus === 'completed' ? 'Refund Credited' : 
+                                                                            order.refundStatus === 'processing' ? 'Refund in Progress' : 
+                                                                            order.refundStatus === 'failed' ? 'Refund Failed' : 'Refund Initiated'}
+                                                                        <ChevronRight size={14} className="text-slate-300" />
+                                                                    </h4>
+                                                                    <span className="text-[10px] font-black text-slate-400 font-mono">ID: {order.refundId || order.razorpayRefundId || 'N/A'}</span>
+                                                                </div>
+                                                                <p className="text-xs font-bold text-slate-500 leading-relaxed mb-4">
+                                                                    {order.refundStatus === 'completed' 
+                                                                        ? `A full refund of ${formatMoney(
+                                                                            (order.status === 'CANCELLED' || order.orderStatus === 'CANCELLED') 
+                                                                            ? (Number(order.walletAmount || 0) + Number(order.razorpayAmount || 0))
+                                                                            : ((Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)) || order.refundAmount)
+                                                                        )} has been successfully credited to your original payment source. Click to view details.`
+                                                                        : `Your refund of ${formatMoney(
+                                                                            (order.status === 'CANCELLED' || order.orderStatus === 'CANCELLED') 
+                                                                            ? (Number(order.walletAmount || 0) + Number(order.razorpayAmount || 0))
+                                                                            : ((Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)) || order.refundAmount)
+                                                                        )} is being processed. It usually takes 5-7 business days to reflect in your account.`
+                                                                    }
+                                                                </p>
+                                                                
+                                                                {/* Refund Timeline */}
+                                                                {order.refundStatus !== 'completed' && order.refundStatus !== 'none' && (
+                                                                    <div className="flex items-center gap-6 py-3 px-4 bg-slate-50 rounded-xl">
+                                                                        <div>
+                                                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Estimated Credit</p>
+                                                                            <p className="text-[11px] font-bold text-slate-700">
+                                                                                {order.refundExpectedCreditEndDate 
+                                                                                    ? new Date(order.refundExpectedCreditEndDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                                                                                    : 'Within 7 Days'}
+                                                                            </p>
+                                                                        </div>
+                                                                        <div className="h-6 w-px bg-slate-200" />
+                                                                        <div>
+                                                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Source</p>
+                                                                            <p className="text-[11px] font-bold text-slate-700">{order.razorpayVpa || order.razorpayBank || 'Original Source'}</p>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                            </div>
                                                         </div>
-                                                    )}
-                                                </Link>
-                                            )}
+                                                        {order.refundStatus === 'failed' && (
+                                                            <div className="px-6 py-3 bg-rose-50 border-t border-rose-100 flex items-center justify-between">
+                                                                <p className="text-[10px] font-black text-rose-600 uppercase tracking-widest">Reason: {order.refundFailureReason || 'Bank gateway timeout'}</p>
+                                                                <span className="text-[10px] font-black text-rose-600 underline">Contact Support</span>
+                                                            </div>
+                                                        )}
+                                                    </Link>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                );
-                            })}
+                                    );
+                                })}
                     </div>
                 )}
             </div>
