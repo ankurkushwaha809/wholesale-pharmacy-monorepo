@@ -843,6 +843,22 @@ export const handleShiprocketWebhook = async (req, res) => {
       }
     }
 
+    // 🚀 QUICK RESPONSE FOR TEST/DUMMY PAYLOADS
+    const payload = req.body;
+    const isTest = !payload || 
+                   Object.keys(payload).length === 0 || 
+                   payload.test === 1 || 
+                   (payload.order_id && String(payload.order_id).toLowerCase().includes('dummy')) ||
+                   (payload.order_id && String(payload.order_id).toLowerCase().includes('dummpy'));
+
+    if (isTest) {
+      console.log("✅ Shiprocket Dummy/Test Webhook detected. Returning 200 OK.");
+      return res.status(200).json({ 
+        status: "success", 
+        message: "Test/Dummy webhook received successfully" 
+      });
+    }
+
     if (query.$or.length === 0) {
       console.log("[Shiprocket Webhook] Received empty or test payload");
       return res.status(200).json({ message: "Shiprocket webhook endpoint is active (Test Success)" });
