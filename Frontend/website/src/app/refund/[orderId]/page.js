@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -556,12 +556,12 @@ export default function RefundPage() {
                             <div className="rounded-xl border border-gray-200 p-5">
                                 <h2 className="mb-5 text-lg font-bold text-gray-900">Refund Status Timeline</h2>
                                 <div className="space-y-4">
-                                    {/* For split orders: inject section h                                    {isSplit ? (
+                                    {isSplit ? (
                                         <div className="grid gap-8 sm:grid-cols-2">
                                             {/* Wallet Track */}
                                             <div className="space-y-4">
                                                 <div className="flex items-center gap-2 pb-2 border-b border-purple-100">
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-purple-600">ðŸ’œ Wallet Refund Status</span>
+                                                    <span className="text-[10px] font-black uppercase tracking-widest text-purple-600">💜 Wallet Refund Status</span>
                                                 </div>
                                                 {timeline.filter(s => s.key === 'initiated' || s.key === 'wallet').map((step, idx, arr) => (
                                                     <div key={step.key} className="flex gap-3">
@@ -586,7 +586,7 @@ export default function RefundPage() {
                                             {/* Bank Track */}
                                             <div className="space-y-4">
                                                 <div className="flex items-center gap-2 pb-2 border-b border-teal-100">
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-teal-600">ðŸ¦ Bank Transfer Status</span>
+                                                    <span className="text-[10px] font-black uppercase tracking-widest text-teal-600">🏦 Bank Transfer Status</span>
                                                 </div>
                                                 {timeline.filter(s => s.key === 'initiated' || s.key === 'processing' || s.key === 'gateway' || s.key === 'credited').map((step, idx, arr) => (
                                                     <div key={step.key} className="flex gap-3">
