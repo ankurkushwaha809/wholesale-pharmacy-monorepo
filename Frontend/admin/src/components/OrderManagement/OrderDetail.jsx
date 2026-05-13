@@ -353,22 +353,6 @@ const OrderDetail = () => {
         }
     };
 
-    const handleProcessRefund = async () => {
-        if (!selectedOrderId || !processOrderRefund) return;
-        setUpdating(true);
-        try {
-            await processOrderRefund(selectedOrderId);
-            toast.success("Refund process initiated successfully");
-            await getOrderById(selectedOrderId).then(res => {
-                if (res?.data) setOrder(res.data);
-            });
-        } catch (error) {
-            toast.error(error?.response?.data?.message || "Failed to process refund");
-        } finally {
-            setUpdating(false);
-        }
-    };
-
     const handleGenerateAwb = async () => {
         if (!selectedOrderId || !generateOrderAwb) return;
         setUpdating(true);
