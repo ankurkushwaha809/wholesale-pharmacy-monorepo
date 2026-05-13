@@ -42,6 +42,9 @@ export const metadata = {
   icons: {
     icon: "/icon.png",
   },
+  verification: {
+    google: "google80f5201d20519148",
+  },
   robots: {
     index: true,
     follow: true,
