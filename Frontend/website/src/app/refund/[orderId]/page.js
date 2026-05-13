@@ -554,6 +554,123 @@ export default function RefundPage() {
                                 </div>
                             </div>
 
+
+                            {/* ── Refund Distribution Summary ── */}
+                            {(refundWalletAmount > 0 || refundGatewayAmount > 0) && (
+                                <div className="rounded-xl border border-gray-200 overflow-hidden">
+                                    <div className="px-5 py-3 bg-gray-50 border-b border-gray-200">
+                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Refund Distribution</p>
+                                    </div>
+                                    <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
+                                        {/* Wallet Column */}
+                                        <div className="px-5 py-4 flex items-center gap-4">
+                                            <div className="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center shrink-0">
+                                                <span className="text-lg">💜</span>
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="text-[10px] font-black uppercase tracking-widest text-purple-600">Wallet Refund</p>
+                                                <p className="text-xl font-black text-gray-900 mt-0.5">
+                                                    {formatMoney(Number(order?.walletAmountRefunded || refundWalletAmount))}
+                                                </p>
+                                                <p className="text-[10px] text-gray-400 font-medium mt-0.5">
+                                                    of {formatMoney(Number(order?.walletAmount || 0))} wallet paid
+                                                </p>
+                                                {Number(order?.walletAmountRefunded || refundWalletAmount) > 0 ? (
+                                                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase tracking-wider">✓ Credited to wallet</span>
+                                                ) : (
+                                                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-wider">Pending</span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        {/* Bank Column */}
+                                        <div className="px-5 py-4 flex items-center gap-4">
+                                            <div className="h-10 w-10 rounded-full bg-teal-100 flex items-center justify-center shrink-0">
+                                                <span className="text-lg">🏦</span>
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="text-[10px] font-black uppercase tracking-widest text-teal-600">Bank Refund (UPI)</p>
+                                                <p className="text-xl font-black text-gray-900 mt-0.5">
+                                                    {formatMoney(Number(order?.razorpayAmountRefunded || refundGatewayAmount))}
+                                                </p>
+                                                <p className="text-[10px] text-gray-400 font-medium mt-0.5">
+                                                    of {formatMoney(Number(order?.razorpayAmount || 0))} bank paid
+                                                </p>
+                                                {(() => {
+                                                    const creditSt = String(order?.refundCreditStatus || '').toLowerCase();
+                                                    const gatewaySt = String(order?.refundGatewayStatus || '').toLowerCase();
+                                                    const bankRefunded = Number(order?.razorpayAmountRefunded || refundGatewayAmount);
+                                                    if (creditSt === 'credited') return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase tracking-wider">✓ Credited to Bank</span>;
+                                                    if (creditSt === 'pending_credit' || gatewaySt === 'processed') return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[9px] font-black uppercase tracking-wider">⏳ Pending Bank Credit (5-7 days)</span>;
+                                                    if (bankRefunded > 0) return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[9px] font-black uppercase tracking-wider">🔄 Processing by Gateway</span>;
+                                                    return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-wider">Pending</span>;
+                                                })()}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* ── Cancelled Items History ── */}
+                            {cancelledItems.length > 0 && (
+                                <div className="rounded-xl border border-gray-200 overflow-hidden">
+                                    <div className="px-5 py-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Cancelled Items Refund History</p>
+                                        <span className="text-xs font-bold text-gray-400">{cancelledItems.length} item{cancelledItems.length > 1 ? 's' : ''} cancelled</span>
+                                    </div>
+                                    <div className="divide-y divide-gray-100">
+                                        {cancelledItems.map((item, idx) => {
+                                            const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)));
+                                            // Calculate per-item wallet vs bank split (proportional)
+                                            const totalWallet = Number(order?.walletAmount || 0);
+                                            const totalBank = Number(order?.razorpayAmount || 0);
+                                            const totalPaid = totalWallet + totalBank;
+                                            const walletRatio = totalPaid > 0 ? totalWallet / totalPaid : 1;
+                                            const itemWallet = totalPaid > 0 ? Math.min(itemTotal, Math.round(itemTotal * walletRatio * 100) / 100) : itemTotal;
+                                            const itemBank = Math.max(0, Math.round((itemTotal - itemWallet) * 100) / 100);
+
+                                            return (
+                                                <div key={idx} className="px-5 py-4 flex items-start gap-4">
+                                                    <div className="h-8 w-8 rounded-lg bg-red-100 flex items-center justify-center shrink-0 mt-0.5">
+                                                        <span className="text-sm">📦</span>
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-start justify-between gap-2">
+                                                            <div>
+                                                                <p className="text-sm font-bold text-gray-900 truncate">{item.productName || item.name || 'Product'}</p>
+                                                                <p className="text-[10px] text-gray-400 font-medium">Qty: {item.quantity || 1} · ₹{Number(item.price || 0).toFixed(2)} each</p>
+                                                            </div>
+                                                            <p className="text-sm font-black text-gray-900 shrink-0">{formatMoney(itemTotal)}</p>
+                                                        </div>
+                                                        {totalPaid > 0 && (
+                                                            <div className="mt-2 flex gap-3 flex-wrap">
+                                                                {itemWallet > 0 && (
+                                                                    <span className="flex items-center gap-1 text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-1 rounded-full">
+                                                                        💜 Wallet: {formatMoney(itemWallet)}
+                                                                    </span>
+                                                                )}
+                                                                {itemBank > 0 && (
+                                                                    <span className="flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-1 rounded-full">
+                                                                        🏦 Bank: {formatMoney(itemBank)}
+                                                                    </span>
+                                                                )}
+                                                                <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">
+                                                                    ✓ Refund Initiated
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                        {/* Total row */}
+                                        <div className="px-5 py-3 bg-gray-50 flex justify-between items-center">
+                                            <p className="text-xs font-black uppercase tracking-widest text-gray-500">Total Cancelled Refund</p>
+                                            <p className="text-sm font-black text-gray-900">{formatMoney(totalCancelledAmount)}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Timeline */}
                             <div className="rounded-xl border border-gray-200 p-5">
                                 <h2 className="mb-5 text-lg font-bold text-gray-900">Refund Status Timeline</h2>
