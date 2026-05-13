@@ -272,6 +272,10 @@ const Orders = () => {
     }
   }, [orders]);
 
+  useEffect(() => {
+    setSelectedOrders([]);
+  }, [activeTab]);
+
   const stats = {
     total: tabCounts.all,
     processing: tabCounts.PLACED + tabCounts.CONFIRMED,
