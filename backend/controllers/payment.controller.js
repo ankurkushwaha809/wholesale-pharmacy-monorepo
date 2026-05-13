@@ -3306,7 +3306,7 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
 
     let paymentIdForRefund = String(lockedOrder.razorpayPaymentId || "").trim();
 
-    if (!paymentIdForRefund && String(lockedOrder.paymentMethod || "").toUpperCase() === "ONLINE") {
+    if (!paymentIdForRefund && (String(lockedOrder.paymentMethod || "").toUpperCase() === "ONLINE" || String(lockedOrder.paymentMethod || "").toUpperCase() === "SPLIT" || Number(lockedOrder.razorpayAmount || 0) > 0)) {
       const resolved = await resolveRazorpayPaymentForRefund(lockedOrder);
       if (resolved.paymentId) {
         paymentIdForRefund = resolved.paymentId;
@@ -3314,8 +3314,10 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
       }
     }
 
+    const paymentMethodUpper = String(lockedOrder.paymentMethod || "").toUpperCase();
     const shouldRefundGateway = Boolean(
-      String(lockedOrder.paymentMethod || "").toUpperCase() === "ONLINE" && gatewayRefundAmount > 0
+      (paymentMethodUpper === "ONLINE" || paymentMethodUpper === "SPLIT" || Number(lockedOrder.razorpayAmount || 0) > 0) &&
+      gatewayRefundAmount > 0
     );
 
     let refundedViaRazorpay = 0;
