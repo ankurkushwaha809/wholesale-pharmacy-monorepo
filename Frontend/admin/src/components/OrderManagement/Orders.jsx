@@ -690,9 +690,6 @@ const Orders = () => {
           </table>
         </div>
       </div>
-          </table>
-        </div>
-      </div>
 
       {showBulkModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
