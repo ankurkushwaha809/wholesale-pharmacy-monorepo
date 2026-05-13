@@ -414,9 +414,9 @@ export const createRefundWithProduction = async ({
             key_secret: razorpay.keySecret,
           });
 
-          // Fetch dynamic threshold from Config (Default to 2000 if not set)
+          // Fetch dynamic threshold from Config (Default to 1 if not set to ensure instant for all)
           const thresholdDoc = await Config.findOne({ key: "instantRefundThreshold" }).lean();
-          const threshold = thresholdDoc ? Number(thresholdDoc.value) : 2000;
+          const threshold = thresholdDoc ? Number(thresholdDoc.value) : 1;
           
           const speed = (refundAmount >= threshold) ? "optimum" : "normal";
 
