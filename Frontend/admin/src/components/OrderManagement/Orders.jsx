@@ -120,7 +120,7 @@ const Orders = () => {
         toast.error("No shipping estimates available.");
       }
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to fetch estimate");
+      toast.error(error?.data?.message || error?.message || "Failed to fetch estimate");
     } finally {
       setUpdatingId(null);
     }
@@ -177,7 +177,7 @@ const Orders = () => {
       toast.success("Item cancelled successfully");
       await fetchOrders();
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to cancel item");
+      toast.error(error?.data?.message || error?.message || "Failed to cancel item");
     } finally {
       setUpdatingId(null);
     }
@@ -248,7 +248,7 @@ const Orders = () => {
       toast.success("Status updated successfully");
       await refreshAllData();
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to update status");
+      toast.error(error?.data?.message || error?.message || "Failed to update status");
       await refreshAllData(); // Reset UI on error
     } finally {
       setUpdatingId(null);
@@ -615,7 +615,7 @@ const Orders = () => {
                                 onClick={async () => {
                                   setUpdatingId(`awb-${order._id}`);
                                   try { await generateOrderAwb(order._id); toast.success("AWB Generated"); await refreshAllData(); }
-                                  catch (err) { toast.error(err?.response?.data?.message || "AWB failed"); }
+                                  catch (err) { toast.error(err?.data?.message || err?.message || "AWB failed"); }
                                   finally { setUpdatingId(null); }
                                 }}
                                 className="text-[9px] bg-blue-600 text-white px-1.5 py-0.5 rounded font-bold hover:bg-blue-700"
