@@ -548,8 +548,16 @@ export default function OrderedProductsPage() {
                                                             </div>
                                                             <p className="text-xs font-bold text-slate-500 leading-relaxed mb-4">
                                                                 {order.refundStatus === 'completed' 
-                                                                    ? `A full refund of ${formatMoney(order.refundAmount || (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)) || order.payableAmount)} has been successfully credited to your original payment source. Click to view details.`
-                                                                    : `Your refund of ${formatMoney(order.refundAmount || (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)) || order.payableAmount)} is being processed. It usually takes 5-7 business days to reflect in your account.`
+                                                                    ? `A full refund of ${formatMoney(
+                                                                        (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)) || 
+                                                                        order.refundAmount || 
+                                                                        (Number(order.walletAmount || 0) + Number(order.razorpayAmount || 0))
+                                                                      )} has been successfully credited to your original payment source. Click to view details.`
+                                                                    : `Your refund of ${formatMoney(
+                                                                        (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)) || 
+                                                                        order.refundAmount || 
+                                                                        (Number(order.walletAmount || 0) + Number(order.razorpayAmount || 0))
+                                                                      )} is being processed. It usually takes 5-7 business days to reflect in your account.`
                                                                 }
                                                             </p>
                                                             
