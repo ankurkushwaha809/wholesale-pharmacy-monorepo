@@ -71,6 +71,17 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
         };
     }
 
+    // ── Generic success (Split or Bank) ──
+    if (walletDone || normalizedCredit === 'credited' || normalizedGateway === 'processed') {
+        return {
+            title: 'Refund Successful',
+            message: `₹${Number(refundAmount || 0).toFixed(2)} has been processed. Check distribution details below.`,
+            icon: CheckCircle2,
+            color: 'emerald',
+            statusLabel: 'Completed',
+        };
+    }
+
     // ── Bank portion actually credited ──
     if (normalizedCredit === 'credited') {
         return {
@@ -236,8 +247,19 @@ export default function RefundPage() {
     const razorpayAmount = Number(order?.razorpayAmount || 0);
     const refundId = selectedItem?.refundId || order?.refundId || "";
     
-    const refundWalletAmount = Number(selectedItem?.refundWalletAmount || order?.refundWalletAmount || 0);
-    const refundGatewayAmount = Number(selectedItem?.refundGatewayAmount || order?.refundGatewayAmount || 0);
+    let refundWalletAmount = Number(selectedItem?.refundWalletAmount || order?.refundWalletAmount || 0);
+    let refundGatewayAmount = Number(selectedItem?.refundGatewayAmount || order?.refundGatewayAmount || 0);
+
+    // Fallback for older orders: Calculate pro-rata if fields are missing but original order was split
+    if (refundWalletAmount === 0 && refundGatewayAmount === 0 && refundAmount > 0) {
+        const originalPayable = Number(order?.payableAmount || 0);
+        const originalRazorpay = Number(order?.razorpayAmount || 0);
+        if (originalPayable > 0) {
+            const bankRatio = originalRazorpay / originalPayable;
+            refundGatewayAmount = Number((refundAmount * bankRatio).toFixed(2));
+            refundWalletAmount = Number((refundAmount - refundGatewayAmount).toFixed(2));
+        }
+    }
 
     const isRazorpayRefund = String(refundId).startsWith("rfnd_") || (refundGatewayAmount > 0);
     const isWalletDone = order?.walletRefunded || String(refundId).startsWith("WALLET-") || refundWalletAmount > 0;
