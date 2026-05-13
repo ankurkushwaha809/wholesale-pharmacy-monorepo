@@ -2625,16 +2625,17 @@ export const cancelMyOrderItem = async (req, res) => {
     const activeCount = activeItems.length;
     
     const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)) || 0);
-    const newTotalAmount = Math.max(0, Number(order.totalAmount || 0) - itemTotal);
+    const itemSubtotal = Number(item.lineSubtotal || (itemTotal - (Number(item.gstAmount || 0))) || 0);
+    const newPayableAmount = Math.max(0, Number(order.payableAmount || 0) - itemTotal);
 
     if (activeCount > 0) {
       const minAmount = await getMinimumCheckoutAmountValue();
-      if (newTotalAmount < minAmount) {
+      if (newPayableAmount < minAmount) {
         // Rollback cancellation markers for error response
         item.isCancelled = false;
         item.status = previousStatus;
         return res.status(400).json({ 
-          message: `Cannot cancel item. Remaining order total (₹${newTotalAmount.toFixed(2)}) would be below the minimum required amount of ₹${minAmount.toFixed(2)}. Consider cancelling the entire order instead.` 
+          message: `Cannot cancel item. Remaining order total (₹${newPayableAmount.toFixed(2)}) would be below the minimum required amount of ₹${minAmount.toFixed(2)}. Consider cancelling the entire order instead.` 
         });
       }
     }
@@ -2662,8 +2663,9 @@ export const cancelMyOrderItem = async (req, res) => {
     }
 
 
-    order.totalAmount = Math.max(0, Number(order.totalAmount || 0) - itemTotal);
+    order.totalAmount = Math.max(0, Number(order.totalAmount || 0) - itemSubtotal);
     order.payableAmount = Math.max(0, Number(order.payableAmount || 0) - itemTotal);
+    order.totalGstAmount = Math.max(0, Number(order.totalGstAmount || 0) - Number(item.gstAmount || 0));
     
     if (order.items && order.items.length > 0) order.markModified('items');
     if (order.cartItems && order.cartItems.length > 0) order.markModified('cartItems');
