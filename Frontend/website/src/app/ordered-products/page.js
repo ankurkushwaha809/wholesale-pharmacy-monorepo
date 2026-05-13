@@ -618,6 +618,49 @@ export default function OrderedProductsPage() {
                                         </div>
                                     </div>
 
+                                    {/* Shiprocket Delivery Confirmation Details */}
+                                    {trackingData?.tracking?.tracking_data?.shipment_track?.[0]?.current_status?.toLowerCase() === 'delivered' && (
+                                        <div className="bg-emerald-50 border border-emerald-100 rounded-[32px] p-8">
+                                            <div className="flex items-center gap-3 mb-6">
+                                                <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-white">
+                                                    <Check size={16} />
+                                                </div>
+                                                <h4 className="text-lg font-black text-emerald-900 tracking-tight">Delivery Confirmed</h4>
+                                            </div>
+                                            
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                                <div className="space-y-4">
+                                                    <div>
+                                                        <p className="text-[9px] font-black text-emerald-600/60 uppercase tracking-widest mb-1">Received By</p>
+                                                        <p className="text-sm font-black text-emerald-900">
+                                                            {trackingData?.tracking?.tracking_data?.shipment_track?.[0]?.delivered_to || 'Recipient at Address'}
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[9px] font-black text-emerald-600/60 uppercase tracking-widest mb-1">Delivery Time</p>
+                                                        <p className="text-sm font-black text-emerald-900">
+                                                            {trackingData?.tracking?.tracking_data?.shipment_track?.[0]?.delivered_date || 'N/A'}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className="flex flex-col justify-end">
+                                                    {trackingData?.tracking?.tracking_data?.shipment_track?.[0]?.pod && (
+                                                        <a 
+                                                            href={trackingData?.tracking?.tracking_data?.shipment_track?.[0]?.pod}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="flex items-center justify-center gap-2 h-12 px-6 bg-white border border-emerald-200 rounded-2xl text-emerald-600 font-black text-[10px] uppercase tracking-widest hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
+                                                        >
+                                                            View Delivery Proof
+                                                            <ExternalLink size={14} />
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     <div className="space-y-8 pl-6 border-l-2 border-slate-100 ml-4">
                                         {(trackingData?.tracking?.tracking_data?.shipment_track_activities || []).map((activity, idx) => (
                                             <div key={idx} className="relative flex flex-col gap-1">
