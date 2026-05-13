@@ -97,6 +97,10 @@ app.use(express.urlencoded({ limit: "50mb", extended: true }));
 app.get("/", (req, res) => {
   res.send("KureMedi Backend: LIVE [Ver: 2026-05-13 09:40] 🚀");
 });
+
+app.get("/test-webhook-alive", (req, res) => {
+  res.status(200).send("ALIVE");
+});
 // app.get("/", (req, res) => {
 //   res.send("Server is running  on port 5000🚀");
 // });
