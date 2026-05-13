@@ -3386,48 +3386,28 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
 
     const refundToDistribute = customRefundAmount !== null ? Number(customRefundAmount) : originalPayable;
     
-    // MNC Standard: Proportional (Ratio-based) Distribution
-    // This ensures money returns to sources in the exact proportion they were paid.
-    const walletRatio = originalPayable > 0 ? (originalWallet / originalPayable) : 0;
+    // --- BANK-FIRST PRIORITY LOGIC ---
+    // User Requirement: Bank money must return to bank "anyhow".
     
-    // 1. Calculate initial split based on ratio
-    let targetWalletRefund = roundCurrency(refundToDistribute * walletRatio);
-    let targetBankRefund = roundCurrency(refundToDistribute - targetWalletRefund);
-
-    // 2. Balancing & Clamping: Ensure we don't exceed available pools
+    // 1. Check available pools
     const currentWalletRefunded = Number(lockedOrder.walletAmountRefunded || 0);
     const remainingWalletPool = Math.max(0, roundCurrency(originalWallet - currentWalletRefunded));
     
     const currentBankRefunded = Number(lockedOrder.razorpayAmountRefunded || 0);
     const remainingBankPool = Math.max(0, roundCurrency(originalRazorpay - currentBankRefunded));
 
-    // 3. HYPER-SMART GUARD: Handle tiny bank refunds (< ₹1)
-    // Razorpay and most gateways don't allow refunds less than ₹1 (100 paise).
-    // If the proportional bank refund is too small, we push it to Wallet for instant success.
-    if (targetBankRefund > 0 && targetBankRefund < 1.00 && remainingWalletPool >= targetBankRefund) {
-      console.log(`[REFUND_GUARD] Bank refund ₹${targetBankRefund} is below ₹1 threshold. Shifting to Wallet.`);
-      targetWalletRefund = roundCurrency(targetWalletRefund + targetBankRefund);
-      targetBankRefund = 0;
+    // 2. Allocate to Bank First
+    gatewayRefundAmount = Math.min(refundToDistribute, remainingBankPool);
+    
+    // 3. Allocate remainder to Wallet
+    finalWalletRefund = roundCurrency(refundToDistribute - gatewayRefundAmount);
+    
+    // Safety check for wallet pool
+    if (finalWalletRefund > remainingWalletPool) {
+        finalWalletRefund = remainingWalletPool;
     }
 
-    // 4. OVERFLOW HANDLING: Push excess to the other pool
-    if (targetBankRefund > remainingBankPool) {
-      const overflow = roundCurrency(targetBankRefund - remainingBankPool);
-      targetBankRefund = remainingBankPool;
-      targetWalletRefund = roundCurrency(targetWalletRefund + overflow);
-    }
-
-    if (targetWalletRefund > remainingWalletPool) {
-      const overflow = roundCurrency(targetWalletRefund - remainingWalletPool);
-      targetWalletRefund = remainingWalletPool;
-      targetBankRefund = roundCurrency(targetBankRefund + overflow);
-    }
-
-    // Final precision clamping
-    finalWalletRefund = Math.min(targetWalletRefund, remainingWalletPool);
-    gatewayRefundAmount = Math.min(targetBankRefund, remainingBankPool);
-
-    console.log(`[REFUND_PROCESS] Smart Proportional (Ratio: ${(walletRatio * 100).toFixed(2)}%): Total=${refundToDistribute}, WalletAlloc=${finalWalletRefund}, BankAlloc=${gatewayRefundAmount}`);
+    console.log(`[REFUND_PROCESS] Bank-First Allocation: Total=${refundToDistribute}, BankAlloc=${gatewayRefundAmount}, WalletAlloc=${finalWalletRefund}`);
 
     if (deductionAmount > 0) {
       // Deduct from gateway first (to save fees), then wallet
