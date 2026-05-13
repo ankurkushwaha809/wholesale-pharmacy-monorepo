@@ -3517,27 +3517,14 @@ export const processOrderRefund = async (req, res) => {
     }
 
     const payableAmount = roundCurrency(order.payableAmount || order.totalAmount || 0);
-    const walletUsed = roundCurrency(order.walletAmount || 0);
-    let configuredGatewayAmount = roundCurrency(order.razorpayAmount || 0);
-    const expectedGatewayAmount = roundCurrency(Math.max(0, payableAmount - walletUsed));
-    let paymentIdForRefund = String(order.razorpayPaymentId || "").trim();
+    // Sequential Distribution for Full Refund: Refund whatever is REMAINING in the pools
+    const remainingWalletPool = roundCurrency(Math.max(0, (order.walletAmount || 0) - Number(order.walletAmountRefunded || 0)));
+    const remainingBankPool = roundCurrency(Math.max(0, (order.razorpayAmount || 0) - Number(order.razorpayAmountRefunded || 0)));
 
-    if (!paymentIdForRefund && String(order.paymentMethod || "").toUpperCase() === "ONLINE") {
-      const resolved = await resolveRazorpayPaymentForRefund(order);
-      if (resolved.paymentId) {
-        paymentIdForRefund = resolved.paymentId;
-        order.razorpayPaymentId = resolved.paymentId;
-      }
-      if (configuredGatewayAmount <= 0 && resolved.amountRupee > 0) {
-        configuredGatewayAmount = resolved.amountRupee;
-        order.razorpayAmount = resolved.amountRupee;
-      }
-    }
+    let walletUsed = remainingWalletPool;
+    let gatewayRefundAmount = remainingBankPool;
 
-    const gatewayRefundAmount = configuredGatewayAmount > 0 ? configuredGatewayAmount : expectedGatewayAmount;
-    const shouldRefundGateway = Boolean(
-      String(order.paymentMethod || "").toUpperCase() === "ONLINE" && expectedGatewayAmount > 0
-    );
+    const shouldRefundGateway = gatewayRefundAmount > 0;
 
     let refundedViaRazorpay = 0;
     let refundedToWallet = 0;
@@ -3687,6 +3674,12 @@ export const processOrderRefund = async (req, res) => {
       order.refundFailureReason = null;
       order.refundGatewayStatus = "processed";
       order.refundGatewayUpdatedAt = order.refundAt;
+
+      // Update tracking pools for the full refund
+      order.walletAmountRefunded = roundCurrency((order.walletAmountRefunded || 0) + refundedToWallet);
+      order.razorpayAmountRefunded = roundCurrency((order.razorpayAmountRefunded || 0) + refundedViaRazorpay);
+      order.refundWalletAmount = refundedToWallet;
+      order.refundGatewayAmount = refundedViaRazorpay;
     }
 
     await order.save();
