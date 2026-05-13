@@ -69,10 +69,11 @@ jobs:
               echo "No dependency changes. Skipping npm install."
             fi
 
-            # 🚀 RESTART BACKEND
+            # 🚀 RESTART BACKEND (FORCE NEW PATH)
             PM2_NAME="KureMedi_Backend"
-            echo "Restarting $PM2_NAME..."
-            pm2 restart "$PM2_NAME" --update-env || pm2 start index.js --name "$PM2_NAME"
+            echo "Stopping and starting $PM2_NAME to force new path..."
+            pm2 delete "$PM2_NAME" || true
+            pm2 start index.js --name "$PM2_NAME"
 
             pm2 save
             
