@@ -252,10 +252,12 @@ export default function RefundPage() {
 
     // Fallback for older orders: Calculate pro-rata if fields are missing but original order was split
     if (refundWalletAmount === 0 && refundGatewayAmount === 0 && refundAmount > 0) {
-        const originalPayable = Number(order?.payableAmount || 0);
-        const originalRazorpay = Number(order?.razorpayAmount || 0);
+        const initialWallet = Number(order?.walletAmount || 0);
+        const initialRazorpay = Number(order?.razorpayAmount || 0);
+        const originalPayable = initialWallet + initialRazorpay;
+
         if (originalPayable > 0) {
-            const bankRatio = originalRazorpay / originalPayable;
+            const bankRatio = initialRazorpay / originalPayable;
             refundGatewayAmount = Number((refundAmount * bankRatio).toFixed(2));
             refundWalletAmount = Number((refundAmount - refundGatewayAmount).toFixed(2));
         }
