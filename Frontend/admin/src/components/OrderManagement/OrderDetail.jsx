@@ -839,136 +839,25 @@ const OrderDetail = () => {
                     </Card>
                 ) : null}
 
-                <Card title="Refund Management">
-                    {(() => {
-                        const walletAmt = Number(order.walletAmount || 0);
-                        const razorpayAmt = Number(order.razorpayAmount || 0);
-                        const isSplit = walletAmt > 0 && razorpayAmt > 0;
-                        const walletCredited = Boolean(order.walletRefunded) || (String(order.refundId || "").startsWith("WALLET-") && String(order.refundCreditStatus || "").toLowerCase() === "credited");
-                        const isWalletOnlyOrder = walletAmt > 0 && razorpayAmt === 0;
-                        const isWalletRefundId = String(order.refundId || "").startsWith("WALLET-");
-                        const refundFailed = String(order.refundStatus || "").toLowerCase() === "failed";
-
-                        if (isSplit) {
-                            return (
-                                <div className="space-y-4">
-                                    <div className={walletCredited ? "rounded-lg bg-emerald-50 border border-emerald-200 p-4" : "rounded-lg bg-blue-50 border border-blue-200 p-4"}>
-                                        <div className="flex items-start gap-3">
-                                            <div className={`font-bold text-xl mt-0.5 ${walletCredited ? "text-emerald-600" : "text-blue-600 animate-pulse"}`}>{walletCredited ? "✓" : "⟳"}</div>
-                                            <div>
-                                                <p className={`font-semibold ${walletCredited ? "text-emerald-900" : "text-blue-900"}`}>{walletCredited ? "Wallet Refund Complete" : "Wallet Refund In Progress"}</p>
-                                                <p className={`text-sm mt-1 ${walletCredited ? "text-emerald-700" : "text-blue-700"}`}>
-                                                    ₹{walletAmt.toFixed(2)} {walletCredited ? "credited back to the customer's wallet." : "is being credited to wallet."}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <p className="font-semibold text-gray-900">Bank (UPI) Refund Management</p>
-                                                <p className="text-sm text-gray-600 mt-1">₹{razorpayAmt.toFixed(2)} Online Payment</p>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                onClick={handleProcessRefund}
-                                                disabled={updating || !canProcessRefund}
-                                                className={`inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-60 ${
-                                                    refundFailed ? "bg-rose-600 hover:bg-rose-700"
-                                                    : isRefundProcessing ? "bg-amber-500"
-                                                    : "bg-emerald-600 hover:bg-emerald-700"
-                                                }`}
-                                            >
-                                                {normalizedPaymentStatus === "refunded" ? "Refunded"
-                                                    : refundFailed ? "Retry Bank Refund"
-                                                    : isRefundProcessing ? "Processing..."
-                                                    : "Process Bank Refund"}
-                                            </button>
-                                        </div>
-                                        {refundFailed && (order.refundFailureReason || order.refundError) && <p className="text-xs text-rose-600 mt-2 font-medium">Error: {order.refundFailureReason || (typeof order.refundError === 'string' ? order.refundError : null)}</p>}
-                                    </div>
-                                </div>
-                            );
-                        }
-
-                        // ── Wallet-only order in processing state ──
-                        if (isWalletOnlyOrder && isWalletRefundId && !walletCredited) {
-                            return (
-                                <div className="space-y-3">
-                                    <Info label="Payment Status" value="Wallet Refund Processing" />
-                                    <div className="rounded-lg bg-blue-50 border border-blue-200 p-4 flex items-start gap-3">
-                                        <div className="text-blue-600 font-bold text-xl animate-pulse mt-0.5">⟳</div>
-                                        <div>
-                                            <p className="font-semibold text-blue-900">Wallet Refund In Progress</p>
-                                            <p className="text-sm text-blue-700 mt-1">
-                                                ₹{Number(order.walletAmount || 0).toFixed(2)} is being credited to the customer's wallet.
-                                            </p>
-                                            <p className="text-xs text-blue-600 mt-1 font-mono">{order.refundId}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        }
-
-                        // ── Wallet credited: show success banner, no button ──
-                        if (walletCredited && isWalletOnlyOrder) {
-                            return (
-                                <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
-                                    <div className="text-emerald-600 font-bold text-xl mt-0.5">✓</div>
-                                    <div>
-                                        <p className="font-semibold text-emerald-900">Wallet Refund Complete</p>
-                                        <p className="text-sm text-emerald-700 mt-1">
-                                            ₹{Number(order.walletAmount || 0).toFixed(2)} has been credited back to the customer's wallet.
-                                        </p>
-                                        <p className="text-xs text-emerald-600 mt-1 font-mono">{order.refundId}</p>
-                                    </div>
-                                </div>
-                            );
-                        }
-
-                        // ── Default: standard refund management (Razorpay / COD) ──
-                        const paymentStatusLabel = refundFailed
-                            ? "Refund Failed"
-                            : normalizedPaymentStatus === "refund_pending"
-                                ? "Refund Pending"
-                                : normalizedPaymentStatus === "refunded"
-                                    ? "Refunded"
-                                    : normalizedPaymentStatus === "paid"
-                                        ? "Paid"
-                                        : "Unpaid";
-
-                        return (
-                            <>
-                                <Info label="Payment Status" value={paymentStatusLabel} />
-                                <button
-                                    type="button"
-                                    onClick={handleProcessRefund}
-                                    disabled={updating || !canProcessRefund}
-                                    className={`mt-2 inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-60 ${
-                                        refundFailed
-                                            ? "bg-rose-600 hover:bg-rose-700"
-                                            : isRefundProcessing
-                                                ? "bg-amber-500"
-                                                : "bg-emerald-600 hover:bg-emerald-700"
-                                    }`}
-                                >
-                                    {normalizedPaymentStatus === "refunded"
-                                        ? "Refunded"
-                                        : refundFailed
-                                            ? "Retry Refund"
-                                            : isRefundProcessing
-                                                ? "Refund Processing..."
-                                                : "Process Refund"}
-                                </button>
-                                {!canProcessRefund && normalizedPaymentStatus !== "refunded" ? (
-                                    <p className="text-xs text-gray-500 mt-2">
-                                        Refund is available only for cancelled paid orders.
-                                    </p>
-                                ) : null}
-                            </>
-                        );
-                    })()}
-                </Card>
+                {/* Simple Bank Refund Trigger for Admin */}
+                {isSplit && !order.refundProcessed && normalizedPaymentStatus !== "refunded" && (
+                    <Card title="Refund Operations">
+                        <div className="p-4 border border-gray-200 rounded-lg bg-gray-50 flex items-center justify-between">
+                            <div>
+                                <p className="font-semibold text-gray-900 text-sm">Process Bank Refund</p>
+                                <p className="text-xs text-gray-600 mt-1">Initiate Razorpay transfer for UPI portion</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleProcessRefund}
+                                disabled={updating || !canProcessRefund}
+                                className="inline-flex items-center rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+                            >
+                                {isRefundProcessing ? "Processing..." : "Process Bank Refund"}
+                            </button>
+                        </div>
+                    </Card>
+                )}
 
                 <Card title="Shipping Address">
                     <p className="text-sm text-gray-700 leading-relaxed">

@@ -160,6 +160,8 @@ router.get("/orders", protect, authorizeRoles("admin"), async (req, res) => {
         refundEstimatedCompletionDate: o.refundEstimatedCompletionDate || null,
         walletAmount: Number(o.walletAmount || 0),
         razorpayAmount: Number(o.razorpayAmount || 0),
+        walletAmountRefunded: Number(o.walletAmountRefunded || 0),
+        razorpayAmountRefunded: Number(o.razorpayAmountRefunded || 0),
         walletRefunded: Boolean(o.walletRefunded),
       };
     });
@@ -268,6 +270,8 @@ router.get("/orders/:orderId", protect, authorizeRoles("admin"), async (req, res
       trackingUrl: toTrackingUrl(order.shiprocketAwb, order.trackingUrl),
       walletAmount: Number(order.walletAmount || 0),
       razorpayAmount: Number(order.razorpayAmount || 0),
+      walletAmountRefunded: Number(order.walletAmountRefunded || 0),
+      razorpayAmountRefunded: Number(order.razorpayAmountRefunded || 0),
       walletRefunded: Boolean(order.walletRefunded),
       userWalletBalance: userWalletBalance,
     };
