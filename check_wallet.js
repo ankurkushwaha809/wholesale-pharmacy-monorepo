@@ -32,6 +32,7 @@ async function checkWallet() {
     orders.forEach(o => {
       console.log(`- Order ${o._id}: Total ₹${o.totalAmount}, Status ${o.status}`);
       console.log(`  > Wallet Paid: ₹${o.walletAmount}, Online Paid: ₹${o.razorpayAmount}`);
+      console.log(`  > Razorpay Payment ID: ${o.razorpayPaymentId || 'N/A'}`);
       console.log(`  > Wallet Refunded (Field): ₹${o.walletAmountRefunded || 0}`);
       console.log(`  > Items:`);
       o.items.forEach(i => {

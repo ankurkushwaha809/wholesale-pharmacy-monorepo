@@ -2402,14 +2402,14 @@ export const cancelMyOrder = async (req, res) => {
           refundAmount // Passing the reduced amount
         );
 
-        // Sync refund fields
-        Object.assign(order, {
-          paymentStatus: refundedOrder.paymentStatus,
-          refundStatus: refundedOrder.refundStatus,
-          refundAmount: refundedOrder.refundAmount,
-          refundId: refundedOrder.refundId,
-          walletRefunded: refundedOrder.walletRefunded,
-        });
+        // Sync ALL refund fields including tracking pools to prevent stale overwrite
+        if (refundedOrder) {
+          const refreshed = await Order.findById(order._id).lean();
+          if (refreshed) {
+             Object.assign(order, refreshed);
+             order.isNew = false;
+          }
+        }
       } catch (refundErr) {
         order.paymentStatus = "refund_pending";
         order.refundStatus = "failed";
@@ -2536,8 +2536,16 @@ export const cancelOrderItem = async (req, res) => {
           Number(item.lineTotal || 0), // 7th: customRefundAmount
           item                        // 8th: targetItem
         );
-        refundProcessed = true;
-        // The processRefundInternal saves the order, so we refetch or use updatedOrder
+        
+        // Sync to prevent stale overwrite
+        if (updatedOrder) {
+          refundProcessed = true;
+          const refreshed = await Order.findById(order._id).lean();
+          if (refreshed) {
+             Object.assign(order, refreshed);
+             order.isNew = false;
+          }
+        }
       } catch (refundErr) {
         console.error("[PARTIAL_REFUND_FAILED]", refundErr);
         order.paymentStatus = "refund_pending";
@@ -2798,7 +2806,14 @@ export const updateBulkOrderStatus = async (req, res) => {
             try {
               // Ensure order is saved with CANCELLED status before refund
               await order.save();
-              await processRefundInternal(order, req.user?._id || null, req.user?._id || null, req.headers, req.ip, previousStatus);
+              const updatedOrder = await processRefundInternal(order, req.user?._id || null, req.user?._id || null, req.headers, req.ip, previousStatus);
+              if (updatedOrder) {
+                const refreshed = await Order.findById(order._id).lean();
+                if (refreshed) {
+                   Object.assign(order, refreshed);
+                   order.isNew = false;
+                }
+              }
             } catch (refundErr) {
               console.error(`[BULK_CANCEL_REFUND_FAILED] Order: ${orderId}`, refundErr);
             }
@@ -3400,8 +3415,8 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
     lockedOrder.refundGatewayAmount = refundedViaRazorpay;
     
     // Update global pools
-    lockedOrder.walletAmountRefunded = (lockedOrder.walletAmountRefunded || 0) + refundedToWallet;
-    lockedOrder.razorpayAmountRefunded = (lockedOrder.razorpayAmountRefunded || 0) + refundedViaRazorpay;
+    lockedOrder.walletAmountRefunded = roundCurrency((lockedOrder.walletAmountRefunded || 0) + refundedToWallet);
+    lockedOrder.razorpayAmountRefunded = roundCurrency((lockedOrder.razorpayAmountRefunded || 0) + refundedViaRazorpay);
 
     lockedOrder.refundInProgress = false;
     
