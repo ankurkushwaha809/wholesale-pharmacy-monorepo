@@ -114,197 +114,79 @@ const WalletPaymentSection = ({ order }) => {
   const razorpayAmount = Number(order?.razorpayAmount || 0);
   const walletAmountRefunded = Number(order?.walletAmountRefunded || 0);
   const razorpayAmountRefunded = Number(order?.razorpayAmountRefunded || 0);
-  const hasCancelledItems = (order?.items || []).some(item => item.isCancelled);
   const totalPaid = walletAmount + razorpayAmount;
   const totalRefunded = walletAmountRefunded + razorpayAmountRefunded;
-  const netPaid = totalPaid - totalRefunded;
+  const remainingValue = totalPaid - totalRefunded;
 
-  // Only render if wallet was actually used
-  if (walletAmount <= 0) return null;
+  if (totalPaid <= 0) return null;
 
   const isSplit = walletAmount > 0 && razorpayAmount > 0;
-  const walletRefunded = Boolean(order?.walletRefunded) || walletAmountRefunded >= walletAmount;
-  const refundId = String(order?.refundId || "");
-  const isWalletRefundId = refundId.startsWith("WALLET-");
   const refundCreditStatus = String(order?.refundCreditStatus || "none").toLowerCase();
-  const refundGatewayStatus = String(order?.refundGatewayStatus || "").toLowerCase();
-  const isCancelled = String(order?.status || "").toUpperCase() === "CANCELLED";
-
-  const walletBadge = getWalletBadge(walletRefunded);
-  const bankBadge = getBankBadge(refundCreditStatus, refundGatewayStatus);
 
   return (
-    <div className="space-y-6">
-      {/* ── 📊 Financial Overview (MNC Standard Ledger) ── */}
-      <div className="bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-indigo-600 flex items-center justify-center shadow-indigo-100 shadow-lg">
-              <Wallet size={20} className="text-white" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-slate-900">Financial Summary</h3>
-              <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Payment & Refund Ledger</p>
-            </div>
-          </div>
-          {isSplit && (
-            <span className="px-3 py-1 bg-indigo-50 text-indigo-700 text-[10px] font-bold rounded-full border border-indigo-100 uppercase tracking-widest">
-              Split Payment
-            </span>
-          )}
+    <div className="space-y-4">
+      {/* ── Direct Refund Tracker Card ── */}
+      <div className="bg-white rounded-xl border-2 border-indigo-100 overflow-hidden shadow-sm">
+        <div className="px-5 py-3 bg-indigo-50/50 border-b border-indigo-100 flex justify-between items-center">
+           <h3 className="text-sm font-bold text-indigo-900 flex items-center gap-2">
+             <Wallet size={16} /> Refund & Payment Tracker
+           </h3>
+           <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">
+             Order Status: {String(order.status || "PLACED").toUpperCase()}
+           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
-          {/* Total Paid Column */}
-          <div className="p-6 bg-white">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Total Committed</p>
-            <p className="text-2xl font-black text-slate-900">{formatAmount(totalPaid)}</p>
-            <div className="mt-4 space-y-2">
-              <div className="flex justify-between text-xs">
-                <span className="text-slate-500 font-medium">Wallet Portion</span>
-                <span className="text-slate-900 font-bold">{formatAmount(walletAmount)}</span>
-              </div>
-              {isSplit && (
-                <div className="flex justify-between text-xs">
-                  <span className="text-slate-500 font-medium">Online (Bank)</span>
-                  <span className="text-slate-900 font-bold">{formatAmount(razorpayAmount)}</span>
-                </div>
-              )}
-            </div>
+        <div className="p-5 space-y-4">
+          {/* Main Totals */}
+          <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+             <div>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">Original Order Total</p>
+                <p className="text-xl font-black text-gray-900">₹{totalPaid.toFixed(2)}</p>
+             </div>
+             <div className="text-right">
+                <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-tighter">Total Refunded So Far</p>
+                <p className="text-xl font-black text-emerald-600">₹{totalRefunded.toFixed(2)}</p>
+             </div>
           </div>
 
-          {/* Refunded Column */}
-          <div className="p-6 bg-emerald-50/30">
-            <p className="text-xs font-bold text-emerald-600 uppercase tracking-widest mb-1">Total Refunded</p>
-            <p className="text-2xl font-black text-emerald-700">{formatAmount(totalRefunded)}</p>
-            <div className="mt-4 space-y-2">
-              <div className="flex justify-between text-xs">
-                <span className="text-emerald-600 font-medium">Wallet Credited</span>
-                <span className="text-emerald-700 font-bold">+{formatAmount(walletAmountRefunded)}</span>
-              </div>
-              {razorpayAmountRefunded > 0 && (
-                <div className="flex justify-between text-xs">
-                  <span className="text-emerald-600 font-medium">Bank Credited</span>
-                  <span className="text-emerald-700 font-bold">+{formatAmount(razorpayAmountRefunded)}</span>
-                </div>
-              )}
-            </div>
+          {/* Refund Breakdown - Exactly what user asked for */}
+          <div className="grid grid-cols-2 gap-4">
+             <div className="p-3 bg-purple-50 rounded-lg border border-purple-100">
+                <p className="text-[10px] font-bold text-purple-600 uppercase mb-1">Wallet Refunded</p>
+                <p className="text-lg font-black text-purple-900">₹{walletAmountRefunded.toFixed(2)}</p>
+                <p className="text-[9px] text-purple-500 mt-1">Credited to customer wallet</p>
+             </div>
+             <div className="p-3 bg-teal-50 rounded-lg border border-teal-100">
+                <p className="text-[10px] font-bold text-teal-600 uppercase mb-1">Bank Refunded</p>
+                <p className="text-lg font-black text-teal-900">₹{razorpayAmountRefunded.toFixed(2)}</p>
+                <p className="text-[9px] text-teal-500 mt-1">
+                   {refundCreditStatus === "credited" ? "Credited to Bank Account" : "Processing by Gateway"}
+                </p>
+             </div>
           </div>
 
-          {/* Net Column */}
-          <div className="p-6 bg-slate-900">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1 text-indigo-300">Net Active Value</p>
-            <p className="text-2xl font-black text-white">{formatAmount(netPaid)}</p>
-            <p className="text-[10px] text-slate-400 mt-2 font-medium">Value of remaining items in order</p>
+          {/* Net Remaining */}
+          <div className="pt-3 flex justify-between items-center text-sm font-bold text-gray-600">
+             <span>Net Active Order Value:</span>
+             <span className="text-gray-900">₹{remainingValue.toFixed(2)}</span>
           </div>
+        </div>
+
+        {/* Payment Source Reference (Small) */}
+        <div className="px-5 py-2 bg-gray-50 border-t border-gray-100 flex gap-4 text-[9px] text-gray-400 font-medium">
+           <span>Paid via Wallet: ₹{walletAmount.toFixed(2)}</span>
+           {isSplit && <span>Paid via Bank: ₹{razorpayAmount.toFixed(2)}</span>}
         </div>
       </div>
 
-      {/* ── Detailed Refund Streams ── */}
-      {(isCancelled || hasCancelledItems) && (
-        <div className="grid grid-cols-1 gap-6">
-          {/* ── 💜 Wallet Refund Stream ── */}
-          {(walletAmountRefunded > 0 || !walletRefunded) && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
-                    <CheckCircle size={16} className="text-indigo-600" />
-                  </div>
-                  <h4 className="font-bold text-slate-800 text-sm">Wallet Refund Stream</h4>
-                </div>
-                <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider border ${walletBadge.bg} ${walletBadge.text} ${walletBadge.border}`}>
-                  {walletBadge.label}
-                </span>
-              </div>
-
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-6">
-                   <div>
-                      <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">Amount Credited</p>
-                      <p className="text-xl font-black text-indigo-600 mt-1">{formatAmount(walletAmountRefunded)}</p>
-                   </div>
-                   <div className="text-right text-xs text-slate-500 space-y-1 font-medium">
-                      <p>Refund ID: <span className="font-bold text-slate-900">{refundId || "WALLET-CREDIT"}</span></p>
-                      <p>Speed: <span className="text-emerald-600 font-bold italic">Instant</span></p>
-                   </div>
-                </div>
-
-                {walletAmountRefunded > 0 ? (
-                  <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3 flex items-start gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shrink-0 mt-0.5">
-                      <CheckCircle size={12} className="text-white" />
-                    </div>
-                    <div className="text-xs">
-                      <p className="font-bold text-emerald-900">Settlement Complete</p>
-                      <p className="text-emerald-700 mt-1">₹{walletAmountRefunded.toFixed(2)} has been added to the customer's wallet balance. They can use this for their next purchase immediately.</p>
-                      {order?.refundCreditedAt && <p className="text-[10px] text-emerald-500 mt-1">Ref ID: {refundId} · {formatDate(order.refundCreditedAt)}</p>}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="rounded-lg bg-blue-50 border border-blue-100 p-3 flex items-start gap-3">
-                    <Clock size={16} className="text-blue-600 mt-0.5 shrink-0 animate-pulse" />
-                    <div className="text-xs">
-                      <p className="font-bold text-blue-900">Credit in Progress</p>
-                      <p className="text-blue-700 mt-1">Partial refund is being calculated and will reflect in the wallet history shortly.</p>
-                    </div>
-                  </div>
-                )}
-              </div>
+      {/* Actionable items for Bank refund if pending */}
+      {isSplit && razorpayAmountRefunded < razorpayAmount && (
+         <div className="px-4 py-2 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between">
+            <div className="flex items-center gap-2 text-[10px] font-bold text-amber-800 uppercase">
+               <Clock size={14} /> Bank Refund is Pending
             </div>
-          )}
-
-          {/* ── 🏦 Bank Transfer Stream ── */}
-          {isSplit && (razorpayAmountRefunded > 0 || String(order.refundStatus || "").toLowerCase() === "processing") && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center">
-                    <Building2 size={16} className="text-teal-600" />
-                  </div>
-                  <h4 className="font-bold text-slate-800 text-sm">Bank Transfer Stream</h4>
-                </div>
-                <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider border ${bankBadge.bg} ${bankBadge.text} ${bankBadge.border}`}>
-                  {bankBadge.label}
-                </span>
-              </div>
-
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-6">
-                   <div>
-                      <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">Amount to Bank</p>
-                      <p className="text-xl font-black text-teal-600 mt-1">{formatAmount(razorpayAmountRefunded)}</p>
-                   </div>
-                   <div className="text-right text-xs text-slate-500 space-y-1 font-medium">
-                      <p>Payment ID: <span className="font-bold text-slate-900">{order?.razorpayPaymentId || "—"}</span></p>
-                      <p>Method: <span className="font-bold text-slate-900">Source (Bank/UPI)</span></p>
-                   </div>
-                </div>
-
-                <div className={`rounded-lg p-3 flex items-start gap-3 border ${
-                  refundCreditStatus === "credited" ? "bg-emerald-50 border-emerald-100" : "bg-blue-50 border-blue-100"
-                }`}>
-                  {refundCreditStatus === "credited" ? (
-                    <CheckCircle size={16} className="text-emerald-600 mt-0.5 shrink-0" />
-                  ) : (
-                    <Clock size={16} className="text-blue-600 mt-0.5 shrink-0 animate-pulse" />
-                  )}
-                  <div className="text-xs">
-                    <p className={`font-bold ${refundCreditStatus === "credited" ? "text-emerald-900" : "text-blue-900"}`}>
-                      {refundCreditStatus === "credited" ? "Bank Settlement Complete" : "Gateway Processing"}
-                    </p>
-                    <p className={`${refundCreditStatus === "credited" ? "text-emerald-700" : "text-blue-700"} mt-1`}>
-                      {refundCreditStatus === "credited" 
-                        ? `₹${razorpayAmountRefunded.toFixed(2)} has been successfully credited to the original payment source.`
-                        : `Razorpay is routing ₹${razorpayAmountRefunded.toFixed(2)} back to the customer's bank account. This typically reflects in 5-7 working days.`
-                      }
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+            <p className="text-[10px] text-amber-700 italic">Remaining bank pool: ₹{(razorpayAmount - razorpayAmountRefunded).toFixed(2)}</p>
+         </div>
       )}
     </div>
   );
