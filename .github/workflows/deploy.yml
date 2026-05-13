@@ -73,6 +73,7 @@ jobs:
             PM2_NAME="KureMedi_Backend"
             echo "Stopping and starting $PM2_NAME to force new path..."
             pm2 delete "$PM2_NAME" || true
+            cd backend
             pm2 start index.js --name "$PM2_NAME"
 
             pm2 save
