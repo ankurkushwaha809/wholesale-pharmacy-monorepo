@@ -512,7 +512,10 @@ const OrderDetail = () => {
                         return <Info label="Payment Status" value={psLabel} />;
                     })()}
 
-                    <Info label="Total Amount" value={`₹${order.totalAmt}`} />
+                    <Info 
+                        label="Total Amount" 
+                        value={`₹${(order.items || order.cartItems || []).reduce((sum, item) => sum + (item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))), 0).toLocaleString('en-IN')}`} 
+                    />
                     <Info label="Total Weight (Calculated)" value={order.totalWeight != null ? `${Number(order.totalWeight).toFixed(3)} kg` : "—"} />
                     <Info label="Status" value={(order.status || "PLACED").toUpperCase()} />
 
@@ -1048,7 +1051,9 @@ const OrderDetail = () => {
                 <div className="flex justify-end p-4 border-t">
                     <div className="text-right">
                         <p className="text-gray-500 text-sm">Grand Total</p>
-                        <p className="text-xl font-bold">₹{order.totalAmt}</p>
+                        <p className="text-xl font-bold">
+                            ₹{(order.items || order.cartItems || []).reduce((sum, item) => sum + (item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))), 0).toLocaleString('en-IN')}
+                        </p>
                     </div>
                 </div>
             </div>
