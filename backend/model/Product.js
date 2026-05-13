@@ -199,6 +199,12 @@ const productSchema = new mongoose.Schema(
       min: 1,
     },
     
+    soldCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    
 
     // 🔘 Status Flags
     isActive: {

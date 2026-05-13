@@ -55,7 +55,7 @@ router.post("/bulk", protect, authorizeRoles("admin"), bulkImportProducts);
 // 📖 READ All Products (populate category & brand). Query: ?category=name|?categoryId=id|?brand=name|?brandId=id
 router.get("/", async (req, res) => {
   try {
-    const { category, categoryId, brand, brandId, search } = req.query;
+    const { category, categoryId, brand, brandId, search, sort } = req.query;
     const hasPagination = req.query.limit != null || req.query.skip != null;
     const limit = Math.max(1, Math.min(Number(req.query.limit) || 24, 60));
     const skip = Math.max(0, Number(req.query.skip) || 0);
@@ -84,9 +84,11 @@ router.get("/", async (req, res) => {
       if (b) filter.brand = b._id;
     }
 
+    const sortOption = sort === "bestseller" ? { soldCount: -1 } : { createdAt: -1 };
+
     const cacheKey = hasPagination
-      ? `products:list:${JSON.stringify({ category, categoryId, brand, brandId, search, activeOnly: true, limit, skip })}`
-      : `products:list:${JSON.stringify({ category, categoryId, brand, brandId, search, activeOnly: true })}`;
+      ? `products:list:${JSON.stringify({ category, categoryId, brand, brandId, search, sort, activeOnly: true, limit, skip })}`
+      : `products:list:${JSON.stringify({ category, categoryId, brand, brandId, search, sort, activeOnly: true })}`;
 
     const cached = getCachedValue(cacheKey);
     if (cached) return res.json(cached);
@@ -94,7 +96,7 @@ router.get("/", async (req, res) => {
     const query = Product.find(filter)
       .populate("category", "name description image")
       .populate("brand", "name logo")
-      .sort({ createdAt: -1 });
+      .sort(sortOption);
 
     if (hasPagination) {
       const total = await Product.countDocuments(filter);

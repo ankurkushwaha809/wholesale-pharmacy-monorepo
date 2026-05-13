@@ -249,7 +249,7 @@ export const placeOrder = async (req, res) => {
 
         const updated = await Product.findOneAndUpdate(
           { _id: product._id, stockQuantity: { $gte: qty } },
-          { $inc: { stockQuantity: -qty } },
+          { $inc: { stockQuantity: -qty, soldCount: qty } },
           { new: true }
         );
 

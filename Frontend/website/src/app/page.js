@@ -103,6 +103,7 @@ const HomePage = () => {
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
   const [products, setProducts] = useState([]);
+  const [bestSellingProducts, setBestSellingProducts] = useState([]);
   const [bannerSlides, setBannerSlides] = useState([]);
   const [bannerIndex, setBannerIndex] = useState(0);
 
@@ -138,15 +139,8 @@ const HomePage = () => {
 
   // Fetch Data Incrementally
   const bestSelling = useMemo(() => {
-    return [...(products || [])].sort((a, b) => {
-      const dA = a.discountPercent ?? 0;
-      const dB = b.discountPercent ?? 0;
-      if (dB !== dA) return dB - dA;
-      return (
-        (b.sellingPrice ?? b.price ?? 0) - (a.sellingPrice ?? a.price ?? 0)
-      );
-    });
-  }, [products]);
+    return bestSellingProducts;
+  }, [bestSellingProducts]);
 
   const newArrivals = useMemo(() => {
     return [...(products || [])].sort((a, b) => {
@@ -295,6 +289,14 @@ const HomePage = () => {
         if (list.length < 12) setHasMoreProducts(false);
       })
       .catch(() => setProductsLoading(false));
+
+    // 5. Best Selling Products
+    getProducts({ limit: 10, sort: "bestseller" })
+      .then((res) => {
+        const list = Array.isArray(res?.products) ? res.products : Array.isArray(res) ? res : [];
+        setBestSellingProducts(list);
+      })
+      .catch((err) => console.error("Best selling fetch failed", err));
   }, [getCategories, getBrands, getProducts, getMarketingBanners, getImageUrl]);
 
   const loadMoreProducts = useCallback(async () => {
@@ -704,6 +706,7 @@ const HomePage = () => {
               isInWishlist={isInWishlist}
               token={token}
               user={user}
+              showRanking={true}
             />
             <ProductCarousel
               title="New added medicine"
@@ -828,6 +831,7 @@ const ProductCarousel = ({
   isInWishlist,
   token,
   user,
+  showRanking = false,
 }) => {
   const scrollRef = useRef(null);
 
@@ -918,6 +922,7 @@ const ProductCarousel = ({
                     ? `${product.discountPercent}% OFF`
                     : ""
                 }
+                ranking={showRanking ? idx + 1 : null}
               />
             </div>
           );

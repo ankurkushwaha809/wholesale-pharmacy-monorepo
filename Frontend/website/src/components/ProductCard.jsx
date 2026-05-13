@@ -30,6 +30,7 @@ export const ProductCard = ({
   imageUrl,
   showBadge = false,
   badgeText = "",
+  ranking = null,
 }) => {
   const outOfStock = (product.stockQuantity ?? 1) <= 0;
   const productName = product.productName || product.name || "Product";
@@ -55,9 +56,15 @@ export const ProductCard = ({
         className="product-card-img-link"
         aria-label={`View ${productName}`}
       >
-        {/* Discount Badge */}
         {showBadge && badgeText && (
           <span className="product-card-badge">{badgeText}</span>
+        )}
+
+        {/* Ranking Badge */}
+        {ranking && (
+          <span className={`product-card-rank ${ranking <= 3 ? `product-card-rank-${ranking}` : ""}`}>
+            #{ranking} Bestseller
+          </span>
         )}
 
         {typeof imageUrl === "string" && imageUrl.trim() !== "" ? (

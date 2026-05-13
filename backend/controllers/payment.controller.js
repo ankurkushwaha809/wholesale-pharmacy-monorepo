@@ -174,7 +174,10 @@ async function finalizePaidOrder({ order, userId, paymentId, bank, vpa }) {
     const productId = product?._id || product;
     if (productId) {
       await Product.findByIdAndUpdate(productId, {
-        $inc: { stockQuantity: -item.quantity },
+        $inc: { 
+          stockQuantity: -Number(item.quantity || 1),
+          soldCount: Number(item.quantity || 1)
+        },
       });
     }
   }

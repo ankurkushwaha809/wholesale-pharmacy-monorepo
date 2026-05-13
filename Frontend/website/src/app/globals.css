@@ -150,6 +150,34 @@ input[type="number"]::-webkit-inner-spin-button {
   letter-spacing: 0.02em;
 }
 
+/* Ranking badge */
+.product-card-rank {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #3b82f6; /* Default Blue */
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  z-index: 10;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+.product-card-rank-1 {
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%); /* Gold */
+}
+
+.product-card-rank-2 {
+  background: linear-gradient(135deg, #94a3b8 0%, #475569 100%); /* Silver */
+}
+
+.product-card-rank-3 {
+  background: linear-gradient(135deg, #d97706 0%, #92400e 100%); /* Bronze */
+}
+
 /* Body */
 .product-card-body {
   display: flex;
