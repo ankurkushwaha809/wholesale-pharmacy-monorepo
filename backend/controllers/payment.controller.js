@@ -3529,7 +3529,9 @@ export const processOrderRefund = async (req, res) => {
       });
     }
 
-    if (order.refundProcessed || String(order.paymentStatus || "").toLowerCase() === "refunded") {
+    // Only block if fully refunded AND no remaining bank pool
+    const remainingBankCheck = roundCurrency(Math.max(0, (order.razorpayAmount || 0) - Number(order.razorpayAmountRefunded || 0)));
+    if ((order.refundProcessed || String(order.paymentStatus || "").toLowerCase() === "refunded") && remainingBankCheck <= 0) {
       order.refundInProgress = false;
       await order.save();
       return res.json({
@@ -3558,6 +3560,16 @@ export const processOrderRefund = async (req, res) => {
     let gatewayRefundAmount = remainingBankPool;
 
     const shouldRefundGateway = gatewayRefundAmount > 0;
+
+    // Resolve Razorpay payment ID
+    let paymentIdForRefund = String(order.razorpayPaymentId || "").trim();
+    if (!paymentIdForRefund && shouldRefundGateway) {
+      const resolved = await resolveRazorpayPaymentForRefund(order);
+      if (resolved.paymentId) {
+        paymentIdForRefund = resolved.paymentId;
+        order.razorpayPaymentId = resolved.paymentId;
+      }
+    }
 
     let refundedViaRazorpay = 0;
     let refundedToWallet = 0;
