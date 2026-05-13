@@ -236,11 +236,11 @@ export default function RefundPage() {
     const razorpayAmount = Number(order?.razorpayAmount || 0);
     const refundId = selectedItem?.refundId || order?.refundId || "";
     
-    const isRazorpayRefund = String(refundId).startsWith("rfnd_") || razorpayAmount > 0;
+    const isRazorpayRefund = String(refundId).startsWith("rfnd_") || (razorpayAmount > 0 && !String(refundId).startsWith("WALLET-"));
     const isWalletDone = order?.walletRefunded || String(refundId).startsWith("WALLET-");
     
-    const isWalletOnly = walletAmount > 0 && !isRazorpayRefund;
-    const isSplit = walletAmount > 0 && isRazorpayRefund;
+    const isWalletOnly = String(refundId).startsWith("WALLET-") || (walletAmount > 0 && !isRazorpayRefund);
+    const isSplit = walletAmount > 0 && isRazorpayRefund && !String(refundId).startsWith("WALLET-");
 
     const refundMethod = isWalletOnly
         ? 'Kure Medi Wallet'
