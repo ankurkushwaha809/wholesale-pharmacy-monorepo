@@ -505,9 +505,11 @@ export default function OrderedProductsPage() {
                                                                 );
                                                             })()}
                                                         </div>
-                                                    </div>
+                                                    );
+                                                })}
+                                            </div>
 
-                                                    <div className="flex items-center gap-3">
+                                            <div className="flex items-center gap-3">
                                                         {status === 'PLACED' || status === 'CONFIRMED' || status === 'DISPATCHED' ? (
                                                             <button
                                                                 onClick={() => handleCancelOrder(order)}
@@ -626,8 +628,8 @@ export default function OrderedProductsPage() {
                                         </div>
                                     );
                                 })}
-                    </div>
-                )}
+                            </div>
+                        )}
             </div>
 
             {/* Enhanced Tracking Modal */}
