@@ -2309,6 +2309,29 @@ export const cancelMyOrderPreview = async (req, res) => {
       });
     }
 
+    // NEW: Check for cancellation limits
+    const nonCancellableItems = [];
+    const activeItems = (order.items || []).filter(i => !i.isCancelled);
+    if (activeItems.length > 0) {
+      const pIds = activeItems.map(i => i.product?._id || i.product);
+      const productListData = await Product.find({ _id: { $in: pIds } }).lean();
+      const now = new Date();
+      const orderDate = new Date(order.createdAt);
+      const diffDays = (now - orderDate) / (1000 * 60 * 60 * 24);
+
+      for (const item of activeItems) {
+        const pData = productListData.find(p => String(p._id) === String(item.product?._id || item.product));
+        if (pData && pData.cancellationLimitDays > 0 && diffDays > pData.cancellationLimitDays) {
+          nonCancellableItems.push({
+            productId: item.product?._id || item.product,
+            productName: pData.productName,
+            limitDays: pData.cancellationLimitDays,
+            daysElapsed: Math.floor(diffDays)
+          });
+        }
+      }
+    }
+
     let canCancelFree = true;
     let shippingCharge = order.shiprocketChargeAmount || order.shiprocketCourierRate || order.shippingCharge || 0;
     let shiprocketStatus = null;
@@ -2335,9 +2358,13 @@ export const cancelMyOrderPreview = async (req, res) => {
       canCancelFree,
       shippingCharge,
       shiprocketStatus,
-      message: canCancelFree 
-        ? "Cancellation is free." 
-        : `Order already picked up. ₹${shippingCharge} shipping charges will be deducted.`
+      nonCancellableItems,
+      isCancellable: nonCancellableItems.length === 0,
+      message: nonCancellableItems.length > 0
+        ? `Cancellation period expired for some items.`
+        : (canCancelFree 
+            ? "Cancellation is free." 
+            : `Order already picked up. ₹${shippingCharge} shipping charges will be deducted.`)
     });
   } catch (err) {
     console.error("Error in cancel preview:", err);
@@ -2428,6 +2455,26 @@ export const cancelMyOrder = async (req, res) => {
         message: `Order cannot be cancelled in ${previousStatus} stage.`,
         code: "INVALID_CANCELLATION_STAGE",
       });
+    }
+
+    // NEW: Product-specific cancellation limit check for all active items
+    const activeItems = (order.items || []).filter(i => !i.isCancelled);
+    if (activeItems.length > 0) {
+      const pIds = activeItems.map(i => i.product?._id || i.product);
+      const productListData = await Product.find({ _id: { $in: pIds } }).lean();
+      const now = new Date();
+      const orderDate = new Date(order.createdAt);
+      const diffDays = (now - orderDate) / (1000 * 60 * 60 * 24);
+
+      for (const item of activeItems) {
+        const pData = productListData.find(p => String(p._id) === String(item.product?._id || item.product));
+        if (pData && pData.cancellationLimitDays > 0 && diffDays > pData.cancellationLimitDays) {
+          return res.status(400).json({ 
+            message: `Entire order cannot be cancelled. Item "${pData.productName}" is past its ${pData.cancellationLimitDays}-day cancellation window.`,
+            code: "CANCELLATION_WINDOW_EXPIRED"
+          });
+        }
+      }
     }
 
     // 1. Check if it's free to cancel (post-dispatch only)
@@ -2711,6 +2758,21 @@ export const cancelMyOrderItem = async (req, res) => {
 
     if (item.isCancelled) {
       return res.status(400).json({ message: "Item is already cancelled" });
+    }
+
+    // NEW: Product-specific cancellation limit check
+    const productData = await Product.findById(item.product?._id || item.product).lean();
+    if (productData && productData.cancellationLimitDays > 0) {
+      const orderDate = new Date(order.createdAt);
+      const now = new Date();
+      const diffDays = (now - orderDate) / (1000 * 60 * 60 * 24);
+      
+      if (diffDays > productData.cancellationLimitDays) {
+        return res.status(400).json({ 
+          message: `Cancellation period for ${productData.productName || 'this item'} has expired (${productData.cancellationLimitDays} day limit).`,
+          code: "CANCELLATION_WINDOW_EXPIRED"
+        });
+      }
     }
 
     const previousStatus = normalizeOrderStatus(order.status || order.orderStatus);

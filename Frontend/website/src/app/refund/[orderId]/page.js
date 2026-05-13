@@ -8,7 +8,7 @@ import * as api from '@/api';
 import { flattenOrderedProducts, formatOrderNumber } from '@/utils/orders';
 
 const formatMoney = (value) =>
-    `â‚¹${Number(value || 0).toLocaleString('en-IN', {
+    `₹${Number(value || 0).toLocaleString('en-IN', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     })}`;
@@ -64,7 +64,7 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
     if (isWalletOnly && walletDone) {
         return {
             title: 'Wallet Refund Successful',
-            message: `â‚¹${Number(refundAmount || 0).toFixed(2)} has been credited back to your Kure Medi wallet.`,
+            message: `₹${Number(refundAmount || 0).toFixed(2)} has been credited back to your Kure Medi wallet.`,
             icon: CheckCircle2,
             color: 'emerald',
             statusLabel: 'Wallet Credited',
@@ -75,7 +75,7 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
     if (walletDone || normalizedCredit === 'credited' || normalizedGateway === 'processed') {
         return {
             title: 'Refund Successful',
-            message: `â‚¹${Number(refundAmount || 0).toFixed(2)} has been processed. Check distribution details below.`,
+            message: `₹${Number(refundAmount || 0).toFixed(2)} has been processed. Check distribution details below.`,
             icon: CheckCircle2,
             color: 'emerald',
             statusLabel: 'Completed',

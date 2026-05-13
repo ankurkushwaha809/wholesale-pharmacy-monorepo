@@ -45,6 +45,7 @@ const parseProductBody = (body) => {
   if (obj.minStockLevel !== undefined) obj.minStockLevel = Number(obj.minStockLevel);
   if (obj.minOrderQty !== undefined) obj.minOrderQty = Number(obj.minOrderQty);
   if (obj.weight !== undefined) obj.weight = Number(obj.weight);
+  if (obj.cancellationLimitDays !== undefined) obj.cancellationLimitDays = Number(obj.cancellationLimitDays);
   if (obj.expiryDate !== undefined && obj.expiryDate)
     obj.expiryDate = new Date(obj.expiryDate);
   if (obj.isActive !== undefined)
@@ -170,6 +171,9 @@ export const createProduct = async (req, res) => {
       "isactive": "isActive",
       "prescription required": "prescriptionRequired",
       "prescriptionrequired": "prescriptionRequired",
+      "cancellation limit": "cancellationLimitDays",
+      "cancellationlimit": "cancellationLimitDays",
+      "cancellation days": "cancellationLimitDays",
     };
     const mrp = Number(data.mrp);
     const weight = Number(data.weight);
@@ -309,6 +313,9 @@ const COL_MAP = {
   "safetytextcolor": "safetyTextColor",
   "safety bg color": "safetyBgColor",
   "safetybgcolor": "safetyBgColor",
+  "cancellation limit": "cancellationLimitDays",
+  "cancellationlimit": "cancellationLimitDays",
+  "cancellation days": "cancellationLimitDays",
 };
 
 const toNum = (v) => {
@@ -469,6 +476,7 @@ export const bulkImportProducts = async (req, res) => {
           weight: Math.round(weight * 100) / 100,
           isActive: toBool(obj.isActive) ?? true,
           prescriptionRequired: toBool(obj.prescriptionRequired) ?? false,
+          cancellationLimitDays: toNum(obj.cancellationLimitDays) ?? 0,
           packing: obj.packing,
           packSize: obj.packSize,
         });

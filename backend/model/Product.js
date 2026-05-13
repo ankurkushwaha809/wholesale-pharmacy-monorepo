@@ -198,6 +198,12 @@ const productSchema = new mongoose.Schema(
       default: 1,
       min: 1,
     },
+
+    cancellationLimitDays: {
+      type: Number,
+      default: 0, // 0 means no time limit (can cancel until dispatched)
+      min: 0,
+    },
     
     soldCount: {
       type: Number,
