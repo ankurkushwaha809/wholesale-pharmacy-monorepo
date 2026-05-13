@@ -130,7 +130,9 @@ const HomePage = () => {
 
   const [searchText, setSearchText] = useState("");
   const [isBrandsHovered, setIsBrandsHovered] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState(null);
   const loadMoreTriggerRef = useRef(null);
+  const productsSectionRef = useRef(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -285,8 +287,18 @@ const HomePage = () => {
       })
       .catch(() => setBrandsLoading(false));
 
-    // 4. Initial Products
-    getProducts({ limit: 12 })
+  // 4. Initial & Filtered Products
+  useEffect(() => {
+    setProductsLoading(true);
+    setProductPage(1);
+    setHasMoreProducts(true);
+
+    const params = { limit: 12 };
+    if (selectedCategory) {
+      params.categoryId = selectedCategory._id;
+    }
+
+    getProducts(params)
       .then((prodRes) => {
         const list = Array.isArray(prodRes?.products)
           ? prodRes.products
@@ -300,22 +312,18 @@ const HomePage = () => {
         if (list.length < 12) setHasMoreProducts(false);
       })
       .catch(() => setProductsLoading(false));
-
-    // 5. Best Selling Products
-    getProducts({ limit: 10, sort: "bestseller" })
-      .then((res) => {
-        const list = Array.isArray(res?.products) ? res.products : Array.isArray(res) ? res : [];
-        setBestSellingProducts(list);
-      })
-      .catch((err) => console.error("Best selling fetch failed", err));
-  }, [getCategories, getBrands, getProducts, getMarketingBanners, getImageUrl]);
+  }, [getProducts, selectedCategory]);
 
   const loadMoreProducts = useCallback(async () => {
     if (productsLoading || !hasMoreProducts) return;
     setProductsLoading(true);
     const nextPage = productPage + 1;
     try {
-      const res = await getProducts({ limit: 12, skip: (nextPage - 1) * 12 });
+      const params = { limit: 12, skip: (nextPage - 1) * 12 };
+      if (selectedCategory) {
+        params.categoryId = selectedCategory._id;
+      }
+      const res = await getProducts(params);
       const list = Array.isArray(res?.products)
         ? res.products
         : Array.isArray(res?.data)
@@ -335,7 +343,14 @@ const HomePage = () => {
     } finally {
       setProductsLoading(false);
     }
-  }, [getProducts, hasMoreProducts, productPage, productsLoading]);
+  }, [getProducts, hasMoreProducts, productPage, productsLoading, selectedCategory]);
+
+  const handleCategoryClick = (cat) => {
+    setSelectedCategory(cat);
+    if (productsSectionRef.current) {
+      productsSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   useEffect(() => {
     const target = loadMoreTriggerRef.current;
@@ -640,12 +655,14 @@ const HomePage = () => {
             <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
               Shop by Category
             </h2>
-            <Link
-              href="/categories"
-              className="text-blue-700 hover:text-blue-800 text-sm font-semibold flex items-center gap-1 transition-all"
-            >
-              View All <ChevronRight className="w-4 h-4" />
-            </Link>
+            {selectedCategory && (
+              <button
+                onClick={() => setSelectedCategory(null)}
+                className="text-red-600 bg-red-50 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider hover:bg-red-100 transition-all"
+              >
+                Clear Filter
+              </button>
+            )}
           </div>
           {categoriesLoading ? (
             <SkeletonCategoryRow count={8} />
@@ -653,11 +670,12 @@ const HomePage = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
               {categories.map((cat, idx) => {
                 const color = CATEGORY_COLORS[idx % CATEGORY_COLORS.length];
+                const isActive = selectedCategory?._id === cat._id;
                 return (
-                  <Link
+                  <button
                     key={`category-card-${idx}`}
-                    href={`/categories/${getCategorySlug(cat)}`}
-                    className={`group flex flex-col items-center p-4 rounded-2xl border border-transparent transition-all duration-300 hover:border-slate-200 hover:bg-white hover:shadow-md ${color.bg}`}
+                    onClick={() => handleCategoryClick(cat)}
+                    className={`group flex flex-col items-center p-4 rounded-2xl border transition-all duration-300 hover:shadow-md ${isActive ? "border-blue-500 bg-white ring-2 ring-blue-100 shadow-md scale-105" : `border-transparent ${color.bg} hover:border-slate-200 hover:bg-white`}`}
                   >
                     <div className="w-12 h-12 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
                       <img
@@ -666,10 +684,10 @@ const HomePage = () => {
                         className="h-10 w-10 object-contain"
                       />
                     </div>
-                    <h3 className={`text-[11px] font-bold text-center ${color.text} line-clamp-2 px-1`}>
+                    <h3 className={`text-[11px] font-bold text-center ${isActive ? "text-blue-700" : color.text} line-clamp-2 px-1`}>
                       {cat.name}
                     </h3>
-                  </Link>
+                  </button>
                 );
               })}
             </div>
@@ -736,22 +754,31 @@ const HomePage = () => {
             />
 
             {/* All Products Section */}
-            <section className="pt-8 border-t border-slate-100">
+            <section ref={productsSectionRef} className="pt-8 border-t border-slate-100">
               <div className="flex justify-between items-center mb-8">
                 <div>
                   <h2 className="text-2xl font-bold text-slate-900">
-                    All Products
+                    {selectedCategory ? `${selectedCategory.name} Products` : "All Products"}
                   </h2>
                   <p className="text-sm text-slate-500 mt-1">
-                    Explore our complete pharmacy catalog
+                    {selectedCategory ? `Browsing items in ${selectedCategory.name}` : "Explore our complete pharmacy catalog"}
                   </p>
                 </div>
-                <Link
-                  href="/products"
-                  className="text-blue-700 bg-blue-50 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-blue-100 transition-all"
-                >
-                  View Page <ChevronRight className="w-4 h-4" />
-                </Link>
+                {selectedCategory ? (
+                   <button
+                    onClick={() => setSelectedCategory(null)}
+                    className="text-blue-700 bg-blue-50 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-2 hover:bg-blue-100 transition-all"
+                  >
+                    View All Products <Zap className="w-4 h-4 fill-blue-600" />
+                  </button>
+                ) : (
+                  <Link
+                    href="/products"
+                    className="text-blue-700 bg-blue-50 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-blue-100 transition-all"
+                  >
+                    View Page <ChevronRight className="w-4 h-4" />
+                  </Link>
+                )}
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
