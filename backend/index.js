@@ -167,7 +167,7 @@ app.use((err, req, res, next) => {
 });
 
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", deployedAt: "2026-05-12 19:15:00", version: "1.0.5" });
+  res.json({ status: "ok", deployedAt: "2026-05-13 08:40:00", version: "1.0.6" });
 });
 
 // 404 Handler
