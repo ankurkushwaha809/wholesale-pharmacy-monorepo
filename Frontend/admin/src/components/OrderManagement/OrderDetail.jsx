@@ -481,13 +481,15 @@ const OrderDetail = () => {
                     {(() => {
                         const walletAmt = Number(order.walletAmount || 0);
                         const razorpayAmt = Number(order.razorpayAmount || 0);
+                        const walletRefundedAmt = Number(order.walletAmountRefunded || 0);
+                        const razorpayRefundedAmt = Number(order.razorpayAmountRefunded || 0);
                         const isSplit = walletAmt > 0 && razorpayAmt > 0;
-                        const walletCreditedFlag = Boolean(order.walletRefunded) || (String(order.refundId || "").startsWith("WALLET-") && String(order.refundCreditStatus || "").toLowerCase() === "credited");
+                        const walletCreditedFlag = Boolean(order.walletRefunded) || walletRefundedAmt >= walletAmt;
                         const creditSt = String(order.refundCreditStatus || "none").toLowerCase();
                         const gatewaySt = String(order.refundGatewayStatus || "").toLowerCase();
                         const refundFailed = String(order.refundStatus || "").toLowerCase() === "failed";
-                        if (isSplit && (normalizedPaymentStatus === "refund_pending" || normalizedPaymentStatus === "refunded")) {
-                            const bankLabel = creditSt === "credited" || normalizedPaymentStatus === "refunded" ? "Credited to Bank" : creditSt === "pending_credit" || gatewaySt === "processed" ? "Pending (5-7 days)" : "Processing...";
+                        if (isSplit && (normalizedPaymentStatus === "refund_pending" || normalizedPaymentStatus === "refunded" || walletRefundedAmt > 0 || razorpayRefundedAmt > 0)) {
+                            const bankLabel = creditSt === "credited" || normalizedPaymentStatus === "refunded" ? "Credited to Bank" : creditSt === "pending_credit" || gatewaySt === "processed" ? "Pending (5-7 days)" : razorpayRefundedAmt > 0 ? "Partially Refunded" : "Processing...";
                             const bankColor = creditSt === "credited" || normalizedPaymentStatus === "refunded" ? "text-emerald-700" : creditSt === "pending_credit" ? "text-amber-700" : "text-blue-700";
                             return (
                                 <>
@@ -495,7 +497,9 @@ const OrderDetail = () => {
                                     <div className="pl-3 mb-2 space-y-1 border-l-2 border-purple-200">
                                         <div className="flex justify-between text-sm">
                                             <span className="text-purple-700">💜 Wallet Portion</span>
-                                            <span className={`font-semibold ${walletCreditedFlag ? "text-emerald-700" : "text-blue-600"}`}>{walletCreditedFlag ? "✓ Credited to Wallet" : "Pending"}</span>
+                                            <span className={`font-semibold ${walletRefundedAmt > 0 ? "text-emerald-700" : "text-blue-600"}`}>
+                                                {walletRefundedAmt >= walletAmt ? "✓ Fully Credited" : walletRefundedAmt > 0 ? `₹${walletRefundedAmt.toFixed(2)} Credited` : "Pending"}
+                                            </span>
                                         </div>
                                         <div className="flex justify-between text-sm">
                                             <span className="text-teal-700">🏦 Bank (UPI) Portion</span>
@@ -506,7 +510,7 @@ const OrderDetail = () => {
                             );
                         }
                         let psLabel = "Unpaid";
-                        if (normalizedPaymentStatus === "refund_pending") psLabel = refundFailed ? "Refund Failed" : walletCreditedFlag ? "Wallet Credited" : "Refund Pending";
+                        if (normalizedPaymentStatus === "refund_pending") psLabel = refundFailed ? "Refund Failed" : (walletRefundedAmt > 0 ? "Wallet Credited" : "Refund Pending");
                         else if (normalizedPaymentStatus === "refunded") psLabel = "Refunded";
                         else if (normalizedPaymentStatus === "paid") psLabel = "Paid";
                         return <Info label="Payment Status" value={psLabel} />;
@@ -523,12 +527,15 @@ const OrderDetail = () => {
                     {(() => {
                         const walletAmt = Number(order.walletAmount || 0);
                         const razorpayAmt = Number(order.razorpayAmount || 0);
+                        const walletRefundedAmt = Number(order.walletAmountRefunded || 0);
+                        const razorpayRefundedAmt = Number(order.razorpayAmountRefunded || 0);
                         const isSplit = walletAmt > 0 && razorpayAmt > 0;
-                        const walletCreditedFlag = Boolean(order.walletRefunded);
                         const creditSt = String(order.refundCreditStatus || "none").toLowerCase();
                         const gatewaySt = String(order.refundGatewayStatus || "").toLowerCase();
-                        if (isSplit) {
-                            const bankLabel = creditSt === "credited" ? `✓ ₹${razorpayAmt.toFixed(2)} Credited to Bank` : creditSt === "pending_credit" || gatewaySt === "processed" ? "Pending Credit (5-7 days)" : "Gateway Processing...";
+                        const hasCancellations = (order.items || []).some(i => i.isCancelled);
+
+                        if (isSplit && (hasCancellations || walletRefundedAmt > 0 || razorpayRefundedAmt > 0)) {
+                            const bankLabel = creditSt === "credited" ? `✓ ₹${razorpayRefundedAmt.toFixed(2)} Credited to Bank` : creditSt === "pending_credit" || gatewaySt === "processed" ? "Pending Credit (5-7 days)" : razorpayRefundedAmt > 0 ? `₹${razorpayRefundedAmt.toFixed(2)} Processing` : "Gateway Processing...";
                             const bankColor = creditSt === "credited" ? "text-emerald-700" : creditSt === "pending_credit" ? "text-amber-700" : "text-blue-700";
                             return (
                                 <>
@@ -536,7 +543,9 @@ const OrderDetail = () => {
                                     <div className="pl-3 mb-2 space-y-1 border-l-2 border-teal-200">
                                         <div className="flex justify-between text-sm">
                                             <span className="text-purple-700">💜 Wallet Refund</span>
-                                            <span className={`font-semibold ${walletCreditedFlag ? "text-emerald-700" : "text-blue-600"}`}>{walletCreditedFlag ? `✓ ₹${walletAmt.toFixed(2)} Credited` : "Pending"}</span>
+                                            <span className={`font-semibold ${walletRefundedAmt > 0 ? "text-emerald-700" : "text-blue-600"}`}>
+                                                {walletRefundedAmt > 0 ? `✓ ₹${walletRefundedAmt.toFixed(2)} Credited` : "Pending"}
+                                            </span>
                                         </div>
                                         <div className="flex justify-between text-sm">
                                             <span className="text-teal-700">🏦 Bank Refund (UPI)</span>
@@ -546,6 +555,7 @@ const OrderDetail = () => {
                                 </>
                             );
                         }
+                        if (hasCancellations) return <Info label="Refund Status" value={walletRefundedAmt > 0 ? "Partially Refunded" : "Processing"} />;
                         return <Info label="Refund Status" value={refundLifecycle.label} />;
                     })()}
 
