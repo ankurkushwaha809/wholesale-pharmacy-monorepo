@@ -296,7 +296,7 @@ const HomePage = () => {
 
     const params = { limit: 12 };
     if (selectedCategory) {
-      params.categoryId = selectedCategory._id;
+      params.categoryId = normalizeBrandId(selectedCategory._id);
     }
 
     getProducts(params)
