@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Wallet, CheckCircle, Clock, XCircle, Copy, Building2 } from "lucide-react";
+import { Wallet, CheckCircle, Clock, XCircle, Copy, Building2, CreditCard } from "lucide-react";
 import toast from "react-hot-toast";
 
 const formatDate = (d) => {
@@ -109,7 +109,12 @@ const getBankBadge = (refundCreditStatus, refundGatewayStatus) => {
  *   1. 💜 Wallet Refund  — instant, credited immediately on cancel
  *   2. 🏦 Bank Account Transfer — Razorpay refund, 5-7 working days
  */
-const WalletPaymentSection = ({ order }) => {
+const WalletPaymentSection = ({ 
+  order, 
+  onProcessRefund, 
+  isUpdating, 
+  canProcessRefund 
+}) => {
   const walletAmount = Number(order?.walletAmount || 0);
   const razorpayAmount = Number(order?.razorpayAmount || 0);
   const walletAmountRefunded = Number(order?.walletAmountRefunded || 0);
@@ -180,12 +185,23 @@ const WalletPaymentSection = ({ order }) => {
       </div>
 
       {/* Actionable items for Bank refund if pending */}
-      {isSplit && razorpayAmountRefunded < razorpayAmount && (
-         <div className="px-4 py-2 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between">
-            <div className="flex items-center gap-2 text-[10px] font-bold text-amber-800 uppercase">
-               <Clock size={14} /> Bank Refund is Pending
+      {isSplit && canProcessRefund && (razorpayAmount - razorpayAmountRefunded) > 0.01 && (
+         <div className="mt-4 p-3 bg-teal-50 border border-teal-200 rounded-lg">
+            <div className="flex items-center justify-between gap-3">
+               <div className="flex items-center gap-2 text-[10px] font-bold text-teal-800 uppercase">
+                  <CreditCard size={14} /> Bank Refund Pending
+               </div>
+               <button
+                  onClick={onProcessRefund}
+                  disabled={isUpdating}
+                  className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white text-[11px] font-bold rounded shadow-sm transition-all"
+               >
+                  {isUpdating ? "Processing..." : "Process Bank Refund"}
+               </button>
             </div>
-            <p className="text-[10px] text-amber-700 italic">Remaining bank pool: ₹{(razorpayAmount - razorpayAmountRefunded).toFixed(2)}</p>
+            <p className="text-[10px] text-teal-600 mt-2 italic font-medium">
+               Remaining bank pool: ₹{(razorpayAmount - razorpayAmountRefunded).toFixed(2)}
+            </p>
          </div>
       )}
     </div>

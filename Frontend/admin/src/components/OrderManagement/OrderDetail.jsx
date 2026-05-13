@@ -353,6 +353,22 @@ const OrderDetail = () => {
         }
     };
 
+    const handleProcessRefund = async () => {
+        if (!selectedOrderId || !processOrderRefund) return;
+        setUpdating(true);
+        try {
+            await processOrderRefund(selectedOrderId);
+            toast.success("Refund process initiated successfully");
+            await getOrderById(selectedOrderId).then(res => {
+                if (res?.data) setOrder(res.data);
+            });
+        } catch (error) {
+            toast.error(error?.response?.data?.message || "Failed to process refund");
+        } finally {
+            setUpdating(false);
+        }
+    };
+
     const handleGenerateAwb = async () => {
         if (!selectedOrderId || !generateOrderAwb) return;
         setUpdating(true);
@@ -658,7 +674,12 @@ const OrderDetail = () => {
                 </Card>
 
                 <Card title="Refund & Payment Tracking">
-                    <WalletPaymentSection order={order} />
+                    <WalletPaymentSection 
+                        order={order} 
+                        onProcessRefund={handleProcessRefund}
+                        isUpdating={updating}
+                        canProcessRefund={canProcessRefund}
+                    />
                 </Card>
 
                 {/* Simple Bank Refund Trigger for Admin */}
@@ -769,22 +790,17 @@ const OrderDetail = () => {
                     </tbody>
                 </table>
 
-                <div className="flex justify-end p-4 border-t">
+                <div className="flex justify-end p-4 border-t bg-gray-50/50">
                     <div className="text-right">
-                        <p className="text-gray-500 text-sm">Grand Total</p>
-                        <p className="text-xl font-bold">
-                            ₹{(order.items || order.cartItems || []).reduce((sum, item) => sum + (item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))), 0).toLocaleString('en-IN')}
+                        <p className="text-gray-500 text-xs font-medium uppercase tracking-wider">Grand Total (Active Items)</p>
+                        <p className="text-2xl font-black text-gray-900">
+                            ₹{(order.items || order.cartItems || []).filter(it => !it.isCancelled).reduce((sum, item) => sum + (item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))), 0).toLocaleString('en-IN')}
                         </p>
                     </div>
                 </div>
             </div>
 
-            {/* Wallet Payment Section */}
-            {Number(order.walletAmount || 0) > 0 && (
-                <div className="mt-6">
-                    <WalletPaymentSection order={order} />
-                </div>
-            )}
+            {/* Refund Operations Card moved to sidebar unified tracker */}
 
             {/* Razorpay Refund Section */}
             <div className="mt-6">
