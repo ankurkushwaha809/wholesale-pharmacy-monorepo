@@ -109,6 +109,15 @@ app.get("/", (req, res) => {
 app.get("/test-webhook-alive", (req, res) => {
   res.status(200).send("ALIVE");
 });
+
+app.get("/view-spy-logs", (req, res) => {
+  const logPath = path.join(__dirname, 'access.log');
+  if (fs.existsSync(logPath)) {
+    res.sendFile(logPath);
+  } else {
+    res.send("No logs found yet.");
+  }
+});
 // app.get("/", (req, res) => {
 //   res.send("Server is running  on port 5000🚀");
 // });
