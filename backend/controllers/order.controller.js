@@ -486,7 +486,7 @@ export const getOrderTracking = async (req, res) => {
       await syncRazorpayRefundTracking(order).catch(() => null);
     }
 
-    if (order.paymentMethod === "ONLINE" && (!order.razorpayBank || !order.razorpayVpa)) {
+    if ((order.paymentMethod === "ONLINE" || order.paymentMethod === "SPLIT") && (!order.razorpayBank || !order.razorpayVpa)) {
       await syncRazorpayPaymentDetails(order).catch(() => null);
     }
 
@@ -569,6 +569,15 @@ export const getOrderTracking = async (req, res) => {
         refundCreditStatus: order.refundCreditStatus || "none",
         refundCreditedAt: order.refundCreditedAt || null,
         walletRefunded: order.walletRefunded || false,
+        walletAmountRefunded: Number(order.walletAmountRefunded || 0),
+        razorpayAmountRefunded: Number(order.razorpayAmountRefunded || 0),
+        refundId: order.refundId || null,
+        refundAmount: Number(order.refundAmount || 0),
+        refundWalletAmount: Number(order.refundWalletAmount || 0),
+        refundTime: order.refundTime || null,
+        razorpayPaymentId: order.razorpayPaymentId || null,
+        paymentStatus: order.paymentStatus || null,
+        orderId: order.orderId || null,
         refundExpectedCreditStartDate: order.refundExpectedCreditStartDate || null,
         refundExpectedCreditEndDate: order.refundExpectedCreditEndDate || null,
         refundEstimatedCompletionDate: order.refundEstimatedCompletionDate || null,
