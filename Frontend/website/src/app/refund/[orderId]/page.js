@@ -209,7 +209,7 @@ export default function RefundPage() {
         if (!order) return null;
         const list = flattenOrderedProducts([order]);
         if (lineItemId) {
-            const exact = list.find((item) => String(item.id) === lineItemId);
+            const exact = list.find((item) => String(item.productId) === lineItemId || String(item.id) === lineItemId);
             if (exact) return exact;
         }
         // If no lineItemId, but some items are cancelled, pick the first cancelled one for naming
