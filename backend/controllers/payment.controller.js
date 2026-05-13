@@ -2047,6 +2047,17 @@ export const generateOrderAwb = async (req, res) => {
       });
     }
 
+    // RE-FETCH COURIER: Force re-fetching the cheapest courier right before AWB generation.
+    // This prevents old, more expensive courier IDs (saved in the DB from earlier estimations) from being used.
+    try {
+      const orderWithUser = await Order.findById(order._id).populate("user", "name email phone");
+      const courierSelection = await getShiprocketCourierSelection(orderWithUser);
+      syncShiprocketCourierSelection(order, courierSelection.selectedCourier);
+      await order.save();
+    } catch (err) {
+      console.error("[AWB_COURIER_SYNC_FAILED]", err);
+    }
+
     let awbRes;
     try {
       awbRes = await generateAWB(shipmentId, order.shiprocketCourierId);
