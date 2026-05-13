@@ -513,7 +513,10 @@ export default function OrderedProductsPage() {
                                             )}
 
                                             {isCancelled && (
-                                                <div className="mt-8 overflow-hidden rounded-[24px] border border-slate-100 bg-white shadow-sm">
+                                                <Link 
+                                                    href={`/refund/${order._id}`}
+                                                    className="mt-8 block overflow-hidden rounded-[24px] border border-slate-100 bg-white shadow-sm hover:shadow-md hover:border-indigo-100 transition-all active:scale-[0.98] cursor-pointer"
+                                                >
                                                     <div className="p-6 flex items-start gap-4">
                                                         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
                                                             order.refundStatus === 'completed' ? 'bg-emerald-50 text-emerald-600' :
@@ -526,16 +529,17 @@ export default function OrderedProductsPage() {
                                                         </div>
                                                         <div className="flex-1">
                                                             <div className="flex items-center justify-between mb-1">
-                                                                <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight">
+                                                                <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
                                                                     {order.refundStatus === 'completed' ? 'Refund Credited' : 
                                                                      order.refundStatus === 'processing' ? 'Refund in Progress' : 
                                                                      order.refundStatus === 'failed' ? 'Refund Failed' : 'Refund Initiated'}
+                                                                    <ChevronRight size={14} className="text-slate-300" />
                                                                 </h4>
                                                                 <span className="text-[10px] font-black text-slate-400 font-mono">ID: {order.refundId || order.razorpayRefundId || 'N/A'}</span>
                                                             </div>
                                                             <p className="text-xs font-bold text-slate-500 leading-relaxed mb-4">
                                                                 {order.refundStatus === 'completed' 
-                                                                    ? `A full refund of ${formatMoney(order.refundAmount || order.payableAmount)} has been successfully credited to your original payment source.`
+                                                                    ? `A full refund of ${formatMoney(order.refundAmount || order.payableAmount)} has been successfully credited to your original payment source. Click to view details.`
                                                                     : `Your refund of ${formatMoney(order.refundAmount || order.payableAmount)} is being processed. It usually takes 5-7 business days to reflect in your account.`
                                                                 }
                                                             </p>
@@ -563,10 +567,10 @@ export default function OrderedProductsPage() {
                                                     {order.refundStatus === 'failed' && (
                                                         <div className="px-6 py-3 bg-rose-50 border-t border-rose-100 flex items-center justify-between">
                                                             <p className="text-[10px] font-black text-rose-600 uppercase tracking-widest">Reason: {order.refundFailureReason || 'Bank gateway timeout'}</p>
-                                                            <Link href="/support" className="text-[10px] font-black text-rose-600 underline">Contact Support</Link>
+                                                            <span className="text-[10px] font-black text-rose-600 underline">Contact Support</span>
                                                         </div>
                                                     )}
-                                                </div>
+                                                </Link>
                                             )}
                                         </div>
                                     </div>
