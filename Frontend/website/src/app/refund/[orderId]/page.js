@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -8,7 +8,7 @@ import * as api from '@/api';
 import { flattenOrderedProducts, formatOrderNumber } from '@/utils/orders';
 
 const formatMoney = (value) =>
-    `₹${Number(value || 0).toLocaleString('en-IN', {
+    `â‚¹${Number(value || 0).toLocaleString('en-IN', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     })}`;
@@ -60,29 +60,29 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
     const isWalletOnly = walletAmt > 0 && bankAmt === 0;
     const isSplit = walletAmt > 0 && bankAmt > 0;
 
-    // ── Wallet-only credited ──
+    // â”€â”€ Wallet-only credited â”€â”€
     if (isWalletOnly && walletDone) {
         return {
             title: 'Wallet Refund Successful',
-            message: `₹${Number(refundAmount || 0).toFixed(2)} has been credited back to your Kure Medi wallet.`,
+            message: `â‚¹${Number(refundAmount || 0).toFixed(2)} has been credited back to your Kure Medi wallet.`,
             icon: CheckCircle2,
             color: 'emerald',
             statusLabel: 'Wallet Credited',
         };
     }
 
-    // ── Generic success (Split or Bank) ──
+    // â”€â”€ Generic success (Split or Bank) â”€â”€
     if (walletDone || normalizedCredit === 'credited' || normalizedGateway === 'processed') {
         return {
             title: 'Refund Successful',
-            message: `₹${Number(refundAmount || 0).toFixed(2)} has been processed. Check distribution details below.`,
+            message: `â‚¹${Number(refundAmount || 0).toFixed(2)} has been processed. Check distribution details below.`,
             icon: CheckCircle2,
             color: 'emerald',
             statusLabel: 'Completed',
         };
     }
 
-    // ── Bank portion actually credited ──
+    // â”€â”€ Bank portion actually credited â”€â”€
     if (normalizedCredit === 'credited') {
         return {
             title: 'Refund Successful',
@@ -353,8 +353,8 @@ export default function RefundPage() {
 
 
     // Add section labels for split orders
-    const walletStep = isSplit ? { key: '__wallet_section', isSection: true, label: '💜 Wallet Refund' } : null;
-    const bankStep = isSplit ? { key: '__bank_section', isSection: true, label: '🏦 Bank Account Transfer' } : null;
+    const walletStep = isSplit ? { key: '__wallet_section', isSection: true, label: 'ðŸ’œ Wallet Refund' } : null;
+    const bankStep = isSplit ? { key: '__bank_section', isSection: true, label: 'ðŸ¦ Bank Account Transfer' } : null;
 
     const colorClass = {
         emerald: 'text-emerald-600',
@@ -561,7 +561,7 @@ export default function RefundPage() {
                                             {/* Wallet Track */}
                                             <div className="space-y-4">
                                                 <div className="flex items-center gap-2 pb-2 border-b border-purple-100">
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-purple-600">💜 Wallet Refund Status</span>
+                                                    <span className="text-[10px] font-black uppercase tracking-widest text-purple-600">ðŸ’œ Wallet Refund Status</span>
                                                 </div>
                                                 {timeline.filter(s => s.key === 'initiated' || s.key === 'wallet').map((step, idx, arr) => (
                                                     <div key={step.key} className="flex gap-3">
@@ -586,7 +586,7 @@ export default function RefundPage() {
                                             {/* Bank Track */}
                                             <div className="space-y-4">
                                                 <div className="flex items-center gap-2 pb-2 border-b border-teal-100">
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-teal-600">🏦 Bank Transfer Status</span>
+                                                    <span className="text-[10px] font-black uppercase tracking-widest text-teal-600">ðŸ¦ Bank Transfer Status</span>
                                                 </div>
                                                 {timeline.filter(s => s.key === 'initiated' || s.key === 'processing' || s.key === 'gateway' || s.key === 'credited').map((step, idx, arr) => (
                                                     <div key={step.key} className="flex gap-3">
@@ -637,7 +637,6 @@ export default function RefundPage() {
                                         </div>
                                     )}
 
-                                    )}
                                 </div>
                             </div>
                         </div>
