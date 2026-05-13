@@ -38,7 +38,7 @@ const formatIndianDateTime = (value) => {
     return dt.toLocaleDateString('en-IN', options);
 };
 
-function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, order) {
+function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, order, refundAmount) {
     const normalized = String(status || 'pending').toLowerCase();
     const normalizedGateway = String(gatewayStatus || '').toLowerCase();
     const normalizedCredit = String(creditStatus || 'none').toLowerCase();
@@ -64,7 +64,7 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
     if (isWalletOnly && walletDone) {
         return {
             title: 'Wallet Refund Successful',
-            message: `₹${walletAmt.toFixed(2)} has been credited back to your Kure Medi wallet.`,
+            message: `₹${Number(refundAmount || 0).toFixed(2)} has been credited back to your Kure Medi wallet.`,
             icon: CheckCircle2,
             color: 'emerald',
             statusLabel: 'Wallet Credited',
@@ -201,13 +201,35 @@ export default function RefundPage() {
             const exact = list.find((item) => String(item.id) === lineItemId);
             if (exact) return exact;
         }
+        // If no lineItemId, but some items are cancelled, pick the first cancelled one for naming
+        const cancelled = list.find(item => item.isCancelled);
+        if (cancelled) return cancelled;
+
         return list[0] || null;
     }, [lineItemId, order]);
 
     const refundStatus = String(selectedItem?.refundStatus || order?.refundStatus || 'pending').toLowerCase();
     const refundGatewayStatus = String(selectedItem?.refundGatewayStatus || order?.refundGatewayStatus || '').toLowerCase();
     const refundCreditStatus = String(selectedItem?.refundCreditStatus || order?.refundCreditStatus || 'none').toLowerCase();
-    const statusInfo = getRefundStatusInfo(refundStatus, refundGatewayStatus, refundCreditStatus, selectedItem?.refundCreditedAt || order?.refundCreditedAt, order);
+
+    const cancelledItems = (order?.items || []).filter(i => i.isCancelled);
+    const totalCancelledAmount = cancelledItems.reduce((sum, i) => sum + (Number(i.lineTotal || 0)), 0);
+
+    // For split orders, show total (wallet + UPI); otherwise use gateway amount
+    let refundAmount = 0;
+    if (lineItemId) {
+        refundAmount = Number(selectedItem?.lineTotal || 0);
+    } else if (order?.status === 'CANCELLED') {
+        const walletAmount = Number(order?.walletAmount || 0);
+        const razorpayAmount = Number(order?.razorpayAmount || 0);
+        const isRazorpayRefund = String(order?.refundId || "").startsWith("rfnd_") || razorpayAmount > 0;
+        const isSplit = walletAmount > 0 && isRazorpayRefund;
+        refundAmount = isSplit ? (walletAmount + razorpayAmount) : (Number(order?.payableAmount || 0));
+    } else {
+        refundAmount = totalCancelledAmount;
+    }
+
+    const statusInfo = getRefundStatusInfo(refundStatus, refundGatewayStatus, refundCreditStatus, selectedItem?.refundCreditedAt || order?.refundCreditedAt, order, refundAmount);
     const StatusIcon = statusInfo.icon;
     
     const walletAmount = Number(order?.walletAmount || 0);
@@ -220,16 +242,6 @@ export default function RefundPage() {
     const isWalletOnly = walletAmount > 0 && !isRazorpayRefund;
     const isSplit = walletAmount > 0 && isRazorpayRefund;
 
-    // For split orders, show total (wallet + UPI); otherwise use gateway amount
-    const refundAmount = isSplit
-        ? walletAmount + razorpayAmount
-        : Number(selectedItem?.refundGatewayAmount || 0) ||
-          Number(order?.refundGatewayAmount || 0) ||
-          Number(selectedItem?.lineTotal || 0) ||
-          Number(order?.totalAmt || 0);
-
-    // Determine refund method correctly:
-    // paymentMethod in DB can be "ONLINE" even for wallet-only orders, so check walletAmount
     const refundMethod = isWalletOnly
         ? 'Kure Medi Wallet'
         : isSplit
