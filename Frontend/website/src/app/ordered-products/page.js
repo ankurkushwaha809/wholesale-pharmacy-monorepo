@@ -625,12 +625,12 @@ export default function OrderedProductsPage() {
                                                         )}
                                                     </Link>
                                                 )}
-                                            </div>
-                                        </div>
-                                    )
-                                })}
-                            </div>
-                        )}
+                                    </div>
+                                </div>
+                            )
+                        })}
+                    </div>
+                )}
                     </div>
                 </div>
 
