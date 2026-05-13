@@ -347,7 +347,7 @@ export const createRefundWithProduction = async ({
       ipAddress
     );
 
-    const cachedResponse = await checkIdempotencyCache(idempotencyKey);
+    const cachedResponse = (requestMetadata.force === true) ? null : await checkIdempotencyCache(idempotencyKey);
     if (cachedResponse) {
       await auditLogOperation({
         orderId,

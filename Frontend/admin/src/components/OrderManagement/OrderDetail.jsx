@@ -263,7 +263,7 @@ const OrderDetail = () => {
         if (!selectedOrderId || !processOrderRefund) return;
         setUpdating(true);
         try {
-            const result = await processOrderRefund(selectedOrderId);
+            const result = await processOrderRefund(selectedOrderId, { force: true });
             toast.success(result?.message || "Refund processed successfully");
             const refreshed = await getOrderById(selectedOrderId);
             const orderData = refreshed?.data;

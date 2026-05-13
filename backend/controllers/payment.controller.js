@@ -3559,7 +3559,7 @@ export const processOrderRefund = async (req, res) => {
             paymentId: paymentIdForRefund,
             refundAmount: gatewayRefundAmount,
             paymentMethod: "online",
-            requestMetadata: { order },
+            requestMetadata: { order, force: req.body?.force === true },
             userAgent: String(req.headers["user-agent"] || ""),
             ipAddress: String(req.ip || ""),
           });
