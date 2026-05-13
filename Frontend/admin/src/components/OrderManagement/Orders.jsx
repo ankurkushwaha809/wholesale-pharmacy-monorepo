@@ -232,7 +232,7 @@ const Orders = () => {
           background: 'transparent', 
           boxShadow: 'none', 
           padding: 0,
-          marginTop: '15vh' 
+          marginTop: '22vh' 
         } 
       });
       return;
@@ -353,7 +353,7 @@ const Orders = () => {
         background: 'transparent', 
         boxShadow: 'none', 
         padding: 0,
-        marginTop: '15vh' 
+        marginTop: '22vh' 
       } 
     });
   };
@@ -425,19 +425,19 @@ const Orders = () => {
   }, [activeTab, ordersToRender, estimates, handleGetEstimate]);
 
   return (
-    <div className="min-h-screen bg-gray-50 p-3 md:p-5 text-slate-900">
-      <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+    <div className="min-h-screen bg-gray-50 p-2 md:p-4 text-slate-900">
+      <div className="mb-3 flex flex-col gap-1.5 md:flex-row md:items-start md:justify-between px-1">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Order Management</h1>
-          <p className="text-xs text-gray-500">Track and manage all orders with complete details</p>
+          <h1 className="text-lg font-bold text-gray-900 leading-none">Order Management</h1>
+          <p className="text-[11px] text-gray-500 mt-0.5">Track and manage all orders with complete details</p>
         </div>
-        <button onClick={refreshAllData} disabled={loading || walletLoading} className="inline-flex items-center justify-center gap-1.5 rounded-lg border bg-white px-3 py-1.5 text-xs hover:bg-gray-100 disabled:opacity-70 shadow-sm">
-          {loading || walletLoading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Refresh
+        <button onClick={refreshAllData} disabled={loading || walletLoading} className="inline-flex items-center justify-center gap-1.5 rounded-md border bg-white px-2.5 py-1 text-[11px] font-semibold hover:bg-gray-100 disabled:opacity-70 shadow-sm transition-all">
+          {loading || walletLoading ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />} Refresh
         </button>
       </div>
 
-      <div className="mb-4 overflow-x-auto pb-1 scrollbar-hide">
-        <div className="flex min-w-max gap-1.5">
+      <div className="mb-3 overflow-x-auto pb-0.5 scrollbar-hide px-1">
+        <div className="flex min-w-max gap-1">
           {TABS.map(({ key, label }) => (
             <button 
               key={key} 
@@ -445,28 +445,28 @@ const Orders = () => {
                 setActiveTab(key);
                 setSelectedOrders([]);
               }} 
-              className={`rounded-lg px-2.5 py-1 text-[10px] font-bold transition-all border ${activeTab === key ? "bg-blue-600 text-white border-blue-600" : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"}`}
+              className={`rounded-md px-2 py-0.5 text-[10px] font-bold transition-all border ${activeTab === key ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"}`}
             >
-              {label} ({tabCounts[key] ?? 0})
+              {label} <span className="opacity-60">({tabCounts[key] ?? 0})</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* Reinstated Wallet Banner - Compact */}
-      <div className={`mb-4 rounded-xl border p-3 shadow-sm ${walletData.isLowBalance === true ? "border-red-200 bg-red-50" : "border-emerald-200 bg-emerald-50"}`}>
+      {/* Reinstated Wallet Banner - Ultra Compact */}
+      <div className={`mb-3 mx-1 rounded-lg border p-2.5 shadow-sm ${walletData.isLowBalance === true ? "border-red-200 bg-red-50" : "border-emerald-200 bg-emerald-50"}`}>
         <div className="flex justify-between items-center">
-          <div>
-            <p className="text-[9px] font-bold uppercase text-gray-500 tracking-wider">Shiprocket Wallet Balance</p>
-            <h3 className="text-lg font-bold text-gray-900">{walletLoading ? "..." : `${walletData.currency} ${walletData.balanceLabel}`}</h3>
+          <div className="flex items-baseline gap-3">
+            <span className="text-[9px] font-bold uppercase text-gray-500 tracking-wider">Wallet Balance</span>
+            <h3 className="text-base font-black text-gray-900">{walletLoading ? "..." : `${walletData.currency} ${walletData.balanceLabel}`}</h3>
           </div>
-          <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-tight ${walletData.isLowBalance ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>
-            {walletData.isLowBalance ? "Low Balance" : "Healthy Balance"}
+          <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-tighter ${walletData.isLowBalance ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>
+            {walletData.isLowBalance ? "Low" : "Healthy"}
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3 mx-1">
         <StatCard title={selectedOrders.length > 0 ? "Selection" : "Total"} value={selectedOrders.length > 0 ? selectedOrders.length : stats.total} />
         <StatCard title="Processing" value={stats.processing} />
         <StatCard title="Shipped" value={stats.shipped} />
@@ -565,52 +565,52 @@ const Orders = () => {
 
                   return (
                     <React.Fragment key={order._id}>
-                      <tr className={`hover:bg-gray-50 transition-colors ${selectedOrders.includes(order._id) ? "bg-blue-50/50" : ""}`}>
-                        <td className="p-2 text-center">
-                          <input type="checkbox" checked={selectedOrders.includes(order._id)} onChange={() => setSelectedOrders(prev => prev.includes(order._id) ? prev.filter(id => id !== order._id) : [...prev, order._id])} className="rounded w-3 h-3" />
+                      <tr className={`hover:bg-gray-50/80 transition-colors ${selectedOrders.includes(order._id) ? "bg-blue-50/60" : ""}`}>
+                        <td className="p-1.5 text-center">
+                          <input type="checkbox" checked={selectedOrders.includes(order._id)} onChange={() => setSelectedOrders(prev => prev.includes(order._id) ? prev.filter(id => id !== order._id) : [...prev, order._id])} className="rounded w-3 h-3 text-blue-600 border-gray-300" />
                         </td>
-                        <td className="p-2">
+                        <td className="p-1.5">
                           <div className="flex flex-col">
-                            <span className="text-[11px] font-bold text-gray-900 cursor-pointer hover:text-blue-600" onClick={() => handleViewOrder(order._id)}>#{order._id.slice(-8).toUpperCase()}</span>
-                            <span className="text-[9px] text-gray-500 mt-0.5">{formatDate(order.orderDate || order.createdAt)}</span>
+                            <span className="text-[10px] font-bold text-gray-900 leading-tight">#{order._id.slice(-8).toUpperCase()}</span>
+                            <span className="text-[9px] text-gray-400 font-medium">{formatDate(order.orderDate || order.createdAt)}</span>
                           </div>
                         </td>
-                        <td className="p-2">
+                        <td className="p-1.5">
                           <div className="flex flex-col">
-                            <span className="text-[11px] font-bold text-gray-900">{order.user?.name || "Customer"}</span>
-                            <span className="text-[9px] text-gray-500">{order.user?.phone}</span>
+                            <span className="text-[10px] font-bold text-gray-800 leading-tight">{order.user?.name || "Customer"}</span>
+                            <span className="text-[9px] text-gray-400 font-medium">{order.user?.phone}</span>
                           </div>
                         </td>
-                        <td className="p-2">
+                        <td className="p-1.5">
                           <div className="flex flex-col">
-                            <span className="text-xs font-bold text-blue-700">₹{(order.payableAmount || order.totalAmt || 0).toLocaleString()}</span>
-                            <span className="text-[8px] uppercase text-gray-400 font-bold">{order.paymentMethod}</span>
+                            <span className="text-[11px] font-black text-blue-700 leading-tight">₹{(order.payableAmount || order.totalAmt || 0).toLocaleString()}</span>
+                            <span className="text-[8px] uppercase text-gray-400 font-bold tracking-tighter">{order.paymentMethod}</span>
                           </div>
                         </td>
-                        <td className="p-2">
-                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase ${
-                            isCancelled ? "bg-red-100 text-red-700" : 
-                            order.status === "DELIVERED" ? "bg-emerald-100 text-emerald-700" : 
-                            "bg-blue-100 text-blue-700"
+                        <td className="p-1.5">
+                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-tighter ${
+                            isCancelled ? "bg-red-50 text-red-600" : 
+                            order.status === "DELIVERED" ? "bg-emerald-50 text-emerald-600" : 
+                            "bg-blue-50 text-blue-600"
                           }`}>
                             {order.status}
                           </span>
                         </td>
-                        <td className="p-2">
+                        <td className="p-1.5">
                           <div className="flex flex-col gap-0.5">
                             <div className="flex items-center gap-1">
-                              <span className="text-[9px] font-bold text-gray-400 uppercase tracking-tight">Wt:</span>
-                              <span className="text-[9px] font-black text-gray-700">{(order.totalWeight || 0).toFixed(2)}kg</span>
+                              <span className="text-[9px] font-bold text-gray-400 uppercase">Wt:</span>
+                              <span className="text-[9px] font-black text-gray-600">{(order.totalWeight || 0).toFixed(2)}k</span>
                             </div>
                             {shippingCharge > 0 ? (
-                              <span className="text-emerald-700 font-bold text-[11px]">₹{shippingCharge.toFixed(2)}</span>
+                              <span className="text-emerald-600 font-black text-[10px]">₹{shippingCharge.toFixed(2)}</span>
                             ) : estimates[order._id] && (
-                              <span className="text-blue-600 font-bold text-[11px]">₹{estimates[order._id]}</span>
+                              <span className="text-blue-600 font-bold text-[10px]">₹{estimates[order._id]}</span>
                             )}
                           </div>
                         </td>
-                        <td className="p-2 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="p-1.5 text-right">
+                          <div className="flex items-center justify-end gap-1">
                             {!validAwb && (normalizeStatus(order.status) === "CONFIRMED") && (
                               <button 
                                 onClick={async () => {
@@ -619,23 +619,23 @@ const Orders = () => {
                                   catch (err) { toast.error(err?.response?.data?.message || "AWB failed"); }
                                   finally { setUpdatingId(null); }
                                 }}
-                                className="text-[9px] bg-blue-600 text-white px-2 py-0.5 rounded font-bold hover:bg-blue-700 transition"
+                                className="text-[9px] bg-blue-600 text-white px-1.5 py-0.5 rounded font-bold hover:bg-blue-700"
                               >
                                 Dispatch
                               </button>
                             )}
-                            <button onClick={() => toggleOrderExpansion(order._id)} className="text-gray-500 hover:text-blue-600 font-bold text-[9px] px-1.5 py-0.5 border rounded bg-white">
+                            <button onClick={() => toggleOrderExpansion(order._id)} className="text-gray-500 font-bold text-[9px] px-1 py-0.5 border rounded bg-white hover:border-blue-200">
                               {isExpanded ? "Hide" : `Items (${items.length})`}
                             </button>
                             <select 
                               value={order.status} 
                               onChange={(e) => handleStatusChange(order._id, e.target.value)}
-                              className="text-[9px] border rounded p-0.5 bg-white"
+                              className="text-[9px] border rounded p-0 px-1 bg-white"
                             >
                               {STATUS_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
                             </select>
-                            <button onClick={() => handleViewOrder(order._id)} className="p-0.5 hover:bg-gray-100 rounded text-gray-400">
-                               <X size={14} className="rotate-45" />
+                            <button onClick={() => handleViewOrder(order._id)} className="p-0.5 hover:bg-gray-100 rounded text-gray-300 hover:text-blue-500">
+                               <X size={12} className="rotate-45" />
                             </button>
                           </div>
                         </td>
@@ -745,9 +745,9 @@ const Orders = () => {
 };
 
 const StatCard = ({ title, value }) => (
-  <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-2.5">
-    <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">{title}</p>
-    <h3 className="text-base font-bold text-gray-900">{value}</h3>
+  <div className="bg-white rounded-md shadow-sm border border-gray-100 p-2">
+    <p className="text-[9px] font-bold text-gray-400 uppercase tracking-tighter mb-0.5">{title}</p>
+    <h3 className="text-sm font-black text-gray-900">{value}</h3>
   </div>
 );
 
