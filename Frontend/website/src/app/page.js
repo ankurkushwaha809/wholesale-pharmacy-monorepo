@@ -850,9 +850,9 @@ const HomePage = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                 {[
                   { icon: <ShieldCheck className="w-6 h-6" />, title: "100% Genuine", desc: "Quality products directly from top brands" },
-                  { icon: <Zap className="w-6 h-6" />, title: "Fast Delivery", desc: "Express shipping for all orders" },
-                  { icon: <Star className="w-6 h-6" />, title: "Best Prices", desc: "Get MNC quality at local prices" },
-                  { icon: <Smartphone className="w-6 h-6" />, title: "Secure Payments", desc: "Fully encrypted transaction system" },
+                  { icon: <Zap className="w-6 h-6" />, title: "Fast Delivery", desc: "Express shipping via Shiprocket" },
+                  { icon: <Star className="w-6 h-6" />, title: "Best Prices", desc: "Get top quality at unbeatable local prices" },
+                  { icon: <Smartphone className="w-6 h-6" />, title: "Secure Payments", desc: "Safe transactions via Razorpay" },
                 ].map((item, idx) => (
                   <div key={`trust-${idx}`} className="flex flex-col items-center text-center p-4 rounded-2xl bg-white border border-slate-50 shadow-sm">
                     <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
@@ -873,12 +873,12 @@ const HomePage = () => {
                   <h2 className="text-3xl md:text-4xl font-black mb-4 leading-tight">Order medicines from <br/><span className="text-blue-300">your phone.</span></h2>
                   <p className="text-blue-100 mb-8 text-sm md:text-base font-medium opacity-90">Download the KureMedi app for exclusive bulk offers, real-time tracking, and one-click refills.</p>
                   <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                    <Link href="https://play.google.com/store/apps/details?id=com.digimese.kuremedi" target="_blank" className="flex items-center gap-2 bg-white text-slate-900 px-6 py-3 rounded-xl font-bold transition-transform hover:scale-105 active:scale-95 shadow-lg">
-                      <Image src="/google-play.svg" width={24} height={24} alt="Play Store" className="w-6 h-6" unoptimized />
-                      <div className="text-left">
-                        <p className="text-[10px] uppercase opacity-60 leading-none">Get it on</p>
-                        <p className="text-sm leading-none mt-0.5">Google Play</p>
-                      </div>
+                    <Link href="https://play.google.com/store/apps/details?id=com.digimese.kuremedi" target="_blank" className="transition-transform hover:scale-105 active:scale-95">
+                      <img 
+                        src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" 
+                        alt="Get it on Google Play" 
+                        className="h-12 w-auto"
+                      />
                     </Link>
                     <div className="flex items-center gap-3 px-4 border-l border-white/20 ml-2">
                       <div className="text-right">
