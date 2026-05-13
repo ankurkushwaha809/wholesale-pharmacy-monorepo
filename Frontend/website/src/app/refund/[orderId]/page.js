@@ -267,13 +267,15 @@ export default function RefundPage() {
     const isWalletDone = order?.walletRefunded || String(refundId).startsWith("WALLET-") || refundWalletAmount > 0;
     
     const isWalletOnly = refundWalletAmount > 0 && refundGatewayAmount === 0;
-    const isSplit = refundWalletAmount > 0 && refundGatewayAmount > 0;
-
+    
     const refundMethod = isWalletOnly
         ? 'Kure Medi Wallet'
-        : isSplit
+        : (refundWalletAmount > 0 && refundGatewayAmount > 0)
             ? 'Wallet + UPI (Split)'
             : 'UPI (Bank Account)';
+
+    // Robust isSplit detection: Use calculated amounts OR the determined method string
+    const isSplit = (refundWalletAmount > 0 && refundGatewayAmount > 0) || refundMethod.includes('(Split)');
 
     const expectedCredit = isWalletOnly
         ? 'Instant (Wallet)'
