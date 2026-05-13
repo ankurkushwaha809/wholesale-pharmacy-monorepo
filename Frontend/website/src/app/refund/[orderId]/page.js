@@ -602,6 +602,7 @@ export default function RefundPage() {
                                                     if (creditSt === 'credited') return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase tracking-wider">✓ Credited to Bank</span>;
                                                     if (creditSt === 'pending_credit' || gatewaySt === 'processed') return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[9px] font-black uppercase tracking-wider">⏳ Pending Bank Credit (5-7 days)</span>;
                                                     if (bankRefunded > 0) return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[9px] font-black uppercase tracking-wider">🔄 Processing by Gateway</span>;
+                                                    if (Number(order?.razorpayAmount || 0) === 0) return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-wider">No Bank Portion</span>;
                                                     return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-wider">Pending</span>;
                                                 })()}
                                             </div>
@@ -620,13 +621,16 @@ export default function RefundPage() {
                                     <div className="divide-y divide-gray-100">
                                         {cancelledItems.map((item, idx) => {
                                             const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)));
-                                            // Calculate per-item wallet vs bank split (proportional)
+                                            // Calculate per-item wallet vs bank split (using Bank-First logic to match backend)
                                             const totalWallet = Number(order?.walletAmount || 0);
                                             const totalBank = Number(order?.razorpayAmount || 0);
                                             const totalPaid = totalWallet + totalBank;
-                                            const walletRatio = totalPaid > 0 ? totalWallet / totalPaid : 1;
-                                            const itemWallet = totalPaid > 0 ? Math.min(itemTotal, Math.round(itemTotal * walletRatio * 100) / 100) : itemTotal;
-                                            const itemBank = Math.max(0, Math.round((itemTotal - itemWallet) * 100) / 100);
+                                            
+                                            // Bank-First Allocation for this specific item (estimated)
+                                            // We don't have per-item bank pool in DB, so we estimate based on item's share of total bank paid
+                                            const bankRatio = totalPaid > 0 ? totalBank / totalPaid : 0;
+                                            const itemBank = totalPaid > 0 ? Math.round(itemTotal * bankRatio * 100) / 100 : 0;
+                                            const itemWallet = Math.max(0, Math.round((itemTotal - itemBank) * 100) / 100);
 
                                             return (
                                                 <div key={idx} className="px-5 py-4 flex items-start gap-4">
