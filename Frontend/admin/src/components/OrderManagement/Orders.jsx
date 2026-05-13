@@ -196,12 +196,13 @@ const Orders = () => {
     }
   };
 
-  const executeBulkStatusChange = async (status) => {
+  const executeBulkStatusChange = async (status, specificOrders = null) => {
+    const targets = specificOrders || selectedOrders;
     setLoading(true);
     setShowBulkModal(false);
     try {
-      await apiBulkUpdate(selectedOrders, status);
-      toast.success(`Updated ${selectedOrders.length} orders`);
+      await apiBulkUpdate(targets, status);
+      toast.success(`Updated ${targets.length} orders`);
       setSelectedOrders([]);
       await fetchOrders();
     } catch (error) {
@@ -212,20 +213,22 @@ const Orders = () => {
   };
 
   const handleBulkConfirm = async () => {
-    if (selectedOrders.length === 0) return;
-    await executeBulkStatusChange("CONFIRMED");
+    const targetOrders = selectedOrders.filter(id => ordersToRender.some(o => o._id === id));
+    if (targetOrders.length === 0) return;
+    await executeBulkStatusChange("CONFIRMED", targetOrders);
   };
 
   const handleBulkDispatch = async () => {
-    if (selectedOrders.length === 0) return;
+    const targetOrders = selectedOrders.filter(id => ordersToRender.some(o => o._id === id));
+    if (targetOrders.length === 0) return;
     
     setLoading(true);
     let successCount = 0;
     let failCount = 0;
 
-    const toastId = toast.loading(`Dispatching ${selectedOrders.length} orders...`);
+    const toastId = toast.loading(`Dispatching ${targetOrders.length} orders...`);
 
-    for (const orderId of selectedOrders) {
+    for (const orderId of targetOrders) {
       try {
         await generateOrderAwb(orderId);
         successCount++;
@@ -327,7 +330,14 @@ const Orders = () => {
       <div className="mb-6 overflow-x-auto pb-1">
         <div className="flex min-w-max gap-2">
           {TABS.map(({ key, label }) => (
-            <button key={key} onClick={() => setActiveTab(key)} className={`rounded-lg px-4 py-2 text-sm font-medium transition ${activeTab === key ? "bg-blue-600 text-white" : "border bg-white text-gray-700 hover:bg-gray-100"}`}>
+            <button 
+              key={key} 
+              onClick={() => {
+                setActiveTab(key);
+                setSelectedOrders([]); // Clear selection when changing tabs
+              }} 
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${activeTab === key ? "bg-blue-600 text-white" : "border bg-white text-gray-700 hover:bg-gray-100"}`}
+            >
               {label} ({tabCounts[key] ?? 0})
             </button>
           ))}
@@ -359,9 +369,9 @@ const Orders = () => {
         <div className="mb-6 flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-sm animate-in slide-in-from-top-2 duration-300">
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white font-bold">
-              {selectedOrders.length}
+              {selectedOrders.filter(id => ordersToRender.some(o => o._id === id)).length}
             </div>
-            <span className="font-semibold text-blue-900">Orders selected</span>
+            <span className="font-semibold text-blue-900">Orders selected in this tab</span>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => setSelectedOrders([])} className="rounded-lg px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-100">
@@ -400,7 +410,20 @@ const Orders = () => {
             <thead>
               <tr className="bg-gray-50 text-xs font-semibold uppercase text-gray-600 border-b">
                 <th className="p-4 w-10">
-                  <input type="checkbox" onChange={(e) => setSelectedOrders(e.target.checked ? ordersToRender.map(o => o._id) : [])} checked={selectedOrders.length === ordersToRender.length && ordersToRender.length > 0} className="rounded" />
+                  <input 
+                    type="checkbox" 
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        // Only select orders visible in the current tab
+                        const visibleIds = ordersToRender.map(o => o._id);
+                        setSelectedOrders(visibleIds);
+                      } else {
+                        setSelectedOrders([]);
+                      }
+                    }} 
+                    checked={ordersToRender.length > 0 && ordersToRender.every(o => selectedOrders.includes(o._id))}
+                    className="rounded" 
+                  />
                 </th>
                 <th className="p-4">Order Details</th>
                 <th className="p-4">Customer</th>
