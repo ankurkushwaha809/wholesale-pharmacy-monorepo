@@ -382,6 +382,15 @@ export default function OrderedProductsPage() {
                                                                 >
                                                                     View Details <ChevronRight size={12} />
                                                                 </Link>
+
+                                                                {item.isCancelled && (
+                                                                    <Link 
+                                                                        href={`/refund/${order._id}?lineItem=${item.product?._id || item.product}`}
+                                                                        className="text-[10px] font-black text-emerald-600 uppercase tracking-widest hover:underline flex items-center gap-1"
+                                                                    >
+                                                                        Refund Status <ChevronRight size={12} />
+                                                                    </Link>
+                                                                )}
                                                                 
                                                                 {!item.isCancelled && !isCancelled && ["PLACED", "CONFIRMED", "DISPATCHED"].includes(status) && (
                                                                     <button
