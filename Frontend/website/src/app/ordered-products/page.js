@@ -176,7 +176,7 @@ export default function OrderedProductsPage() {
                         toast.success("Order cancelled successfully");
                         handleRefresh();
                     } catch (err) {
-                        toast.error(err?.response?.data?.message || "Failed to cancel order");
+                        toast.error(err?.data?.message || err?.message || "Failed to cancel order");
                     } finally {
                         setConfirmModal({ show: false, title: '', message: '', onConfirm: null, loading: false });
                         setCancelling(null);
@@ -201,7 +201,7 @@ export default function OrderedProductsPage() {
                     toast.success("Item cancelled successfully");
                     handleRefresh();
                 } catch (err) {
-                    toast.error(err?.response?.data?.message || "Failed to cancel item");
+                    toast.error(err?.data?.message || err?.message || "Failed to cancel item");
                 } finally {
                     setConfirmModal({ show: false, title: '', message: '', onConfirm: null, loading: false });
                 }
