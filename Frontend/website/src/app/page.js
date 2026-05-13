@@ -81,15 +81,15 @@ const dedupeBrands = (list) => {
   return result;
 };
 
-const HEALTH_CONCERNS = [
-  { name: "Diabetes", icon: "🩸", color: "bg-red-50", text: "text-red-600" },
-  { name: "Heart Care", icon: "❤️", color: "bg-pink-50", text: "text-pink-600" },
-  { name: "Pain Relief", icon: "⚡", color: "bg-orange-50", text: "text-orange-600" },
-  { name: "Stomach Care", icon: "🦠", color: "bg-green-50", text: "text-green-600" },
-  { name: "Skin Care", icon: "✨", color: "bg-blue-50", text: "text-blue-600" },
-  { name: "Vitamins", icon: "💊", color: "bg-yellow-50", text: "text-yellow-600" },
-  { name: "Cold & Cough", icon: "🤧", color: "bg-cyan-50", text: "text-cyan-600" },
-  { name: "Baby Care", icon: "👶", color: "bg-indigo-50", text: "text-indigo-600" },
+const CATEGORY_COLORS = [
+  { bg: "bg-red-50", text: "text-red-600" },
+  { bg: "bg-blue-50", text: "text-blue-600" },
+  { bg: "bg-green-50", text: "text-green-600" },
+  { bg: "bg-orange-50", text: "text-orange-600" },
+  { bg: "bg-purple-50", text: "text-purple-600" },
+  { bg: "bg-pink-50", text: "text-pink-600" },
+  { bg: "bg-cyan-50", text: "text-cyan-600" },
+  { bg: "bg-yellow-50", text: "text-yellow-600" },
 ];
 
 const HomePage = () => {
@@ -594,25 +594,28 @@ const HomePage = () => {
           {categoriesLoading ? (
             <SkeletonCategoryRow count={8} />
           ) : (
-            <div className="grid grid-cols-4 md:grid-cols-8 gap-y-6 gap-x-4">
-              {categories.map((cat, idx) => (
-                <Link
-                  key={`category-card-${idx}`}
-                  href={`/categories/${getCategorySlug(cat)}`}
-                  className="group flex flex-col items-center text-center"
-                >
-                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white flex items-center justify-center overflow-hidden mb-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100 group-hover:shadow-[0_8px_16px_rgba(37,99,235,0.12)] group-hover:border-blue-200 group-hover:-translate-y-1 transition-all duration-300">
-                    <img
-                      src={getImageUrl(cat?.image)}
-                      alt={cat?.name}
-                      className="h-10 w-10 md:h-12 md:w-12 object-contain"
-                    />
-                  </div>
-                  <h3 className="text-[11px] md:text-xs font-bold text-slate-700 transition-colors group-hover:text-blue-700 line-clamp-2 px-1">
-                    {cat.name}
-                  </h3>
-                </Link>
-              ))}
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+              {categories.map((cat, idx) => {
+                const color = CATEGORY_COLORS[idx % CATEGORY_COLORS.length];
+                return (
+                  <Link
+                    key={`category-card-${idx}`}
+                    href={`/categories/${getCategorySlug(cat)}`}
+                    className={`group flex flex-col items-center p-4 rounded-2xl border border-transparent transition-all duration-300 hover:border-slate-200 hover:bg-white hover:shadow-md ${color.bg}`}
+                  >
+                    <div className="w-12 h-12 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                      <img
+                        src={getImageUrl(cat?.image)}
+                        alt={cat?.name}
+                        className="h-10 w-10 object-contain"
+                      />
+                    </div>
+                    <h3 className={`text-[11px] font-bold text-center ${color.text} line-clamp-2 px-1`}>
+                      {cat.name}
+                    </h3>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>
@@ -671,27 +674,6 @@ const HomePage = () => {
               </div>
             </div>
           )}
-        </section>
-
-        {/* --- 4. SHOP BY HEALTH CONCERN --- */}
-        <section className="pt-4">
-          <div className="flex justify-between items-center mb-6 px-1">
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
-              Shop by Health Concern
-            </h2>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
-            {HEALTH_CONCERNS.map((concern, idx) => (
-              <Link
-                key={`concern-${idx}`}
-                href={`/products?search=${concern.name}`}
-                className={`group flex flex-col items-center p-4 rounded-2xl border border-transparent transition-all duration-300 hover:border-slate-200 hover:bg-white hover:shadow-md ${concern.color}`}
-              >
-                <span className="text-3xl mb-2 group-hover:scale-110 transition-transform">{concern.icon}</span>
-                <span className={`text-[11px] font-bold text-center ${concern.text}`}>{concern.name}</span>
-              </Link>
-            ))}
-          </div>
         </section>
 
         {/* 5. PRODUCT SECTIONS */}
