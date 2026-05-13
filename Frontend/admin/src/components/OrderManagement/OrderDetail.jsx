@@ -517,8 +517,8 @@ const OrderDetail = () => {
                     })()}
 
                     <Info 
-                        label="Total Amount" 
-                        value={`₹${(order.items || order.cartItems || []).reduce((sum, item) => sum + (item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))), 0).toLocaleString('en-IN')}`} 
+                        label="Grand Total (Active)" 
+                        value={`₹${(order.items || order.cartItems || []).filter(item => !item.isCancelled).reduce((sum, item) => sum + (item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))), 0).toLocaleString('en-IN')}`} 
                     />
                     <Info label="Total Weight (Calculated)" value={order.totalWeight != null ? `${Number(order.totalWeight).toFixed(3)} kg` : "—"} />
                     <Info label="Status" value={(order.status || "PLACED").toUpperCase()} />
