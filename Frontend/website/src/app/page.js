@@ -356,9 +356,6 @@ const HomePage = () => {
 
   const handleCategoryClick = (cat) => {
     setSelectedCategory(cat);
-    if (productsSectionRef.current) {
-      productsSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
   };
 
   useEffect(() => {
