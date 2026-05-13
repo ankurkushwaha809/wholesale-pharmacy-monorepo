@@ -461,129 +461,41 @@ const OrderDetail = () => {
 
                 <Card title="Order Info">
                     <Info label="Order Date" value={formatDate(order.createdAt)} />
-                    <Info 
-                        label="Payment Method" 
+                    <Info label="Order Status" value={(order.status || "PLACED").toUpperCase()} />
+                    <Info label="Payment Status" value={(order.paymentStatus || "unpaid").toUpperCase()} />
+                    <Info
+                        label="Payment Method"
                         value={
-                            Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) > 0 
-                                ? "Wallet + UPI (Split)" 
+                            Number(order.walletAmount || 0) > 0 && Number(order.razorpayAmount || 0) > 0
+                                ? "Wallet + UPI (Split)"
                                 : Number(order.walletAmount || 0) > 0
                                     ? "Wallet"
                                     : order.paymentMethod || "—"
-                        } 
+                        }
                     />
                     {Number(order.walletAmount || 0) > 0 && (
                         <Info label="Paid via Wallet" value={`₹${Number(order.walletAmount).toFixed(2)}`} />
                     )}
                     {Number(order.razorpayAmount || 0) > 0 && (
-                        <Info label="Paid Online" value={`₹${Number(order.razorpayAmount).toFixed(2)}`} />
+                        <Info label="Paid Online (UPI)" value={`₹${Number(order.razorpayAmount).toFixed(2)}`} />
                     )}
-                    {/* Payment Status */}
-                    {(() => {
-                        const walletAmt = Number(order.walletAmount || 0);
-                        const razorpayAmt = Number(order.razorpayAmount || 0);
-                        const walletRefundedAmt = Number(order.walletAmountRefunded || 0);
-                        const razorpayRefundedAmt = Number(order.razorpayAmountRefunded || 0);
-                        const isSplit = walletAmt > 0 && razorpayAmt > 0;
-                        const walletCreditedFlag = Boolean(order.walletRefunded) || walletRefundedAmt >= walletAmt;
-                        const creditSt = String(order.refundCreditStatus || "none").toLowerCase();
-                        const gatewaySt = String(order.refundGatewayStatus || "").toLowerCase();
-                        const refundFailed = String(order.refundStatus || "").toLowerCase() === "failed";
-                        if (isSplit && (normalizedPaymentStatus === "refund_pending" || normalizedPaymentStatus === "refunded" || walletRefundedAmt > 0 || razorpayRefundedAmt > 0)) {
-                            const bankLabel = creditSt === "credited" || normalizedPaymentStatus === "refunded" ? "Credited to Bank" : creditSt === "pending_credit" || gatewaySt === "processed" ? "Pending (5-7 days)" : razorpayRefundedAmt > 0 ? "Partially Refunded" : "Processing...";
-                            const bankColor = creditSt === "credited" || normalizedPaymentStatus === "refunded" ? "text-emerald-700" : creditSt === "pending_credit" ? "text-amber-700" : "text-blue-700";
-                            return (
-                                <>
-                                    <div className="text-sm text-gray-500 mb-1 font-medium">Payment Status</div>
-                                    <div className="pl-3 mb-2 space-y-1 border-l-2 border-purple-200">
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-purple-700">💜 Wallet Portion</span>
-                                            <span className={`font-semibold ${walletRefundedAmt > 0 ? "text-emerald-700" : "text-blue-600"}`}>
-                                                {walletRefundedAmt >= walletAmt ? "✓ Fully Credited" : walletRefundedAmt > 0 ? `₹${walletRefundedAmt.toFixed(2)} Credited` : "Pending"}
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-teal-700">🏦 Bank (UPI) Portion</span>
-                                            <span className={`font-semibold ${bankColor}`}>{bankLabel}</span>
-                                        </div>
-                                    </div>
-                                </>
-                            );
-                        }
-                        let psLabel = "Unpaid";
-                        if (normalizedPaymentStatus === "refund_pending") psLabel = refundFailed ? "Refund Failed" : (walletRefundedAmt > 0 ? "Wallet Credited" : "Refund Pending");
-                        else if (normalizedPaymentStatus === "refunded") psLabel = "Refunded";
-                        else if (normalizedPaymentStatus === "paid") psLabel = "Paid";
-                        return <Info label="Payment Status" value={psLabel} />;
-                    })()}
-
-                    <Info 
-                        label="Grand Total (Active)" 
-                        value={`₹${(order.items || order.cartItems || []).filter(item => !item.isCancelled).reduce((sum, item) => sum + (item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))), 0).toLocaleString('en-IN')}`} 
+                    <div className="border-t border-gray-100 my-2" />
+                    <Info
+                        label="Total Items"
+                        value={`${(order.items || order.cartItems || []).length} item(s)`}
                     />
-                    <Info label="Total Weight (Calculated)" value={order.totalWeight != null ? `${Number(order.totalWeight).toFixed(3)} kg` : "—"} />
-                    <Info label="Status" value={(order.status || "PLACED").toUpperCase()} />
-
-                    {/* Refund Status */}
-                    {(() => {
-                        const walletAmt = Number(order.walletAmount || 0);
-                        const razorpayAmt = Number(order.razorpayAmount || 0);
-                        const walletRefundedAmt = Number(order.walletAmountRefunded || 0);
-                        const razorpayRefundedAmt = Number(order.razorpayAmountRefunded || 0);
-                        const isSplit = walletAmt > 0 && razorpayAmt > 0;
-                        const creditSt = String(order.refundCreditStatus || "none").toLowerCase();
-                        const gatewaySt = String(order.refundGatewayStatus || "").toLowerCase();
-                        const hasCancellations = (order.items || []).some(i => i.isCancelled);
-
-                        if (isSplit && (hasCancellations || walletRefundedAmt > 0 || razorpayRefundedAmt > 0)) {
-                            const bankLabel = creditSt === "credited" ? `✓ ₹${razorpayRefundedAmt.toFixed(2)} Credited to Bank` : creditSt === "pending_credit" || gatewaySt === "processed" ? "Pending Credit (5-7 days)" : razorpayRefundedAmt > 0 ? `₹${razorpayRefundedAmt.toFixed(2)} Processing` : "Gateway Processing...";
-                            const bankColor = creditSt === "credited" ? "text-emerald-700" : creditSt === "pending_credit" ? "text-amber-700" : "text-blue-700";
-                            return (
-                                <>
-                                    <div className="text-sm text-gray-500 mb-1 font-medium">Refund Status</div>
-                                    <div className="pl-3 mb-2 space-y-1 border-l-2 border-teal-200">
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-purple-700">💜 Wallet Refund</span>
-                                            <span className={`font-semibold ${walletRefundedAmt > 0 ? "text-emerald-700" : "text-blue-600"}`}>
-                                                {walletRefundedAmt > 0 ? `✓ ₹${walletRefundedAmt.toFixed(2)} Credited` : "Pending"}
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-teal-700">🏦 Bank Refund (UPI)</span>
-                                            <span className={`font-semibold ${bankColor}`}>{bankLabel}</span>
-                                        </div>
-                                    </div>
-                                </>
-                            );
-                        }
-                        if (hasCancellations) return <Info label="Refund Status" value={walletRefundedAmt > 0 ? "Partially Refunded" : "Processing"} />;
-                        return <Info label="Refund Status" value={refundLifecycle.label} />;
-                    })()}
-
-                    {/* Bank Credit Status — human readable, non-split Razorpay only */}
-                    {order.refundCreditStatus && order.refundCreditStatus !== "none" && Number(order.razorpayAmount || 0) > 0 && !(Number(order.walletAmount || 0) > 0) && (
-                        <Info label="Bank Credit Status" value={
-                            String(order.refundCreditStatus).toLowerCase() === "credited" ? "✓ Credited to Bank Account"
-                            : String(order.refundCreditStatus).toLowerCase() === "pending_credit" ? "Pending Bank Credit"
-                            : String(order.refundCreditStatus).toUpperCase()
-                        } />
-                    )}
-
-                    {order.refundRequestedAt ? <Info label="Refund Requested" value={formatDateTime(order.refundRequestedAt)} /> : null}
-
-                    {/* Gateway Status — human readable, non-split Razorpay only */}
-                    {order.refundGatewayStatus && Number(order.razorpayAmount || 0) > 0 && !(Number(order.walletAmount || 0) > 0) && (
-                        <Info label="Gateway Status" value={
-                            String(order.refundGatewayStatus).toLowerCase() === "processed" ? "✓ Processed by Razorpay"
-                            : String(order.refundGatewayStatus).toLowerCase() === "processing" ? "Processing..."
-                            : String(order.refundGatewayStatus).toUpperCase()
-                        } />
-                    )}
-
-                    {order.refundEstimatedCompletionDate && String(order.refundCreditStatus || "").toLowerCase() !== "credited"
-                        ? <Info label="Refund ETA" value={formatDateTime(order.refundEstimatedCompletionDate)} /> : null}
-                    {order.refundCreditedAt ? <Info label="Refund Credited At" value={formatDateTime(order.refundCreditedAt)} /> : null}
-                    {order.refundId ? <Info label="Refund ID" value={order.refundId} /> : null}
-                    {order.refundTime ? <Info label="Refund Time" value={formatDateTime(order.refundTime)} /> : null}
+                    <Info
+                        label="Active Items"
+                        value={`${(order.items || order.cartItems || []).filter(i => !i.isCancelled).length} item(s)`}
+                    />
+                    <Info
+                        label="Grand Total (Active)"
+                        value={`₹${(order.items || order.cartItems || []).filter(i => !i.isCancelled).reduce((sum, i) => sum + (i.lineTotal || (Number(i.price || 0) * Number(i.quantity || 1))), 0).toLocaleString("en-IN")}`}
+                    />
+                    <Info
+                        label="Total Weight"
+                        value={order.totalWeight != null ? `${Number(order.totalWeight).toFixed(3)} kg` : "—"}
+                    />
                 </Card>
 
                 <Card title="Shipping / Shiprocket">
