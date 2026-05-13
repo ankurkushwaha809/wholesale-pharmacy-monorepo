@@ -43,21 +43,10 @@ jobs:
             set -e
             echo "--- STARTING BACKEND DEPLOYMENT ---"
             
-            # 🔍 AUTO-DETECT PROJECT DIRECTORY
-            echo "Searching for project root..."
-            POSSIBLE_DIR=$(find /home/ubuntu -maxdepth 2 -name "backend" -type d | grep -v "node_modules" | head -n 1 | xargs dirname)
-            
-            if [ -z "$POSSIBLE_DIR" ]; then
-              echo "⚠️ Fallback to hardcoded path."
-              PROJECT_DIR="/home/ubuntu/-KUREMEDI-LUCENT-Project"
-            else
-              PROJECT_DIR="$POSSIBLE_DIR"
-            fi
-            
+            # 🔍 DEFINE PROJECT ROOT
+            PROJECT_DIR="/home/ubuntu/-KUREMEDI-LUCENT-Project"
             echo "Target Directory: $PROJECT_DIR"
-            export GH_TOKEN=${{ secrets.GH_TOKEN }}
-            
-            cd "$PROJECT_DIR/backend" || { echo "❌ Directory not found!"; exit 1; }
+            cd "$PROJECT_DIR" || { echo "❌ Root directory not found!"; exit 1; }
 
             # Detect changes in backend/package.json
             echo "Checking for dependency changes..."
