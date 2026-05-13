@@ -520,12 +520,12 @@ const normalizeServiceabilityCourier = (item = {}) => {
     rate = (baseRate + (codCharges || 0)) * 1.18;
   }
   
-  // Safety Buffer: Add 20% to cover max possible additional charges (Prepaid only, no COD):
-  // - Fuel surcharge: ~10% (changes daily)
-  // - Weight re-measurement at courier hub: ~10%
-  // This ensures estimate shown >= actual deducted, always.
+  // Removed the 20% safety buffer because we are now explicitly forcing Shiprocket
+  // to use the exact same courier (ranked[0]) during AWB generation.
+  // The serviceability API already includes freight, surge, and GST in the total rate.
+  // Therefore, the estimated rate will exactly match the actual wallet deduction.
   if (rate) {
-    rate = Math.round(rate * 1.20 * 100) / 100;
+    rate = Math.round(rate * 100) / 100;
   }
   
   const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);
