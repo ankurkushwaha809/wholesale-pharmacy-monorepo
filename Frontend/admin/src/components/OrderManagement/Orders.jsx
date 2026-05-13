@@ -216,6 +216,36 @@ const Orders = () => {
     await executeBulkStatusChange("CONFIRMED");
   };
 
+  const handleBulkDispatch = async () => {
+    if (selectedOrders.length === 0) return;
+    
+    setLoading(true);
+    let successCount = 0;
+    let failCount = 0;
+
+    const toastId = toast.loading(`Dispatching ${selectedOrders.length} orders...`);
+
+    for (const orderId of selectedOrders) {
+      try {
+        await generateOrderAwb(orderId);
+        successCount++;
+      } catch (err) {
+        failCount++;
+        console.error(`Failed to dispatch order ${orderId}:`, err);
+      }
+    }
+
+    await fetchOrders();
+    setSelectedOrders([]);
+    
+    if (failCount === 0) {
+      toast.success(`Successfully dispatched ${successCount} orders`, { id: toastId });
+    } else {
+      toast.error(`Dispatched ${successCount} orders, ${failCount} failed.`, { id: toastId });
+    }
+    setLoading(false);
+  };
+
   const ordersToRender = useMemo(() => orders.filter(order => {
     const status = normalizeStatus(order.status);
     if (activeTab === "all") return true;
@@ -333,16 +363,29 @@ const Orders = () => {
             <button onClick={() => setSelectedOrders([])} className="rounded-lg px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-100">
               Clear Selection
             </button>
-            <button 
-              onClick={handleBulkConfirm} 
-              className="rounded-lg bg-emerald-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-200 hover:bg-emerald-700 active:scale-95 transition flex items-center gap-2"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              Bulk Confirm
-            </button>
-            <button onClick={() => setShowBulkModal(true)} className="rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition">
-              Bulk Status
-            </button>
+            {activeTab === "PLACED" && (
+              <button 
+                onClick={handleBulkConfirm} 
+                className="rounded-lg bg-emerald-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-200 hover:bg-emerald-700 active:scale-95 transition flex items-center gap-2"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                Bulk Confirm
+              </button>
+            )}
+            {activeTab === "CONFIRMED" && (
+              <button 
+                onClick={handleBulkDispatch} 
+                className="rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition flex items-center gap-2"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                Bulk Dispatch
+              </button>
+            )}
+            {activeTab !== "DISPATCHED" && (
+              <button onClick={() => setShowBulkModal(true)} className="rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition">
+                Bulk Status
+              </button>
+            )}
           </div>
         </div>
       )}
