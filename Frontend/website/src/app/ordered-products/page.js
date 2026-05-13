@@ -565,7 +565,7 @@ export default function OrderedProductsPage() {
                                                     </div>
                                                 )}
                                             </div>
-                                        )}    )}
+                                        )}
                                     </div>
                                 </div>
                             );
