@@ -312,6 +312,14 @@ const HomePage = () => {
         if (list.length < 12) setHasMoreProducts(false);
       })
       .catch(() => setProductsLoading(false));
+
+    // 5. Best Selling Products
+    getProducts({ limit: 10, sort: "bestseller" })
+      .then((res) => {
+        const list = Array.isArray(res?.products) ? res.products : Array.isArray(res) ? res : [];
+        setBestSellingProducts(list);
+      })
+      .catch((err) => console.error("Best selling fetch failed", err));
   }, [getProducts, selectedCategory]);
 
   const loadMoreProducts = useCallback(async () => {
@@ -729,7 +737,7 @@ const HomePage = () => {
           <>
             <ProductCarousel
               title="Best selling medicine"
-              products={bestSelling.slice(0, 10)}
+              products={bestSellingProducts.slice(0, 10)}
               getProductImageUrl={getProductImageUrl}
               addToCart={addToCart}
               updateCartQty={updateCartQty}
@@ -742,7 +750,7 @@ const HomePage = () => {
             />
             <ProductCarousel
               title="New added medicine"
-              products={newArrivals.slice(0, 10)}
+              products={products.slice(0, 10)}
               getProductImageUrl={getProductImageUrl}
               addToCart={addToCart}
               updateCartQty={updateCartQty}
