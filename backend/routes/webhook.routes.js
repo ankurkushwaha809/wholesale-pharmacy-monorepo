@@ -5,6 +5,7 @@ import { validateShiprocketWebhook } from "../middleware/validateShiprocketWebho
 const router = express.Router();
 
 router.post("/shipping", validateShiprocketWebhook, handleShiprocketWebhook);
+router.post("/shipping/delivered", validateShiprocketWebhook, handleShiprocketDeliveredWebhook);
 router.post("/shiprocket", validateShiprocketWebhook, handleShiprocketWebhook);
 router.post("/shiprocket/delivered", validateShiprocketWebhook, handleShiprocketDeliveredWebhook);
 
