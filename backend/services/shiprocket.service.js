@@ -586,11 +586,10 @@ export const selectBestShiprocketCourier = (couriers = []) => {
 
   if (!ranked.length) return normalized[0] || null;
 
-  // Shiprocket assigns couriers based on its own internal algorithm - not always cheapest.
-  // Selecting the cheapest (index 0) consistently underestimates the actual cost.
-  // We pick the courier at the ~40th percentile as a realistic estimate of what Shiprocket will assign.
-  const idx = Math.min(Math.floor(ranked.length * 0.4), ranked.length - 1);
-  return ranked[idx] || ranked[0];
+  // Shiprocket assigns couriers based on its own internal algorithm, but if we pass a courier ID during AWB generation,
+  // it forces that specific courier. To ensure the MINIMUM actual deduction from the wallet, we MUST select the absolute cheapest courier here.
+  // The UI estimate is protected by the 20% safety buffer added in normalizeServiceabilityCourier.
+  return ranked[0];
 };
 
 export const getShiprocketServiceability = async ({
