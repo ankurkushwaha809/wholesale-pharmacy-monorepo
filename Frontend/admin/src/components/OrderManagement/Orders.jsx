@@ -184,6 +184,13 @@ const Orders = () => {
   };
 
   const handleStatusChange = async (orderId, newStatus) => {
+    if (newStatus === "CANCELLED") {
+      if (!window.confirm("Are you sure you want to cancel this order?")) {
+        await fetchOrders(); // Reset UI
+        return;
+      }
+    }
+
     setUpdatingId(orderId);
     try {
       await updateOrderStatus(orderId, "status", newStatus);
