@@ -733,35 +733,31 @@ const HomePage = () => {
           </section>
         ) : (
           <>
-            {!selectedCategory && (
-              <>
-                <ProductCarousel
-                  title="Best selling medicine"
-                  products={bestSellingProducts.slice(0, 10)}
-                  getProductImageUrl={getProductImageUrl}
-                  addToCart={addToCart}
-                  updateCartQty={updateCartQty}
-                  cartItems={cartItems}
-                  toggleWishlist={toggleWishlist}
-                  isInWishlist={isInWishlist}
-                  token={token}
-                  user={user}
-                  showRanking={true}
-                />
-                <ProductCarousel
-                  title="New added medicine"
-                  products={products.slice(0, 10)}
-                  getProductImageUrl={getProductImageUrl}
-                  addToCart={addToCart}
-                  updateCartQty={updateCartQty}
-                  cartItems={cartItems}
-                  toggleWishlist={toggleWishlist}
-                  isInWishlist={isInWishlist}
-                  token={token}
-                  user={user}
-                />
-              </>
-            )}
+            <ProductCarousel
+              title="Best selling medicine"
+              products={bestSellingProducts.slice(0, 10)}
+              getProductImageUrl={getProductImageUrl}
+              addToCart={addToCart}
+              updateCartQty={updateCartQty}
+              cartItems={cartItems}
+              toggleWishlist={toggleWishlist}
+              isInWishlist={isInWishlist}
+              token={token}
+              user={user}
+              showRanking={true}
+            />
+            <ProductCarousel
+              title="New added medicine"
+              products={products.slice(0, 10)}
+              getProductImageUrl={getProductImageUrl}
+              addToCart={addToCart}
+              updateCartQty={updateCartQty}
+              cartItems={cartItems}
+              toggleWishlist={toggleWishlist}
+              isInWishlist={isInWishlist}
+              token={token}
+              user={user}
+            />
 
             {/* All Products Section */}
             <section ref={productsSectionRef} className="pt-8 border-t border-slate-100">
