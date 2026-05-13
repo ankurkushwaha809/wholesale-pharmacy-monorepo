@@ -2676,8 +2676,10 @@ export const cancelMyOrderItem = async (req, res) => {
     const ps = String(order.paymentStatus).toLowerCase();
     if ((ps === "paid" || ps === "refund_pending") && itemTotal > 0) {
       try {
+        // Save status before refund attempt
         await order.save();
-        await processRefundInternal(
+        
+        const updatedOrder = await processRefundInternal(
           order,
           req.user?._id || order.user?._id || order.user, // userId
           null, // No adminId (user is doing it)
@@ -2687,7 +2689,18 @@ export const cancelMyOrderItem = async (req, res) => {
           itemTotal,
           item
         );
-        refundProcessed = true;
+        
+        // IMPORTANT: Update local reference to prevent stale overwrite at line 2699
+        if (updatedOrder) {
+          refundProcessed = true;
+          // Refresh the order instance from DB to get latest tracking pools
+          const refreshed = await Order.findById(order._id);
+          if (refreshed) {
+             Object.assign(order, refreshed.toObject());
+             // Ensure Mongoose knows these fields are now correct
+             order.isNew = false;
+          }
+        }
       } catch (refundErr) {
         console.error("[PARTIAL_REFUND_USER_FAILED]", refundErr);
         order.paymentStatus = "refund_pending";
@@ -3249,11 +3262,14 @@ const processRefundInternal = async (order, userId, adminId, headers, ip, previo
     const refundToDistribute = customRefundAmount !== null ? Number(customRefundAmount) : originalPayable;
     
     // Sequential Distribution: Drain Wallet pool first, then Bank pool
-    const remainingWalletPool = Math.max(0, originalWallet - Number(lockedOrder.walletAmountRefunded || 0));
-    const remainingBankPool = Math.max(0, originalRazorpay - Number(lockedOrder.razorpayAmountRefunded || 0));
+    const currentWalletRefunded = Number(lockedOrder.walletAmountRefunded || 0);
+    const remainingWalletPool = Math.max(0, roundCurrency(originalWallet - currentWalletRefunded));
 
     finalWalletRefund = Math.min(refundToDistribute, remainingWalletPool);
-    gatewayRefundAmount = Math.max(0, refundToDistribute - finalWalletRefund);
+    gatewayRefundAmount = Math.max(0, roundCurrency(refundToDistribute - finalWalletRefund));
+
+    console.log(`[REFUND_DEBUG] Distributing ₹${refundToDistribute}: Wallet ₹${finalWalletRefund}, Gateway ₹${gatewayRefundAmount}. Remaining Pool was ₹${remainingWalletPool}`);
+    const remainingBankPool = Math.max(0, roundCurrency(originalRazorpay - Number(lockedOrder.razorpayAmountRefunded || 0)));
 
     // Ensure we don't exceed bank pool
     if (gatewayRefundAmount > remainingBankPool) {
