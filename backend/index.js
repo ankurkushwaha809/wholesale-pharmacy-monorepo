@@ -130,6 +130,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/payment-insights", paymentInsightsRoutes);
 app.use("/api/twilio", twilioRoutes);
+app.use("/webhook", webhookRoutes);
 
 
 // Error handler – must have 4 args
