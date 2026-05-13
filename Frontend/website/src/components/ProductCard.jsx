@@ -68,7 +68,7 @@ export const ProductCard = ({
         )}
 
         {typeof imageUrl === "string" && imageUrl.trim() !== "" ? (
-          <img src={imageUrl} alt={productName} className="product-card-img" />
+          <img src={imageUrl} alt={`${productName} ${brandOrCategory ? `by ${brandOrCategory}` : ""}`} className="product-card-img" />
         ) : (
           <div className="product-card-img-placeholder">
             <svg
