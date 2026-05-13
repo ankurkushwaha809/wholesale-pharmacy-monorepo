@@ -395,11 +395,9 @@ const Orders = () => {
                 Bulk Dispatch
               </button>
             )}
-            {activeTab !== "DISPATCHED" && (
-              <button onClick={() => setShowBulkModal(true)} className="rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition">
-                Bulk Status
-              </button>
-            )}
+            <button onClick={() => setShowBulkModal(true)} className="rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition">
+              Bulk Status
+            </button>
           </div>
         </div>
       )}
