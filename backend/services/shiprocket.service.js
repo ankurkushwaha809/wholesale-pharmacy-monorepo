@@ -520,12 +520,12 @@ const normalizeServiceabilityCourier = (item = {}) => {
     rate = (baseRate + (codCharges || 0)) * 1.18;
   }
   
-  // Safety Buffer: Add 20% to cover max possible additional charges (Prepaid only, no COD):
+  // Safety Buffer: Add 28% to cover max possible additional charges (Prepaid only, no COD):
   // - Fuel surcharge: ~10% (changes daily)
-  // - Courier fallback/Weight re-measurement at courier hub: ~10%
+  // - Courier fallback/Weight re-measurement at courier hub: ~18%
   // This ensures estimate shown >= actual deducted, always.
   if (rate) {
-    rate = Math.round(rate * 1.20 * 100) / 100;
+    rate = Math.round(rate * 1.28 * 100) / 100;
   }
   
   const rating = parsePositiveNumber(item.rating, item.courier_rating, item.review_count, item.reviews);
@@ -586,20 +586,10 @@ export const selectBestShiprocketCourier = (couriers = []) => {
 
   if (!ranked.length) return normalized[0] || null;
 
-  // 1. CHEAPEST COURIER: We want its ID so Shiprocket deducts the minimum possible amount.
-  const cheapestCourier = ranked[0];
-
-  // 2. SAFE ESTIMATE COURIER: We take the ~40th percentile courier to provide a high enough estimate
-  // so the user never feels like they were under-quoted if Shiprocket falls back to a costlier option.
-  const safeIdx = Math.min(Math.floor(ranked.length * 0.4), ranked.length - 1);
-  const safeCourier = ranked[safeIdx] || cheapestCourier;
-
-  // We return the cheapest courier's object (so its ID is used for AWB) 
-  // BUT we replace its rate with the safe courier's rate for the UI estimate.
-  return {
-    ...cheapestCourier,
-    rate: safeCourier.rate
-  };
+  // Shiprocket assigns couriers based on its own internal algorithm, but if we pass a courier ID during AWB generation,
+  // it forces that specific courier. To ensure the MINIMUM actual deduction from the wallet, we MUST select the absolute cheapest courier here.
+  // The UI estimate is protected by the 20% safety buffer added in normalizeServiceabilityCourier.
+  return ranked[0];
 };
 
 export const getShiprocketServiceability = async ({
