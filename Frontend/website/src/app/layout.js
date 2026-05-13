@@ -18,20 +18,22 @@ const geistMono = Geist_Mono({
 
 export const metadata = {
   title: {
-    default: "KureMedi | India's Leading Pharmaceutical B2B Hub",
+    default: "KureMedi | Wholesale Pharmacy & Bulk Medicine Supply India",
     template: "%s | KureMedi",
   },
   description:
-    "KureMedi is India's premier B2B pharmaceutical procurement platform. Buy genuine medicines, healthcare products, and surgical supplies at best wholesale prices. Trusted by pharmacies and doctors across India.",
+    "KureMedi is India's leading B2B wholesale medicine platform. Bulk buy pharmaceutical products, surgical supplies, and generic medicines at factory prices. The trusted supply chain partner for pharmacies and hospitals.",
   keywords: [
     "B2B Pharmacy India",
     "Pharmaceutical Procurement",
     "Wholesale Medicine Online",
     "Medicine Supply Chain",
     "KureMedi Healthcare",
-    "Buy Medicines in Bulk",
-    "Generic Medicine Distributor",
-    "Pharma Procurement App"
+    "Bulk Buy Medicines",
+    "Wholesale Pharma Distributor",
+    "Generic Medicine Wholesaler India",
+    "Surgical Supplies Bulk",
+    "Medicine Procurement App"
   ],
   metadataBase: new URL("https://www.kuremedi.com"),
   alternates: {

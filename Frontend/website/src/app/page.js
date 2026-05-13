@@ -927,7 +927,59 @@ const HomePage = () => {
                 </div>
               </div>
             </section>
+
+            {/* --- 8. WHOLESALE CONTENT SECTION (SEO Rich) --- */}
+            <section className="pt-16 pb-12 px-4 md:px-0 border-t border-slate-100 mt-8">
+              <div className="max-w-5xl mx-auto text-center space-y-8">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-widest">
+                  <Star className="w-3.5 h-3.5 fill-blue-600" />
+                  B2B Pharmaceutical Marketplace
+                </div>
+                <h2 className="text-3xl md:text-6xl font-black text-slate-900 leading-[1.1] tracking-tight">
+                  India's Trusted <span className="text-blue-600">Wholesale Pharma</span> Supply Partner
+                </h2>
+                <p className="text-lg md:text-xl text-slate-600 font-medium leading-relaxed max-w-4xl mx-auto">
+                  KureMedi is the ultimate destination for pharmacies and healthcare providers to <strong>bulk buy medicines</strong> online. We provide a seamless <strong>wholesale medicine supply chain</strong> with verified brands and factory-direct pricing.
+                </p>
+                
+                <div className="grid md:grid-cols-3 gap-10 pt-10">
+                  <div className="group space-y-4 p-6 rounded-3xl bg-white border border-slate-100 shadow-sm transition-all hover:shadow-xl hover:-translate-y-1">
+                    <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                      <Zap className="w-7 h-7 fill-emerald-600" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-800">Bulk Discounts</h3>
+                    <p className="text-sm text-slate-500 leading-relaxed">Unlock massive savings with our <strong>wholesale medicine prices</strong>. Tier-based discounts for bulk procurement orders.</p>
+                  </div>
+                  
+                  <div className="group space-y-4 p-6 rounded-3xl bg-white border border-slate-100 shadow-sm transition-all hover:shadow-xl hover:-translate-y-1">
+                    <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                      <ShieldCheck className="w-7 h-7" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-800">Direct Procurement</h3>
+                    <p className="text-sm text-slate-500 leading-relaxed">Source directly from <strong>top pharmaceutical brands</strong>. 100% authentic medicines for your retail pharmacy or clinic.</p>
+                  </div>
+                  
+                  <div className="group space-y-4 p-6 rounded-3xl bg-white border border-slate-100 shadow-sm transition-all hover:shadow-xl hover:-translate-y-1">
+                    <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                      <Download className="w-7 h-7" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-800">Digital Supply Chain</h3>
+                    <p className="text-sm text-slate-500 leading-relaxed">Track your <strong>bulk medicine orders</strong> in real-time. Powered by advanced logistics for pan-India delivery.</p>
+                  </div>
+                </div>
+
+                <div className="pt-10 flex flex-wrap justify-center gap-4">
+                   <Link href="/products" className="px-8 py-4 bg-slate-900 text-white rounded-2xl font-bold hover:bg-slate-800 transition-all shadow-lg">
+                      Explore Wholesale Catalog
+                   </Link>
+                   <Link href="/brands" className="px-8 py-4 bg-white text-slate-900 border border-slate-200 rounded-2xl font-bold hover:bg-slate-50 transition-all">
+                      Shop by Brands
+                   </Link>
+                </div>
+              </div>
+            </section>
           </>
+
         )}
       </div>
     </div>
