@@ -186,31 +186,31 @@ const Orders = () => {
   const handleStatusChange = async (orderId, newStatus) => {
     if (newStatus === "CANCELLED") {
       toast((t) => (
-        <div className="bg-white rounded-3xl p-8 shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-gray-100 min-w-[450px] relative animate-in zoom-in duration-300">
+        <div className="bg-white rounded-2xl p-5 shadow-[0_15px_40px_rgba(0,0,0,0.12)] border border-gray-100 min-w-[380px] relative animate-in zoom-in duration-300">
           <button 
             onClick={async () => {
               toast.dismiss(t.id);
               await fetchOrders(); 
             }}
-            className="absolute top-5 right-5 p-1.5 hover:bg-gray-100 rounded-full transition-colors text-gray-400"
+            className="absolute top-4 right-4 p-1 hover:bg-gray-100 rounded-full transition-colors text-gray-400"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
           
-          <div className="mb-8">
-            <h3 className="text-2xl font-bold text-slate-900">Cancel Order?</h3>
-            <p className="text-base text-slate-500 mt-3 leading-relaxed">
-              Are you sure you want to cancel this order? This action is permanent and cannot be reversed.
+          <div className="mb-6">
+            <h3 className="text-xl font-bold text-slate-900">Cancel Order?</h3>
+            <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+              Are you sure you want to cancel this order? This action is permanent.
             </p>
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex gap-3">
             <button 
               onClick={async () => {
                 toast.dismiss(t.id);
                 await fetchOrders();
               }}
-              className="flex-1 px-6 py-3.5 border border-slate-200 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 transition-all active:scale-95 text-sm"
+              className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all text-xs"
             >
               NO
             </button>
@@ -219,7 +219,7 @@ const Orders = () => {
                 toast.dismiss(t.id);
                 await performStatusUpdate(orderId, newStatus);
               }}
-              className="flex-1 px-6 py-3.5 bg-red-600 text-white rounded-2xl font-bold hover:bg-red-700 shadow-xl shadow-red-100 transition-all active:scale-95 text-sm"
+              className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 shadow-lg shadow-red-100 transition-all text-xs"
             >
               Yes, Cancel
             </button>
@@ -313,25 +313,25 @@ const Orders = () => {
     if (targetOrders.length === 0) return;
     
     toast((t) => (
-      <div className="bg-white rounded-3xl p-8 shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-gray-100 min-w-[450px] relative animate-in zoom-in duration-300">
+      <div className="bg-white rounded-2xl p-5 shadow-[0_15px_40px_rgba(0,0,0,0.12)] border border-gray-100 min-w-[380px] relative animate-in zoom-in duration-300">
         <button 
           onClick={() => toast.dismiss(t.id)}
-          className="absolute top-5 right-5 p-1.5 hover:bg-gray-100 rounded-full transition-colors text-gray-400"
+          className="absolute top-4 right-4 p-1 hover:bg-gray-100 rounded-full transition-colors text-gray-400"
         >
-          <X size={20} />
+          <X size={18} />
         </button>
         
-        <div className="mb-8">
-          <h3 className="text-2xl font-bold text-slate-900">Bulk Cancel Orders?</h3>
-          <p className="text-base text-slate-500 mt-3 leading-relaxed">
-            You are about to cancel <span className="font-black text-red-600">{targetOrders.length} orders</span>. This action is permanent and cannot be reversed.
+        <div className="mb-6">
+          <h3 className="text-xl font-bold text-slate-900">Bulk Cancel Orders?</h3>
+          <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+            You are about to cancel <span className="font-black text-red-600">{targetOrders.length} orders</span>. This action is permanent.
           </p>
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex gap-3">
           <button 
             onClick={() => toast.dismiss(t.id)}
-            className="flex-1 px-6 py-3.5 border border-slate-200 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 transition-all active:scale-95 text-sm"
+            className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all text-xs"
           >
             NO
           </button>
@@ -340,7 +340,7 @@ const Orders = () => {
               toast.dismiss(t.id);
               await executeBulkStatusChange("CANCELLED", targetOrders);
             }}
-            className="flex-1 px-6 py-3.5 bg-red-600 text-white rounded-2xl font-bold hover:bg-red-700 shadow-xl shadow-red-100 transition-all active:scale-95 text-sm"
+            className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 shadow-lg shadow-red-100 transition-all text-xs"
           >
             Yes, Cancel All
           </button>
@@ -474,48 +474,47 @@ const Orders = () => {
         <StatCard title="Deduction" value={`₹${stats.totalShipping.toFixed(0)}`} />
       </div>
 
-      {/* Stats container handled above */}
-
       {selectedOrders.length > 0 && (
-        <div className="mb-6 flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-sm animate-in slide-in-from-top-2 duration-300">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white font-bold">
+        <div className="mb-4 mx-1 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/50 p-2 shadow-sm animate-in slide-in-from-top-2 duration-300">
+          <div className="flex items-center gap-2">
+            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-600 text-white text-xs font-bold">
               {selectedOrders.filter(id => ordersToRender.some(o => o._id === id)).length}
             </div>
-            <span className="font-semibold text-blue-900">Orders selected in this tab</span>
+            <span className="text-xs font-semibold text-blue-900">Orders selected</span>
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setSelectedOrders([])} className="rounded-lg px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-100">
-              Clear Selection
+          <div className="flex items-center gap-1.5">
+            <button onClick={() => setSelectedOrders([])} className="rounded-md px-2 py-1 text-[10px] font-bold text-blue-600 hover:bg-blue-100 transition">
+              Clear
             </button>
             {activeTab === "PLACED" && (
               <button 
                 onClick={handleBulkConfirm} 
-                className="rounded-lg bg-emerald-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-200 hover:bg-emerald-700 active:scale-95 transition flex items-center gap-2"
+                className="rounded-md bg-emerald-600 px-3 py-1.5 text-[10px] font-bold text-white shadow-md shadow-emerald-100 hover:bg-emerald-700 transition flex items-center gap-1.5"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 Bulk Confirm
               </button>
             )}
             {activeTab === "CONFIRMED" && (
               <button 
                 onClick={handleBulkDispatch} 
-                className="rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition flex items-center gap-2"
+                className="rounded-md bg-blue-600 px-3 py-1.5 text-[10px] font-bold text-white shadow-md shadow-blue-100 hover:bg-blue-700 transition flex items-center gap-1.5"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M16 16h6"></path><path d="M16 12h6"></path><path d="M16 8h6"></path><path d="M3 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3Z"></path><circle cx="12" cy="13" r="3"></circle></svg>
                 Bulk Dispatch
               </button>
             )}
-            {activeTab !== "CANCELLED" && activeTab !== "DELIVERED" && activeTab !== "RETURNED" && (
-              <button 
-                onClick={handleBulkCancel} 
-                className="rounded-lg bg-red-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-red-200 hover:bg-red-700 active:scale-95 transition flex items-center gap-2"
-              >
-                <X size={16} />
-                Bulk Cancel
-              </button>
-            )}
-            <button onClick={() => setShowBulkModal(true)} className="rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition">
+            <button 
+              onClick={handleBulkCancel} 
+              className="rounded-md bg-red-600 px-3 py-1.5 text-[10px] font-bold text-white shadow-md shadow-red-100 hover:bg-red-700 transition flex items-center gap-1.5"
+            >
+              <X size={12} strokeWidth={3} />
+              Bulk Cancel
+            </button>
+            <button 
+              onClick={() => setShowBulkModal(true)} 
+              className="rounded-md bg-slate-800 px-3 py-1.5 text-[10px] font-bold text-white shadow-md shadow-slate-200 hover:bg-slate-900 transition"
+            >
               Bulk Status
             </button>
           </div>
