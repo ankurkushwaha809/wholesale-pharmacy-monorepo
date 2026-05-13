@@ -186,34 +186,46 @@ const Orders = () => {
   const handleStatusChange = async (orderId, newStatus) => {
     if (newStatus === "CANCELLED") {
       toast((t) => (
-        <div className="flex flex-col gap-3 min-w-[250px]">
-          <div className="flex items-center gap-2 text-red-600">
-            <X size={20} />
-            <p className="font-bold">Cancel this order?</p>
+        <div className="bg-white rounded-2xl p-6 shadow-2xl border border-gray-100 min-w-[320px] relative animate-in zoom-in duration-300">
+          <button 
+            onClick={async () => {
+              toast.dismiss(t.id);
+              await fetchOrders(); 
+            }}
+            className="absolute top-4 right-4 p-1 hover:bg-gray-100 rounded-full transition-colors text-gray-400"
+          >
+            <X size={18} />
+          </button>
+          
+          <div className="mb-6">
+            <h3 className="text-xl font-bold text-slate-900">Cancel Order?</h3>
+            <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+              Are you sure you want to cancel this order? This action cannot be reversed.
+            </p>
           </div>
-          <p className="text-sm text-gray-600">This action cannot be undone. Are you sure?</p>
-          <div className="flex justify-end gap-2">
+
+          <div className="flex gap-3">
             <button 
-              className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-bold transition"
               onClick={async () => {
                 toast.dismiss(t.id);
-                await fetchOrders(); // Reset UI
+                await fetchOrders();
               }}
+              className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all active:scale-95"
             >
-              No, Keep it
+              NO
             </button>
             <button 
-              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-lg shadow-red-200 transition"
               onClick={async () => {
                 toast.dismiss(t.id);
                 await performStatusUpdate(orderId, newStatus);
               }}
+              className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 shadow-lg shadow-red-200 transition-all active:scale-95"
             >
               Yes, Cancel
             </button>
           </div>
         </div>
-      ), { duration: 6000, position: "top-center" });
+      ), { duration: Infinity, position: "top-center", style: { background: 'transparent', boxShadow: 'none', padding: 0 } });
       return;
     }
 
@@ -292,31 +304,40 @@ const Orders = () => {
     if (targetOrders.length === 0) return;
     
     toast((t) => (
-      <div className="flex flex-col gap-3 min-w-[280px]">
-        <div className="flex items-center gap-2 text-red-600">
-          <X size={20} />
-          <p className="font-bold text-base">Bulk Cancel {targetOrders.length} Orders?</p>
+      <div className="bg-white rounded-2xl p-6 shadow-2xl border border-gray-100 min-w-[340px] relative animate-in zoom-in duration-300">
+        <button 
+          onClick={() => toast.dismiss(t.id)}
+          className="absolute top-4 right-4 p-1 hover:bg-gray-100 rounded-full transition-colors text-gray-400"
+        >
+          <X size={18} />
+        </button>
+        
+        <div className="mb-6">
+          <h3 className="text-xl font-bold text-slate-900">Bulk Cancel Orders?</h3>
+          <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+            You are about to cancel <span className="font-black text-red-600">{targetOrders.length} orders</span>. This action is permanent.
+          </p>
         </div>
-        <p className="text-sm text-gray-600">This will cancel all selected orders in this tab. Proceed?</p>
-        <div className="flex justify-end gap-2">
+
+        <div className="flex gap-3">
           <button 
-            className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-bold transition"
             onClick={() => toast.dismiss(t.id)}
+            className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all active:scale-95"
           >
-            No, Abort
+            NO
           </button>
           <button 
-            className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-lg shadow-red-200 transition"
             onClick={async () => {
               toast.dismiss(t.id);
               await executeBulkStatusChange("CANCELLED", targetOrders);
             }}
+            className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 shadow-lg shadow-red-200 transition-all active:scale-95"
           >
             Yes, Cancel All
           </button>
         </div>
       </div>
-    ), { duration: 6000, position: "top-center" });
+    ), { duration: Infinity, position: "top-center", style: { background: 'transparent', boxShadow: 'none', padding: 0 } });
   };
 
   const ordersToRender = useMemo(() => orders.filter(order => {
