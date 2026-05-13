@@ -249,6 +249,13 @@ const Orders = () => {
     setLoading(false);
   };
 
+  const handleBulkCancel = async () => {
+    const targetOrders = selectedOrders.filter(id => ordersToRender.some(o => o._id === id));
+    if (targetOrders.length === 0) return;
+    if (!window.confirm(`Are you sure you want to cancel ${targetOrders.length} selected orders?`)) return;
+    await executeBulkStatusChange("CANCELLED", targetOrders);
+  };
+
   const ordersToRender = useMemo(() => orders.filter(order => {
     const status = normalizeStatus(order.status);
     if (activeTab === "all") return true;
@@ -393,6 +400,15 @@ const Orders = () => {
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 Bulk Dispatch
+              </button>
+            )}
+            {activeTab !== "CANCELLED" && activeTab !== "DELIVERED" && activeTab !== "RETURNED" && (
+              <button 
+                onClick={handleBulkCancel} 
+                className="rounded-lg bg-red-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-red-200 hover:bg-red-700 active:scale-95 transition flex items-center gap-2"
+              >
+                <X size={16} />
+                Bulk Cancel
               </button>
             )}
             <button onClick={() => setShowBulkModal(true)} className="rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition">
