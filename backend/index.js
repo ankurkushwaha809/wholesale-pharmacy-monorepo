@@ -95,7 +95,7 @@ app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 // Test Route
 app.get("/", (req, res) => {
-  res.send("KureMedi Backend: LIVE [Ver: 2026-05-12 19:40] 🚀");
+  res.send("KureMedi Backend: LIVE [Ver: 2026-05-13 09:40] 🚀");
 });
 // app.get("/", (req, res) => {
 //   res.send("Server is running  on port 5000🚀");
@@ -167,7 +167,7 @@ app.use((err, req, res, next) => {
 });
 
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", deployedAt: "2026-05-13 08:40:00", version: "1.0.6" });
+  res.json({ status: "ok", deployedAt: "2026-05-13 09:40:00", version: "1.0.7" });
 });
 
 // 404 Handler
