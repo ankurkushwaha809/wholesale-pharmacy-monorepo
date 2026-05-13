@@ -505,9 +505,10 @@ export default function OrderedProductsPage() {
                                                                 );
                                                             })()}
                                                         </div>
-                                                    );
-                                                })}
+                                                    </div>
+                                                </div>
                                             </div>
+                                        )}
 
                                             <div className="flex items-center gap-3">
                                                         {status === 'PLACED' || status === 'CONFIRMED' || status === 'DISPATCHED' ? (
@@ -626,11 +627,12 @@ export default function OrderedProductsPage() {
                                                 )}
                                             </div>
                                         </div>
-                                    );
+                                    )
                                 })}
                             </div>
                         )}
-            </div>
+                    </div>
+                </div>
 
             {/* Enhanced Tracking Modal */}
             {trackingOrderId && (
