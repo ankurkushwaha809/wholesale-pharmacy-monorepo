@@ -55,7 +55,10 @@ const app = express();
 
 // 🕵️ REQUEST LOGGER (SPY)
 app.use((req, res, next) => {
-  const logMessage = `[${new Date().toISOString()}] ${req.method} ${req.url} - IP: ${req.ip}\n`;
+  const logMessage = `[${new Date().toISOString()}] ${req.method} ${req.url} 
+  - IP: ${req.ip}
+  - Agent: ${req.headers['user-agent']}
+  - Body: ${JSON.stringify(req.body)}\n`;
   fs.appendFileSync(path.join(__dirname, 'access.log'), logMessage);
   next();
 });
