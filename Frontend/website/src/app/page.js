@@ -286,6 +286,7 @@ const HomePage = () => {
         setBrandsLoading(false);
       })
       .catch(() => setBrandsLoading(false));
+  }, [getCategories, getBrands, getMarketingBanners, getImageUrl]);
 
   // 4. Initial & Filtered Products
   useEffect(() => {
