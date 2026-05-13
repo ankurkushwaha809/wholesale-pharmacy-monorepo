@@ -578,49 +578,7 @@ const HomePage = () => {
 
         <KycBanner kyc={user?.kyc} />
 
-        {/* --- 2. CATEGORIES --- */}
-        <section className="pt-2">
-          <div className="flex justify-between items-center mb-6 px-1">
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
-              Shop by Category
-            </h2>
-            <Link
-              href="/categories"
-              className="text-blue-700 hover:text-blue-800 text-sm font-semibold flex items-center gap-1 transition-all"
-            >
-              View All <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
-          {categoriesLoading ? (
-            <SkeletonCategoryRow count={8} />
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
-              {categories.map((cat, idx) => {
-                const color = CATEGORY_COLORS[idx % CATEGORY_COLORS.length];
-                return (
-                  <Link
-                    key={`category-card-${idx}`}
-                    href={`/categories/${getCategorySlug(cat)}`}
-                    className={`group flex flex-col items-center p-4 rounded-2xl border border-transparent transition-all duration-300 hover:border-slate-200 hover:bg-white hover:shadow-md ${color.bg}`}
-                  >
-                    <div className="w-12 h-12 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                      <img
-                        src={getImageUrl(cat?.image)}
-                        alt={cat?.name}
-                        className="h-10 w-10 object-contain"
-                      />
-                    </div>
-                    <h3 className={`text-[11px] font-bold text-center ${color.text} line-clamp-2 px-1`}>
-                      {cat.name}
-                    </h3>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* --- 3. TOP BRANDS --- */}
+        {/* --- 2. TOP BRANDS --- */}
         <section className="pt-4">
           <div className="flex justify-between items-center mb-6 px-1">
             <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
@@ -672,6 +630,48 @@ const HomePage = () => {
                   </Link>
                 ))}
               </div>
+            </div>
+          )}
+        </section>
+
+        {/* --- 3. CATEGORIES --- */}
+        <section className="pt-2">
+          <div className="flex justify-between items-center mb-6 px-1">
+            <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+              Shop by Category
+            </h2>
+            <Link
+              href="/categories"
+              className="text-blue-700 hover:text-blue-800 text-sm font-semibold flex items-center gap-1 transition-all"
+            >
+              View All <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+          {categoriesLoading ? (
+            <SkeletonCategoryRow count={8} />
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+              {categories.map((cat, idx) => {
+                const color = CATEGORY_COLORS[idx % CATEGORY_COLORS.length];
+                return (
+                  <Link
+                    key={`category-card-${idx}`}
+                    href={`/categories/${getCategorySlug(cat)}`}
+                    className={`group flex flex-col items-center p-4 rounded-2xl border border-transparent transition-all duration-300 hover:border-slate-200 hover:bg-white hover:shadow-md ${color.bg}`}
+                  >
+                    <div className="w-12 h-12 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                      <img
+                        src={getImageUrl(cat?.image)}
+                        alt={cat?.name}
+                        className="h-10 w-10 object-contain"
+                      />
+                    </div>
+                    <h3 className={`text-[11px] font-bold text-center ${color.text} line-clamp-2 px-1`}>
+                      {cat.name}
+                    </h3>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>
