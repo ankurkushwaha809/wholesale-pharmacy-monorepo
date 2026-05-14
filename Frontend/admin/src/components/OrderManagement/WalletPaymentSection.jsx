@@ -255,9 +255,16 @@ const WalletPaymentSection = ({
           <button 
              onClick={async () => {
                 try {
-                   const res = await fetch(`${ADMIN_API_BASE_URL}/payment/orders/${order._id}/unlock`, { method: 'POST' });
+                   const token = localStorage.getItem('token');
+                   const res = await fetch(`${ADMIN_API_BASE_URL}/payment/orders/${order._id}/unlock`, { 
+                      method: 'POST',
+                      headers: {
+                         'Authorization': `Bearer ${token}`,
+                         'Content-Type': 'application/json'
+                      }
+                   });
                    if (res.ok) toast.success("Order Unlocked! Now try Processing Refund.");
-                   else toast.error("Failed to unlock order.");
+                   else toast.error("Failed to unlock order (Unauthorized or Error).");
                 } catch (e) {
                    toast.error("Network error while unlocking.");
                 }
