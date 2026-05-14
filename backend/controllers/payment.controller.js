@@ -4031,8 +4031,7 @@ export const getRazorpayPaymentDetails = async (req, res) => {
         refundAmount: i.refundAmount,
         razorpayAmountRefunded: i.razorpayAmountRefunded,
         walletAmountRefunded: i.walletAmountRefunded
-      }))
-    };
+      })),
       refundCreditedAt: order.refundCreditedAt || null,
       payment: null,
       refunds: [],
