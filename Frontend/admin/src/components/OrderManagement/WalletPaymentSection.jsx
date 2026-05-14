@@ -256,7 +256,7 @@ const WalletPaymentSection = ({
           <button 
              onClick={async () => {
                 try {
-                   const token = localStorage.getItem('token');
+                   const token = localStorage.getItem('adminToken');
                    const res = await fetch(`${ADMIN_API_BASE_URL}/payment/orders/${order._id}/unlock`, { 
                       method: 'POST',
                       headers: {
