@@ -3756,204 +3756,30 @@ export const processOrderRefund = async (req, res) => {
       });
     }
 
-    const paymentStatus = String(order.paymentStatus || "").toLowerCase();
-    if (!["refund_pending", "paid"].includes(paymentStatus)) {
-      order.refundInProgress = false;
-      await order.save();
-      return res.status(400).json({
-        message: "This order is not eligible for refund.",
-        code: "REFUND_NOT_ELIGIBLE",
-      });
-    }
-
-    const payableAmount = roundCurrency(order.payableAmount || order.totalAmount || 0);
-    // Sequential Distribution for Full Refund: Refund whatever is REMAINING in the pools
-    const remainingWalletPool = roundCurrency(Math.max(0, (order.walletAmount || 0) - Number(order.walletAmountRefunded || 0)));
-    const remainingBankPool = roundCurrency(Math.max(0, (order.razorpayAmount || 0) - Number(order.razorpayAmountRefunded || 0)));
-
-    let walletUsed = remainingWalletPool;
-    let gatewayRefundAmount = remainingBankPool;
-
-    const shouldRefundGateway = gatewayRefundAmount > 0;
-
-    // Resolve Razorpay payment ID
-    let paymentIdForRefund = String(order.razorpayPaymentId || "").trim();
-    if (!paymentIdForRefund && shouldRefundGateway) {
-      const resolved = await resolveRazorpayPaymentForRefund(order);
-      if (resolved.paymentId) {
-        paymentIdForRefund = resolved.paymentId;
-        order.razorpayPaymentId = resolved.paymentId;
-      }
-    }
-
-    let refundedViaRazorpay = 0;
-    let refundedToWallet = 0;
-    let razorpayRefundId = null;
-
-    if (shouldRefundGateway) {
-      if (!paymentIdForRefund) {
-        order.paymentStatus = "refund_pending";
-        order.refundError = "Missing Razorpay payment reference for refund.";
-        order.refundStatus = "failed";
-        order.refundCreditStatus = "none";
-        order.refundFailureReason = "Missing payment reference";
-        order.refundInProgress = false;
-        await order.save();
-        return res.status(400).json({
-          message: "Missing Razorpay payment reference for refund.",
-          code: "MISSING_PAYMENT_REFERENCE",
-          refundStatus: "failed",
-        });
-      }
-
-      try {
-        const useProductionRefundService =
-          String(process.env.ENABLE_PRODUCTION_REFUND_SERVICE || "true").toLowerCase() !== "false";
-
-        let refund = null;
-        if (useProductionRefundService) {
-          const productionRefund = await createRefundWithProduction({
-            orderId: order._id,
-            userId: order.user,
-            adminId: req.user?._id || null,
-            paymentId: paymentIdForRefund,
-            refundAmount: gatewayRefundAmount,
-            paymentMethod: "online",
-            requestMetadata: { order, force: req.body?.force === true },
-            userAgent: String(req.headers["user-agent"] || ""),
-            ipAddress: String(req.ip || ""),
-          });
-
-          refund = {
-            id: productionRefund?.refundId,
-            status: productionRefund?.status,
-            amount: Number(productionRefund?.amount || 0),
-          };
-        } else {
-          refund = await createRazorpayRefund({
-            paymentId: paymentIdForRefund,
-            amountRupee: gatewayRefundAmount,
-            orderId: order._id,
-          });
-        }
-
-        refundedViaRazorpay = roundCurrency(gatewayRefundAmount);
-        razorpayRefundId = String(refund?.id || "").trim() || null;
-        order.refundRequestedAt = order.refundRequestedAt || new Date();
-        order.refundEstimatedCompletionDate = order.refundEstimatedCompletionDate || calculateEstimatedRefundCompletionDate(order.refundRequestedAt);
-        order.refundGatewayStatus = String(refund?.status || "processing").toLowerCase() || null;
-        order.refundGatewayAmount = roundCurrency(Number(refund?.amount || 0) / 100) || gatewayRefundAmount;
-      } catch (refundErr) {
-        console.error("[PROCESS_ORDER_REFUND] Refund creation failed", {
-          orderId: String(order._id || ""),
-          paymentId: paymentIdForRefund,
-          refundAmount: gatewayRefundAmount,
-          error: refundErr?.message,
-          code: refundErr?.code,
-          gatewayError: refundErr?.gateway,
-          stack: refundErr?.stack,
-        });
-
-        order.paymentStatus = "refund_pending";
-        const rawError = refundErr.error?.description || refundErr.message || "Failed to process gateway refund.";
-        const detailedError = rawError.toLowerCase().includes("speed is invalid") 
-          ? "Instant refund not supported for this amount. Try increasing threshold to > 200 INR."
-          : rawError;
-        order.refundError = detailedError;
-        order.refundStatus = "failed";
-        order.refundCreditStatus = "none";
-        order.refundFailureReason = detailedError;
-        order.refundRetryCount = (order.refundRetryCount || 0) + 1;
-        order.refundInProgress = false;
-        await order.save();
-        return res.status(400).json({
-          message: order.refundError,
-          refundError: {
-            code: refundErr.code,
-            gateway: refundErr.gateway || null,
-          },
-          refundStatus: "failed",
-          refundRetryCount: order.refundRetryCount,
-        });
-      }
-    }
-
-    if (walletUsed > 0 && !order.walletRefunded) {
-      if (walletUsed > 0) {
-        const walletCredit = await creditWalletRefund({
-          order,
-          amount: walletUsed,
-          description: "Order cancelled refund (wallet portion)",
-        });
-        refundedToWallet = walletCredit.amount;
-      }
-      order.walletRefunded = true;
-    } else if (walletUsed > 0 && order.walletRefunded) {
-      refundedToWallet = walletUsed;
-    }
-
-    const gatewayRefundPending = shouldRefundGateway && !["processed", "completed"].includes(String(order.refundGatewayStatus || "").toLowerCase());
-    const totalRefunded = roundCurrency(refundedViaRazorpay + refundedToWallet);
-    if (!shouldRefundGateway && totalRefunded <= 0) {
-      order.paymentStatus = "refund_pending";
-      order.refundError = "No refundable amount found.";
-      order.refundStatus = "failed";
-      order.refundCreditStatus = "none";
-      order.refundFailureReason = "No refundable amount";
-      order.refundInProgress = false;
-      await order.save();
-      return res.status(400).json({
-        message: "No refundable amount found.",
-        code: "NO_REFUNDABLE_AMOUNT",
-        refundStatus: "failed",
-      });
-    }
-
-    order.refundAmount = totalRefunded;
-    order.refundRetryCount = (order.refundRetryCount || 0) + 1;
-    order.refundInProgress = false;
-    if (razorpayRefundId) {
-      order.razorpayRefundId = razorpayRefundId;
-      order.refundId = razorpayRefundId;
-    } else if (!order.refundId) {
-      order.refundId = `WALLET-${String(order._id).slice(-6)}-${Date.now()}`;
-    }
-
-    if (gatewayRefundPending) {
-      order.refundProcessed = false;
-      order.paymentStatus = "refund_pending";
-      order.refundStatus = "processing";
-      order.refundError = null;
-      order.refundFailureReason = null;
-    } else {
-      order.refundProcessed = true;
-      order.refundAt = new Date();
-      order.paymentStatus = "refunded";
-      order.refundError = null;
-      order.refundStatus = "completed";
-      order.refundFailureReason = null;
-      order.refundGatewayStatus = "processed";
-      order.refundGatewayUpdatedAt = order.refundAt;
-
-      // Update tracking pools for the full refund
-      order.walletAmountRefunded = roundCurrency((order.walletAmountRefunded || 0) + refundedToWallet);
-      order.razorpayAmountRefunded = roundCurrency((order.razorpayAmountRefunded || 0) + refundedViaRazorpay);
-      order.refundWalletAmount = refundedToWallet;
-      order.refundGatewayAmount = refundedViaRazorpay;
-    }
-
-    await order.save();
-
-    return res.json({
-      message: "Refund processed successfully.",
+    // TRIGGER THE CORE REFUND LOGIC
+    const result = await processRefundInternal({
       order,
+      customRefundAmount: null, // Full remaining check
+      userId: order.user,
+      adminId: req.user?._id,
+      headers: req.headers,
+      ip: req.ip,
+    });
+
+    res.json({
+      message: "Bank refund processed successfully",
+      refundAmount: result.refundGatewayAmount,
+      order: result
     });
   } catch (err) {
-    order.refundInProgress = false;
-    await order.save();
-    return res.status(500).json({
-      message: err?.message || "Failed to process refund",
-      code: "PROCESS_REFUND_FAILED",
+    console.error("[PROCESS_ORDER_REFUND_ERROR]", err);
+    if (order) {
+        order.refundInProgress = false;
+        try { await order.save(); } catch (e) {}
+    }
+    res.status(err.status || 500).json({ 
+        message: err.message || "Failed to process manual refund",
+        code: err.code || "REFUND_ERROR"
     });
   }
 };
