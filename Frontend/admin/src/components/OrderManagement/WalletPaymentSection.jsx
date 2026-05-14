@@ -205,8 +205,8 @@ const WalletPaymentSection = ({
         </div>
       </div>
 
-      {/* Actionable items for Bank refund if pending */}
-      {isSplit && (String(order.paymentStatus).toLowerCase() === 'refund_pending' || order.status === 'CANCELLED') && (razorpayAmount - razorpayAmountRefunded) > 0.01 && (
+      {/* Actionable items for Bank refund if pending pool exists */}
+      {isSplit && (razorpayAmount - razorpayAmountRefunded) > 0.01 && (
          <div className="mt-4 p-3 bg-teal-50 border border-teal-200 rounded-lg">
             <div className="flex items-center justify-between gap-3">
                <div className="flex items-center gap-2 text-[10px] font-bold text-teal-800 uppercase">
