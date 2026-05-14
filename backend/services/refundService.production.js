@@ -73,13 +73,10 @@ const validateRefundEligibility = async (order) => {
     });
   }
 
-  // Check refund status (prevent double refunds)
-  if (["completed", "processing"].includes(String(order.refundStatus || "").toLowerCase())) {
-    errors.push({
-      code: "REFUND_ALREADY_INITIATED",
-      message: `Refund already ${order.refundStatus}`,
-    });
-  }
+  // Check refund status
+  // We allow retries and partial refunds even if status is 'processing' or 'completed'
+  // as long as the core logic determines there is still money left to refund.
+  // The actual amount check happens in processRefundInternal.
 
   // Failed refunds are retryable from admin flow unless already completed/processing.
 
