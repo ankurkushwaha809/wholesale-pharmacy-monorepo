@@ -629,7 +629,17 @@ const OrderDetail = () => {
                                 <tr key={i} className={`border-t hover:bg-gray-50 transition-colors ${isItemCancelled ? "bg-gray-50 opacity-60" : ""}`}>
                                     <td className="p-4">
                                         <div className="font-medium text-gray-900">{item.productName || item.name || "Unknown Product"}</div>
-                                        {isItemCancelled && <span className="text-xs text-red-600 font-medium">Cancelled</span>}
+                                        {isItemCancelled && (
+                                            <div className="mt-1 flex flex-wrap gap-1">
+                                                <span className="text-[10px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-bold uppercase">Cancelled</span>
+                                                {Number(item.razorpayAmountRefunded || 0) > 0 && (
+                                                    <span className="text-[10px] bg-teal-50 text-teal-700 px-1.5 py-0.5 rounded font-bold uppercase border border-teal-100">🏦 Bank: ₹{Number(item.razorpayAmountRefunded).toFixed(2)}</span>
+                                                )}
+                                                {Number(item.walletAmountRefunded || 0) > 0 && (
+                                                    <span className="text-[10px] bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded font-bold uppercase border border-purple-100">💜 Wallet: ₹{Number(item.walletAmountRefunded).toFixed(2)}</span>
+                                                )}
+                                            </div>
+                                        )}
                                     </td>
                                     <td className="p-4 text-center">{qty}</td>
                                     <td className="p-4 text-center text-gray-500">
