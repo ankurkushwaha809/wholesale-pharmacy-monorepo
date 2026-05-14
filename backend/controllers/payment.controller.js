@@ -3565,8 +3565,11 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
         const useProductionRefundService =
           String(process.env.ENABLE_PRODUCTION_REFUND_SERVICE || "true").toLowerCase() !== "false";
 
+        console.log(`[PROCESS_REFUND_INTERNAL] Attempting Gateway Refund. Amount: ${gatewayRefundAmount}, PaymentId: ${paymentIdForRefund}`);
+        
         let refund = null;
         if (useProductionRefundService) {
+          console.log("[PROCESS_REFUND_INTERNAL] Using Production Refund Service");
           const productionRefund = await createRefundWithProduction({
             orderId: lockedOrder._id,
             userId: userId || lockedOrder.user,
@@ -3574,10 +3577,12 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
             paymentId: paymentIdForRefund,
             refundAmount: gatewayRefundAmount,
             paymentMethod: "online",
-            requestMetadata: { order: lockedOrder },
+            requestMetadata: { order: lockedOrder, force: true }, // Added force: true to bypass any production-side cache
             userAgent: String(headers?.["user-agent"] || ""),
             ipAddress: String(ip || ""),
           });
+
+          console.log("[PROCESS_REFUND_INTERNAL] Production Service Response:", productionRefund);
 
           refund = {
             id: productionRefund?.refundId,
@@ -3585,12 +3590,15 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
             amount: Number(productionRefund?.amount || 0),
           };
         } else {
+          console.log("[PROCESS_REFUND_INTERNAL] Using Standard Razorpay Service");
           refund = await createRazorpayRefund({
             paymentId: paymentIdForRefund,
             amountRupee: gatewayRefundAmount,
             orderId: lockedOrder._id,
           });
         }
+
+        console.log("[PROCESS_REFUND_INTERNAL] Final Refund Object:", refund);
 
         refundedViaRazorpay = gatewayRefundAmount;
         razorpayRefundId = String(refund?.id || "").trim() || null;
@@ -3604,11 +3612,13 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
         // Update pool immediately
         lockedOrder.razorpayAmountRefunded = roundCurrency((lockedOrder.razorpayAmountRefunded || 0) + refundedViaRazorpay);
         
+        console.log("[PROCESS_REFUND_INTERNAL] Success! New cumulative bank refund:", lockedOrder.razorpayAmountRefunded);
+
         // Clear any previous error on success
         lockedOrder.refundError = null;
         lockedOrder.refundFailureReason = null;
       } catch (refundErr) {
-        console.error("[PROCESS_REFUND_INTERNAL] Gateway refund failed", refundErr);
+        console.error("[PROCESS_REFUND_INTERNAL] Gateway refund failed. ERROR:", refundErr);
         
         lockedOrder.paymentStatus = "refund_pending";
         const rawError = refundErr.error?.description || refundErr.message || "Failed to process gateway refund.";
