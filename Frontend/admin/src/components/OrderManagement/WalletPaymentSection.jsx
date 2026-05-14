@@ -244,6 +244,10 @@ const WalletPaymentSection = ({
              <div className="text-blue-400">{order.razorpayRefundId || "NONE"}</div>
              <div className="text-gray-500">Gateway Status:</div>
              <div className="text-amber-400 uppercase">{order.refundGatewayStatus || "NULL"}</div>
+             <div className="text-gray-500">Refund Gateway Amount:</div>
+             <div className="text-teal-500">₹{Number(order.refundGatewayAmount || 0).toFixed(2)}</div>
+             <div className="text-gray-500">Refund Wallet Amount:</div>
+             <div className="text-purple-500">₹{Number(order.refundWalletAmount || 0).toFixed(2)}</div>
              <div className="text-gray-500">Last Error:</div>
              <div className="text-red-400 break-all">{order.refundError || "NO ERROR"}</div>
           </div>

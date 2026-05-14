@@ -3600,6 +3600,11 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
         
         // Update pool immediately
         lockedOrder.razorpayAmountRefunded = roundCurrency((lockedOrder.razorpayAmountRefunded || 0) + refundedViaRazorpay);
+        
+        // Clear any previous error on success
+        lockedOrder.refundError = null;
+        lockedOrder.refundFailureReason = null;
+        
         await lockedOrder.save();
       } catch (refundErr) {
         console.error("[PROCESS_REFUND_INTERNAL] Gateway refund failed", refundErr);
@@ -3628,6 +3633,9 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
 
     const totalAlreadyRefunded = roundCurrency((lockedOrder.walletAmountRefunded || 0) + (lockedOrder.razorpayAmountRefunded || 0));
     const isFullyRefunded = totalAlreadyRefunded >= totalPaid;
+    
+    // NEW: Variable to track total for this session
+    const currentSessionTotalRefunded = roundCurrency(refundedToWallet + refundedViaRazorpay);
 
     // Make order-level refund fields cumulative for consistent UI
     lockedOrder.refundAmount = totalAlreadyRefunded;
@@ -3666,12 +3674,12 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
         
         if (itemIdx !== -1) {
             lockedOrder.items[itemIdx].refundId = lockedOrder.refundId;
-            lockedOrder.items[itemIdx].refundAmount = totalRefunded;
+            lockedOrder.items[itemIdx].refundAmount = currentSessionTotalRefunded;
             lockedOrder.items[itemIdx].refundWalletAmount = refundedToWallet;
             lockedOrder.items[itemIdx].refundGatewayAmount = refundedViaRazorpay;
             lockedOrder.items[itemIdx].refundStatus = lockedOrder.refundStatus;
             lockedOrder.items[itemIdx].refundGatewayStatus = lockedOrder.refundGatewayStatus;
-            lockedOrder.items[itemIdx].refundCreditStatus = gatewayRefundPending ? "pending_credit" : "credited";
+            lockedOrder.items[itemIdx].refundCreditStatus = (shouldRefundGateway && !razorpayRefundId) ? "pending_credit" : "credited";
             lockedOrder.items[itemIdx].refundRequestedAt = lockedOrder.refundRequestedAt;
             lockedOrder.items[itemIdx].refundTime = new Date();
         }
@@ -3682,7 +3690,7 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     console.info("[PROCESS_REFUND_INTERNAL] Refund processed successfully", {
       orderId: String(lockedOrder._id || ""),
       refundStatus: lockedOrder.refundStatus,
-      refundAmount: totalRefunded,
+      refundAmount: currentSessionTotalRefunded,
       deduction: deductionAmount,
     });
 
