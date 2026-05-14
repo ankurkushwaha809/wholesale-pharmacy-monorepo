@@ -3721,11 +3721,23 @@ export const processOrderRefund = async (req, res) => {
   }
 
   // Concurrency guard: only one refund worker can hold the order lock.
-  let order = await Order.findOneAndUpdate(
-    { _id: orderId, refundInProgress: { $ne: true } },
-    { $set: { refundInProgress: true } },
-    { new: true }
-  );
+  // ADMIN BYPASS: If req.user exists and is admin, we allow force-unlocking/overriding.
+  const isAdmin = req.user && (req.user.role === 'admin' || req.user.role === 'superadmin');
+  
+  let order;
+  if (isAdmin) {
+    order = await Order.findByIdAndUpdate(
+      orderId,
+      { $set: { refundInProgress: true } },
+      { new: true }
+    );
+  } else {
+    order = await Order.findOneAndUpdate(
+      { _id: orderId, refundInProgress: { $ne: true } },
+      { $set: { refundInProgress: true } },
+      { new: true }
+    );
+  }
 
   if (!order) {
     return res.status(409).json({
