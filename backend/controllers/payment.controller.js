@@ -3747,10 +3747,13 @@ export const processOrderRefund = async (req, res) => {
   }
 
   try {
+    // Allow refund if order is CANCELLED OR if it's a partial refund (PLACED/CONFIRMED with refund_pending status)
     const status = String(order.status || "").toUpperCase();
-    if (status !== "CANCELLED") {
+    const pStatus = String(order.paymentStatus || "").toLowerCase();
+    
+    if (status !== "CANCELLED" && pStatus !== "refund_pending" && pStatus !== "paid") {
       return res.status(400).json({
-        message: "Only cancelled orders can be refunded.",
+        message: "This order status does not allow refunds.",
         code: "ORDER_NOT_CANCELLED",
       });
     }
