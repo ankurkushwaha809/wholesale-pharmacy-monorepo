@@ -251,6 +251,12 @@ const WalletPaymentSection = ({
              <div className="text-purple-500">₹{Number(order.refundWalletAmount || 0).toFixed(2)}</div>
              <div className="text-gray-500">Last Error:</div>
              <div className="text-red-400 break-all">{order.refundError || "NO ERROR"}</div>
+             <div className="text-emerald-500 font-bold border-t border-gray-800 mt-2 pt-2">Cancelled Sum:</div>
+             <div className="text-emerald-400 font-bold border-t border-gray-800 mt-2 pt-2">
+                ₹{(order.items || []).filter(i => String(i.status).toUpperCase() === 'CANCELLED').reduce((s, i) => s + ((i.price || 0) * (i.quantity || 1)), 0).toFixed(2)}
+             </div>
+             <div className="text-gray-500">Refunded Total:</div>
+             <div className="text-white">₹{(Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)).toFixed(2)}</div>
           </div>
           
           <button 
