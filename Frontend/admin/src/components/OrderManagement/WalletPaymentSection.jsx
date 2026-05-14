@@ -224,6 +224,30 @@ const WalletPaymentSection = ({
             </p>
          </div>
       )}
+
+       {/* 🔍 DEBUG INVESTIGATION PANEL - FOR DEVLOPMENT ONLY */}
+       <div className="mt-6 p-4 bg-gray-900 rounded-xl border border-gray-700 shadow-2xl">
+          <h4 className="text-xs font-black text-emerald-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+             <div className="w-2 h-2 bg-emerald-500 rounded-full animate-ping" />
+             Investigation Debug Panel
+          </h4>
+          <div className="grid grid-cols-2 gap-y-2 text-[10px] font-mono">
+             <div className="text-gray-500">Order ID:</div>
+             <div className="text-emerald-500">{order._id}</div>
+             <div className="text-gray-500">Bank Pool Paid:</div>
+             <div className="text-white">₹{Number(order.razorpayAmount || 0).toFixed(2)}</div>
+             <div className="text-gray-500">Bank Refunded (DB):</div>
+             <div className="text-teal-400">₹{Number(order.razorpayAmountRefunded || 0).toFixed(2)}</div>
+             <div className="text-gray-500">Wallet Refunded (DB):</div>
+             <div className="text-purple-400">₹{Number(order.walletAmountRefunded || 0).toFixed(2)}</div>
+             <div className="text-gray-500">Razorpay Refund ID:</div>
+             <div className="text-blue-400">{order.razorpayRefundId || "NONE"}</div>
+             <div className="text-gray-500">Gateway Status:</div>
+             <div className="text-amber-400 uppercase">{order.refundGatewayStatus || "NULL"}</div>
+             <div className="text-gray-500">Last Error:</div>
+             <div className="text-red-400 break-all">{order.refundError || "NO ERROR"}</div>
+          </div>
+       </div>
     </div>
   );
 };
