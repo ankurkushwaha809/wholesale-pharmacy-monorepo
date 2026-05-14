@@ -221,7 +221,7 @@ const WalletPaymentSection = ({
                </button>
             </div>
             <p className="text-[10px] text-teal-600 mt-2 italic font-medium">
-               Remaining bank pool: ₹{(razorpayAmount - razorpayAmountRefunded).toFixed(2)}
+               Pending Cancellation Refund: ₹{Math.max(0, (order.items || []).filter(i => String(i.status).toUpperCase() === 'CANCELLED').reduce((s, i) => s + ((i.price || 0) * (i.quantity || 1)), 0) - (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0))).toFixed(2)}
             </p>
          </div>
       )}
