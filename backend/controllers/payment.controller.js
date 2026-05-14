@@ -3456,13 +3456,22 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     console.log(`[REFUND_PROCESS] Starting for order ${lockedOrder._id}. CustomAmount: ${customRefundAmount}, TotalPaid: ${totalPaid}`);
 
     const force = Boolean(adminId);
-    const currentTotalRefunded = roundCurrency((lockedOrder.walletAmountRefunded || 0) + (lockedOrder.razorpayAmountRefunded || 0));
-    const remainingToRefund = Math.max(0, roundCurrency(totalPaid - currentTotalRefunded));
-
-    // If it's a manual admin trigger and there's bank pool left, prioritize bank refund 
-    // even if the order logic previously thought it was finished.
-    const remainingBankPoolCheck = roundCurrency(Math.max(0, (originalRazorpay - Number(lockedOrder.razorpayAmountRefunded || 0))));
     
+    // Calculate how much should actually be refunded based on cancelled items
+    const cancelledItemsTotal = (lockedOrder.items || [])
+      .filter(item => String(item.status).toUpperCase() === 'CANCELLED')
+      .reduce((sum, item) => sum + roundCurrency((item.price || 0) * (item.quantity || 1)), 0);
+    
+    const isFullOrderCancelled = String(lockedOrder.status).toUpperCase() === 'CANCELLED';
+    
+    // Limit for the refund: If full order is cancelled, limit is totalPaid. 
+    // If not, limit is the sum of cancelled items.
+    const refundLimit = isFullOrderCancelled ? totalPaid : roundCurrency(cancelledItemsTotal);
+    
+    const currentTotalRefunded = roundCurrency((lockedOrder.walletAmountRefunded || 0) + (lockedOrder.razorpayAmountRefunded || 0));
+    const remainingToRefund = Math.max(0, roundCurrency(refundLimit - currentTotalRefunded));
+
+    // If it's a manual admin trigger, we use this smart remainingToRefund
     let refundToDistribute = customRefundAmount !== null ? Number(customRefundAmount) : remainingToRefund;
     
     // --- BANK-FIRST PRIORITY LOGIC ---
