@@ -625,9 +625,13 @@ export const processWebhookEventWithProduction = async (
           }
         }
 
-        order.refundStatus = "completed";
-        order.paymentStatus = "refunded";
-        order.refundProcessed = true;
+        const totalPaid = Math.round((Number(order.razorpayAmount || 0) + Number(order.walletAmount || 0)) * 100) / 100;
+        const totalRefunded = Math.round((Number(order.razorpayAmountRefunded || 0) + Number(order.walletAmountRefunded || 0)) * 100) / 100;
+        const isFullyRefunded = totalRefunded >= totalPaid;
+
+        order.refundStatus = isFullyRefunded ? "completed" : "partial";
+        order.paymentStatus = isFullyRefunded ? "refunded" : "paid";
+        order.refundProcessed = isFullyRefunded;
         order.refundAt = new Date();
         
         // If it's processed, mark as pending_credit (handover to bank done)

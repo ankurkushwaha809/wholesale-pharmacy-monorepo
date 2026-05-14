@@ -531,10 +531,13 @@ export const handleRazorpayWebhook = async (req, res) => {
             }
           }
 
-          refundOrder.refundStatus = "completed";
-          refundOrder.refundProcessed = true;
-          refundOrder.refundCreditStatus = "pending_credit";
-          refundOrder.paymentStatus = "refunded";
+          const totalPaid = roundCurrency((refundOrder.razorpayAmount || 0) + (refundOrder.walletAmount || 0));
+          const totalRefunded = roundCurrency((refundOrder.razorpayAmountRefunded || 0) + (refundOrder.walletAmountRefunded || 0));
+          const isFullyRefunded = totalRefunded >= totalPaid;
+
+          refundOrder.refundStatus = isFullyRefunded ? "completed" : "partial";
+          refundOrder.refundProcessed = isFullyRefunded;
+          refundOrder.paymentStatus = isFullyRefunded ? "refunded" : "paid";
           refundOrder.refundAt = processedOn;
           refundOrder.refundError = null;
           refundOrder.refundFailureReason = null;
@@ -3436,17 +3439,21 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
       }
     }
 
-    // Calculate how much was paid via each method
-    const originalPayable = Number(lockedOrder.payableAmount || 0);
+    // Calculate how much was paid via each method (Original amounts from creation)
     const originalRazorpay = Number(lockedOrder.razorpayAmount || 0);
     const originalWallet = Number(lockedOrder.walletAmount || 0);
+    const totalPaid = roundCurrency(originalRazorpay + originalWallet);
 
     let gatewayRefundAmount = 0;
     let finalWalletRefund = 0;
 
-    console.log(`[REFUND_PROCESS] Starting for order ${lockedOrder._id}. CustomAmount: ${customRefundAmount}, OriginalRazorpay: ${originalRazorpay}, OriginalWallet: ${originalWallet}`);
+    console.log(`[REFUND_PROCESS] Starting for order ${lockedOrder._id}. CustomAmount: ${customRefundAmount}, TotalPaid: ${totalPaid}`);
 
-    const refundToDistribute = customRefundAmount !== null ? Number(customRefundAmount) : originalPayable;
+    // If customRefundAmount is null, we are doing a FULL cancellation refund (refund everything remaining)
+    const currentTotalRefunded = roundCurrency((lockedOrder.walletAmountRefunded || 0) + (lockedOrder.razorpayAmountRefunded || 0));
+    const remainingToRefund = Math.max(0, roundCurrency(totalPaid - currentTotalRefunded));
+
+    const refundToDistribute = customRefundAmount !== null ? Number(customRefundAmount) : remainingToRefund;
     
     // --- BANK-FIRST PRIORITY LOGIC ---
     // User Requirement: Bank money must return to bank "anyhow".
@@ -3591,13 +3598,6 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
       }
     }
 
-    const gatewayRefundPending = shouldRefundGateway && !["processed", "completed"].includes(String(lockedOrder.refundGatewayStatus || "").toLowerCase());
-    const totalRefunded = roundCurrency(refundedViaRazorpay + refundedToWallet);
-    
-    lockedOrder.refundAmount = totalRefunded;
-    lockedOrder.refundWalletAmount = refundedToWallet;
-    lockedOrder.refundGatewayAmount = refundedViaRazorpay;
-    
     lockedOrder.refundInProgress = false;
     
     if (razorpayRefundId) {
@@ -3608,7 +3608,12 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     }
 
     const totalAlreadyRefunded = roundCurrency((lockedOrder.walletAmountRefunded || 0) + (lockedOrder.razorpayAmountRefunded || 0));
-    const isFullyRefunded = totalAlreadyRefunded >= originalPayable;
+    const isFullyRefunded = totalAlreadyRefunded >= totalPaid;
+
+    // Make order-level refund fields cumulative for consistent UI
+    lockedOrder.refundAmount = totalAlreadyRefunded;
+    lockedOrder.refundWalletAmount = Number(lockedOrder.walletAmountRefunded || 0);
+    lockedOrder.refundGatewayAmount = Number(lockedOrder.razorpayAmountRefunded || 0);
 
     if (isFullyRefunded && !gatewayRefundPending) {
       lockedOrder.refundProcessed = true;
@@ -3617,12 +3622,18 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
       lockedOrder.refundStatus = "completed";
       lockedOrder.refundError = null;
       lockedOrder.refundFailureReason = null;
-    } else if (totalAlreadyRefunded > 0) {
+    } else {
+      // It's a partial refund
       lockedOrder.refundStatus = gatewayRefundPending ? "processing" : "partial";
+      lockedOrder.refundProcessed = isFullyRefunded; 
+      
+      // Keep status as PAID if it's only partial, so further items can be cancelled/refunded
       if (!gatewayRefundPending) {
-        lockedOrder.paymentStatus = "paid"; // Still partially active
+        lockedOrder.paymentStatus = isFullyRefunded ? "refunded" : "paid";
         lockedOrder.refundError = null;
         lockedOrder.refundFailureReason = null;
+      } else {
+        lockedOrder.paymentStatus = "refund_pending";
       }
     }
 
