@@ -331,6 +331,15 @@ router.post("/orders/:orderId/shiprocket/generate-awb", protect, authorizeRoles(
 router.post("/orders/:orderId/process-refund", protect, authorizeRoles("admin"), processOrderRefund);
 router.post("/orders/:orderId/retry-shiprocket-cancel", protect, authorizeRoles("admin"), retryShiprocketCancel);
 router.get("/orders/:orderId/razorpay-details", protect, authorizeRoles("admin"), getRazorpayPaymentDetails);
+router.post("/orders/:orderId/unlock", protect, authorizeRoles("admin"), async (req, res) => {
+    try {
+        const { orderId } = req.params;
+        await Order.findByIdAndUpdate(orderId, { $set: { refundInProgress: false } });
+        res.json({ message: "Order unlocked successfully" });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
 router.get("/shipping-estimate/:orderId", protect, authorizeRoles("admin"), getOrderShippingEstimate);
 
 router.post("/webhook", handleRazorpayWebhook);

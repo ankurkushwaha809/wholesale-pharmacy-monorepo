@@ -251,6 +251,21 @@ const WalletPaymentSection = ({
              <div className="text-gray-500">Last Error:</div>
              <div className="text-red-400 break-all">{order.refundError || "NO ERROR"}</div>
           </div>
+          
+          <button 
+             onClick={async () => {
+                try {
+                   const res = await fetch(`${ADMIN_API_BASE_URL}/payment/orders/${order._id}/unlock`, { method: 'POST' });
+                   if (res.ok) toast.success("Order Unlocked! Now try Processing Refund.");
+                   else toast.error("Failed to unlock order.");
+                } catch (e) {
+                   toast.error("Network error while unlocking.");
+                }
+             }}
+             className="mt-4 w-full py-1.5 bg-red-600/20 hover:bg-red-600/40 text-red-400 text-[10px] font-bold rounded border border-red-900/50 transition-all uppercase tracking-widest"
+          >
+             🔓 Force Unlock Order (Fix Lock Error)
+          </button>
        </div>
     </div>
   );
