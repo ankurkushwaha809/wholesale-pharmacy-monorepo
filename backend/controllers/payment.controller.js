@@ -3458,6 +3458,10 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     // --- BANK-FIRST PRIORITY LOGIC ---
     // User Requirement: Bank money must return to bank "anyhow".
     
+    // --- RECENTLY UPDATED: BANK-FIRST ALLOCATION LOGIC ---
+    console.log(`[REFUND_CORE_DEBUG] Order: ${lockedOrder.orderId}, RefundToDistribute: ${refundToDistribute}`);
+    console.log(`[REFUND_CORE_DEBUG] Original Pool: Bank=${originalRazorpay}, Wallet=${originalWallet}`);
+
     // 1. Check available pools
     const currentWalletRefunded = Number(lockedOrder.walletAmountRefunded || 0);
     const remainingWalletPool = Math.max(0, roundCurrency(originalWallet - currentWalletRefunded));
@@ -3465,11 +3469,15 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     const currentBankRefunded = Number(lockedOrder.razorpayAmountRefunded || 0);
     const remainingBankPool = Math.max(0, roundCurrency(originalRazorpay - currentBankRefunded));
 
-    // 2. Allocate to Bank First
+    console.log(`[REFUND_CORE_DEBUG] Remaining Pool: Bank=${remainingBankPool}, Wallet=${remainingWalletPool}`);
+
+    // 2. Allocate to Bank First (AS PER USER REQUIREMENT)
     gatewayRefundAmount = Math.min(refundToDistribute, remainingBankPool);
+    console.log(`[REFUND_CORE_DEBUG] Allocated to Bank: ${gatewayRefundAmount}`);
     
     // 3. Allocate remainder to Wallet
     finalWalletRefund = roundCurrency(refundToDistribute - gatewayRefundAmount);
+    console.log(`[REFUND_CORE_DEBUG] Allocated to Wallet: ${finalWalletRefund}`);
     
     // Safety check for wallet pool
     if (finalWalletRefund > remainingWalletPool) {
