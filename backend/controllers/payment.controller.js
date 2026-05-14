@@ -4018,6 +4018,21 @@ export const getRazorpayPaymentDetails = async (req, res) => {
       refundStatus: order.refundStatus || null,
       refundGatewayStatus: order.refundGatewayStatus || null,
       refundCreditStatus: order.refundCreditStatus || "none",
+      // --- INVESTIGATION FIELDS ---
+      razorpayAmount: order.razorpayAmount,
+      walletAmount: order.walletAmount,
+      razorpayAmountRefunded: order.razorpayAmountRefunded || 0,
+      walletAmountRefunded: order.walletAmountRefunded || 0,
+      refundError: order.refundError || null,
+      refundAt: order.refundAt || null,
+      items: (order.items || []).map(i => ({
+        name: i.productName || i.name,
+        isCancelled: i.isCancelled,
+        refundAmount: i.refundAmount,
+        razorpayAmountRefunded: i.razorpayAmountRefunded,
+        walletAmountRefunded: i.walletAmountRefunded
+      }))
+    };
       refundCreditedAt: order.refundCreditedAt || null,
       payment: null,
       refunds: [],
