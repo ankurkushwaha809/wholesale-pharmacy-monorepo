@@ -55,12 +55,20 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
     }
 
     const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
+    // Calculate cumulative refund pools for display
+    const totalBank = Number(order?.razorpayAmount || 0);
+    const totalWallet = Number(order?.walletAmount || 0);
+    const totalPaid = totalBank + totalWallet;
+    
+    const alreadyBankRefunded = Number(order?.razorpayAmountRefunded || 0);
+    const alreadyWalletRefunded = Number(order?.walletAmountRefunded || 0);
+    
     const walletAmt = Number(order?.walletAmount || 0);
     const bankAmt = Number(order?.razorpayAmount || 0);
     const isWalletOnly = walletAmt > 0 && bankAmt === 0;
     const isSplit = walletAmt > 0 && bankAmt > 0;
 
-    // â”€â”€ Wallet-only credited â”€â”€
+    // ——— Wallet-only credited ———
     if (isWalletOnly && walletDone) {
         return {
             title: 'Wallet Refund Successful',
@@ -627,10 +635,26 @@ export default function RefundPage() {
                                             const totalPaid = totalWallet + totalBank;
                                             
                                             // Bank-First Allocation for this specific item (estimated)
-                                            // We don't have per-item bank pool in DB, so we estimate based on item's share of total bank paid
-                                            const bankRatio = totalPaid > 0 ? totalBank / totalPaid : 0;
-                                            const itemBank = totalPaid > 0 ? Math.round(itemTotal * bankRatio * 100) / 100 : 0;
-                                            const itemWallet = Math.max(0, Math.round((itemTotal - itemBank) * 100) / 100);
+                                            // Use ACTUAL values from backend if available, otherwise estimate using Bank-First logic
+                                            // Note: In a loop, we can't easily track the pool, so we prioritize the backend's per-item data
+                                            const itemBank = Number(item.razorpayAmountRefunded || 0);
+                                            const itemWallet = Number(item.walletAmountRefunded || 0);
+                                            
+                                            // Fallback for items that don't have split data yet (estimation)
+                                            let displayBank = itemBank;
+                                            let displayWallet = itemWallet;
+
+                                            if (itemBank === 0 && itemWallet === 0 && totalPaid > 0) {
+                                                // If we have to estimate, we'll just show the share based on what was actually refunded if it's the only item
+                                                // or fallback to the previous pro-rata for items without data.
+                                                // However, since backend now saves these fields, we should trust them.
+                                                const bankRatio = totalBank / totalPaid;
+                                                displayBank = Math.round(itemTotal * bankRatio * 100) / 100;
+                                                displayWallet = Math.max(0, Math.round((itemTotal - displayBank) * 100) / 100);
+                                            } else {
+                                                displayBank = itemBank;
+                                                displayWallet = itemWallet;
+                                            }
 
                                             return (
                                                 <div key={idx} className="px-5 py-4 flex items-start gap-4">
@@ -647,14 +671,14 @@ export default function RefundPage() {
                                                         </div>
                                                         {totalPaid > 0 && (
                                                             <div className="mt-2 flex gap-3 flex-wrap">
-                                                                {itemWallet > 0 && (
+                                                                {displayWallet > 0 && (
                                                                     <span className="flex items-center gap-1 text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-1 rounded-full">
-                                                                        💜 Wallet: {formatMoney(itemWallet)}
+                                                                        💜 Wallet: {formatMoney(displayWallet)}
                                                                     </span>
                                                                 )}
-                                                                {itemBank > 0 && (
+                                                                {displayBank > 0 && (
                                                                     <span className="flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-1 rounded-full">
-                                                                        🏦 Bank: {formatMoney(itemBank)}
+                                                                        🏦 Bank: {formatMoney(displayBank)}
                                                                     </span>
                                                                 )}
                                                                 <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">
