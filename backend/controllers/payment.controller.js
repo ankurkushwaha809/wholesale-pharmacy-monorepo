@@ -3381,17 +3381,20 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
   }
 
   // Lock the order to prevent concurrent refund processing
-  const lockedOrder = await Order.findOneAndUpdate(
-    { _id: order._id, refundInProgress: { $ne: true } },
-    { $set: { refundInProgress: true } },
-    { new: true }
-  );
-
-  if (!lockedOrder) {
-    throw {
-      code: "REFUND_IN_PROGRESS",
-      message: "Refund is already being processed for this order.",
-    };
+  // If adminId is provided, we allow overriding/resetting the lock to fix stuck processes
+  let lockedOrder;
+  if (adminId) {
+    lockedOrder = await Order.findByIdAndUpdate(
+      order._id,
+      { $set: { refundInProgress: true } },
+      { new: true }
+    );
+  } else {
+    lockedOrder = await Order.findOneAndUpdate(
+      { _id: order._id, refundInProgress: { $ne: true } },
+      { $set: { refundInProgress: true } },
+      { new: true }
+    );
   }
 
   try {
