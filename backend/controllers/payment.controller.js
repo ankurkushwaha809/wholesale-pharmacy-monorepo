@@ -3499,6 +3499,14 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
       }
     }
 
+    // Safeguard: Razorpay doesn't allow refunds < ₹1. 
+    // If the allocated bank portion is too small, shift it to wallet to prevent gateway errors.
+    if (gatewayRefundAmount > 0 && gatewayRefundAmount < 1) {
+      console.log(`[REFUND_SAFEGUARD] Gateway amount ${gatewayRefundAmount} is less than ₹1. Shifting to wallet for order ${lockedOrder._id}`);
+      finalWalletRefund = roundCurrency(finalWalletRefund + gatewayRefundAmount);
+      gatewayRefundAmount = 0;
+    }
+
     const paymentMethodUpper = String(lockedOrder.paymentMethod || "").toUpperCase();
     const shouldRefundGateway = Boolean(
       (paymentMethodUpper === "ONLINE" || paymentMethodUpper === "SPLIT" || Number(lockedOrder.razorpayAmount || 0) > 0) &&
