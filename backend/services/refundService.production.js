@@ -63,7 +63,7 @@ const validateRefundEligibility = async (order) => {
   }
 
   // Check order status
-  const refundableStatuses = ["cancelled"];
+  const refundableStatuses = ["cancelled", "placed", "confirmed", "dispatched"];
   if (!refundableStatuses.includes(orderStatus)) {
     errors.push({
       code: "INVALID_ORDER_STATUS",
