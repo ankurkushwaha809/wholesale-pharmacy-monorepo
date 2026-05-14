@@ -3607,8 +3607,6 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
         // Clear any previous error on success
         lockedOrder.refundError = null;
         lockedOrder.refundFailureReason = null;
-        
-        await lockedOrder.save();
       } catch (refundErr) {
         console.error("[PROCESS_REFUND_INTERNAL] Gateway refund failed", refundErr);
         
@@ -3618,10 +3616,12 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
         lockedOrder.refundStatus = "failed";
         lockedOrder.refundFailureReason = rawError;
         lockedOrder.refundRetryCount = (lockedOrder.refundRetryCount || 0) + 1;
-        lockedOrder.refundInProgress = false;
-        await lockedOrder.save();
         
-        if (refundedToWallet === 0) throw refundErr;
+        if (refundedToWallet === 0) {
+            lockedOrder.refundInProgress = false;
+            await lockedOrder.save();
+            throw refundErr;
+        }
       }
     }
 
@@ -3637,13 +3637,14 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     const totalAlreadyRefunded = roundCurrency((lockedOrder.walletAmountRefunded || 0) + (lockedOrder.razorpayAmountRefunded || 0));
     const isFullyRefunded = totalAlreadyRefunded >= totalPaid;
     
-    // NEW: Variable to track total for this session
     const currentSessionTotalRefunded = roundCurrency(refundedToWallet + refundedViaRazorpay);
 
     // Make order-level refund fields cumulative for consistent UI
     lockedOrder.refundAmount = totalAlreadyRefunded;
     lockedOrder.refundWalletAmount = Number(lockedOrder.walletAmountRefunded || 0);
     lockedOrder.refundGatewayAmount = Number(lockedOrder.razorpayAmountRefunded || 0);
+
+    const gatewayRefundPending = shouldRefundGateway && !razorpayRefundId;
 
     if (isFullyRefunded && !gatewayRefundPending) {
       lockedOrder.refundProcessed = true;
@@ -3653,22 +3654,15 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
       lockedOrder.refundError = null;
       lockedOrder.refundFailureReason = null;
     } else {
-      // It's a partial refund
       lockedOrder.refundStatus = gatewayRefundPending ? "processing" : "partial";
       lockedOrder.refundProcessed = isFullyRefunded; 
-      
-      // Keep status as PAID if it's only partial, so further items can be cancelled/refunded
       if (!gatewayRefundPending) {
         lockedOrder.paymentStatus = isFullyRefunded ? "refunded" : "paid";
-        lockedOrder.refundError = null;
-        lockedOrder.refundFailureReason = null;
       } else {
         lockedOrder.paymentStatus = "refund_pending";
       }
     }
 
-
-    // IF TARGET ITEM PROVIDED, also store refund info there
     if (targetItem) {
         const itemIdx = lockedOrder.items.findIndex(i => 
             (i._id && targetItem._id && String(i._id) === String(targetItem._id)) || 
@@ -3676,6 +3670,8 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
         );
         
         if (itemIdx !== -1) {
+            lockedOrder.items[itemIdx].status = "CANCELLED";
+            lockedOrder.items[itemIdx].isCancelled = true;
             lockedOrder.items[itemIdx].refundId = lockedOrder.refundId;
             lockedOrder.items[itemIdx].refundAmount = currentSessionTotalRefunded;
             lockedOrder.items[itemIdx].refundWalletAmount = refundedToWallet;
@@ -3688,16 +3684,6 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
         }
     }
 
-    await lockedOrder.save();
-
-    console.info("[PROCESS_REFUND_INTERNAL] Refund processed successfully", {
-      orderId: String(lockedOrder._id || ""),
-      refundStatus: lockedOrder.refundStatus,
-      refundAmount: currentSessionTotalRefunded,
-      deduction: deductionAmount,
-    });
-
-    lockedOrder.refundInProgress = false;
     await lockedOrder.save();
     return lockedOrder;
   } catch (err) {
