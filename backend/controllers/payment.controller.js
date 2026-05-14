@@ -3779,7 +3779,9 @@ export const processOrderRefund = async (req, res) => {
     }
     res.status(err.status || 500).json({ 
         message: err.message || "Failed to process manual refund",
-        code: err.code || "REFUND_ERROR"
+        code: err.code || "REFUND_ERROR",
+        details: err.details || err,
+        stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
     });
   }
 };
