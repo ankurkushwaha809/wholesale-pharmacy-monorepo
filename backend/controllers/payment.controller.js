@@ -3520,13 +3520,6 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     const currentBankRefunded = Number(lockedOrder.razorpayAmountRefunded || 0);
     const remainingBankPool = Math.max(0, roundCurrency(originalRazorpay - currentBankRefunded));
 
-    // 1. Check available pools
-    const currentWalletRefunded = Number(lockedOrder.walletAmountRefunded || 0);
-    const remainingWalletPool = Math.max(0, roundCurrency(originalWallet - currentWalletRefunded));
-    
-    const currentBankRefunded = Number(lockedOrder.razorpayAmountRefunded || 0);
-    const remainingBankPool = Math.max(0, roundCurrency(originalRazorpay - currentBankRefunded));
-
     console.log(`[REFUND_CORE_DEBUG] Pool Status: BankRemaining=${remainingBankPool}, WalletRemaining=${remainingWalletPool}`);
 
     // Adjust refundToDistribute if it's too high (Safeguard)
