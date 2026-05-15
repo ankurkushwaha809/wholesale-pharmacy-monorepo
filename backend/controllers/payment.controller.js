@@ -3707,18 +3707,22 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
       }
     }
 
+    // Update the item status in BOTH items and cartItems arrays to reflect refund details
+    const updateItemStatus = (array) => {
+      if (!array || !Array.isArray(array)) return;
+      const itemIdx = array.findIndex(i => 
+        String(i.productId || i._id) === String(targetItem.productId || targetItem._id)
+      );
+      if (itemIdx !== -1) {
+        array[itemIdx].refundStatus = 'completed';
+        array[itemIdx].refundId = lockedOrder.refundId;
+        array[itemIdx].razorpayAmountRefunded = gatewayRefundAmount;
+        array[itemIdx].walletAmountRefunded = finalWalletRefund;
+        array[itemIdx].refundTime = new Date();
+      }
+    };
+
     if (targetItem) {
-        const itemIdx = lockedOrder.items.findIndex(i => 
-            (i._id && targetItem._id && String(i._id) === String(targetItem._id)) || 
-            (i.product && targetItem.product && String(i.product) === String(targetItem.product))
-        );
-        
-        if (itemIdx !== -1) {
-            lockedOrder.items[itemIdx].status = "CANCELLED";
-            lockedOrder.items[itemIdx].isCancelled = true;
-            lockedOrder.items[itemIdx].refundId = lockedOrder.refundId;
-            lockedOrder.items[itemIdx].refundAmount = currentSessionTotalRefunded;
-            lockedOrder.items[itemIdx].refundWalletAmount = refundedToWallet;
             lockedOrder.items[itemIdx].refundGatewayAmount = refundedViaRazorpay;
             lockedOrder.items[itemIdx].refundStatus = lockedOrder.refundStatus;
             lockedOrder.items[itemIdx].refundGatewayStatus = lockedOrder.refundGatewayStatus;
