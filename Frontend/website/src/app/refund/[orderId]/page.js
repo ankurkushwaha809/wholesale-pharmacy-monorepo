@@ -247,6 +247,8 @@ export default function RefundPage() {
 
     const isWalletOnly = refundWalletAmount > 0 && refundGatewayAmount === 0;
     const isSplit = refundWalletAmount > 0 && refundGatewayAmount > 0;
+    const isWalletDone = order?.walletRefunded || String(refundId).startsWith("WALLET-") || refundWalletAmount > 0;
+    const isRazorpayRefund = String(refundId).startsWith("rfnd_") || (refundGatewayAmount > 0);
     
     const refundMethod = isWalletOnly
         ? 'Kure Medi Wallet'
