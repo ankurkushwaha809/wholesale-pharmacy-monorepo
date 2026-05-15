@@ -288,8 +288,9 @@ export default function RefundPage() {
     const firstItemRRN = order?.items?.find(i => i.bankRRN)?.bankRRN;
     const firstItemARN = order?.items?.find(i => i.bankARN)?.bankARN;
 
-    const rrnValue = order?.bankRRN || firstItemRRN || order?.bankARN || firstItemARN || order?.razorpayRRN || order?.razorpayRefund?.acquirer_data?.rrn || order?.razorpayRefund?.acquirer_data?.arn;
+    const rrnValue = order?.bankRRN || order?.paymentRRN || firstItemRRN || order?.bankARN || firstItemARN || order?.razorpayRRN;
     const rrn = rrnValue || (isWalletOnly ? '-' : 'Awaiting Bank Settlement');
+    const paymentRrn = order?.paymentRRN || '-';
     const arn = order?.bankARN || firstItemARN || order?.razorpayRefund?.acquirer_data?.arn || '-';
     const razorpayData = order?.razorpayRefund || null;
 
@@ -540,6 +541,11 @@ export default function RefundPage() {
                                         <p className="font-mono text-xs text-emerald-600 font-bold break-all">
                                             RRN: {rrn}
                                         </p>
+                                        {order.paymentRRN && order.paymentRRN !== rrn && (
+                                            <p className="font-mono text-[9px] text-gray-500 font-bold break-all">
+                                                (Orig Payment RRN: {order.paymentRRN})
+                                            </p>
+                                        )}
                                         <p className="font-mono text-xs text-indigo-600 font-bold break-all">
                                             ARN: {arn}
                                         </p>
@@ -766,11 +772,16 @@ export default function RefundPage() {
                                                                                             (item.specificRefundId || order.razorpayRefundId || 'Processing')
                                                                                         }
                                                                                     </p>
-                                                                                    {(item.bankRRN || item.bankARN || order.bankRRN || order.bankARN) && (
+                                                                                    {(item.bankRRN || item.bankARN || order.bankRRN || order.bankARN || item.paymentRRN || order.paymentRRN) && (
                                                                                         <div className="mt-1 space-y-0.5">
                                                                                             {(item.bankRRN || order.bankRRN) && (
                                                                                                 <p className="text-[8px] text-teal-600 font-black">
                                                                                                     Bank RRN: {item.bankRRN || order.bankRRN}
+                                                                                                </p>
+                                                                                            )}
+                                                                                            {(item.paymentRRN || order.paymentRRN) && (
+                                                                                                <p className="text-[8px] text-gray-500 font-bold">
+                                                                                                    Orig Payment RRN: {item.paymentRRN || order.paymentRRN}
                                                                                                 </p>
                                                                                             )}
                                                                                             {(item.bankARN || order.bankARN) && (

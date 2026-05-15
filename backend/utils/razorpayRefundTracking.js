@@ -141,14 +141,17 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
   try {
     gateway = await fetchRazorpayRefund({ refundId });
   } catch {
-    return { order, updated: false, gatewayRefund: null };
+    return { order: null, updated: false, gatewayRefund: null };
   }
 
   if (!gateway?.ok || !gateway?.data) {
-    return { order, updated: false, gatewayRefund: null };
+    return { order: null, updated: false, gatewayRefund: null };
   }
 
   const refundEntity = gateway.data;
+  const paymentGateway = await fetchRazorpayPayment({ paymentId: refundEntity.payment_id });
+  const paymentRRN = paymentGateway?.data?.acquirer_data?.rrn || null;
+
   const gatewayStatus = String(refundEntity.status || "").toLowerCase();
   const gatewayAmount = roundCurrency(Number(refundEntity.amount || 0) / 100);
   const gatewayCreatedAt = refundEntity.created_at ? new Date(Number(refundEntity.created_at) * 1000) : null;
@@ -181,12 +184,18 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
       updated = true;
   }
 
+  if (paymentRRN && (!order.paymentRRN || force)) {
+      order.paymentRRN = paymentRRN;
+      updated = true;
+  }
+
   // Update individual items
   if (order.items && order.items.length > 0) {
       order.items.forEach(item => {
           if (item.razorpayRefundId === refundEntity.id) {
               if (rrn) item.bankRRN = rrn;
               if (arn) item.bankARN = arn;
+              if (paymentRRN) item.paymentRRN = paymentRRN;
           }
       });
   }
