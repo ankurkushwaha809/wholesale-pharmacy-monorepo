@@ -3716,8 +3716,8 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
       if (itemIdx !== -1) {
         array[itemIdx].refundStatus = 'completed';
         array[itemIdx].refundId = lockedOrder.refundId;
-        array[itemIdx].razorpayAmountRefunded = gatewayRefundAmount;
-        array[itemIdx].walletAmountRefunded = finalWalletRefund;
+        array[itemIdx].refundGatewayAmount = gatewayRefundAmount;
+        array[itemIdx].refundWalletAmount = finalWalletRefund;
         array[itemIdx].refundTime = new Date();
       }
     };
