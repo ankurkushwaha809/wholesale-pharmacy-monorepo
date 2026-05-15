@@ -629,31 +629,27 @@ export default function RefundPage() {
                                     <div className="divide-y divide-gray-100">
                                         {cancelledItems.map((item, idx) => {
                                             const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)));
-                                            // Calculate per-item wallet vs bank split (using Bank-First logic to match backend)
-                                            const totalWallet = Number(order?.walletAmount || 0);
-                                            const totalBank = Number(order?.razorpayAmount || 0);
-                                            const totalPaid = totalWallet + totalBank;
+                                            // IMPROVED: Follow Bank-First Priority for estimation if explicit data is missing
+                                            let displayBank = Number(item.razorpayAmountRefunded || 0);
+                                            let displayWallet = Number(item.walletAmountRefunded || 0);
                                             
-                                            // Bank-First Allocation for this specific item (estimated)
-                                            // Use ACTUAL values from backend if available, otherwise estimate using Bank-First logic
-                                            // Note: In a loop, we can't easily track the pool, so we prioritize the backend's per-item data
-                                            const itemBank = Number(item.razorpayAmountRefunded || 0);
-                                            const itemWallet = Number(item.walletAmountRefunded || 0);
-                                            
-                                            // Fallback for items that don't have split data yet (estimation)
-                                            let displayBank = itemBank;
-                                            let displayWallet = itemWallet;
-
-                                            if (itemBank === 0 && itemWallet === 0 && totalPaid > 0) {
-                                                // If we have to estimate, we'll just show the share based on what was actually refunded if it's the only item
-                                                // or fallback to the previous pro-rata for items without data.
-                                                // However, since backend now saves these fields, we should trust them.
-                                                const bankRatio = totalBank / totalPaid;
-                                                displayBank = Math.round(itemTotal * bankRatio * 100) / 100;
-                                                displayWallet = Math.max(0, Math.round((itemTotal - displayBank) * 100) / 100);
-                                            } else {
-                                                displayBank = itemBank;
-                                                displayWallet = itemWallet;
+                                            if (displayBank === 0 && displayWallet === 0 && itemTotal > 0) {
+                                                // If we have to estimate for old items, use the Bank-First logic
+                                                // We'll show it as "Allocated from Pool" or use a more accurate estimation
+                                                const totalBankPool = Number(order?.razorpayAmount || 0);
+                                                const totalWalletPool = Number(order?.walletAmount || 0);
+                                                
+                                                if (totalBankPool > 0 && totalWalletPool === 0) {
+                                                    displayBank = itemTotal;
+                                                } else if (totalWalletPool > 0 && totalBankPool === 0) {
+                                                    displayWallet = itemTotal;
+                                                } else {
+                                                    // For split, if we don't know the sequence, we show the actual balance 
+                                                    // but for UI clarity, pro-rata was misleading. 
+                                                    // Let's use the explicit backend fields which we now save.
+                                                    displayBank = Number(item.razorpayAmountRefunded || 0);
+                                                    displayWallet = Number(item.walletAmountRefunded || 0);
+                                                }
                                             }
 
                                             return (
