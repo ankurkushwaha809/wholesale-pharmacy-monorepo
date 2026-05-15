@@ -3528,6 +3528,14 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
 
     console.log(`[REFUND_PROCESS] Bank-First Allocation: Total=${refundToDistribute}, BankAlloc=${gatewayRefundAmount}, WalletAlloc=${finalWalletRefund}`);
 
+    // RAZORPAY SAFEGUARD: Razorpay does not allow refunds less than ₹1.
+    // If the remaining bank portion is < ₹1, we shift it to the wallet to prevent failure.
+    if (gatewayRefundAmount > 0 && gatewayRefundAmount < 1) {
+      console.log(`[REFUND_PROCESS] Gateway amount ${gatewayRefundAmount} is < ₹1. Shifting to Wallet.`);
+      finalWalletRefund = roundCurrency(finalWalletRefund + gatewayRefundAmount);
+      gatewayRefundAmount = 0;
+    }
+
     if (deductionAmount > 0) {
       // Deduct from gateway first (to save fees), then wallet
       if (gatewayRefundAmount >= deductionAmount) {
