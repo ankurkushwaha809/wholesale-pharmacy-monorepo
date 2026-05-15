@@ -380,6 +380,8 @@ export default function OrderedProductsPage() {
                                                                     <span>Qty: {item.quantity}</span>
                                                                     <span className="w-1 h-1 rounded-full bg-slate-200" />
                                                                     <span>Price: {formatMoney(item.price)}</span>
+                                                                    <span className="w-1 h-1 rounded-full bg-slate-200" />
+                                                                    <span className="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-[9px] font-black uppercase">#{formatOrderNumber(order._id)}</span>
                                                                     {item.isCancelled && (
                                                                         <span className="ml-2 px-2 py-0.5 bg-rose-50 text-rose-600 text-[10px] rounded uppercase tracking-widest font-black">Item Cancelled</span>
                                                                     )}

@@ -531,7 +531,7 @@ export default function RefundPage() {
                                     <p className="font-mono text-xs text-gray-900 break-all">{refundId}</p>
                                 </div>
                                 <div className="border border-gray-200 rounded-lg p-4 bg-white shadow-xs">
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Bank RRN</p>
+                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Bank Ref (ARN)</p>
                                     <p className="font-mono text-xs text-emerald-600 font-bold break-all">{isWalletOnly ? '-' : rrn}</p>
                                 </div>
                             </div>
@@ -756,9 +756,14 @@ export default function RefundPage() {
                                                                                         }
                                                                                     </p>
                                                                                     {(item.bankRRN || order.bankRRN) && (
-                                                                                        <p className="text-[8px] text-teal-600 font-black mt-1">
-                                                                                            Bank RRN: {item.bankRRN || order.bankRRN}
-                                                                                        </p>
+                                                                                        <div className="mt-1">
+                                                                                            <p className="text-[8px] text-teal-600 font-black">
+                                                                                                Bank Ref (ARN): {item.bankRRN || order.bankRRN}
+                                                                                            </p>
+                                                                                            <p className="text-[7px] text-gray-400 font-medium italic mt-0.5">
+                                                                                                Note: If your bank SMS shows a different RRN, use this ARN to verify with your bank.
+                                                                                            </p>
+                                                                                        </div>
                                                                                     )}
                                                                                     <p className="text-[8px] text-gray-400 font-medium mt-1">Sent to bank. Settlement takes 5-7 working days. Expected by {formatIndianDateTime(new Date(new Date(order?.refundAt || order?.updatedAt || Date.now()).getTime() + 7 * 24 * 60 * 60 * 1000)).split(',')[0]}</p>
                                                                                 </div>
