@@ -84,6 +84,8 @@ const orderItemSchema = new mongoose.Schema(
     refundTime: { type: Date, default: null },
     refundWalletAmount: { type: Number, default: 0 },
     refundGatewayAmount: { type: Number, default: 0 },
+    bankRRN: { type: String, default: null },
+    razorpayRRN: { type: String, default: null },
   },
   { _id: false },
 );

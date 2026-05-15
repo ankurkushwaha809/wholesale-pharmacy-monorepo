@@ -755,6 +755,11 @@ export default function RefundPage() {
                                                                                             (item.specificRefundId || order.razorpayRefundId || 'Processing')
                                                                                         }
                                                                                     </p>
+                                                                                    {(item.bankRRN || order.bankRRN) && (
+                                                                                        <p className="text-[8px] text-teal-600 font-black mt-1">
+                                                                                            Bank RRN: {item.bankRRN || order.bankRRN}
+                                                                                        </p>
+                                                                                    )}
                                                                                     <p className="text-[8px] text-gray-400 font-medium mt-1">Sent to bank. Settlement takes 5-7 working days. Expected by {formatIndianDateTime(new Date(new Date(order?.refundAt || order?.updatedAt || Date.now()).getTime() + 7 * 24 * 60 * 60 * 1000)).split(',')[0]}</p>
                                                                                 </div>
                                                                             </div>

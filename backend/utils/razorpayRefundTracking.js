@@ -175,6 +175,16 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
     order.razorpayRRN = acquirerData.arn;
   }
 
+  // UPDATE ITEM-LEVEL RRNs
+  if (order.items && Array.isArray(order.items)) {
+    order.items.forEach(item => {
+      if (item.isCancelled && (item.refundId === refundId || order.razorpayRefundId === refundId)) {
+        if (acquirerData.rrn) item.bankRRN = acquirerData.rrn;
+        if (acquirerData.arn) item.razorpayRRN = acquirerData.arn;
+      }
+    });
+  }
+
   if (isProcessed) {
     const refundProcessedAt = gatewayProcessedAt || gatewayUpdatedAt;
     const creditWindow = calculateExpectedRefundCreditWindow(refundProcessedAt);
