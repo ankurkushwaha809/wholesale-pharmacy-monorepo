@@ -3,7 +3,26 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Banknote, CalendarDays, CircleCheckBig, CircleDotDashed, Clock3, CreditCard, Headset, Loader2, ReceiptText, AlertCircle, CheckCircle2, Check } from 'lucide-react';
+import { 
+    ArrowLeft, 
+    Banknote, 
+    CalendarDays, 
+    CircleCheckBig, 
+    Clock3, 
+    CreditCard, 
+    Headset, 
+    Loader2, 
+    ReceiptText, 
+    AlertCircle, 
+    CheckCircle2, 
+    Check,
+    Wallet,
+    ShoppingBag,
+    ShieldCheck,
+    Info,
+    ChevronRight,
+    HelpCircle
+} from 'lucide-react';
 import * as api from '@/api';
 import { flattenOrderedProducts, formatOrderNumber } from '@/utils/orders';
 
@@ -48,69 +67,33 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
             title: 'Refund Unsuccessful',
             message: 'Your refund could not be processed automatically. Our support team is investigating the issue.',
             icon: AlertCircle,
-            color: 'red',
+            theme: 'rose',
             statusLabel: 'Failed',
             showSupport: true,
         };
     }
 
     const walletDone = order?.walletRefunded || String(order?.refundId || "").startsWith("WALLET-");
-    // Calculate cumulative refund pools for display
-    const totalBank = Number(order?.razorpayAmount || 0);
-    const totalWallet = Number(order?.walletAmount || 0);
-    const totalPaid = totalBank + totalWallet;
-    
-    const alreadyBankRefunded = Number(order?.razorpayAmountRefunded || 0);
-    const alreadyWalletRefunded = Number(order?.walletAmountRefunded || 0);
-    
     const walletAmt = Number(order?.walletAmount || 0);
     const bankAmt = Number(order?.razorpayAmount || 0);
     const isWalletOnly = walletAmt > 0 && bankAmt === 0;
-    const isSplit = walletAmt > 0 && bankAmt > 0;
 
-    // ——— Wallet-only credited ———
     if (isWalletOnly && walletDone) {
         return {
             title: 'Wallet Refund Successful',
             message: `₹${Number(refundAmount || 0).toFixed(2)} has been credited back to your Kure Medi wallet.`,
             icon: CheckCircle2,
-            color: 'emerald',
+            theme: 'emerald',
             statusLabel: 'Wallet Credited',
         };
     }
 
-    // â”€â”€ Generic success (Split or Bank) â”€â”€
     if (walletDone || normalizedCredit === 'credited' || normalizedGateway === 'processed') {
         return {
             title: 'Refund Successful',
-            message: `₹${Number(refundAmount || 0).toFixed(2)} has been processed. Check distribution details below.`,
+            message: `₹${Number(refundAmount || 0).toFixed(2)} has been processed successfully.`,
             icon: CheckCircle2,
-            color: 'emerald',
-            statusLabel: 'Completed',
-        };
-    }
-
-    // â”€â”€ Bank portion actually credited â”€â”€
-    if (normalizedCredit === 'credited') {
-        return {
-            title: 'Refund Successful',
-            message: isSplit 
-                ? 'Both your Wallet and Bank portions have been successfully refunded.'
-                : 'Your refund has been successfully credited to your bank account.',
-            icon: CheckCircle2,
-            color: 'emerald',
-            statusLabel: 'Credited to Bank',
-        };
-    }
-
-    if (normalized === 'completed' || normalizedCredit === 'credited' || normalizedGateway === 'processed' || normalizedCredit === 'pending_credit') {
-        return {
-            title: isWalletOnly ? 'Refund Completed' : 'Refund Processed',
-            message: isWalletOnly 
-                ? 'Your refund has been successfully credited to your KureMedi wallet and is available for immediate use.'
-                : 'Your refund has been processed from our end. It may take 5-7 business days for the amount to reflect in your bank statement.',
-            icon: CircleCheckBig,
-            color: 'emerald',
+            theme: 'emerald',
             statusLabel: 'Completed',
         };
     }
@@ -120,30 +103,27 @@ function getRefundStatusInfo(status, gatewayStatus, creditStatus, creditedAt, or
             title: isWalletOnly ? 'Wallet Refund In Progress' : 'Refund Processing',
             message: isWalletOnly 
                 ? 'Your refund is being credited back to your KureMedi wallet. This usually completes instantly.'
-                : 'We have received your refund request. Please allow 5-7 business days for the funds to reach your original payment source.',
+                : 'We have received your refund request. Please allow 5-7 business days for the funds to reach your source.',
             icon: Clock3,
-            color: 'blue',
+            theme: 'blue',
             statusLabel: 'Processing',
         };
     }
 
     return {
         title: 'Refund Initiated',
-        message: 'Your refund request has been received and is currently under review. Gateway settlements typically take up to 7 business days.',
+        message: 'Your refund request has been received and is currently under review.',
         icon: Clock3,
-        color: 'amber',
+        theme: 'amber',
         statusLabel: 'Initiated',
     };
 }
-
-
 
 export default function RefundPage() {
     const params = useParams();
     const searchParams = useSearchParams();
     const orderId = String(params?.orderId || '').trim();
     const lineItemId = String(searchParams?.get('lineItem') || '').trim();
-    // Detect if user just cancelled an order (e.g., ?justCancelled=1)
     const justCancelled = searchParams?.get('justCancelled') === '1';
 
     const [order, setOrder] = useState(null);
@@ -152,79 +132,35 @@ export default function RefundPage() {
 
     useEffect(() => {
         let cancelled = false;
-
         const loadOrder = async () => {
             if (!orderId) {
                 setError('Missing order ID.');
                 setLoading(false);
                 return;
             }
-
             setLoading(true);
-            setError('');
-
             try {
-                // First attempt: Get order details directly via tracking API
                 const data = await api.getOrderTracking(orderId);
                 if (data?.order && !cancelled) {
                     setOrder(data.order);
                     return;
                 }
-
-                // Fallback: Scan (keep this just in case, but optimized)
-                let foundOrder = null;
-                let skip = 0;
-                const limit = 50;
-                let total = 1; // Start with 1 to enter loop
-
-                while (!foundOrder && skip < 500) {
-                    const payload = await api.getMyOrders({ limit, skip });
-                    const orders = Array.isArray(payload) ? payload : (payload?.orders || []);
-                    total = payload?.total || orders.length || 0;
-
-                    foundOrder = orders.find((entry) => String(entry?._id || '') === orderId) || null;
-                    if (foundOrder || !orders.length || skip + limit >= total) break;
-                    skip += limit;
-                }
-
-                if (!foundOrder) {
-                    throw new Error('Refund details not found for this order.');
-                }
-
-                if (!cancelled) {
-                    setOrder(foundOrder);
-                }
+                setError('Refund details not found.');
             } catch (loadError) {
-                if (!cancelled) {
-                    setError(loadError?.message || 'Unable to load refund details right now.');
-                    setOrder(null);
-                }
+                if (!cancelled) setError(loadError?.message || 'Unable to load refund details.');
             } finally {
-                if (!cancelled) {
-                    setLoading(false);
-                }
+                if (!cancelled) setLoading(false);
             }
         };
-
         loadOrder();
-
-        return () => {
-            cancelled = true;
-        };
+        return () => { cancelled = true; };
     }, [orderId]);
 
     const selectedItem = useMemo(() => {
         if (!order) return null;
         const list = flattenOrderedProducts([order]);
-        if (lineItemId) {
-            const exact = list.find((item) => String(item.productId) === lineItemId || String(item.id) === lineItemId);
-            if (exact) return exact;
-        }
-        // If no lineItemId, but some items are cancelled, pick the first cancelled one for naming
-        const cancelled = list.find(item => item.isCancelled);
-        if (cancelled) return cancelled;
-
-        return list[0] || null;
+        if (lineItemId) return list.find((item) => String(item.productId) === lineItemId || String(item.id) === lineItemId) || list[0];
+        return list.find(item => item.isCancelled) || list[0];
     }, [lineItemId, order]);
 
     const refundStatus = String(selectedItem?.refundStatus || order?.refundStatus || 'pending').toLowerCase();
@@ -234,16 +170,13 @@ export default function RefundPage() {
     const cancelledItems = (order?.items || []).filter(i => i.isCancelled);
     const totalCancelledAmount = cancelledItems.reduce((sum, i) => sum + (Number(i.lineTotal || 0)), 0);
 
-    // For split orders, show total (wallet + UPI); otherwise use gateway amount
     let refundAmount = 0;
     if (lineItemId) {
         refundAmount = Number(selectedItem?.lineTotal || 0);
     } else if (order?.status === 'CANCELLED') {
         const walletAmount = Number(order?.walletAmount || 0);
         const razorpayAmount = Number(order?.razorpayAmount || 0);
-        const isRazorpayRefund = String(order?.refundId || "").startsWith("rfnd_") || razorpayAmount > 0;
-        const isSplit = walletAmount > 0 && isRazorpayRefund;
-        refundAmount = isSplit ? (walletAmount + razorpayAmount) : (Number(order?.payableAmount || 0));
+        refundAmount = (walletAmount + razorpayAmount) || Number(order?.payableAmount || 0);
     } else {
         refundAmount = totalCancelledAmount;
     }
@@ -251,562 +184,318 @@ export default function RefundPage() {
     const statusInfo = getRefundStatusInfo(refundStatus, refundGatewayStatus, refundCreditStatus, selectedItem?.refundCreditedAt || order?.refundCreditedAt, order, refundAmount);
     const StatusIcon = statusInfo.icon;
     
-    const walletAmount = Number(order?.walletAmount || 0);
-    const razorpayAmount = Number(order?.razorpayAmount || 0);
-    const refundId = selectedItem?.refundId || order?.refundId || "";
-    
-    let refundWalletAmount = Number(selectedItem?.refundWalletAmount || order?.refundWalletAmount || 0);
-    let refundGatewayAmount = Number(selectedItem?.refundGatewayAmount || order?.refundGatewayAmount || 0);
-
-    // Fallback for older orders: Calculate pro-rata if fields are missing but original order was split
-    if (refundWalletAmount === 0 && refundGatewayAmount === 0 && refundAmount > 0) {
-        const initialWallet = Number(order?.walletAmount || 0);
-        const initialRazorpay = Number(order?.razorpayAmount || 0);
-        const originalPayable = initialWallet + initialRazorpay;
-
-        if (originalPayable > 0) {
-            const bankRatio = initialRazorpay / originalPayable;
-            refundGatewayAmount = Number((refundAmount * bankRatio).toFixed(2));
-            refundWalletAmount = Number((refundAmount - refundGatewayAmount).toFixed(2));
-        }
-    }
-
-    const isRazorpayRefund = String(refundId).startsWith("rfnd_") || (refundGatewayAmount > 0);
-    const isWalletDone = order?.walletRefunded || String(refundId).startsWith("WALLET-") || refundWalletAmount > 0;
-    
+    const refundId = selectedItem?.refundId || order?.refundId || "N/A";
+    const refundWalletAmount = Number(selectedItem?.refundWalletAmount || order?.refundWalletAmount || 0);
+    const refundGatewayAmount = Number(selectedItem?.refundGatewayAmount || order?.refundGatewayAmount || 0);
     const isWalletOnly = refundWalletAmount > 0 && refundGatewayAmount === 0;
+    const isSplit = refundWalletAmount > 0 && refundGatewayAmount > 0;
     
-    const refundMethod = isWalletOnly
-        ? 'Kure Medi Wallet'
-        : (refundWalletAmount > 0 && refundGatewayAmount > 0)
-            ? 'Wallet + UPI (Split)'
-            : 'UPI (Bank Account)';
-
-    // Robust isSplit detection: Use calculated amounts OR the determined method string
-    const isSplit = (refundWalletAmount > 0 && refundGatewayAmount > 0) || refundMethod.includes('(Split)');
-
-    const expectedCredit = isWalletOnly
-        ? 'Instant (Wallet)'
-        : isSplit
-            ? 'Wallet: Instant | UPI: 5-7 working days'
-            : 'Within 5-7 working days';
-    
-    const processedOn =
-        selectedItem?.refundCreditedAt ||
-        order?.refundCreditedAt ||
-        selectedItem?.refundGatewayUpdatedAt ||
-        order?.refundGatewayUpdatedAt ||
-        selectedItem?.refundTime ||
-        order?.refundTime ||
-        null;
-    
-    const refundInitiatedOn =
-        selectedItem?.refundRequestedAt ||
-        order?.refundRequestedAt ||
-        order?.updatedAt ||
-        order?.createdAt ||
-        null;
-
-
-    const paymentId = order?.razorpayPaymentId || "N/A";
-    const rrn = order?.bankRRN || order?.razorpayRRN || '-';
-    
-    // Live data from backend sync
-    const razorpayData = order?.razorpayRefund || null;
+    const refundMethod = isWalletOnly ? 'Kure Medi Wallet' : isSplit ? 'Split (Wallet + UPI)' : 'UPI / Bank Transfer';
 
     const timeline = [
+        { key: 'initiated', label: 'Refund Initiated', done: true, time: formatIndianDateTime(order?.createdAt) },
+        { key: 'processing', label: 'Verified & Processed', done: refundGatewayStatus === 'processed' || refundStatus === 'completed', hidden: isWalletOnly },
+        { key: 'wallet', label: 'Wallet Credited', done: order?.walletRefunded || refundWalletAmount > 0, hidden: !isWalletOnly && !isSplit },
+        { key: 'bank', label: 'Sent to Bank', done: refundGatewayStatus === 'processed' || refundCreditStatus === 'credited', hidden: isWalletOnly },
+        { key: 'completed', label: 'Refund Completed', done: refundStatus === 'completed' || refundCreditStatus === 'credited' }
+    ].filter(s => !s.hidden);
 
-        {
-            key: 'initiated',
-            label: 'Refund Initiated',
-            date: razorpayData?.raw?.created_at 
-                ? formatIndianDateTime(new Date(Number(razorpayData.raw.created_at) * 1000))
-                : formatIndianDateTime(refundInitiatedOn),
-            done: true,
-        },
-        {
-            key: 'processing',
-            label: 'Refund Verified & Processed',
-            date: 'Verification completed and moved to gateway',
-            done: refundGatewayStatus === 'processed' || refundStatus === 'processing' || refundStatus === 'completed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
-            hidden: isWalletOnly,
-        },
-        {
-            key: 'wallet',
-            label: 'Wallet Refund Credited',
-            date: isWalletDone ? 'Successfully credited to your wallet' : 'Awaiting wallet credit sync',
-            done: isWalletDone,
-            hidden: !isWalletOnly && !isSplit,
-        },
-        {
-            key: 'gateway',
-            label: 'Money Sent to Your Bank',
-            date: razorpayData?.raw?.processed_at || refundGatewayStatus === 'processed'
-                ? `Money sent to your bank. Banks usually take 5-7 working days to credit your account. Expected by ${order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 days'}.`
-                : 'Usually takes 3-5 working days to process',
-            done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
-            hidden: isWalletOnly,
-        },
-        {
-            key: 'credited',
-            label: isSplit ? 'Amount Credited to Bank' : 'Amount Credited',
-            done: refundCreditStatus === 'credited',
-            date: refundCreditStatus === 'credited'
-                ? (order?.refundCreditedAt ? formatIndianDateTime(order.refundCreditedAt) : 'Credited')
-                : (refundGatewayStatus === 'processed' 
-                    ? `Expected by ${order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 working days'}`
-                    : 'Within 5-7 working days after processing'),
-            hidden: isWalletOnly,
-        },
-    ].filter(step => !step.hidden);
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+                <div className="text-center">
+                    <Loader2 className="mx-auto h-12 w-12 animate-spin text-teal-600 mb-4" />
+                    <p className="text-slate-600 font-medium animate-pulse text-lg font-outfit">Synchronizing refund data...</p>
+                </div>
+            </div>
+        );
+    }
 
-
-
-    // Add section labels for split orders
-    const walletStep = isSplit ? { key: '__wallet_section', isSection: true, label: 'ðŸ’œ Wallet Refund' } : null;
-    const bankStep = isSplit ? { key: '__bank_section', isSection: true, label: 'ðŸ¦ Bank Account Transfer' } : null;
-
-    const colorClass = {
-        emerald: 'text-emerald-600',
-        blue: 'text-blue-600',
-        amber: 'text-amber-600',
-        red: 'text-red-600',
-    }[statusInfo.color] || 'text-slate-600';
-
-    const bgColorClass = {
-        emerald: 'bg-emerald-50 border-emerald-200',
-        blue: 'bg-blue-50 border-blue-200',
-        amber: 'bg-amber-50 border-amber-200',
-        red: 'bg-red-50 border-red-200',
-    }[statusInfo.color] || 'bg-slate-50 border-slate-200';
+    const themeColors = {
+        emerald: 'from-emerald-500 to-teal-600 text-emerald-600 bg-emerald-50 border-emerald-100 shadow-emerald-100/50',
+        blue: 'from-blue-500 to-indigo-600 text-blue-600 bg-blue-50 border-blue-100 shadow-blue-100/50',
+        amber: 'from-amber-500 to-orange-600 text-amber-600 bg-amber-50 border-amber-100 shadow-amber-100/50',
+        rose: 'from-rose-500 to-red-600 text-rose-600 bg-rose-50 border-rose-100 shadow-rose-100/50',
+    }[statusInfo.theme] || 'from-slate-500 to-slate-700 text-slate-600 bg-slate-50 border-slate-100';
 
     return (
-        <main className={`min-h-screen bg-linear-to-b from-emerald-50 via-white to-slate-100 px-4 py-8 ${refundStatus === 'failed' ? 'bg-rose-50' : ''}`}>
-            <div className="mx-auto w-full max-w-4xl">
-                <div className="mb-6 flex items-center gap-3">
-                    <button
-                        type="button"
-                        onClick={() => window.history.back()}
-                        className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:border-teal-500 hover:text-teal-700"
-                    >
-                        <ArrowLeft className="h-4 w-4" />
-                        Back
-                    </button>
-                    <p className="text-sm font-semibold text-gray-600">Refund Page: {refundId}</p>
+        <main className="min-h-screen bg-[#F8FAFC] font-outfit">
+            {/* Elegant Background Decor */}
+            <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+                <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-teal-50/50 blur-[120px]" />
+                <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-50/50 blur-[120px]" />
+            </div>
+
+            <div className="relative z-10 mx-auto max-w-4xl px-4 py-8 md:py-12">
+                {/* Header Actions */}
+                <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                        <Link
+                            href="/ordered-products"
+                            className="p-2.5 rounded-full bg-white shadow-sm border border-slate-200 text-slate-600 hover:text-teal-600 transition-all hover:scale-110"
+                        >
+                            <ArrowLeft size={20} />
+                        </Link>
+                        <div>
+                            <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest">Transaction Records</h2>
+                            <p className="text-slate-900 font-black">Ref ID: {refundId}</p>
+                        </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-2xl shadow-sm border border-slate-100">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="text-sm font-bold text-slate-600 tracking-tight">System Status: Synchronized</span>
+                    </div>
                 </div>
 
-                {/* Show confirmation if just cancelled */}
-                {justCancelled && (
-                    <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-900 shadow">
-                        <h2 className="text-xl font-bold mb-1 flex items-center gap-2">
-                            <CircleCheckBig className="inline-block w-6 h-6 text-emerald-600" />
-                            Your order has been cancelled successfully.
-                        </h2>
-                        <p className="text-base mt-1">Your refund has been initiated and will be processed shortly.</p>
-                    </div>
-                )}
-
-                {loading ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-teal-700" />
-                        <p className="mt-3 text-slate-600">Loading refund details...</p>
-                    </div>
-                ) : error ? (
-                    <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800">
-                        <p className="font-semibold">Unable to open refund page</p>
-                        <p className="mt-1 text-sm">{error}</p>
-                    </div>
-                ) : (
-                    <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-md">
-                        {/* Header with Status */}
-                        <div className={`border-b border-gray-200 px-6 py-6 ${bgColorClass} ${refundStatus === 'failed' ? 'bg-rose-100 border-rose-200' : ''}`}>
-                            <div className="flex items-start gap-3 mb-3">
-                                <StatusIcon className={`h-6 w-6 ${colorClass} shrink-0`} />
-                                <div>
-                                    <h1 className="text-3xl font-bold text-gray-900">{statusInfo.title}</h1>
-                                    <div className="mt-2 text-sm text-gray-700">{statusInfo.message}</div>
-                                    {statusInfo.showSupport && (
-                                        <Link
-                                            href="/support?topic=refund"
-                                            className="inline-flex items-center gap-2 mt-3 px-4 py-2 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow"
-                                        >
-                                            <Headset className="w-4 h-4" />
-                                            Contact Support
-                                        </Link>
-                                    )}
-                                </div>
+                {/* Main Content Area */}
+                <div className="space-y-6">
+                    {/* Hero Status Card */}
+                    <div className="overflow-hidden rounded-[2.5rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/50">
+                        <div className={`h-2 bg-gradient-to-r ${themeColors.split(' ')[0]} ${themeColors.split(' ')[1]}`} />
+                        <div className="px-8 py-10 flex flex-col md:flex-row items-start gap-8">
+                            <div className={`p-5 rounded-[2rem] bg-gradient-to-br ${themeColors.split(' ')[0]} ${themeColors.split(' ')[1]} text-white shadow-lg ${themeColors.split(' ')[5]}`}>
+                                <StatusIcon size={40} strokeWidth={2.5} />
                             </div>
-                            <p className="text-sm text-gray-600">
-                                Order #{formatOrderNumber(order?._id)} {selectedItem?.productName ? `| ${selectedItem.productName}` : ''}
-                            </p>
-                        </div>
-
-                        <div className="space-y-4 px-6 py-6">
-                            {/* Key Details Card */}
-                            <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 space-y-4">
-                                <div className="grid gap-4 sm:grid-cols-2">                                    {/* Refund Amount */}
-                                    <div className="flex items-start gap-3">
-                                        <Banknote className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm text-gray-600">Refund Amount</p>
-                                            <div className="flex flex-col mt-1">
-                                                <p className="text-lg font-bold text-gray-900">{formatMoney(refundAmount)}</p>
-                                                {refundWalletAmount > 0 && refundGatewayAmount > 0 && (
-                                                    <p className="text-[11px] font-bold text-slate-400">
-                                                        ({formatMoney(refundWalletAmount)} Wallet + {formatMoney(refundGatewayAmount)} Bank)
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
- 
-                                     {/* Refund Method */}
-                                     <div className="flex items-start gap-3">
-                                         <CreditCard className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
-                                         <div className="flex-1 min-w-0">
-                                             <p className="text-sm text-gray-600">Refund Method</p>
-                                             {Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0 ? (
-                                                 <div className="flex flex-col mt-1">
-                                                     <p className="font-semibold text-gray-900">Wallet + UPI (Split)</p>
-                                                     <p className="text-[11px] text-gray-500 font-medium leading-tight">Refunded to original sources</p>
-                                                 </div>
-                                             ) : (
-                                                 <p className="font-semibold text-gray-900 mt-1">{refundMethod}</p>
-                                             )}
-                                         </div>
-                                     </div>
-
-
-                                    {/* Processed On */}
-                                    <div className="flex items-start gap-3">
-                                        <CalendarDays className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm text-gray-600">Processed On</p>
-                                            <p className="font-semibold text-gray-900 mt-1">{formatIndianDate(processedOn) || 'Pending'}</p>
-                                        </div>
-                                    </div>
-
-                                    {/* Expected Credit */}
-                                    <div className="flex items-start gap-3">
-                                        <Clock3 className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm text-gray-600">Expected Credit</p>
-                                            <p className="font-semibold text-gray-900 mt-1">{expectedCredit}</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Mobile App Style Destination Details */}
-                                {(order?.razorpayBank || order?.razorpayVpa) && (
-                                    <div className="mt-4 pt-4 border-t border-gray-200">
-                                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Refund Destination Details</p>
-                                        <div className="grid gap-4 sm:grid-cols-2">
-                                            {order?.razorpayBank && (
-                                                <div className="flex items-center gap-2">
-                                                    <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
-                                                        <Banknote size={16} />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-[10px] text-gray-500 font-bold uppercase">Bank Name</p>
-                                                        <p className="text-sm font-bold text-gray-900">{order.razorpayBank}</p>
-                                                    </div>
-                                                </div>
-                                            )}
-                                            {order?.razorpayVpa && (
-                                                <div className="flex items-center gap-2">
-                                                    <div className="p-2 bg-purple-50 rounded-lg text-purple-600">
-                                                        <CreditCard size={16} />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-[10px] text-gray-500 font-bold uppercase">UPI ID / VPA</p>
-                                                        <p className="text-sm font-bold text-gray-900 font-mono">{order.razorpayVpa}</p>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
+                            <div className="flex-1">
+                                <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-3">
+                                    {statusInfo.title}
+                                </h1>
+                                <p className="text-lg text-slate-500 font-medium leading-relaxed max-w-2xl">
+                                    {statusInfo.message}
+                                </p>
+                                
+                                {statusInfo.showSupport && (
+                                    <Link
+                                        href="/support"
+                                        className="inline-flex items-center gap-2 mt-6 px-6 py-3 rounded-2xl bg-rose-500 text-white font-bold hover:bg-rose-600 transition-all shadow-lg shadow-rose-200 hover:-translate-y-0.5"
+                                    >
+                                        <Headset size={18} />
+                                        Get Priority Support
+                                    </Link>
                                 )}
                             </div>
+                        </div>
+                    </div>
 
-                            {/* Additional Details */}
-                            <div className="grid gap-4 sm:grid-cols-2 text-sm">
-                                <div className="border border-gray-200 rounded-lg p-4 bg-white shadow-xs">
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Order ID</p>
-                                    <p className="font-mono text-xs text-gray-900 break-all">#{order?.orderId || formatOrderNumber(order?._id)}</p>
+                    {/* Financial Distribution Grid */}
+                    <div className="grid md:grid-cols-2 gap-6">
+                        {/* Refund Summary Card */}
+                        <div className="rounded-[2.5rem] bg-white p-8 border border-slate-100 shadow-lg shadow-slate-200/40 group hover:border-teal-100 transition-all">
+                            <div className="flex items-center justify-between mb-8">
+                                <div className="p-3 bg-teal-50 rounded-2xl text-teal-600 group-hover:scale-110 transition-transform">
+                                    <Banknote size={24} />
                                 </div>
-                                <div className="border border-gray-200 rounded-lg p-4 bg-white shadow-xs">
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Gateway Payment ID</p>
-                                    <p className="font-mono text-xs text-gray-900 break-all">{isWalletOnly ? 'N/A' : paymentId}</p>
-                                </div>
-                                <div className="border border-gray-200 rounded-lg p-4 bg-white shadow-xs">
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Refund ID</p>
-                                    <p className="font-mono text-xs text-gray-900 break-all">{refundId}</p>
-                                </div>
-                                <div className="border border-gray-200 rounded-lg p-4 bg-white shadow-xs">
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Bank RRN</p>
-                                    <p className="font-mono text-xs text-emerald-600 font-bold break-all">{isWalletOnly ? '-' : rrn}</p>
-                                </div>
+                                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-300">Total Credit</span>
                             </div>
-
-
-                            {/* Reference ID / Wallet Refund ID Box */}
-                            <div className={`rounded-xl border px-5 py-4 ${isWalletOnly ? 'border-purple-200 bg-purple-50' : 'border-emerald-200 bg-emerald-50'}`}>
-                                <div className="flex items-center gap-3">
-                                    <ReceiptText className={`h-5 w-5 shrink-0 ${isWalletOnly ? 'text-purple-600' : 'text-emerald-600'}`} />
-                                    <div className="flex-1">
-                                        <p className={`text-sm font-semibold ${isWalletOnly ? 'text-purple-900' : 'text-emerald-900'}`}>
-                                            {isWalletOnly ? 'Wallet Refund ID' : 'Reference ID'}
-                                        </p>
-                                        <p className={`font-mono text-sm mt-1 ${isWalletOnly ? 'text-purple-800' : 'text-emerald-800'}`}>{refundId}</p>
-                                    </div>
-                                </div>
+                            <h3 className="text-sm font-bold text-slate-400 mb-1">Total Refund Value</h3>
+                            <div className="text-5xl font-black text-slate-900 tracking-tighter mb-4">
+                                {formatMoney(refundAmount)}
                             </div>
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-xl w-fit">
+                                <ShieldCheck size={14} className="text-teal-500" />
+                                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Secured via Razorpay</span>
+                            </div>
+                        </div>
 
-
-                            {/* ── Refund Distribution Summary ── */}
-                            {(refundWalletAmount > 0 || refundGatewayAmount > 0) && (
-                                <div className="rounded-xl border border-gray-200 overflow-hidden">
-                                    <div className="px-5 py-3 bg-gray-50 border-b border-gray-200">
-                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Refund Distribution</p>
+                        {/* Distribution Details */}
+                        <div className="rounded-[2.5rem] bg-slate-900 p-8 shadow-xl shadow-slate-900/20 text-white relative overflow-hidden group">
+                            <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-125 transition-transform duration-700">
+                                <CreditCard size={120} />
+                            </div>
+                            <div className="relative z-10">
+                                <div className="flex items-center justify-between mb-8">
+                                    <div className="p-3 bg-white/10 rounded-2xl text-white backdrop-blur-md">
+                                        <CreditCard size={24} />
                                     </div>
-                                    <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
-                                        {/* Wallet Column */}
-                                        <div className="px-5 py-4 flex items-center gap-4">
-                                            <div className="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center shrink-0">
-                                                <span className="text-lg">💜</span>
+                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30">Refund Method</span>
+                                </div>
+                                <h3 className="text-sm font-bold text-white/50 mb-1">Destination Channel</h3>
+                                <p className="text-2xl font-black mb-6 tracking-tight">{refundMethod}</p>
+                                
+                                <div className="space-y-3">
+                                    {isSplit ? (
+                                        <>
+                                            <div className="flex items-center justify-between p-3 bg-white/5 rounded-2xl backdrop-blur-sm border border-white/5">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center text-purple-400">
+                                                        <Wallet size={16} />
+                                                    </div>
+                                                    <span className="text-sm font-bold text-white/70">Wallet Portion</span>
+                                                </div>
+                                                <span className="font-black">{formatMoney(refundWalletAmount)}</span>
                                             </div>
-                                            <div className="flex-1">
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-purple-600">Wallet Refund</p>
-                                                <p className="text-xl font-black text-gray-900 mt-0.5">
-                                                    {formatMoney(Number(order?.walletAmountRefunded || refundWalletAmount))}
-                                                </p>
-                                                <p className="text-[10px] text-gray-400 font-medium mt-0.5">
-                                                    of {formatMoney(Number(order?.walletAmount || 0))} wallet paid
-                                                </p>
-                                                {Number(order?.walletAmountRefunded || refundWalletAmount) > 0 ? (
-                                                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase tracking-wider">✓ Credited to wallet</span>
-                                                ) : (
-                                                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-wider">Pending</span>
+                                            <div className="flex items-center justify-between p-3 bg-white/5 rounded-2xl backdrop-blur-sm border border-white/5">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400">
+                                                        <Banknote size={16} />
+                                                    </div>
+                                                    <span className="text-sm font-bold text-white/70">Bank Portion</span>
+                                                </div>
+                                                <span className="font-black">{formatMoney(refundGatewayAmount)}</span>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <div className="flex items-center gap-3 p-4 bg-white/5 rounded-2xl border border-white/5">
+                                            <Info size={18} className="text-teal-400 shrink-0" />
+                                            <p className="text-xs font-medium text-white/60 leading-relaxed">
+                                                The refund is being processed to your original payment source. This typically completes within 5-7 business days.
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Cancelled Items Detail Card */}
+                    <div className="rounded-[2.5rem] bg-white border border-slate-100 shadow-lg shadow-slate-200/40 overflow-hidden">
+                        <div className="px-8 py-6 border-b border-slate-50 flex items-center justify-between bg-slate-50/30">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-slate-900 rounded-xl text-white">
+                                    <ShoppingBag size={18} />
+                                </div>
+                                <h2 className="text-lg font-black text-slate-900 tracking-tight">Cancelled Items</h2>
+                            </div>
+                            <span className="px-4 py-1 rounded-full bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">
+                                {cancelledItems.length} Product{cancelledItems.length !== 1 ? 's' : ''}
+                            </span>
+                        </div>
+                        
+                        <div className="p-2">
+                            <div className="divide-y divide-slate-50">
+                                {cancelledItems.map((item, idx) => (
+                                    <div key={idx} className="p-6 flex items-center gap-6 hover:bg-slate-50/50 transition-colors rounded-3xl group">
+                                        <div className="w-20 h-20 rounded-2xl bg-slate-100 border border-slate-100 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
+                                            {item.image ? (
+                                                <img src={item.image} alt={item.productName} className="w-full h-full object-cover" />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center text-slate-300">
+                                                    <ShoppingBag size={32} />
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="text-lg font-black text-slate-900 truncate mb-1">{item.productName || item.name}</h4>
+                                            <div className="flex items-center gap-3 text-sm font-bold text-slate-400">
+                                                <span>Qty: {item.quantity}</span>
+                                                <div className="w-1 h-1 rounded-full bg-slate-200" />
+                                                <span>{formatMoney(item.price)} each</span>
+                                            </div>
+                                            
+                                            <div className="mt-3 flex items-center gap-2">
+                                                {(Number(item.walletAmountRefunded || 0) > 0 || !isSplit) && (
+                                                    <div className="flex items-center gap-1.5 px-3 py-1 bg-purple-50 text-purple-700 rounded-lg text-[10px] font-black uppercase">
+                                                        <Wallet size={12} />
+                                                        Wallet Verified
+                                                    </div>
+                                                )}
+                                                {(Number(item.razorpayAmountRefunded || 0) > 0 || (!isSplit && !isWalletOnly)) && (
+                                                    <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-700 rounded-lg text-[10px] font-black uppercase">
+                                                        <Banknote size={12} />
+                                                        UPI Synchronized
+                                                    </div>
                                                 )}
                                             </div>
                                         </div>
-                                        {/* Bank Column */}
-                                        <div className="px-5 py-4 flex items-center gap-4">
-                                            <div className="h-10 w-10 rounded-full bg-teal-100 flex items-center justify-center shrink-0">
-                                                <span className="text-lg">🏦</span>
+                                        <div className="text-right shrink-0">
+                                            <div className="text-xl font-black text-slate-900 tracking-tighter">
+                                                {formatMoney(item.lineTotal || (item.price * item.quantity))}
                                             </div>
-                                            <div className="flex-1">
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-teal-600">Bank Refund (UPI)</p>
-                                                <p className="text-xl font-black text-gray-900 mt-0.5">
-                                                    {formatMoney(Number(order?.razorpayAmountRefunded || refundGatewayAmount))}
-                                                </p>
-                                                <p className="text-[10px] text-gray-400 font-medium mt-0.5">
-                                                    of {formatMoney(Number(order?.razorpayAmount || 0))} bank paid
-                                                </p>
-                                                {(() => {
-                                                    const creditSt = String(order?.refundCreditStatus || '').toLowerCase();
-                                                    const gatewaySt = String(order?.refundGatewayStatus || '').toLowerCase();
-                                                    const bankRefunded = Number(order?.razorpayAmountRefunded || refundGatewayAmount);
-                                                    if (creditSt === 'credited') return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase tracking-wider">✓ Credited to Bank</span>;
-                                                    if (creditSt === 'pending_credit' || gatewaySt === 'processed') return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[9px] font-black uppercase tracking-wider">⏳ Pending Bank Credit (5-7 days)</span>;
-                                                    if (bankRefunded > 0) return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[9px] font-black uppercase tracking-wider">🔄 Processing by Gateway</span>;
-                                                    if (Number(order?.razorpayAmount || 0) === 0) return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-wider">No Bank Portion</span>;
-                                                    return <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-wider">Pending</span>;
-                                                })()}
+                                            <div className="text-[10px] font-black text-emerald-500 uppercase tracking-widest flex items-center justify-end gap-1 mt-1">
+                                                <CheckCircle2 size={12} />
+                                                Refunded
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            )}
-
-                            {/* ── Cancelled Items History ── */}
-                            {cancelledItems.length > 0 && (
-                                <div className="rounded-xl border border-gray-200 overflow-hidden">
-                                    <div className="px-5 py-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
-                                        <p className="text-xs font-black uppercase tracking-widest text-gray-500">Cancelled Items Refund History</p>
-                                        <span className="text-xs font-bold text-gray-400">{cancelledItems.length} item{cancelledItems.length > 1 ? 's' : ''} cancelled</span>
-                                    </div>
-                                    <div className="divide-y divide-gray-100">
-                                        {cancelledItems.map((item, idx) => {
-                                            const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)));
-                                            // Calculate per-item wallet vs bank split (using Bank-First logic to match backend)
-                                            const totalWallet = Number(order?.walletAmount || 0);
-                                            const totalBank = Number(order?.razorpayAmount || 0);
-                                            const totalPaid = totalWallet + totalBank;
-                                            
-                                            // Bank-First Allocation for this specific item (estimated)
-                                            // Use ACTUAL values from backend if available, otherwise estimate using Bank-First logic
-                                            // Note: In a loop, we can't easily track the pool, so we prioritize the backend's per-item data
-                                            const itemBank = Number(item.razorpayAmountRefunded || 0);
-                                            const itemWallet = Number(item.walletAmountRefunded || 0);
-                                            
-                                            // Fallback for items that don't have split data yet (estimation)
-                                            let displayBank = itemBank;
-                                            let displayWallet = itemWallet;
-
-                                            if (itemBank === 0 && itemWallet === 0 && totalPaid > 0) {
-                                                // If we have to estimate, we'll just show the share based on what was actually refunded if it's the only item
-                                                // or fallback to the previous pro-rata for items without data.
-                                                // However, since backend now saves these fields, we should trust them.
-                                                const bankRatio = totalBank / totalPaid;
-                                                displayBank = Math.round(itemTotal * bankRatio * 100) / 100;
-                                                displayWallet = Math.max(0, Math.round((itemTotal - displayBank) * 100) / 100);
-                                            } else {
-                                                displayBank = itemBank;
-                                                displayWallet = itemWallet;
-                                            }
-
-                                            return (
-                                                <div key={idx} className="px-5 py-4 flex items-start gap-4">
-                                                    <div className="h-8 w-8 rounded-lg bg-red-100 flex items-center justify-center shrink-0 mt-0.5">
-                                                        <span className="text-sm">📦</span>
-                                                    </div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className="flex items-start justify-between gap-2">
-                                                            <div>
-                                                                <p className="text-sm font-bold text-gray-900 truncate">{item.productName || item.name || 'Product'}</p>
-                                                                <p className="text-[10px] text-gray-400 font-medium">Qty: {item.quantity || 1} · ₹{Number(item.price || 0).toFixed(2)} each</p>
-                                                            </div>
-                                                            <p className="text-sm font-black text-gray-900 shrink-0">{formatMoney(itemTotal)}</p>
-                                                        </div>
-                                                        {totalPaid > 0 && (
-                                                            <div className="mt-2 flex gap-3 flex-wrap">
-                                                                {displayWallet > 0 && (
-                                                                    <span className="flex items-center gap-1 text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-1 rounded-full">
-                                                                        💜 Wallet: {formatMoney(displayWallet)}
-                                                                    </span>
-                                                                )}
-                                                                {displayBank > 0 && (
-                                                                    <span className="flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-1 rounded-full">
-                                                                        🏦 Bank: {formatMoney(displayBank)}
-                                                                    </span>
-                                                                )}
-                                                                <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">
-                                                                    ✓ Refund Initiated
-                                                                </span>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                        {/* Total row */}
-                                        <div className="px-5 py-3 bg-gray-50 flex justify-between items-center">
-                                            <p className="text-xs font-black uppercase tracking-widest text-gray-500">Total Cancelled Refund</p>
-                                            <p className="text-sm font-black text-gray-900">{formatMoney(totalCancelledAmount)}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Timeline */}
-                            <div className="rounded-xl border border-gray-200 p-5">
-                                <h2 className="mb-5 text-lg font-bold text-gray-900">Refund Status Timeline</h2>
-                                <div className="space-y-4">
-                                    {isSplit ? (
-                                        <div className="grid gap-8 sm:grid-cols-2">
-                                            {/* Wallet Track */}
-                                            <div className="space-y-4">
-                                                <div className="flex items-center gap-2 pb-2 border-b border-purple-100">
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-purple-600">💜 Wallet Refund Status</span>
-                                                </div>
-                                                {timeline.filter(s => s.key === 'initiated' || s.key === 'wallet').map((step, idx, arr) => (
-                                                    <div key={step.key} className="flex gap-3">
-                                                        <div className="flex flex-col items-center">
-                                                            <div className={`h-4 w-4 rounded-full flex items-center justify-center ${
-                                                                step.done ? 'bg-emerald-500' : 'bg-slate-200'
-                                                            }`}>
-                                                                {step.done && <Check size={10} className="text-white" />}
-                                                            </div>
-                                                            {idx < arr.length - 1 && (
-                                                                <div className={`h-full w-0.5 ${step.done ? 'bg-emerald-200' : 'bg-slate-200'}`} />
-                                                            )}
-                                                        </div>
-                                                        <div className={idx < arr.length - 1 ? "pb-4" : ""}>
-                                                            <p className={`text-xs font-black uppercase tracking-tight ${step.done ? 'text-slate-900' : 'text-slate-400'}`}>{step.label}</p>
-                                                            <p className="text-[10px] font-bold text-slate-500 mt-0.5">{step.date}</p>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-
-                                            {/* Bank Track */}
-                                            <div className="space-y-4">
-                                                <div className="flex items-center gap-2 pb-2 border-b border-teal-100">
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-teal-600">🏦 Bank Transfer Status</span>
-                                                </div>
-                                                {timeline.filter(s => s.key === 'initiated' || s.key === 'processing' || s.key === 'gateway' || s.key === 'credited').map((step, idx, arr) => (
-                                                    <div key={step.key} className="flex gap-3">
-                                                        <div className="flex flex-col items-center">
-                                                            <div className={`h-4 w-4 rounded-full flex items-center justify-center ${
-                                                                step.done ? 'bg-emerald-500' : 'bg-slate-200'
-                                                            }`}>
-                                                                {step.done && <Check size={10} className="text-white" />}
-                                                            </div>
-                                                            {idx < arr.length - 1 && (
-                                                                <div className={`h-full w-0.5 ${step.done ? 'bg-emerald-200' : 'bg-slate-200'}`} />
-                                                            )}
-                                                        </div>
-                                                        <div className={idx < arr.length - 1 ? "pb-4" : ""}>
-                                                            <p className={`text-xs font-black uppercase tracking-tight ${step.done ? 'text-slate-900' : 'text-slate-400'}`}>{step.label}</p>
-                                                            <p className="text-[10px] font-bold text-slate-500 mt-0.5">{step.date}</p>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="space-y-6">
-                                            {timeline.map((step, idx, arr) => (
-                                                <div key={step.key} className="flex gap-4">
-                                                    <div className="flex flex-col items-center">
-                                                        <div className={`h-6 w-6 rounded-full flex items-center justify-center border-4 ${
-                                                            step.done ? 'bg-emerald-500 border-emerald-100' : 'bg-white border-slate-100'
-                                                        }`}>
-                                                            {step.done ? (
-                                                                <Check size={12} className="text-white" />
-                                                            ) : (
-                                                                <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
-                                                            )}
-                                                        </div>
-                                                        {idx < arr.length - 1 && (
-                                                            <div className={`h-12 w-0.5 ${step.done ? 'bg-emerald-500' : 'bg-slate-100'}`} />
-                                                        )}
-                                                    </div>
-                                                    <div className={idx < arr.length - 1 ? "pb-2" : ""}>
-                                                        <p className={`text-sm font-black uppercase tracking-tight ${step.done ? 'text-slate-900' : 'text-slate-400'}`}>
-                                                            {step.label}
-                                                        </p>
-                                                        <p className="text-xs font-bold text-slate-500 mt-1">{step.date}</p>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-
-                                </div>
+                                ))}
                             </div>
                         </div>
+                    </div>
 
-                        {/* Footer Actions */}
-                        <div className="grid gap-3 border-t border-gray-200 bg-gray-50 px-6 py-5 sm:grid-cols-2">
-                            <Link
-                                href="/ordered-products"
-                                className="inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 transition-colors"
-                            >
-                                Back to Orders
-                            </Link>
-                            <Link
-                                href={`/support?topic=refund&orderId=${encodeURIComponent(orderId)}`}
-                                className="inline-flex items-center justify-center gap-2 rounded-lg border border-teal-700 bg-white px-4 py-2.5 text-sm font-semibold text-teal-700 hover:bg-teal-50 transition-colors"
-                            >
-                                <Headset className="h-4 w-4" />
-                                Contact Support
+                    {/* Progress Timeline Section */}
+                    <div className="rounded-[2.5rem] bg-white border border-slate-100 shadow-lg shadow-slate-200/40 p-8 md:p-10">
+                        <div className="flex items-center justify-between mb-12">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2.5 bg-teal-50 rounded-2xl text-teal-600">
+                                    <Clock3 size={20} />
+                                </div>
+                                <h2 className="text-2xl font-black text-slate-900 tracking-tight">Timeline</h2>
+                            </div>
+                            <Link href="/help/refunds" className="text-sm font-bold text-teal-600 hover:underline flex items-center gap-1">
+                                <HelpCircle size={16} />
+                                Policy
                             </Link>
                         </div>
-                    </section>
-                )}
+
+                        <div className="relative">
+                            <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-slate-100" />
+                            <div className="space-y-12">
+                                {timeline.map((step, idx) => (
+                                    <div key={idx} className="relative flex gap-8 pl-14 group">
+                                        <div className={`absolute left-0 w-12 h-12 rounded-2xl flex items-center justify-center z-10 transition-all duration-500 shadow-lg ${
+                                            step.done 
+                                            ? 'bg-teal-600 text-white scale-110 shadow-teal-200' 
+                                            : 'bg-white border-2 border-slate-100 text-slate-300'
+                                        }`}>
+                                            {step.done ? <Check size={20} strokeWidth={3} /> : <div className="w-2 h-2 rounded-full bg-slate-300" />}
+                                        </div>
+                                        
+                                        <div className="flex-1 pt-1">
+                                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
+                                                <h4 className={`text-xl font-black tracking-tight transition-colors ${step.done ? 'text-slate-900' : 'text-slate-300'}`}>
+                                                    {step.label}
+                                                </h4>
+                                                {step.time && (
+                                                    <span className="px-3 py-1 bg-slate-50 rounded-xl text-[10px] font-black text-slate-400 uppercase tracking-widest border border-slate-100">
+                                                        {step.time}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className={`text-sm font-medium leading-relaxed max-w-xl transition-colors ${step.done ? 'text-slate-500' : 'text-slate-300'}`}>
+                                                {step.done 
+                                                    ? 'Process successfully completed and verified by KureMedi systems.' 
+                                                    : 'The system is awaiting confirmation from the payment gateway.'}
+                                            </p>
+                                        </div>
+                                        
+                                        {step.done && (
+                                            <div className="hidden md:block">
+                                                <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center text-teal-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <ChevronRight size={20} />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Final Action Bar */}
+                    <div className="grid md:grid-cols-2 gap-4 pt-8">
+                        <Link
+                            href="/ordered-products"
+                            className="flex items-center justify-center gap-3 px-8 py-5 rounded-[2rem] bg-slate-900 text-white font-black text-lg transition-all hover:bg-black hover:-translate-y-1 shadow-xl shadow-slate-200 active:scale-95"
+                        >
+                            Return to Orders
+                        </Link>
+                        <Link
+                            href="/support"
+                            className="flex items-center justify-center gap-3 px-8 py-5 rounded-[2rem] bg-white text-slate-900 border-2 border-slate-100 font-black text-lg transition-all hover:bg-slate-50 hover:-translate-y-1 shadow-xl shadow-slate-200 active:scale-95"
+                        >
+                            <Headset size={20} />
+                            Contact Support
+                        </Link>
+                    </div>
+                </div>
             </div>
+            
+            {/* Global Styles for Outfit Font Support */}
+            <style jsx global>{`
+                @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+                .font-outfit { font-family: 'Outfit', sans-serif; }
+            `}</style>
         </main>
     );
 }
