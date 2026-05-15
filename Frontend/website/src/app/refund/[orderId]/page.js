@@ -340,9 +340,14 @@ export default function RefundPage() {
         },
         {
             key: 'gateway',
-            label: 'Money Sent to Your Bank',
+            label: 'Money Sent to Bank',
             date: razorpayData?.raw?.processed_at || refundGatewayStatus === 'processed'
-                ? `Money sent to your bank. Banks usually take 5-7 working days to credit your account. Expected by ${order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 days'}.`
+                ? (
+                    <div className="space-y-1">
+                        <p className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded inline-block">Processed via Razorpay Gateway</p>
+                        <p>Funds released to original payment mode. Banks usually take 5-7 working days. Expected by {order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 days'}.</p>
+                    </div>
+                )
                 : 'Usually takes 3-5 working days to process',
             done: refundGatewayStatus === 'processed' || refundCreditStatus === 'pending_credit' || refundCreditStatus === 'credited',
             hidden: isWalletOnly,
