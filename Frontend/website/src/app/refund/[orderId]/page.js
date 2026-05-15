@@ -227,63 +227,32 @@ export default function RefundPage() {
         return list[0] || null;
     }, [lineItemId, order]);
 
-    const refundStatus = String(selectedItem?.refundStatus || order?.refundStatus || 'pending').toLowerCase();
-    const refundGatewayStatus = String(selectedItem?.refundGatewayStatus || order?.refundGatewayStatus || '').toLowerCase();
-    const refundCreditStatus = String(selectedItem?.refundCreditStatus || order?.refundCreditStatus || 'none').toLowerCase();
-
     const cancelledItems = (order?.items || []).filter(i => i.isCancelled);
     const totalCancelledAmount = cancelledItems.reduce((sum, i) => sum + (Number(i.lineTotal || 0)), 0);
 
-    // For split orders, show total (wallet + UPI); otherwise use gateway amount
-    let refundAmount = 0;
-    if (lineItemId) {
-        refundAmount = Number(selectedItem?.lineTotal || 0);
-    } else if (order?.status === 'CANCELLED') {
-        const walletAmount = Number(order?.walletAmount || 0);
-        const razorpayAmount = Number(order?.razorpayAmount || 0);
-        const isRazorpayRefund = String(order?.refundId || "").startsWith("rfnd_") || razorpayAmount > 0;
-        const isSplit = walletAmount > 0 && isRazorpayRefund;
-        refundAmount = isSplit ? (walletAmount + razorpayAmount) : (Number(order?.payableAmount || 0));
-    } else {
-        refundAmount = totalCancelledAmount;
-    }
+    // ALWAYS use total order cancellation amount for the header
+    const refundAmount = totalCancelledAmount;
 
-    const statusInfo = getRefundStatusInfo(refundStatus, refundGatewayStatus, refundCreditStatus, selectedItem?.refundCreditedAt || order?.refundCreditedAt, order, refundAmount);
+    // Use order-level status as source of truth for the header
+    const refundStatus = String(order?.refundStatus || 'pending').toLowerCase();
+    const refundGatewayStatus = String(order?.refundGatewayStatus || '').toLowerCase();
+    const refundCreditStatus = String(order?.refundCreditStatus || 'none').toLowerCase();
+
+    const statusInfo = getRefundStatusInfo(refundStatus, refundGatewayStatus, refundCreditStatus, order?.refundCreditedAt, order, refundAmount);
     const StatusIcon = statusInfo.icon;
     
-    const walletAmount = Number(order?.walletAmount || 0);
-    const razorpayAmount = Number(order?.razorpayAmount || 0);
-    const refundId = selectedItem?.refundId || order?.refundId || "";
-    
-    let refundWalletAmount = Number(selectedItem?.refundWalletAmount || order?.refundWalletAmount || 0);
-    let refundGatewayAmount = Number(selectedItem?.refundGatewayAmount || order?.refundGatewayAmount || 0);
+    const refundWalletAmount = Number(order?.walletAmountRefunded || 0);
+    const refundGatewayAmount = Number(order?.razorpayAmountRefunded || 0);
+    const refundId = order?.razorpayRefundId || order?.refundId || "";
 
-    // Fallback for older orders: Calculate pro-rata if fields are missing but original order was split
-    if (refundWalletAmount === 0 && refundGatewayAmount === 0 && refundAmount > 0) {
-        const initialWallet = Number(order?.walletAmount || 0);
-        const initialRazorpay = Number(order?.razorpayAmount || 0);
-        const originalPayable = initialWallet + initialRazorpay;
-
-        if (originalPayable > 0) {
-            const bankRatio = initialRazorpay / originalPayable;
-            refundGatewayAmount = Number((refundAmount * bankRatio).toFixed(2));
-            refundWalletAmount = Number((refundAmount - refundGatewayAmount).toFixed(2));
-        }
-    }
-
-    const isRazorpayRefund = String(refundId).startsWith("rfnd_") || (refundGatewayAmount > 0);
-    const isWalletDone = order?.walletRefunded || String(refundId).startsWith("WALLET-") || refundWalletAmount > 0;
-    
     const isWalletOnly = refundWalletAmount > 0 && refundGatewayAmount === 0;
+    const isSplit = refundWalletAmount > 0 && refundGatewayAmount > 0;
     
     const refundMethod = isWalletOnly
         ? 'Kure Medi Wallet'
-        : (refundWalletAmount > 0 && refundGatewayAmount > 0)
+        : isSplit
             ? 'Wallet + UPI (Split)'
             : 'UPI (Bank Account)';
-
-    // Robust isSplit detection: Use calculated amounts OR the determined method string
-    const isSplit = (refundWalletAmount > 0 && refundGatewayAmount > 0) || refundMethod.includes('(Split)');
 
     const expectedCredit = isWalletOnly
         ? 'Instant (Wallet)'
@@ -292,12 +261,10 @@ export default function RefundPage() {
             : 'Within 5-7 working days';
     
     const processedOn =
-        selectedItem?.refundCreditedAt ||
         order?.refundCreditedAt ||
-        selectedItem?.refundGatewayUpdatedAt ||
         order?.refundGatewayUpdatedAt ||
-        selectedItem?.refundTime ||
         order?.refundTime ||
+        order?.updatedAt;
         null;
     
     const refundInitiatedOn =
