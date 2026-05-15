@@ -581,8 +581,10 @@ export default function RefundPage() {
                                                 </p>
                                                 {Number(order?.walletAmountRefunded || refundWalletAmount) > 0 ? (
                                                     <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase tracking-wider">✓ Credited to wallet</span>
+                                                ) : Number(order?.walletAmount || 0) > 0 ? (
+                                                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-wider">Awaiting (if applicable)</span>
                                                 ) : (
-                                                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-wider">Pending</span>
+                                                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-wider">No Wallet Portion</span>
                                                 )}
                                             </div>
                                         </div>
