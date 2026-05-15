@@ -464,7 +464,7 @@ export default function RefundPage() {
                                         <CalendarDays className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm text-gray-600">Processed On</p>
-                                            <p className="font-semibold text-gray-900 mt-1">{formatIndianDate(processedOn) || 'Pending'}</p>
+                                            <p className="font-semibold text-gray-900 mt-1">{processedOn ? formatIndianDateTime(processedOn) : 'Pending'}</p>
                                         </div>
                                     </div>
 
