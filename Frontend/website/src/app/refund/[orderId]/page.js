@@ -668,20 +668,52 @@ export default function RefundPage() {
                                                             <p className="text-sm font-black text-gray-900 shrink-0">{formatMoney(itemTotal)}</p>
                                                         </div>
                                                         {totalPaid > 0 && (
-                                                            <div className="mt-2 flex gap-3 flex-wrap">
-                                                                {displayWallet > 0 && (
-                                                                    <span className="flex items-center gap-1 text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-1 rounded-full">
-                                                                        💜 Wallet: {formatMoney(displayWallet)}
-                                                                    </span>
-                                                                )}
-                                                                {displayBank > 0 && (
-                                                                    <span className="flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-1 rounded-full">
-                                                                        🏦 Bank: {formatMoney(displayBank)}
-                                                                    </span>
-                                                                )}
-                                                                <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">
-                                                                    ✓ Refund Initiated
-                                                                </span>
+                                                            <div className="mt-3">
+                                                                <div className="flex gap-3 flex-wrap mb-3">
+                                                                    {displayWallet > 0 && (
+                                                                        <span className="flex items-center gap-1 text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-1 rounded-full border border-purple-100">
+                                                                            💜 Wallet: {formatMoney(displayWallet)}
+                                                                        </span>
+                                                                    )}
+                                                                    {displayBank > 0 && (
+                                                                        <span className="flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-1 rounded-full border border-teal-100">
+                                                                            🏦 Bank: {formatMoney(displayBank)}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+
+                                                                {/* Compact Per-Item Tracking Stepper */}
+                                                                <div className="flex items-center gap-0 max-w-sm mt-1">
+                                                                    {/* Stage 1: Initiated */}
+                                                                    <div className="flex items-center group">
+                                                                        <div className="flex flex-col items-center">
+                                                                            <div className="w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center text-white ring-2 ring-emerald-100 ring-offset-1">
+                                                                                <Check size={10} strokeWidth={3} />
+                                                                            </div>
+                                                                            <span className="text-[8px] font-black uppercase text-emerald-600 mt-1 whitespace-nowrap">Initiated</span>
+                                                                        </div>
+                                                                        <div className={`w-12 h-0.5 mx-1 mb-3 ${ (item.refundStatus === 'processing' || item.refundStatus === 'completed' || item.refundCreditStatus === 'credited') ? 'bg-emerald-500' : 'bg-gray-200'}`} />
+                                                                    </div>
+
+                                                                    {/* Stage 2: Processing */}
+                                                                    <div className="flex items-center group">
+                                                                        <div className="flex flex-col items-center">
+                                                                            <div className={`w-4 h-4 rounded-full flex items-center justify-center text-white ring-offset-1 ${ (item.refundStatus === 'processing' || item.refundStatus === 'completed' || item.refundCreditStatus === 'credited') ? 'bg-emerald-500 ring-2 ring-emerald-100' : 'bg-gray-200'}`}>
+                                                                                {(item.refundStatus === 'processing' || item.refundStatus === 'completed' || item.refundCreditStatus === 'credited') ? <Check size={10} strokeWidth={3} /> : <div className="w-1.5 h-1.5 rounded-full bg-gray-400" />}
+                                                                            </div>
+                                                                            <span className={`text-[8px] font-black uppercase mt-1 whitespace-nowrap ${ (item.refundStatus === 'processing' || item.refundStatus === 'completed' || item.refundCreditStatus === 'credited') ? 'text-emerald-600' : 'text-gray-400'}`}>Processing</span>
+                                                                        </div>
+                                                                        <div className={`w-12 h-0.5 mx-1 mb-3 ${ (item.refundStatus === 'completed' || item.refundCreditStatus === 'credited') ? 'bg-emerald-500' : 'bg-gray-200'}`} />
+                                                                    </div>
+
+                                                                    {/* Stage 3: Completed */}
+                                                                    <div className="flex flex-col items-center">
+                                                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center text-white ring-offset-1 ${ (item.refundStatus === 'completed' || item.refundCreditStatus === 'credited') ? 'bg-emerald-500 ring-2 ring-emerald-100' : 'bg-gray-200'}`}>
+                                                                            {(item.refundStatus === 'completed' || item.refundCreditStatus === 'credited') ? <Check size={10} strokeWidth={3} /> : <div className="w-1.5 h-1.5 rounded-full bg-gray-400" />}
+                                                                        </div>
+                                                                        <span className={`text-[8px] font-black uppercase mt-1 whitespace-nowrap ${ (item.refundStatus === 'completed' || item.refundCreditStatus === 'credited') ? 'text-emerald-600' : 'text-gray-400'}`}>Completed</span>
+                                                                    </div>
+                                                                </div>
                                                             </div>
                                                         )}
                                                     </div>
