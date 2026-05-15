@@ -531,8 +531,15 @@ export default function RefundPage() {
                                     <p className="font-mono text-xs text-gray-900 break-all">{refundId}</p>
                                 </div>
                                 <div className="border border-gray-200 rounded-lg p-4 bg-white shadow-xs">
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Bank Ref (ARN)</p>
-                                    <p className="font-mono text-xs text-emerald-600 font-bold break-all">{isWalletOnly ? '-' : rrn}</p>
+                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Bank Reference (RRN / ARN)</p>
+                                    <div className="space-y-1">
+                                        <p className="font-mono text-xs text-emerald-600 font-bold break-all">
+                                            RRN: {order.bankRRN || '-'}
+                                        </p>
+                                        <p className="font-mono text-xs text-indigo-600 font-bold break-all">
+                                            ARN: {order.bankARN || '-'}
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
 
@@ -755,13 +762,20 @@ export default function RefundPage() {
                                                                                             (item.specificRefundId || order.razorpayRefundId || 'Processing')
                                                                                         }
                                                                                     </p>
-                                                                                    {(item.bankRRN || order.bankRRN) && (
-                                                                                        <div className="mt-1">
-                                                                                            <p className="text-[8px] text-teal-600 font-black">
-                                                                                                Bank Ref (ARN): {item.bankRRN || order.bankRRN}
-                                                                                            </p>
-                                                                                            <p className="text-[7px] text-gray-400 font-medium italic mt-0.5">
-                                                                                                Note: If your bank SMS shows a different RRN, use this ARN to verify with your bank.
+                                                                                    {(item.bankRRN || item.bankARN || order.bankRRN || order.bankARN) && (
+                                                                                        <div className="mt-1 space-y-0.5">
+                                                                                            {(item.bankRRN || order.bankRRN) && (
+                                                                                                <p className="text-[8px] text-teal-600 font-black">
+                                                                                                    Bank RRN: {item.bankRRN || order.bankRRN}
+                                                                                                </p>
+                                                                                            )}
+                                                                                            {(item.bankARN || order.bankARN) && (
+                                                                                                <p className="text-[8px] text-indigo-600 font-black">
+                                                                                                    Bank ARN: {item.bankARN || order.bankARN}
+                                                                                                </p>
+                                                                                            )}
+                                                                                            <p className="text-[7px] text-gray-400 font-medium italic mt-1">
+                                                                                                Note: Your bank SMS may show either of the above numbers.
                                                                                             </p>
                                                                                         </div>
                                                                                     )}

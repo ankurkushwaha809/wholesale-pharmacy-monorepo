@@ -167,22 +167,28 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
   order.refundGatewayUpdatedAt = gatewayUpdatedAt;
 
   // Sync Bank RRN / ARN if available in acquirer_data
-  const acquirerData = refundEntity.acquirer_data || {};
-  if (acquirerData.rrn && order.bankRRN !== acquirerData.rrn) {
-    order.bankRRN = acquirerData.rrn;
+  const rrn = refundEntity.acquirer_data?.rrn || null;
+  const arn = refundEntity.acquirer_data?.arn || null;
+  
+  let updated = false;
+
+  if (rrn && (!order.bankRRN || force)) {
+      order.bankRRN = rrn;
+      updated = true;
   }
-  if (acquirerData.arn && order.razorpayRRN !== acquirerData.arn) {
-    order.razorpayRRN = acquirerData.arn;
+  if (arn && (!order.bankARN || force)) {
+      order.bankARN = arn;
+      updated = true;
   }
 
-  // UPDATE ITEM-LEVEL RRNs
-  if (order.items && Array.isArray(order.items)) {
-    order.items.forEach(item => {
-      if (item.isCancelled && (item.refundId === refundId || order.razorpayRefundId === refundId)) {
-        if (acquirerData.rrn) item.bankRRN = acquirerData.rrn;
-        if (acquirerData.arn) item.razorpayRRN = acquirerData.arn;
-      }
-    });
+  // Update individual items
+  if (order.items && order.items.length > 0) {
+      order.items.forEach(item => {
+          if (item.razorpayRefundId === refundEntity.id) {
+              if (rrn) item.bankRRN = rrn;
+              if (arn) item.bankARN = arn;
+          }
+      });
   }
 
   if (isProcessed) {
