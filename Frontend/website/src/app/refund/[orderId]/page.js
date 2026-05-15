@@ -649,7 +649,13 @@ export default function RefundPage() {
                                                 const fromWallet = Math.min(itPrice, walletLeftForSource);
                                                 walletLeftForSource -= fromWallet;
                                                 const fromBank = Math.max(0, itPrice - fromWallet);
-                                                return { _id: it._id, fromWallet, fromBank };
+                                                return { 
+                                                    id: String(it._id || ''), 
+                                                    pid: String(it.productId?._id || it.productId || ''),
+                                                    name: it.productName || '',
+                                                    fromWallet, 
+                                                    fromBank 
+                                                };
                                             });
 
                                             return itemRefundDetails.map((item, idx) => {
@@ -658,8 +664,14 @@ export default function RefundPage() {
                                                 let displayWallet = item.displayWallet;
                                                 const totalPaid = (Number(order?.walletAmount || 0) + Number(order?.razorpayAmount || 0));
 
-                                                const originalSource = itemOriginalSources.find(s => String(s._id) === String(item._id));
-                                                const bankMovedToWallet = (displayWallet > 0 && originalSource?.fromBank > 0) 
+                                                // Robust matching: ID > ProductId > Name
+                                                const originalSource = itemOriginalSources.find(s => 
+                                                    (s.id && s.id === String(item._id)) || 
+                                                    (s.pid && s.pid === String(item.productId?._id || item.productId)) ||
+                                                    (s.name && s.name === item.productName)
+                                                );
+                                                
+                                                const bankMovedToWallet = (displayWallet > 0.01 && originalSource?.fromBank > 0.01) 
                                                     ? Math.min(displayWallet, originalSource.fromBank) 
                                                     : 0;
 
