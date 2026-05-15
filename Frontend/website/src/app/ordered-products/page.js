@@ -549,9 +549,7 @@ export default function OrderedProductsPage() {
                                                                         <span className="text-[9px] font-bold text-slate-400">{new Date(evt.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                                                     </div>
                                                                     <p className="text-[10px] font-bold text-slate-500">{evt.message}</p>
-                                                                    {evt.reference && (
-                                                                        <p className="text-[8px] font-mono text-slate-400 mt-0.5">Ref: {evt.reference}</p>
-                                                                    )}
+                                                                    {/* Technical Ref removed for cleaner UX */}
                                                                 </div>
                                                             </div>
                                                         ))}
@@ -582,7 +580,7 @@ export default function OrderedProductsPage() {
                                                                         order.refundStatus === 'failed' ? 'Refund Failed' : 'Refund Initiated'}
                                                                     <ChevronRight size={14} className="text-slate-300" />
                                                                 </h4>
-                                                                <span className="text-[10px] font-black text-slate-400 font-mono">ID: {order.refundId || order.razorpayRefundId || 'N/A'}</span>
+                                                                {/* ID removed for cleaner list view */}
                                                             </div>
                                                             <p className="text-xs font-bold text-slate-500 leading-relaxed mb-4">
                                                                 {order.refundStatus === 'completed' 
