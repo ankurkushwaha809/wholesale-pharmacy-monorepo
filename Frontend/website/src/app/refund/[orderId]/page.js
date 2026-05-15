@@ -167,7 +167,12 @@ export default function RefundPage() {
                 // First attempt: Get order details directly via tracking API
                 const data = await api.getOrderTracking(orderId);
                 if (data?.order && !cancelled) {
-                    setOrder(data.order);
+                    // Merge live razorpayRefund data into the order object for the UI
+                    const mergedOrder = {
+                        ...data.order,
+                        razorpayRefund: data.razorpayRefund || data.order.razorpayRefund || null
+                    };
+                    setOrder(mergedOrder);
                     return;
                 }
 
@@ -278,7 +283,7 @@ export default function RefundPage() {
 
 
     const paymentId = order?.razorpayPaymentId || "N/A";
-    const rrnValue = order?.bankRRN || order?.razorpayRRN || order?.razorpayRefundReceipt || order?.razorpayRefundReference || order?.razorpayData?.refunds?.[0]?.receipt;
+    const rrnValue = order?.bankRRN || order?.razorpayRRN || order?.razorpayRefund?.acquirer_data?.rrn || order?.razorpayRefundReceipt || order?.razorpayRefundReference || order?.razorpayData?.refunds?.[0]?.receipt;
     const rrn = rrnValue || (isWalletOnly ? '-' : 'Awaiting Bank Settlement');
     
     // Live data from backend sync
