@@ -755,7 +755,7 @@ export default function RefundPage() {
                                                     </div>
                                                 </div>
                                             );
-                                        })()}
+                                        }))()}
                                         {/* Total row */}
                                         <div className="px-5 py-3 bg-gray-50 flex justify-between items-center">
                                             <p className="text-xs font-black uppercase tracking-widest text-gray-500">Total Cancelled Refund</p>
