@@ -423,6 +423,7 @@ export default function RefundPage() {
                             <div className="flex items-start gap-3 mb-3">
                                 <StatusIcon className={`h-6 w-6 ${colorClass} shrink-0`} />
                                 <div>
+
                                     <h1 className="text-3xl font-bold text-gray-900">{statusInfo.title}</h1>
                                     <div className="mt-2 text-sm text-gray-700">{statusInfo.message}</div>
                                     {statusInfo.showSupport && (
@@ -465,14 +466,21 @@ export default function RefundPage() {
                                          <CreditCard className="h-5 w-5 text-gray-500 mt-0.5 shrink-0" />
                                          <div className="flex-1 min-w-0">
                                              <p className="text-sm text-gray-600">Refund Method</p>
-                                             {Number(order?.walletAmount || 0) > 0 && Number(order?.razorpayAmount || 0) > 0 ? (
-                                                 <div className="flex flex-col mt-1">
-                                                     <p className="font-semibold text-gray-900">Wallet + UPI (Split)</p>
-                                                     <p className="text-[11px] text-gray-500 font-medium leading-tight">Refunded to original sources</p>
-                                                 </div>
-                                             ) : (
-                                                 <p className="font-semibold text-gray-900 mt-1">{refundMethod}</p>
-                                             )}
+                                             <div className="flex flex-col mt-1">
+                                                <p className="font-bold text-gray-900 leading-tight">{refundMethod}</p>
+                                                <div className="flex flex-col gap-0.5 mt-1">
+                                                    {refundWalletAmount > 0 && (
+                                                        <span className="text-[10px] font-bold text-purple-600 flex items-center gap-1">
+                                                            💜 Wallet: {formatMoney(refundWalletAmount)}
+                                                        </span>
+                                                    )}
+                                                    {refundGatewayAmount > 0 && (
+                                                        <span className="text-[10px] font-bold text-teal-600 flex items-center gap-1">
+                                                            🏦 Bank: {formatMoney(refundGatewayAmount)}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                             </div>
                                          </div>
                                      </div>
 
