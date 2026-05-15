@@ -698,7 +698,7 @@ export default function RefundPage() {
                                                                 {displayWallet > 0.01 && (
                                                                     <div className="space-y-3">
                                                                         <div className="flex items-center gap-2">
-                                                                            <span className="text-[10px] font-black uppercase tracking-widest text-purple-600">💜 Wallet Refund Status</span>
+                                                                            <span className="text-[10px] font-black uppercase tracking-widest text-purple-600">💜 Wallet Refund Status ({formatMoney(displayWallet)})</span>
                                                                         </div>
                                                                         <div className="relative pl-6 space-y-4">
                                                                             <div className="relative">
@@ -728,7 +728,7 @@ export default function RefundPage() {
                                                                 {displayBank > 0.01 && (
                                                                     <div className="space-y-3">
                                                                         <div className="flex items-center gap-2">
-                                                                            <span className="text-[10px] font-black uppercase tracking-widest text-teal-600">🏦 Bank Transfer Status</span>
+                                                                            <span className="text-[10px] font-black uppercase tracking-widest text-teal-600">🏦 Bank Transfer Status ({formatMoney(displayBank)})</span>
                                                                         </div>
                                                                         <div className="relative pl-6 space-y-6">
                                                                             <div className="relative">
