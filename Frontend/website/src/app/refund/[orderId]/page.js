@@ -286,6 +286,7 @@ export default function RefundPage() {
     const rrnValue = order?.bankRRN || order?.bankARN || order?.razorpayRRN || order?.razorpayRefund?.acquirer_data?.rrn || order?.razorpayRefund?.acquirer_data?.arn;
     const rrn = rrnValue || (isWalletOnly ? '-' : 'Awaiting Bank Settlement');
     const arn = order?.bankARN || order?.razorpayRefund?.acquirer_data?.arn || '-';
+    const razorpayData = order?.razorpayRefund || null;
 
     const timeline = [
 
