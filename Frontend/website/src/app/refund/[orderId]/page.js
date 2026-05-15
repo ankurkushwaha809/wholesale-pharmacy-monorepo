@@ -531,18 +531,6 @@ export default function RefundPage() {
                             </div>
 
 
-                            {/* Reference ID / Wallet Refund ID Box */}
-                            <div className={`rounded-xl border px-5 py-4 ${isWalletOnly ? 'border-purple-200 bg-purple-50' : 'border-emerald-200 bg-emerald-50'}`}>
-                                <div className="flex items-center gap-3">
-                                    <ReceiptText className={`h-5 w-5 shrink-0 ${isWalletOnly ? 'text-purple-600' : 'text-emerald-600'}`} />
-                                    <div className="flex-1">
-                                        <p className={`text-sm font-semibold ${isWalletOnly ? 'text-purple-900' : 'text-emerald-900'}`}>
-                                            {isWalletOnly ? 'Wallet Refund ID' : 'Reference ID'}
-                                        </p>
-                                        <p className={`font-mono text-sm mt-1 ${isWalletOnly ? 'text-purple-800' : 'text-emerald-800'}`}>{refundId}</p>
-                                    </div>
-                                </div>
-                            </div>
 
 
                             {/* ── Refund Distribution Summary ── */}
