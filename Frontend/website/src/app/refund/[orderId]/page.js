@@ -706,7 +706,7 @@ export default function RefundPage() {
                                                                                 </div>
                                                                                 <div>
                                                                                     <p className="text-[10px] font-black text-gray-900 uppercase">Refund Initiated</p>
-                                                                                    <p className="text-[8px] text-gray-400 font-bold">{formatDate(order?.refundAt || order?.updatedAt)}</p>
+                                                                                    <p className="text-[8px] text-gray-400 font-bold">{formatIndianDateTime(order?.refundAt || order?.updatedAt)}</p>
                                                                                 </div>
                                                                             </div>
                                                                             <div className="relative">
@@ -736,7 +736,7 @@ export default function RefundPage() {
                                                                                 </div>
                                                                                 <div>
                                                                                     <p className="text-[10px] font-black text-gray-900 uppercase">Refund Initiated</p>
-                                                                                    <p className="text-[8px] text-gray-400 font-bold">{formatDate(order?.refundAt || order?.updatedAt)}</p>
+                                                                                    <p className="text-[8px] text-gray-400 font-bold">{formatIndianDateTime(order?.refundAt || order?.updatedAt)}</p>
                                                                                 </div>
                                                                             </div>
                                                                             <div className="relative">
@@ -757,7 +757,7 @@ export default function RefundPage() {
                                                                                 <div>
                                                                                     <p className="text-[10px] font-black text-gray-900 uppercase">Money Sent to Bank</p>
                                                                                     <p className="text-[8px] text-emerald-600 font-black bg-emerald-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Processed via Razorpay Gateway</p>
-                                                                                    <p className="text-[8px] text-gray-400 font-medium mt-1">Expected by {formatDate(new Date(new Date(order?.refundAt || order?.updatedAt).getTime() + 7 * 24 * 60 * 60 * 1000))}</p>
+                                                                                    <p className="text-[8px] text-gray-400 font-medium mt-1">Expected by {formatIndianDateTime(new Date(new Date(order?.refundAt || order?.updatedAt).getTime() + 7 * 24 * 60 * 60 * 1000))}</p>
                                                                                 </div>
                                                                             </div>
                                                                             <div className="relative">
