@@ -266,30 +266,17 @@ const RazorpayRefundSection = ({ orderId, baseURL, order }) => {
           </div>
           <div className="px-6">
             <RazorpayField 
-              label="Refund ID(s)" 
+              label="Refund ID" 
               value={data.refunds && data.refunds.length > 0 
                 ? data.refunds.map(r => r.id).join(", ") 
                 : (data.refundDetails.id || "—")} 
               copyable 
             />
-            {data.refundDetails.receipt && (
-              <RazorpayField label="Reference ID / RRN" value={data.refundDetails.receipt} copyable />
-            )}
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 my-4">
-               <div className="flex items-center gap-3">
-                  <div className="p-2 bg-white rounded-lg shadow-sm">
-                     <FileText size={20} className="text-emerald-600" />
-                  </div>
-                  <div>
-                     <p className="text-[10px] font-black text-emerald-800 uppercase">Reference IDs Found</p>
-                     <p className="text-sm font-mono font-bold text-emerald-900">
-                        {data.refunds && data.refunds.length > 0 
-                          ? data.refunds.map(r => r.id).join(", ") 
-                          : (data.refundDetails.id || "—")}
-                     </p>
-                  </div>
-               </div>
-            </div>
+            <RazorpayField 
+              label="Bank RRN / ARN" 
+              value={data.refundDetails.receipt || data.payment?.bank || "—"} 
+              copyable 
+            />
             <RazorpayField label="Amount" value={formatAmount(data.refundDetails.amount)} />
             <RazorpayField label="Currency" value={data.refundDetails.currency || "INR"} />
             <RazorpayField label="Refund speed" value={data.refundDetails.speed?.charAt(0).toUpperCase() + (data.refundDetails.speed?.slice(1) || "Normal")} />
