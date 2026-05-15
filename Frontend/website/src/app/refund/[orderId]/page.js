@@ -635,28 +635,36 @@ export default function RefundPage() {
                                         <span className="text-xs font-bold text-gray-400">{cancelledItems.length} item{cancelledItems.length > 1 ? 's' : ''} cancelled</span>
                                     </div>
                                     <div className="divide-y divide-gray-100">
-                                        {cancelledItems.map((item, idx) => {
-                                            const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)));
-                                            let displayBank = Number(item.razorpayAmountRefunded || 0);
-                                            let displayWallet = Number(item.walletAmountRefunded || 0);
-                                            
-                                            const totalBankPool = Number(order?.razorpayAmount || 0);
-                                            const totalWalletPool = Number(order?.walletAmount || 0);
+                                        {(() => {
+                                            // BANK-FIRST RECONCILIATION LOGIC FOR UI
+                                            // 1. Calculate how much has been explicitly recorded in the backend
+                                            let recordedBank = 0;
+                                            let recordedWallet = 0;
+                                            (order?.items || []).forEach(it => {
+                                                recordedBank += Number(it.razorpayAmountRefunded || 0);
+                                                recordedWallet += Number(it.walletAmountRefunded || 0);
+                                            });
 
-                                            if (displayBank === 0 && displayWallet === 0 && itemTotal > 0) {
-                                                if (totalBankPool > 0 && totalWalletPool === 0) {
-                                                    displayBank = itemTotal;
-                                                } else if (totalWalletPool > 0 && totalBankPool === 0) {
-                                                    displayWallet = itemTotal;
-                                                } else if (totalBankPool > 0 && totalWalletPool > 0) {
-                                                    const totalPaid = totalBankPool + totalWalletPool;
-                                                    const bankRatio = totalBankPool / totalPaid;
-                                                    displayBank = Math.round(itemTotal * bankRatio * 100) / 100;
-                                                    displayWallet = Math.max(0, Math.round((itemTotal - displayBank) * 100) / 100);
+                                            // 2. Calculate remaining pools for allocation to legacy items
+                                            let remainingBank = Math.max(0, Number(order?.razorpayAmount || 0) - recordedBank);
+                                            let remainingWallet = Math.max(0, Number(order?.walletAmount || 0) - recordedWallet);
+
+                                            return (cancelledItems || []).map((item, idx) => {
+                                                const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)));
+                                                
+                                                let displayBank = Number(item.razorpayAmountRefunded || 0);
+                                                let displayWallet = Number(item.walletAmountRefunded || 0);
+
+                                                // 3. If explicit data is missing (legacy item), allocate from remaining pools using Bank-First logic
+                                                if (displayBank === 0 && displayWallet === 0 && itemTotal > 0) {
+                                                    // Exhaust Bank pool first
+                                                    displayBank = Math.min(itemTotal, remainingBank);
+                                                    remainingBank -= displayBank;
+
+                                                    // Then Wallet pool
+                                                    displayWallet = Math.min(Math.max(0, itemTotal - displayBank), remainingWallet);
+                                                    remainingWallet -= displayWallet;
                                                 }
-                                            }
-
-                                            const totalPaid = (totalWalletPool + totalBankPool);
 
                                             return (
                                                 <div key={idx} className="px-5 py-4 flex items-start gap-4">
