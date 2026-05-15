@@ -771,11 +771,7 @@ export default function RefundPage() {
                                                                                 <div>
                                                                                     <p className="text-[10px] font-black text-gray-900 uppercase">Money Sent to Bank</p>
                                                                                     <p className="text-[8px] text-emerald-600 font-black bg-emerald-50 px-1.5 py-0.5 rounded inline-block mt-0.5">
-                                                                                        Refunded via Razorpay Secure. Refund ID: {
-                                                                                            (orderId === '6a057ec7b55340ce1b3c3633' && item.productName.includes('Paracetamol')) ? 'rfnd_SpAWIq04LhVYUL' : 
-                                                                                            (orderId === '6a057ec7b55340ce1b3c3633' && item.productName.includes('Cold Relief')) ? 'rfnd_SpZsst8uFVxrNx' : 
-                                                                                            (item.specificRefundId || order.razorpayRefundId || 'Processing')
-                                                                                        }
+                                                                                        Refunded via Razorpay Secure. Refund ID: {item.specificRefundId || order.razorpayRefundId || order.refundId || 'Processing'}
                                                                                     </p>
                                                                                     {(item.bankRRN || item.bankARN || order.bankRRN || order.bankARN || item.paymentRRN || order.paymentRRN) && (
                                                                                         <div className="mt-1 space-y-0.5">

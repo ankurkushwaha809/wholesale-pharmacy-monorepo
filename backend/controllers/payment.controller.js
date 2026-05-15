@@ -3726,25 +3726,54 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     }
 
     // Update the item status in BOTH items and cartItems arrays to reflect refund details
-    const updateItemStatus = (array) => {
+    const applyRefundToItems = (array) => {
       if (!array || !Array.isArray(array)) return;
-      const itemIdx = array.findIndex(i => 
-        String(i.productId || i._id) === String(targetItem.productId || targetItem._id)
-      );
-      if (itemIdx !== -1) {
-        array[itemIdx].refundStatus = 'completed';
-        array[itemIdx].refundId = lockedOrder.refundId;
-        array[itemIdx].refundGatewayAmount = gatewayRefundAmount;
-        array[itemIdx].refundWalletAmount = finalWalletRefund;
-        array[itemIdx].refundTime = new Date();
+      
+      for (const item of array) {
+        // If individual mode: match targetItem
+        // If bulk mode: update all cancelled/refunded items that don't have a refundId yet
+        const isTarget = targetItem && (String(item.productId || item._id) === String(targetItem.productId || targetItem._id));
+        const isBulkMatch = !targetItem && (String(item.status || "").toUpperCase() === 'CANCELLED' || String(item.status || "").toUpperCase() === 'REFUNDED') && !item.refundId;
+
+        if (isTarget || isBulkMatch) {
+          item.refundStatus = 'completed';
+          item.refundId = razorpayRefundId || `WALLET-${lockedOrder._id}`;
+          item.razorpayRefundId = razorpayRefundId;
+          item.refundGatewayStatus = refundGatewayStatus;
+          item.bankRRN = bankRRN;
+          item.bankARN = bankARN;
+          item.paymentRRN = bankRRN;
+          item.razorpayRRN = bankRRN;
+          item.refundAt = new Date();
+          item.refundTime = new Date();
+          
+          if (isTarget) {
+            item.refundGatewayAmount = (item.refundGatewayAmount || 0) + (refundedViaRazorpay || 0);
+            item.refundWalletAmount = (item.refundWalletAmount || 0) + (refundedToWallet || 0);
+            item.refundAmount = (item.refundAmount || 0) + ((refundedViaRazorpay || 0) + (refundedToWallet || 0));
+          } else {
+            // Bulk: Proportionally split (Best effort)
+            const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)));
+            const totalRefundedThisRun = (refundedViaRazorpay || 0) + (refundedToWallet || 0);
+            
+            if (totalRefundedThisRun > 0) {
+               const bankRatio = (refundedViaRazorpay || 0) / totalRefundedThisRun;
+               item.refundGatewayAmount = roundCurrency(itemTotal * bankRatio);
+               item.refundWalletAmount = roundCurrency(itemTotal - item.refundGatewayAmount);
+               item.refundAmount = itemTotal;
+            } else {
+               item.refundAmount = itemTotal;
+            }
+          }
+        }
       }
     };
 
-    if (targetItem) {
-      updateItemStatus(lockedOrder.items);
-      updateItemStatus(lockedOrder.cartItems);
-    }
+    applyRefundToItems(lockedOrder.items);
+    applyRefundToItems(lockedOrder.cartItems);
 
+    if (lockedOrder.items) lockedOrder.markModified('items');
+    if (lockedOrder.cartItems) lockedOrder.markModified('cartItems');
 
     await lockedOrder.save();
     return lockedOrder;
