@@ -665,8 +665,9 @@ export default function RefundPage() {
                                                     displayWallet = Math.min(Math.max(0, itemTotal - displayBank), remainingWallet);
                                                     remainingWallet -= displayWallet;
                                                 }
+                                                const totalPaid = (Number(order?.walletAmount || 0) + Number(order?.razorpayAmount || 0));
 
-                                            return (
+                                                return (
                                                 <div key={idx} className="px-5 py-4 flex items-start gap-4">
                                                     <div className="h-8 w-8 rounded-lg bg-red-100 flex items-center justify-center shrink-0 mt-0.5">
                                                         <span className="text-sm">📦</span>
@@ -755,7 +756,8 @@ export default function RefundPage() {
                                                     </div>
                                                 </div>
                                             );
-                                        }))()}
+                                        });
+                                    })()}
                                         {/* Total row */}
                                         <div className="px-5 py-3 bg-gray-50 flex justify-between items-center">
                                             <p className="text-xs font-black uppercase tracking-widest text-gray-500">Total Cancelled Refund</p>
