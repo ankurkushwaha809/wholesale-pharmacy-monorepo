@@ -36,6 +36,17 @@ const WalletPaymentSection = ({
 
   return (
     <div className="space-y-4">
+      {/* Refund Error Alert */}
+      {order.refundError && (
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-3 text-rose-800 animate-in fade-in slide-in-from-top-1 duration-500">
+          <div className="mt-0.5 p-1 bg-rose-100 rounded-lg"><CreditCard size={14} className="text-rose-600" /></div>
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-widest text-rose-500">Last Refund Attempt Failed</p>
+            <p className="text-xs font-bold mt-0.5 leading-relaxed">{order.refundError}</p>
+          </div>
+        </div>
+      )}
+
       <div className="bg-white rounded-xl border-2 border-indigo-100 overflow-hidden shadow-sm">
         <div className="px-5 py-3 bg-indigo-50/50 border-b border-indigo-100 flex justify-between items-center">
            <h3 className="text-sm font-bold text-indigo-900 flex items-center gap-2">

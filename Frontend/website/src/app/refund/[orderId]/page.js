@@ -235,8 +235,8 @@ export default function RefundPage() {
     const cancelledItems = (order?.items || []).filter(i => i.isCancelled);
     const totalCancelledAmount = cancelledItems.reduce((sum, i) => sum + (Number(i.lineTotal || 0)), 0);
 
-    // ALWAYS use total order cancellation amount for the header
-    const refundAmount = totalCancelledAmount;
+    const totalRefunded = (Number(order?.walletAmountRefunded || 0) + Number(order?.razorpayAmountRefunded || 0));
+    const refundAmount = totalRefunded > 0 ? totalRefunded : totalCancelledAmount;
 
     // Use order-level status as source of truth for the header
     const refundStatus = String(order?.refundStatus || 'pending').toLowerCase();
