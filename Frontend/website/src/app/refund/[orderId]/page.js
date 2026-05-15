@@ -636,15 +636,6 @@ export default function RefundPage() {
                                     </div>
                                     <div className="divide-y divide-gray-100">
                                         {(() => {
-                                            // BANK-FIRST RECONCILIATION LOGIC FOR UI
-                                            // 1. Calculate how much has been explicitly recorded in the backend
-                                            let recordedBank = 0;
-                                            let recordedWallet = 0;
-                                            (order?.items || []).forEach(it => {
-                                                recordedBank += Number(it.razorpayAmountRefunded || 0);
-                                                recordedWallet += Number(it.walletAmountRefunded || 0);
-                                            });
-
                                             // 2. Calculate remaining pools for allocation to legacy items
                                             let recordedBank = 0;
                                             let recordedWallet = 0;
