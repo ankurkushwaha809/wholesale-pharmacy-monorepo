@@ -686,7 +686,7 @@ export default function RefundPage() {
                                                                                 </div>
                                                                                 <div>
                                                                                     <p className="text-[10px] font-black text-gray-900 uppercase">Wallet Refund Credited</p>
-                                                                                    <p className="text-[8px] text-emerald-600 font-bold">Successfully credited to your wallet</p>
+                                                                                    <p className="text-[8px] text-emerald-600 font-bold">Successfully credited to your wallet (including bank portion for instant refund)</p>
                                                                                 </div>
                                                                             </div>
                                                                         </div>
