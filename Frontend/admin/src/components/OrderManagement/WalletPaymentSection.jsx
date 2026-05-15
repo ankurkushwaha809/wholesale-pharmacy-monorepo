@@ -82,7 +82,17 @@ const WalletPaymentSection = ({
       {isSplit && (razorpayAmount - razorpayAmountRefunded) > 0.01 && (
          <div className="mt-4 p-3 bg-teal-50 border border-teal-200 rounded-lg flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-[10px] font-bold text-teal-800 uppercase">
-                <CreditCard size={14} /> Bank Refund Pending
+                <CreditCard size={14} /> 
+                <span>Bank Refund Pending: </span>
+                <span className="text-sm font-black text-teal-900 ml-1">
+                   ₹{(() => {
+                      const allItems = [...(order.items || []), ...(order.cartItems || [])];
+                      const cancelledSum = allItems
+                        .filter(i => String(i.status).toUpperCase() === 'CANCELLED' || i.isCancelled)
+                        .reduce((s, i) => s + (Number(i.lineTotal || (Number(i.price || 0) * (i.quantity || 1)))), 0);
+                      return Math.max(0, cancelledSum - (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0))).toFixed(2);
+                   })()}
+                </span>
             </div>
             <button
                 onClick={onProcessRefund}
