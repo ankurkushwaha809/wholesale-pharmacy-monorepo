@@ -3723,14 +3723,10 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     };
 
     if (targetItem) {
-            lockedOrder.items[itemIdx].refundGatewayAmount = refundedViaRazorpay;
-            lockedOrder.items[itemIdx].refundStatus = lockedOrder.refundStatus;
-            lockedOrder.items[itemIdx].refundGatewayStatus = lockedOrder.refundGatewayStatus;
-            lockedOrder.items[itemIdx].refundCreditStatus = (shouldRefundGateway && !razorpayRefundId) ? "pending_credit" : "credited";
-            lockedOrder.items[itemIdx].refundRequestedAt = lockedOrder.refundRequestedAt;
-            lockedOrder.items[itemIdx].refundTime = new Date();
-        }
+      updateItemStatus(lockedOrder.items);
+      updateItemStatus(lockedOrder.cartItems);
     }
+
 
     await lockedOrder.save();
     return lockedOrder;
