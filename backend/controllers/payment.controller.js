@@ -3409,10 +3409,13 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
       };
     }
 
-    if (lockedOrder.refundProcessed || String(lockedOrder.paymentStatus || "").toLowerCase() === "refunded") {
+    const remainingBankCheck = roundCurrency(Math.max(0, (lockedOrder.razorpayAmount || 0) - Number(lockedOrder.razorpayAmountRefunded || 0)));
+    const isActuallyFullyRefunded = (lockedOrder.refundProcessed || String(lockedOrder.paymentStatus || "").toLowerCase() === "refunded") && remainingBankCheck <= 0;
+
+    if (isActuallyFullyRefunded) {
       lockedOrder.refundInProgress = false;
       await lockedOrder.save();
-      return lockedOrder; // Already refunded
+      return lockedOrder; // Already fully refunded
     }
 
     const paymentStatus = String(lockedOrder.paymentStatus || "").toLowerCase();
