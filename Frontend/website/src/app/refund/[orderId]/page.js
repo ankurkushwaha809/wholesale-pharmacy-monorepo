@@ -688,7 +688,7 @@ export default function RefundPage() {
                                                                     {(displayWallet > 0 || (displayBank === 0 && displayWallet === 0 && Number(order?.walletAmount || 0) > 0)) && (
                                                                         <div className="flex flex-col gap-1">
                                                                             <span className="text-[9px] font-black uppercase text-purple-600 flex items-center gap-1">
-                                                                                <Wallet size={10} /> Wallet Refund Tracking
+                                                                                <span className="text-[10px]">💜</span> Wallet Refund Tracking
                                                                             </span>
                                                                             <div className="flex items-center gap-0 max-w-sm">
                                                                                 <div className="flex items-center group">
