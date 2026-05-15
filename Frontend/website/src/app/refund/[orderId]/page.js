@@ -684,8 +684,8 @@ export default function RefundPage() {
 
                                                                 {/* Dual Tracking Timelines for Bank + Wallet */}
                                                                 <div className="space-y-4 mt-2">
-                                                                    {/* Wallet Timeline (If applicable) */}
-                                                                    {(displayWallet > 0 || (displayBank === 0 && displayWallet === 0 && Number(order?.walletAmount || 0) > 0)) && (
+                                                                    {/* Wallet Timeline - Only if Wallet was used for this item */}
+                                                                    {displayWallet > 0 && (
                                                                         <div className="flex flex-col gap-1">
                                                                             <span className="text-[9px] font-black uppercase text-purple-600 flex items-center gap-1">
                                                                                 <span className="text-[10px]">💜</span> Wallet Refund Tracking
@@ -719,11 +719,11 @@ export default function RefundPage() {
                                                                         </div>
                                                                     )}
 
-                                                                    {/* Bank Timeline (If applicable) */}
-                                                                    {(displayBank > 0 || (displayBank === 0 && displayWallet === 0 && Number(order?.razorpayAmount || 0) > 0)) && (
+                                                                    {/* Bank Timeline - Only if Bank was used for this item (or fallback for legacy items) */}
+                                                                    {(displayBank > 0 || (displayBank === 0 && displayWallet === 0)) && (
                                                                         <div className="flex flex-col gap-1">
                                                                             <span className="text-[9px] font-black uppercase text-teal-600 flex items-center gap-1">
-                                                                                <Banknote size={10} /> Bank Refund Tracking
+                                                                                <span className="text-[10px]">🏦</span> Bank Refund Tracking
                                                                             </span>
                                                                             <div className="flex items-center gap-0 max-w-sm">
                                                                                 <div className="flex items-center group">
@@ -745,10 +745,10 @@ export default function RefundPage() {
                                                                                     <div className={`w-10 h-0.5 mx-1 mb-2.5 ${ (item.refundStatus === 'completed' || item.refundCreditStatus === 'credited' || order.refundStatus === 'completed' || order.refundCreditStatus === 'credited') ? 'bg-emerald-500' : 'bg-gray-200'}`} />
                                                                                 </div>
                                                                                 <div className="flex flex-col items-center">
-                                                                                    <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-white ring-offset-1 ${ (item.refundStatus === 'completed' || item.refundCreditStatus === 'credited' || order.refundStatus === 'completed' || order.refundCreditStatus === 'credited') ? 'bg-emerald-500 ring-2 ring-emerald-100' : 'bg-gray-200'}`}>
-                                                                                        {(item.refundStatus === 'completed' || item.refundCreditStatus === 'credited' || order.refundStatus === 'completed' || order.refundCreditStatus === 'credited') ? <Check size={8} strokeWidth={4} /> : <div className="w-1 h-1 rounded-full bg-gray-400" />}
+                                                                                    <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-white ring-offset-1 ${ (item.refundStatus === 'completed' || item.refundStatus === 'completed' || item.refundCreditStatus === 'credited' || order.refundStatus === 'completed' || order.refundCreditStatus === 'credited') ? 'bg-emerald-500 ring-2 ring-emerald-100' : 'bg-gray-200'}`}>
+                                                                                        {(item.refundStatus === 'completed' || item.refundStatus === 'completed' || item.refundCreditStatus === 'credited' || order.refundStatus === 'completed' || order.refundCreditStatus === 'credited') ? <Check size={8} strokeWidth={4} /> : <div className="w-1 h-1 rounded-full bg-gray-400" />}
                                                                                     </div>
-                                                                                    <span className={`text-[7px] font-black uppercase mt-0.5 whitespace-nowrap ${ (item.refundStatus === 'completed' || item.refundCreditStatus === 'credited' || order.refundStatus === 'completed' || order.refundCreditStatus === 'credited') ? 'text-emerald-600' : 'text-gray-400'}`}>Completed</span>
+                                                                                    <span className={`text-[7px] font-black uppercase mt-0.5 whitespace-nowrap ${ (item.refundStatus === 'completed' || item.refundStatus === 'completed' || item.refundCreditStatus === 'credited' || order.refundStatus === 'completed' || order.refundCreditStatus === 'credited') ? 'text-emerald-600' : 'text-gray-400'}`}>Completed</span>
                                                                                 </div>
                                                                             </div>
                                                                         </div>
