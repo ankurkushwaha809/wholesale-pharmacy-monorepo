@@ -265,10 +265,31 @@ const RazorpayRefundSection = ({ orderId, baseURL, order }) => {
             </h3>
           </div>
           <div className="px-6">
-            <RazorpayField label="Refund ID" value={data.refundDetails.id} copyable />
+            <RazorpayField 
+              label="Refund ID(s)" 
+              value={data.refunds && data.refunds.length > 0 
+                ? data.refunds.map(r => r.id).join(", ") 
+                : (data.refundDetails.id || "—")} 
+              copyable 
+            />
             {data.refundDetails.receipt && (
-              <RazorpayField label="ARN/RRN" value={data.refundDetails.receipt} copyable />
+              <RazorpayField label="Reference ID / RRN" value={data.refundDetails.receipt} copyable />
             )}
+            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 my-4">
+               <div className="flex items-center gap-3">
+                  <div className="p-2 bg-white rounded-lg shadow-sm">
+                     <FileText size={20} className="text-emerald-600" />
+                  </div>
+                  <div>
+                     <p className="text-[10px] font-black text-emerald-800 uppercase">Reference IDs Found</p>
+                     <p className="text-sm font-mono font-bold text-emerald-900">
+                        {data.refunds && data.refunds.length > 0 
+                          ? data.refunds.map(r => r.id).join(", ") 
+                          : (data.refundDetails.id || "—")}
+                     </p>
+                  </div>
+               </div>
+            </div>
             <RazorpayField label="Amount" value={formatAmount(data.refundDetails.amount)} />
             <RazorpayField label="Currency" value={data.refundDetails.currency || "INR"} />
             <RazorpayField label="Refund speed" value={data.refundDetails.speed?.charAt(0).toUpperCase() + (data.refundDetails.speed?.slice(1) || "Normal")} />
@@ -366,12 +387,13 @@ const RazorpayRefundSection = ({ orderId, baseURL, order }) => {
       )}
 
       {/* All Refunds Table */}
-      {data.refunds && data.refunds.length > 1 && (
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h4 className="font-semibold text-gray-900">
-              All Refunds ({data.refunds.length})
+      {data.refunds && data.refunds.length > 0 && (
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden mt-6 shadow-sm">
+          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
+            <h4 className="font-bold text-gray-900 text-sm uppercase tracking-wider">
+              Gateway Refund History ({data.refunds.length})
             </h4>
+            <span className="text-[10px] font-bold text-gray-400">Total Gateway Refunded: {formatAmount(data.refunds.reduce((s, r) => s + (Number(r.amount) || 0), 0))}</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
