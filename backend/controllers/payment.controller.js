@@ -3792,14 +3792,16 @@ export const processOrderRefund = async (req, res) => {
     }
 
     // TRIGGER THE CORE REFUND LOGIC
-    const result = await processRefundInternal({
+    const result = await processRefundInternal(
       order,
-      customRefundAmount: null, // Full remaining check
-      userId: order.user,
-      adminId: req.user?._id,
-      headers: req.headers,
-      ip: req.ip,
-    });
+      order.user,
+      req.user?._id,
+      req.headers,
+      req.ip,
+      status, // previousStatus
+      null,   // customRefundAmount
+      null    // targetItem
+    );
 
     res.json({
       message: "Bank refund processed successfully",
