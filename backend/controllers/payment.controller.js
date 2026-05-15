@@ -3419,7 +3419,7 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     }
 
     const paymentStatus = String(lockedOrder.paymentStatus || "").toLowerCase();
-    if (!["refund_pending", "paid"].includes(paymentStatus)) {
+    if (!["refund_pending", "paid", "refunded"].includes(paymentStatus)) {
       lockedOrder.refundInProgress = false;
       await lockedOrder.save();
       throw {
