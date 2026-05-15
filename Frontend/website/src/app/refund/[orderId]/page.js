@@ -278,7 +278,7 @@ export default function RefundPage() {
 
 
     const paymentId = order?.razorpayPaymentId || "N/A";
-    const rrn = order?.bankRRN || order?.razorpayRRN || '-';
+    const rrn = order?.bankRRN || order?.razorpayRRN || order?.razorpayRefundReceipt || order?.razorpayRefundReference || order?.razorpayData?.refunds?.[0]?.receipt || '-';
     
     // Live data from backend sync
     const razorpayData = order?.razorpayRefund || null;
@@ -500,8 +500,8 @@ export default function RefundPage() {
                                                         <CreditCard size={16} />
                                                     </div>
                                                     <div>
-                                                        <p className="text-[10px] text-gray-500 font-bold uppercase">UPI ID / VPA</p>
-                                                        <p className="text-sm font-bold text-gray-900 font-mono">{order.razorpayVpa}</p>
+                                                        <p className="text-[10px] text-gray-500 font-bold uppercase">UPI / VPA</p>
+                                                        <p className="text-sm font-bold text-gray-900">{order.razorpayVpa}</p>
                                                     </div>
                                                 </div>
                                             )}
