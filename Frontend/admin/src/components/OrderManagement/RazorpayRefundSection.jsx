@@ -252,147 +252,129 @@ const RazorpayRefundSection = ({ orderId, baseURL, order }) => {
         </div>
       )}
 
-      {/* Refund Section */}
-      {data.refundDetails && (
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
-            <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-              <span className="text-blue-600">⚡</span> Razorpay Refund Details
+      {/* Refund Segments */}
+      {data.refunds && data.refunds.length > 0 ? (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between px-2">
+            <h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em]">
+              Refund Segments ({data.refunds.length})
             </h3>
+            <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100">
+              Total Gateway Refunded: {formatAmount(data.refunds.reduce((s, r) => s + (Number(r.amount) || 0), 0))}
+            </span>
           </div>
-          <div className="px-6">
-            <RazorpayField 
-              label="Refund ID(s)" 
-              value={data.refunds && data.refunds.length > 0 
-                ? data.refunds.map(r => r.id).join(", ") 
-                : (data.refundDetails.id || "—")} 
-              copyable 
-            />
-            {data.refundDetails.receipt && (
-              <RazorpayField label="Reference ID / RRN" value={data.refundDetails.receipt} copyable />
-            )}
-            
-            <RazorpayField label="Amount" value={formatAmount(data.refundDetails.amount)} />
-            <RazorpayField label="Issued on" value={formatDate(data.refundDetails.created_at)} />
-            <RazorpayField label="Gateway Status" value={refundStatusBadge.label} />
-            {data.refundCreditStatus && (
-              <RazorpayField label="Credit Status" value={refundCreditStatusBadge.label} />
-            )}
 
-            {/* Timeline */}
-            <div className="py-4 border-b border-gray-100">
-              <h4 className="text-sm font-medium text-gray-900 mb-4">Refund Journey</h4>
-              <div className="space-y-4">
-                {(() => {
-                  const isProcessed = String(data.refundGatewayStatus || "").toLowerCase() === "processed" || String(data.refundCreditStatus || "").toLowerCase() === "credited";
-                  const isCredited = String(data.refundCreditStatus || "").toLowerCase() === "credited";
+          {data.refunds.map((refund, idx) => {
+            const statusBadge = getStatusBadge(refund.status);
+            const isProcessed = String(refund.status || "").toLowerCase() === "processed" || String(data.refundCreditStatus || "").toLowerCase() === "credited";
+            const isCredited = String(data.refundCreditStatus || "").toLowerCase() === "credited";
 
-                  return (
-                    <div className="flex items-center justify-between bg-slate-50 rounded-xl p-4 border border-slate-100">
-                      <div className="flex items-center gap-6">
-                        <div className="flex flex-col items-center">
-                           <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
-                           <div className={`w-0.5 h-4 my-1 ${isProcessed ? "bg-emerald-200" : "bg-slate-200"}`}></div>
-                           <div className={`w-2 h-2 rounded-full ${isProcessed ? "bg-emerald-500" : "bg-slate-200"}`}></div>
-                        </div>
-                        <div className="space-y-3">
-                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Live Tracking</p>
-                           <div className="flex items-center gap-2">
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isProcessed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
-                                 {isProcessed ? "Gateway Success" : "Gateway Processing"}
-                              </span>
-                              {isCredited && (
-                                <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold uppercase">
-                                   Bank Credited
-                                </span>
-                              )}
-                           </div>
-                        </div>
-                      </div>
+            return (
+              <div key={refund.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow border-l-4 border-l-blue-500">
+                <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs">
+                      #{idx + 1}
                     </div>
-                  );
-                })()}
-              </div>
-            </div>
-
-            {/* Notes - Filtered for Minimalist View */}
-            {(() => {
-              const techKeys = ['attemptNumber', 'operationId', 'orderId', 'source', 'type'];
-              const filteredNotes = Object.entries(data.refundDetails.notes || {})
-                .filter(([key]) => !techKeys.includes(key));
-
-              if (filteredNotes.length === 0) return null;
-
-              return (
-                <div className="py-4 border-t border-gray-50 mt-4">
-                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Relevant Notes</h4>
-                  <div className="space-y-2">
-                    {filteredNotes.map(([key, value]) => (
-                      <div key={key} className="text-xs bg-slate-50 p-2 rounded border border-slate-100">
-                        <span className="font-bold text-slate-700 capitalize">{key.replace(/_/g, ' ')}: </span>
-                        <span className="text-slate-600 break-all font-medium">{String(value)}</span>
-                      </div>
-                    ))}
+                    <div>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Refund ID</p>
+                      <code className="text-sm font-mono font-bold text-slate-900">{refund.id}</code>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Amount</p>
+                    <p className="text-lg font-black text-slate-900">{formatAmount(refund.amount)}</p>
                   </div>
                 </div>
-              );
-            })()}
 
-            {data.refundDetails.failure_reason && (
-              <div className="py-4 border-t border-gray-100">
-                <div className="bg-red-50 border border-red-200 rounded p-3">
-                  <p className="text-sm font-medium text-red-900">Failure Reason</p>
-                  <p className="text-sm text-red-700 mt-1">{data.refundDetails.failure_reason}</p>
+                <div className="p-6 grid md:grid-cols-2 gap-8">
+                   {/* Left: Details */}
+                   <div className="space-y-4">
+                      <div className="flex justify-between items-center py-2 border-b border-slate-50">
+                         <span className="text-xs font-bold text-slate-500 uppercase">Status</span>
+                         <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase ${statusBadge.bg} ${statusBadge.text}`}>
+                            {statusBadge.label}
+                         </span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-slate-50">
+                         <span className="text-xs font-bold text-slate-500 uppercase">Issued On</span>
+                         <span className="text-xs font-medium text-slate-700">{formatDate(refund.created_at)}</span>
+                      </div>
+                      {refund.receipt && (
+                        <div className="flex justify-between items-center py-2 border-b border-slate-50">
+                           <span className="text-xs font-bold text-slate-500 uppercase">Bank RRN</span>
+                           <code className="text-[10px] font-mono bg-slate-100 px-2 py-0.5 rounded">{refund.receipt}</code>
+                        </div>
+                      )}
+                      
+                      {/* Internal Notes - Filtered */}
+                      {(() => {
+                        const techKeys = ['attemptNumber', 'operationId', 'orderId', 'source', 'type'];
+                        const filteredNotes = Object.entries(refund.notes || {})
+                          .filter(([key]) => !techKeys.includes(key));
+                        if (filteredNotes.length === 0) return null;
+                        return (
+                          <div className="mt-4">
+                            <p className="text-[9px] font-black text-slate-400 uppercase mb-2">Remarks</p>
+                            {filteredNotes.map(([key, value]) => (
+                              <div key={key} className="text-[10px] bg-amber-50 text-amber-800 p-2 rounded border border-amber-100">
+                                 <span className="font-bold capitalize">{key}: </span> {String(value)}
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })()}
+                   </div>
+
+                   {/* Right: Journey */}
+                   <div className="bg-slate-50/50 rounded-xl p-4 border border-slate-100">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Refund Journey</p>
+                      <div className="space-y-6">
+                        <div className="flex gap-4">
+                          <div className="relative flex flex-col items-center">
+                            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
+                            <div className={`w-0.5 h-8 my-1 ${isProcessed ? "bg-emerald-300" : "bg-slate-200"}`}></div>
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold text-slate-800">Initiated</p>
+                            <p className="text-[10px] text-slate-500 mt-1">Sent to gateway provider</p>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-4">
+                          <div className="relative flex flex-col items-center">
+                            <div className={`w-2.5 h-2.5 rounded-full ${isProcessed ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-slate-200"}`}></div>
+                            <div className={`w-0.5 h-8 my-1 ${isCredited ? "bg-emerald-300" : isProcessed ? "bg-slate-200" : "bg-transparent"}`}></div>
+                          </div>
+                          <div>
+                            <p className={`text-xs font-bold ${isProcessed ? "text-slate-800" : "text-slate-400"}`}>Processed</p>
+                            <p className="text-[10px] text-slate-500 mt-1">Amount released to bank</p>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-4">
+                          <div className="flex flex-col items-center">
+                            <div className={`w-2.5 h-2.5 rounded-full ${isCredited ? "bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" : "bg-slate-200"}`}></div>
+                          </div>
+                          <div>
+                            <p className={`text-xs font-bold ${isCredited ? "text-blue-700" : "text-slate-400"}`}>Credited</p>
+                            <p className="text-[10px] text-slate-500 mt-1">Reached customer account</p>
+                          </div>
+                        </div>
+                      </div>
+                   </div>
                 </div>
               </div>
-            )}
-          </div>
+            );
+          })}
         </div>
-      )}
-
-      {/* All Refunds Table */}
-      {data.refunds && data.refunds.length > 0 && (
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden mt-6 shadow-sm">
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
-            <h4 className="font-bold text-gray-900 text-sm uppercase tracking-wider">
-              Gateway Refund History ({data.refunds.length})
-            </h4>
-            <span className="text-[10px] font-bold text-gray-400">Total Gateway Refunded: {formatAmount(data.refunds.reduce((s, r) => s + (Number(r.amount) || 0), 0))}</span>
+      ) : (
+        /* Single Refund Fallback (Should not happen with current data) */
+        data.refundDetails && (
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+             <p className="text-sm text-gray-500">Processing refund details...</p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  <th className="px-6 py-3 text-left text-gray-600 font-medium">Refund ID</th>
-                  <th className="px-6 py-3 text-left text-gray-600 font-medium">Amount</th>
-                  <th className="px-6 py-3 text-left text-gray-600 font-medium">Status</th>
-                  <th className="px-6 py-3 text-left text-gray-600 font-medium">Created</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.refunds.map((refund) => {
-                  const badge = getStatusBadge(refund.status);
-                  return (
-                    <tr key={refund.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="px-6 py-4">
-                        <code className="text-xs font-mono bg-gray-50 px-2 py-1 rounded border border-gray-200">
-                          {refund.id}
-                        </code>
-                      </td>
-                      <td className="px-6 py-4 font-medium text-gray-900">{formatAmount(refund.amount)}</td>
-                      <td className="px-6 py-4">
-                        <span className={`inline-block px-3 py-1 rounded text-xs font-medium ${badge.bg} ${badge.text}`}>
-                          {badge.label}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-xs text-gray-600">{formatDate(refund.created_at)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        )
       )}
 
       {/* No data message */}
