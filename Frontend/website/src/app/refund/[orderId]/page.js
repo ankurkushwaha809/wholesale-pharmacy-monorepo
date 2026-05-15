@@ -649,22 +649,29 @@ export default function RefundPage() {
                                             let remainingBank = Math.max(0, Number(order?.razorpayAmount || 0) - recordedBank);
                                             let remainingWallet = Math.max(0, Number(order?.walletAmount || 0) - recordedWallet);
 
-                                            return (cancelledItems || []).map((item, idx) => {
-                                                const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)));
-                                                
-                                                let displayBank = Number(item.razorpayAmountRefunded || 0);
-                                                let displayWallet = Number(item.walletAmountRefunded || 0);
+                                            // Pre-calculate display amounts for all items in REVERSE order
+                                            const itemRefundDetails = (cancelledItems || []).map(item => ({
+                                                ...item,
+                                                itemTotal: Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))),
+                                                displayBank: Number(item.razorpayAmountRefunded || 0),
+                                                displayWallet: Number(item.walletAmountRefunded || 0)
+                                            }));
 
-                                                // 3. If explicit data is missing (legacy item), allocate from remaining pools using Bank-First logic
-                                                if (displayBank === 0 && displayWallet === 0 && itemTotal > 0) {
-                                                    // Exhaust Bank pool first
-                                                    displayBank = Math.min(itemTotal, remainingBank);
-                                                    remainingBank -= displayBank;
-
-                                                    // Then Wallet pool
-                                                    displayWallet = Math.min(Math.max(0, itemTotal - displayBank), remainingWallet);
-                                                    remainingWallet -= displayWallet;
+                                            // Allocate remaining pools from BOTTOM to TOP (Reverse)
+                                            for (let i = itemRefundDetails.length - 1; i >= 0; i--) {
+                                                const item = itemRefundDetails[i];
+                                                if (item.displayBank === 0 && item.displayWallet === 0 && item.itemTotal > 0) {
+                                                    item.displayBank = Math.min(item.itemTotal, remainingBank);
+                                                    remainingBank -= item.displayBank;
+                                                    item.displayWallet = Math.min(Math.max(0, item.itemTotal - item.displayBank), remainingWallet);
+                                                    remainingWallet -= item.displayWallet;
                                                 }
+                                            }
+
+                                            return itemRefundDetails.map((item, idx) => {
+                                                const itemTotal = item.itemTotal;
+                                                let displayBank = item.displayBank;
+                                                let displayWallet = item.displayWallet;
                                                 const totalPaid = (Number(order?.walletAmount || 0) + Number(order?.razorpayAmount || 0));
 
                                                 return (
