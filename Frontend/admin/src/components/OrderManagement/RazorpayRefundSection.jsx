@@ -315,20 +315,28 @@ const RazorpayRefundSection = ({ orderId, baseURL, order }) => {
               </div>
             </div>
 
-            {/* Notes */}
-            {data.refundDetails.notes && Object.keys(data.refundDetails.notes).length > 0 && (
-              <div className="py-4">
-                <h4 className="text-sm font-medium text-gray-900 mb-3">Notes</h4>
-                <div className="space-y-2">
-                  {Object.entries(data.refundDetails.notes).map(([key, value]) => (
-                    <div key={key} className="text-sm">
-                      <span className="font-semibold text-gray-700">{key}: </span>
-                      <span className="text-gray-600 break-all">{String(value)}</span>
-                    </div>
-                  ))}
+            {/* Notes - Filtered for Minimalist View */}
+            {(() => {
+              const techKeys = ['attemptNumber', 'operationId', 'orderId', 'source', 'type'];
+              const filteredNotes = Object.entries(data.refundDetails.notes || {})
+                .filter(([key]) => !techKeys.includes(key));
+
+              if (filteredNotes.length === 0) return null;
+
+              return (
+                <div className="py-4 border-t border-gray-50 mt-4">
+                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Relevant Notes</h4>
+                  <div className="space-y-2">
+                    {filteredNotes.map(([key, value]) => (
+                      <div key={key} className="text-xs bg-slate-50 p-2 rounded border border-slate-100">
+                        <span className="font-bold text-slate-700 capitalize">{key.replace(/_/g, ' ')}: </span>
+                        <span className="text-slate-600 break-all font-medium">{String(value)}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {data.refundDetails.failure_reason && (
               <div className="py-4 border-t border-gray-100">
