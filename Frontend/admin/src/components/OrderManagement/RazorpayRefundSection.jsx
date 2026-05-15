@@ -344,21 +344,10 @@ const RazorpayRefundSection = ({ orderId, baseURL, order }) => {
                         <div className="flex gap-4">
                           <div className="relative flex flex-col items-center">
                             <div className={`w-2.5 h-2.5 rounded-full ${isProcessed ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-slate-200"}`}></div>
-                            <div className={`w-0.5 h-8 my-1 ${isCredited ? "bg-emerald-300" : isProcessed ? "bg-slate-200" : "bg-transparent"}`}></div>
                           </div>
                           <div>
                             <p className={`text-xs font-bold ${isProcessed ? "text-slate-800" : "text-slate-400"}`}>Processed</p>
                             <p className="text-[10px] text-slate-500 mt-1">Amount released to bank</p>
-                          </div>
-                        </div>
-
-                        <div className="flex gap-4">
-                          <div className="flex flex-col items-center">
-                            <div className={`w-2.5 h-2.5 rounded-full ${isCredited ? "bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]" : "bg-slate-200"}`}></div>
-                          </div>
-                          <div>
-                            <p className={`text-xs font-bold ${isCredited ? "text-blue-700" : "text-slate-400"}`}>Credited</p>
-                            <p className="text-[10px] text-slate-500 mt-1">Reached customer account</p>
                           </div>
                         </div>
                       </div>
