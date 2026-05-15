@@ -658,7 +658,8 @@ export default function RefundPage() {
                                                 itemTotal: Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))),
                                                 displayBank: Number(item.refundGatewayAmount || item.razorpayAmountRefunded || 0),
                                                 displayWallet: Number(item.refundWalletAmount || item.walletAmountRefunded || 0),
-                                                specificRefundId: item.refundId || order?.razorpayRefundId || '-'
+                                                specificRefundId: item.refundId || order?.razorpayRefundId || order?.refundId || 'Processing...',
+                                                specificDate: formatIndianDateTime(item.refundAt || order?.refundAt || order?.updatedAt || new Date())
                                             }));
 
                                             // Allocate remaining pools from BOTTOM to TOP (matching historical cancellation sequence)
@@ -707,7 +708,7 @@ export default function RefundPage() {
                                                                                 </div>
                                                                                 <div>
                                                                                     <p className="text-[10px] font-black text-gray-900 uppercase">Refund Initiated</p>
-                                                                                    <p className="text-[8px] text-gray-400 font-bold">{formatIndianDateTime(order?.refundAt || order?.updatedAt)}</p>
+                                                                                    <p className="text-[8px] text-gray-400 font-bold">{item.specificDate}</p>
                                                                                 </div>
                                                                             </div>
                                                                             <div className="relative">
@@ -737,7 +738,7 @@ export default function RefundPage() {
                                                                                 </div>
                                                                                 <div>
                                                                                     <p className="text-[10px] font-black text-gray-900 uppercase">Refund Initiated</p>
-                                                                                    <p className="text-[8px] text-gray-400 font-bold">{formatIndianDateTime(order?.refundAt || order?.updatedAt)}</p>
+                                                                                    <p className="text-[8px] text-gray-400 font-bold">{item.specificDate}</p>
                                                                                 </div>
                                                                             </div>
                                                                             <div className="relative">
