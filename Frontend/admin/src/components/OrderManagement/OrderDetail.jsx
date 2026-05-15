@@ -284,7 +284,10 @@ const OrderDetail = () => {
                 });
             }
         } catch (error) {
-            toast.error(error?.response?.data?.message || "Failed to process refund");
+            const errorMsg = error?.response?.data?.message || error?.message || "Failed to process refund";
+            const errorCode = error?.response?.data?.code || "";
+            toast.error(`${errorMsg} ${errorCode ? `(${errorCode})` : ""}`);
+            console.error("❌ Refund Processing Error:", error?.response?.data || error);
         } finally {
             setUpdating(false);
         }
