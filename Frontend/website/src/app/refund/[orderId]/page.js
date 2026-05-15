@@ -646,18 +646,25 @@ export default function RefundPage() {
                                             });
 
                                             // 2. Calculate remaining pools for allocation to legacy items
+                                            let recordedBank = 0;
+                                            let recordedWallet = 0;
+                                            (order?.items || []).forEach(it => {
+                                                recordedBank += Number(it.refundGatewayAmount || it.razorpayAmountRefunded || 0);
+                                                recordedWallet += Number(it.refundWalletAmount || it.walletAmountRefunded || 0);
+                                            });
+
                                             let remainingBank = Math.max(0, Number(order?.razorpayAmount || 0) - recordedBank);
                                             let remainingWallet = Math.max(0, Number(order?.walletAmount || 0) - recordedWallet);
 
-                                            // Pre-calculate display amounts for all items in REVERSE order
+                                            // Pre-calculate display amounts with support for both old and new field names
                                             const itemRefundDetails = (cancelledItems || []).map(item => ({
                                                 ...item,
                                                 itemTotal: Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))),
-                                                displayBank: Number(item.razorpayAmountRefunded || 0),
-                                                displayWallet: Number(item.walletAmountRefunded || 0)
+                                                displayBank: Number(item.refundGatewayAmount || item.razorpayAmountRefunded || 0),
+                                                displayWallet: Number(item.refundWalletAmount || item.walletAmountRefunded || 0)
                                             }));
 
-                                            // Allocate remaining pools from BOTTOM to TOP (Reverse)
+                                            // Allocate remaining pools from BOTTOM to TOP (matching historical cancellation sequence)
                                             for (let i = itemRefundDetails.length - 1; i >= 0; i--) {
                                                 const item = itemRefundDetails[i];
                                                 if (item.displayBank === 0 && item.displayWallet === 0 && item.itemTotal > 0) {
