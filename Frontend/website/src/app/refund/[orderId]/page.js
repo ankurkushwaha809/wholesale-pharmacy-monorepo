@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Banknote, CalendarDays, CircleCheckBig, CircleDotDashed, Clock3, CreditCard, Headset, Loader2, ReceiptText, AlertCircle, CheckCircle2, Check } from 'lucide-react';
+import { ArrowLeft, Banknote, CalendarDays, CircleCheckBig, CircleDotDashed, Clock3, CreditCard, Headset, Loader2, ReceiptText, AlertCircle, CheckCircle2, Check, Wallet } from 'lucide-react';
 import * as api from '@/api';
 import { flattenOrderedProducts, formatOrderNumber } from '@/utils/orders';
 
