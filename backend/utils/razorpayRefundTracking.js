@@ -166,6 +166,15 @@ export const syncRazorpayRefundTracking = async (order, { force = false } = {}) 
   order.refundGatewayAmount = gatewayAmount || order.refundGatewayAmount || 0;
   order.refundGatewayUpdatedAt = gatewayUpdatedAt;
 
+  // Sync Bank RRN / ARN if available in acquirer_data
+  const acquirerData = refundEntity.acquirer_data || {};
+  if (acquirerData.rrn && order.bankRRN !== acquirerData.rrn) {
+    order.bankRRN = acquirerData.rrn;
+  }
+  if (acquirerData.arn && order.razorpayRRN !== acquirerData.arn) {
+    order.razorpayRRN = acquirerData.arn;
+  }
+
   if (isProcessed) {
     const refundProcessedAt = gatewayProcessedAt || gatewayUpdatedAt;
     const creditWindow = calculateExpectedRefundCreditWindow(refundProcessedAt);

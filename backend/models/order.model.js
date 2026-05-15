@@ -203,6 +203,8 @@ const orderSchema = new mongoose.Schema(
     razorpayBank: { type: String, default: null },
     razorpayVpa: { type: String, default: null },
     razorpayRefundId: { type: String, default: null },
+    bankRRN: { type: String, default: null },
+    razorpayRRN: { type: String, default: null },
     walletAmount: { type: Number, default: 0 },
     razorpayAmount: { type: Number, default: 0 },
     shippingAddress: {

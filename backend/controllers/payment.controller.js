@@ -517,6 +517,15 @@ export const handleRazorpayWebhook = async (req, res) => {
           });
         } else if (String(refundEntity?.status || "").toLowerCase() === "processed" || eventName === "refund.processed") {
           const processedOn = refundProcessedAt || new Date();
+
+          // Capture RRN from Razorpay payload
+          const acquirerData = refundEntity?.acquirer_data || {};
+          if (acquirerData.rrn) {
+            refundOrder.bankRRN = acquirerData.rrn;
+          }
+          if (acquirerData.arn) {
+            refundOrder.razorpayRRN = acquirerData.arn; // Fallback to ARN if needed
+          }
           
           // Handle wallet credit for split payments if not already refunded
           if (Number(refundOrder.walletAmount || 0) > 0 && !refundOrder.walletRefunded) {
