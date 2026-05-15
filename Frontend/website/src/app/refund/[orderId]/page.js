@@ -278,7 +278,8 @@ export default function RefundPage() {
 
 
     const paymentId = order?.razorpayPaymentId || "N/A";
-    const rrn = order?.bankRRN || order?.razorpayRRN || order?.razorpayRefundReceipt || order?.razorpayRefundReference || order?.razorpayData?.refunds?.[0]?.receipt || order?.razorpayRefundId || refundId || '-';
+    const rrnValue = order?.bankRRN || order?.razorpayRRN || order?.razorpayRefundReceipt || order?.razorpayRefundReference || order?.razorpayData?.refunds?.[0]?.receipt;
+    const rrn = rrnValue || (isWalletOnly ? '-' : 'Awaiting Bank Settlement');
     
     // Live data from backend sync
     const razorpayData = order?.razorpayRefund || null;
