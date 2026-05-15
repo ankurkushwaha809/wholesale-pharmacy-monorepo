@@ -642,11 +642,26 @@ export default function RefundPage() {
                                                 }
                                             }
 
+                                            // 4. Calculate original payment source per item (Wallet-First logic) to detect bank-to-wallet shifts
+                                            let walletLeftForSource = Number(order?.walletAmount || 0);
+                                            const itemOriginalSources = (order?.items || []).map(it => {
+                                                const itPrice = Number(it.price || 0) * Number(it.quantity || 1);
+                                                const fromWallet = Math.min(itPrice, walletLeftForSource);
+                                                walletLeftForSource -= fromWallet;
+                                                const fromBank = Math.max(0, itPrice - fromWallet);
+                                                return { _id: it._id, fromWallet, fromBank };
+                                            });
+
                                             return itemRefundDetails.map((item, idx) => {
                                                 const itemTotal = item.itemTotal;
                                                 let displayBank = item.displayBank;
                                                 let displayWallet = item.displayWallet;
                                                 const totalPaid = (Number(order?.walletAmount || 0) + Number(order?.razorpayAmount || 0));
+
+                                                const originalSource = itemOriginalSources.find(s => String(s._id) === String(item._id));
+                                                const bankMovedToWallet = (displayWallet > 0 && originalSource?.fromBank > 0) 
+                                                    ? Math.min(displayWallet, originalSource.fromBank) 
+                                                    : 0;
 
                                                 return (
                                                 <div key={idx} className="px-5 py-4 flex items-start gap-4">
@@ -686,7 +701,7 @@ export default function RefundPage() {
                                                                                 </div>
                                                                                 <div>
                                                                                     <p className="text-[10px] font-black text-gray-900 uppercase">Wallet Refund Credited</p>
-                                                                                    <p className="text-[8px] text-emerald-600 font-bold">Successfully credited to your wallet (including bank portion for instant refund)</p>
+                                                                                    <p className="text-[8px] text-emerald-600 font-bold">Successfully credited to your wallet{bankMovedToWallet > 0 ? ` (Includes ${formatMoney(bankMovedToWallet)} bank portion)` : '. Includes bank portion (if any) for instant refund.'}</p>
                                                                                 </div>
                                                                             </div>
                                                                         </div>
