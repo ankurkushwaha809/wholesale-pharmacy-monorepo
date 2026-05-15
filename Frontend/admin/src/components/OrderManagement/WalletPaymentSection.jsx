@@ -178,121 +178,14 @@ const WalletPaymentSection = ({
           </div>
         </div>
 
-        {/* Payment Source Reference (Small) & Ratio Analysis */}
-        <div className="px-5 py-3 bg-gray-50 border-t border-gray-100">
-           <div className="flex gap-4 text-[9px] text-gray-400 font-medium mb-2">
-              <span>Paid via Wallet: ₹{walletAmount.toFixed(2)}</span>
-              {isSplit && <span>Paid via Bank: ₹{razorpayAmount.toFixed(2)}</span>}
-           </div>
-           
-           {isSplit && (
-              <div className="flex items-center gap-2">
-                 <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden flex">
-                    <div 
-                       className="h-full bg-purple-500" 
-                       style={{ width: `${(walletAmount / totalPaid * 100).toFixed(2)}%` }} 
-                    />
-                    <div 
-                       className="h-full bg-teal-500" 
-                       style={{ width: `${(razorpayAmount / totalPaid * 100).toFixed(2)}%` }} 
-                    />
-                 </div>
-                 <span className="text-[8px] font-black text-gray-400 uppercase">
-                    Ratio: {(walletAmount / totalPaid * 100).toFixed(0)} / {(razorpayAmount / totalPaid * 100).toFixed(0)}
-                 </span>
-              </div>
-           )}
-        </div>
-      </div>
-
-      {/* Actionable items for Bank refund if pending pool exists */}
-      {isSplit && (razorpayAmount - razorpayAmountRefunded) > 0.01 && (
-         <div className="mt-4 p-3 bg-teal-50 border border-teal-200 rounded-lg">
-            <div className="flex items-center justify-between gap-3">
-               <div className="flex items-center gap-2 text-[10px] font-bold text-teal-800 uppercase">
-                  <CreditCard size={14} /> Bank Refund Pending
-               </div>
-               <button
-                  onClick={onProcessRefund}
-                  disabled={isUpdating}
-                  className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white text-[11px] font-bold rounded shadow-sm transition-all"
-               >
-                  {isUpdating ? "Processing..." : "Process Bank Refund"}
-               </button>
-            </div>
-            <p className="text-[10px] text-teal-600 mt-2 italic font-medium">
-               Pending Cancellation Refund: ₹{(() => {
-                  const allItems = [...(order.items || []), ...(order.cartItems || [])];
-                  const cancelledSum = allItems
-                    .filter(i => String(i.status).toUpperCase() === 'CANCELLED' || i.isCancelled)
-                    .reduce((s, i) => s + (Number(i.lineTotal || (Number(i.price || 0) * (i.quantity || 1)))), 0);
-                  return Math.max(0, cancelledSum - (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0))).toFixed(2);
-               })()}
-            </p>
-         </div>
-      )}
-
-       {/* 🔍 DEBUG INVESTIGATION PANEL - FOR DEVLOPMENT ONLY */}
-       <div className="mt-6 p-4 bg-gray-900 rounded-xl border border-gray-700 shadow-2xl">
-          <h4 className="text-xs font-black text-emerald-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-             <div className="w-2 h-2 bg-emerald-500 rounded-full animate-ping" />
-             Investigation Debug Panel
-          </h4>
-          <div className="grid grid-cols-2 gap-y-2 text-[10px] font-mono">
-             <div className="text-gray-500">Order ID:</div>
-             <div className="text-emerald-500">{order._id}</div>
-             <div className="text-gray-500">Bank Pool Paid:</div>
-             <div className="text-white">₹{Number(order.razorpayAmount || 0).toFixed(2)}</div>
-             <div className="text-gray-500">Bank Refunded (DB):</div>
-             <div className="text-teal-400">₹{Number(order.razorpayAmountRefunded || 0).toFixed(2)}</div>
-             <div className="text-gray-500">Wallet Refunded (DB):</div>
-             <div className="text-purple-400">₹{Number(order.walletAmountRefunded || 0).toFixed(2)}</div>
-             <div className="text-gray-500">Razorpay Refund ID:</div>
-             <div className="text-blue-400">{order.razorpayRefundId || "NONE"}</div>
-             <div className="text-gray-500">Gateway Status:</div>
-             <div className="text-amber-400 uppercase">{order.refundGatewayStatus || "NULL"}</div>
-             <div className="text-gray-500">Refund Gateway Amount:</div>
-             <div className="text-teal-500">₹{Number(order.refundGatewayAmount || 0).toFixed(2)}</div>
-             <div className="text-gray-500">Refund Wallet Amount:</div>
-             <div className="text-purple-500">₹{Number(order.refundWalletAmount || 0).toFixed(2)}</div>
-             <div className="text-gray-500">Last Error:</div>
-             <div className="text-red-400 break-all">{order.refundError || "NO ERROR"}</div>
-             <div className="text-emerald-500 font-bold border-t border-gray-800 mt-2 pt-2">Cancelled Sum:</div>
-             <div className="text-emerald-400 font-bold border-t border-gray-800 mt-2 pt-2">
-                ₹{(() => {
-                   const allItems = [...(order.items || []), ...(order.cartItems || [])];
-                   return allItems
-                     .filter(i => String(i.status).toUpperCase() === 'CANCELLED' || i.isCancelled)
-                     .reduce((s, i) => s + (Number(i.lineTotal || (Number(i.price || 0) * (i.quantity || 1)))), 0)
-                     .toFixed(2);
-                })()}
-             </div>
-             <div className="text-gray-500">Refunded Total:</div>
-             <div className="text-white">₹{(Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)).toFixed(2)}</div>
-          </div>
-          
-          <button 
-             onClick={async () => {
-                try {
-                   const token = localStorage.getItem('adminToken');
-                   const res = await fetch(`${ADMIN_API_BASE_URL}/payment/orders/${order._id}/unlock`, { 
-                      method: 'POST',
-                      headers: {
-                         'Authorization': `Bearer ${token}`,
-                         'Content-Type': 'application/json'
-                      }
-                   });
-                   if (res.ok) toast.success("Order Unlocked! Now try Processing Refund.");
-                   else toast.error("Failed to unlock order (Unauthorized or Error).");
-                } catch (e) {
-                   toast.error("Network error while unlocking.");
-                }
-             }}
-             className="mt-4 w-full py-1.5 bg-red-600/20 hover:bg-red-600/40 text-red-400 text-[10px] font-bold rounded border border-red-900/50 transition-all uppercase tracking-widest"
-          >
-             🔓 Force Unlock Order (Fix Lock Error)
-          </button>
-       </div>
+                                 <span className="text-[8px] font-black text-gray-400 uppercase">
+                                    Split Payment Verified
+                                 </span>
+                              </div>
+                           )}
+                        </div>
+                     </div>
+                  );
     </div>
   );
 };

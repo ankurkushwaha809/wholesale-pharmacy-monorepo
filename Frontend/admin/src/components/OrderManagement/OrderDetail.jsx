@@ -501,43 +501,31 @@ const OrderDetail = () => {
                     />
                 </Card>
 
-                <Card title="Shipping / Shiprocket">
-                    <Info label="Shipment ID (internal)" value={order.shiprocketShipmentId || "—"} />
-                    <Info label="Tracking Number (AWB)" value={order.shiprocketAwb || "—"} />
-                    <Info label="Courier Name" value={order.shiprocketCourierName || "—"} />
+                <Card title="Shipping / Logistics">
+                    <Info label="Tracking (AWB)" value={order.shiprocketAwb || "—"} />
+                    <Info label="Courier" value={order.shiprocketCourierName || "—"} />
                     <Info label="Shipping Rate" value={order.shiprocketCourierRate != null ? `₹${Number(order.shiprocketCourierRate).toFixed(2)}` : "—"} />
-                    <Info label="EDD" value={order.shiprocketEstimatedDeliveryDays != null ? `${order.shiprocketEstimatedDeliveryDays} day${Number(order.shiprocketEstimatedDeliveryDays) === 1 ? "" : "s"}` : "—"} />
-                    <Info label="Chargeable Weight" value={order.shiprocketChargeableWeight != null ? `${Number(order.shiprocketChargeableWeight).toFixed(2)} kg` : "—"} />
-                    <Info label="Rating" value={order.shiprocketCourierRating != null ? Number(order.shiprocketCourierRating).toFixed(1) : "—"} />
-                    <div className="mt-3">
-                        <Info label="Shiprocket Cancel Status" value={shiprocketCancelInfo.label} />
-                        {shiprocketCancelStatus === "failed" && order.shiprocketCancelError ? (
-                            <p className="mt-1 text-xs text-red-600 wrap-break-word">{order.shiprocketCancelError}</p>
-                        ) : null}
-                        {order.shiprocketCancelAttempts ? (
-                            <p className="mt-1 text-xs text-gray-500">
-                                Attempts: {order.shiprocketCancelAttempts}
-                                {order.shiprocketCancelLastTriedAt ? ` · Last tried ${formatDateTime(order.shiprocketCancelLastTriedAt)}` : ""}
-                            </p>
-                        ) : null}
-                        <span className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${shiprocketCancelInfo.className}`}>
-                            {shiprocketCancelInfo.label}
-                        </span>
+                    <Info label="EDD" value={order.shiprocketEstimatedDeliveryDays != null ? `${order.shiprocketEstimatedDeliveryDays} day(s)` : "—"} />
+                    
+                    <div className="mt-4 pt-4 border-t border-slate-50">
+                        <div className="flex items-center justify-between">
+                            <span className="text-gray-500 text-sm">Status</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${shiprocketCancelInfo.className}`}>
+                                {shiprocketCancelInfo.label}
+                            </span>
+                        </div>
                     </div>
+
                     {order.shiprocketAwb && order.trackingUrl ? (
                         <a
                             href={order.trackingUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-1.5 text-sm text-blue-600 hover:underline mt-2"
+                            className="flex items-center gap-1.5 text-[10px] font-bold text-blue-600 uppercase tracking-wider hover:underline mt-4"
                         >
-                            <ExternalLink size={14} /> Track on Shiprocket (AWB)
+                            <ExternalLink size={12} /> Track Journey
                         </a>
-                    ) : (
-                        <p className="text-xs text-amber-700 mt-2">
-                            Tracking link appears after AWB is generated. Shipment ID cannot be tracked on AWB search.
-                        </p>
-                    )}
+                    ) : null}
                     {(() => {
                         const isCancelled = String(order.status || "").toUpperCase() === "CANCELLED";
                         const isDelivered = String(order.status || "").toUpperCase() === "DELIVERED";

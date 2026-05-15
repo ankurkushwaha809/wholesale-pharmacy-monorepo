@@ -78,7 +78,7 @@ const PaymentTimelineSection = ({ timeline = [] }) => {
                                             {evt.reference && (
                                                 <div className="flex-1">
                                                     <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Ref ID</p>
-                                                    <p className="text-[10px] font-mono text-gray-500 truncate">{evt.reference}</p>
+                                                    <p className="text-[10px] font-mono text-gray-400 truncate">{evt.reference}</p>
                                                 </div>
                                             )}
                                         </div>

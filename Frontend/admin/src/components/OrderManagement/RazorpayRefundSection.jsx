@@ -240,16 +240,12 @@ const RazorpayRefundSection = ({ orderId, baseURL, order }) => {
               <RazorpayField label="Razorpay Order ID" value={data.razorpayOrderId} copyable />
             )}
             <RazorpayField label="Payment method" value={`${data.payment.method || "—"}${data.payment.vpa ? `: ${data.payment.vpa}` : ""}`} />
-            <RazorpayField label="Payer Account Type" value={data.payment.international ? "International" : "Bank Account"} />
-            {data.payment.email && (
-              <RazorpayField label="Customer Email" value={data.payment.email} />
+            <RazorpayField label="Payment ID" value={data.payment.id} copyable />
+            {data.payment.bank && (
+              <RazorpayField label="Bank RRN" value={data.payment.bank} copyable />
             )}
-            {data.payment.contact && (
-              <RazorpayField label="Customer Phone" value={data.payment.contact} />
-            )}
-            <RazorpayField label="Online Amount (Razorpay)" value={formatAmount(data.payment.amount)} />
-            <RazorpayField label="Fee" value={formatAmount(data.payment.fee)} />
-            <RazorpayField label="Tax" value={formatAmount(data.payment.tax)} />
+            <RazorpayField label="Payment method" value={`${data.payment.method || "—"}${data.payment.vpa ? `: ${data.payment.vpa}` : ""}`} />
+            <RazorpayField label="Amount" value={formatAmount(data.payment.amount)} />
             <RazorpayField label="Description" value={data.payment.description || "—"} />
             <RazorpayField label="Created At" value={formatDate(data.payment.created_at)} />
           </div>
@@ -275,24 +271,8 @@ const RazorpayRefundSection = ({ orderId, baseURL, order }) => {
             {data.refundDetails.receipt && (
               <RazorpayField label="Reference ID / RRN" value={data.refundDetails.receipt} copyable />
             )}
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 my-4">
-               <div className="flex items-center gap-3">
-                  <div className="p-2 bg-white rounded-lg shadow-sm">
-                     <FileText size={20} className="text-emerald-600" />
-                  </div>
-                  <div>
-                     <p className="text-[10px] font-black text-emerald-800 uppercase">Reference IDs Found</p>
-                     <p className="text-sm font-mono font-bold text-emerald-900">
-                        {data.refunds && data.refunds.length > 0 
-                          ? data.refunds.map(r => r.id).join(", ") 
-                          : (data.refundDetails.id || "—")}
-                     </p>
-                  </div>
-               </div>
-            </div>
+            
             <RazorpayField label="Amount" value={formatAmount(data.refundDetails.amount)} />
-            <RazorpayField label="Currency" value={data.refundDetails.currency || "INR"} />
-            <RazorpayField label="Refund speed" value={data.refundDetails.speed?.charAt(0).toUpperCase() + (data.refundDetails.speed?.slice(1) || "Normal")} />
             <RazorpayField label="Issued on" value={formatDate(data.refundDetails.created_at)} />
             <RazorpayField label="Gateway Status" value={refundStatusBadge.label} />
             {data.refundCreditStatus && (
@@ -301,59 +281,35 @@ const RazorpayRefundSection = ({ orderId, baseURL, order }) => {
 
             {/* Timeline */}
             <div className="py-4 border-b border-gray-100">
-              <h4 className="text-sm font-medium text-gray-900 mb-4">Timeline</h4>
+              <h4 className="text-sm font-medium text-gray-900 mb-4">Refund Journey</h4>
               <div className="space-y-4">
                 {(() => {
                   const isProcessed = String(data.refundGatewayStatus || "").toLowerCase() === "processed" || String(data.refundCreditStatus || "").toLowerCase() === "credited";
                   const isCredited = String(data.refundCreditStatus || "").toLowerCase() === "credited";
 
                   return (
-                    <>
-                      {/* Step 1: Processing */}
-                      <div className="flex gap-4">
-                        <div className="relative flex flex-col items-center">
-                          <div className="w-3 h-3 rounded-full bg-emerald-500 mt-0.5"></div>
-                          <div className={`w-0.5 h-12 my-1 ${isProcessed ? "bg-emerald-200" : "bg-gray-200"}`}></div>
-                        </div>
-                        <div className="pb-6">
-                          <p className="text-sm font-medium text-gray-900">Refund processing</p>
-                          <p className="text-xs text-gray-500 mt-1">Gateway has received the refund request.</p>
-                        </div>
-                      </div>
-
-                      {/* Step 2: Processed */}
-                      <div className="flex gap-4">
-                        <div className="relative flex flex-col items-center">
-                          <div className={`w-3 h-3 rounded-full mt-0.5 ${isProcessed ? "bg-emerald-500" : "bg-gray-200 border-2 border-gray-300 bg-white"}`}></div>
-                          <div className={`w-0.5 h-12 my-1 ${isCredited ? "bg-emerald-200" : isProcessed ? "bg-gray-200" : "bg-transparent"}`}></div>
-                        </div>
-                        <div className="pb-6">
-                          <p className={`text-sm font-medium ${isProcessed ? "text-gray-900" : "text-gray-400"}`}>Refund processed</p>
-                          <p className={`text-xs mt-1 ${isProcessed ? "text-gray-600" : "text-gray-400"}`}>
-                            {isProcessed ? "Gateway has processed the refund. Sent to bank." : "Pending gateway processing."}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Step 3: Credited */}
-                      <div className="flex gap-4">
+                    <div className="flex items-center justify-between bg-slate-50 rounded-xl p-4 border border-slate-100">
+                      <div className="flex items-center gap-6">
                         <div className="flex flex-col items-center">
-                          <div className={`w-3 h-3 rounded-full mt-0.5 ${isCredited ? "bg-emerald-500" : "bg-gray-200 border-2 border-gray-300 bg-white"}`}></div>
+                           <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
+                           <div className={`w-0.5 h-4 my-1 ${isProcessed ? "bg-emerald-200" : "bg-slate-200"}`}></div>
+                           <div className={`w-2 h-2 rounded-full ${isProcessed ? "bg-emerald-500" : "bg-slate-200"}`}></div>
                         </div>
-                        <div>
-                          <p className={`text-sm font-medium ${isCredited ? "text-emerald-700" : "text-gray-400"}`}>
-                            {isCredited ? "Credited to Bank Account" : "Pending Bank Credit"}
-                          </p>
-                          <p className={`text-xs mt-1 ${isCredited ? "text-emerald-600 font-medium" : "text-gray-500"}`}>
-                            {isCredited 
-                              ? "Amount has been successfully credited to the customer's bank account." 
-                              : isProcessed 
-                                ? "Amount will be credited within 5-7 working days."
-                                : "Awaiting processing."}
-                          </p>
+                        <div className="space-y-3">
+                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Live Tracking</p>
+                           <div className="flex items-center gap-2">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isProcessed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
+                                 {isProcessed ? "Gateway Success" : "Gateway Processing"}
+                              </span>
+                              {isCredited && (
+                                <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold uppercase">
+                                   Bank Credited
+                                </span>
+                              )}
+                           </div>
                         </div>
                       </div>
-                    </>
+                    </div>
                   );
                 })()}
               </div>
