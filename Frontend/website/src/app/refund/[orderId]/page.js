@@ -537,18 +537,30 @@ export default function RefundPage() {
                                 </div>
                                 <div className="border border-gray-200 rounded-lg p-4 bg-white shadow-xs">
                                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Bank Reference (RRN / ARN)</p>
-                                    <div className="space-y-1">
-                                        <p className="font-mono text-xs text-emerald-600 font-bold break-all">
-                                            RRN: {rrn}
-                                        </p>
-                                        {order.paymentRRN && order.paymentRRN !== rrn && (
-                                            <p className="font-mono text-[9px] text-gray-500 font-bold break-all">
-                                                (Orig Payment RRN: {order.paymentRRN})
+                                    <div className="space-y-1.5">
+                                        {/* Prioritize the one likely in SMS */}
+                                        <div className="flex flex-col">
+                                            <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tight">Bank Ref (For SMS Match)</p>
+                                            <p className="font-mono text-xs text-emerald-600 font-bold break-all">
+                                                {order.paymentRRN || rrn}
                                             </p>
+                                        </div>
+
+                                        {order.paymentRRN && order.paymentRRN !== rrn && (
+                                            <div className="flex flex-col border-t border-gray-50 pt-1">
+                                                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tight">Gateway Ref</p>
+                                                <p className="font-mono text-[10px] text-gray-500 font-bold break-all">
+                                                    {rrn}
+                                                </p>
+                                            </div>
                                         )}
-                                        <p className="font-mono text-xs text-indigo-600 font-bold break-all">
-                                            ARN: {arn}
-                                        </p>
+
+                                        <div className="flex flex-col border-t border-gray-50 pt-1">
+                                            <p className="text-[9px] text-gray-400 font-bold uppercase tracking-tight">Bank ARN</p>
+                                            <p className="font-mono text-[10px] text-indigo-600 font-bold break-all">
+                                                {arn}
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -774,14 +786,14 @@ export default function RefundPage() {
                                                                                     </p>
                                                                                     {(item.bankRRN || item.bankARN || order.bankRRN || order.bankARN || item.paymentRRN || order.paymentRRN) && (
                                                                                         <div className="mt-1 space-y-0.5">
-                                                                                            {(item.bankRRN || order.bankRRN) && (
-                                                                                                <p className="text-[8px] text-teal-600 font-black">
-                                                                                                    Bank RRN: {item.bankRRN || order.bankRRN}
-                                                                                                </p>
-                                                                                            )}
                                                                                             {(item.paymentRRN || order.paymentRRN) && (
                                                                                                 <p className="text-[8px] text-gray-500 font-bold">
-                                                                                                    Orig Payment RRN: {item.paymentRRN || order.paymentRRN}
+                                                                                                    Bank Ref (SMS Match): {item.paymentRRN || order.paymentRRN}
+                                                                                                </p>
+                                                                                            )}
+                                                                                            {(item.bankRRN || order.bankRRN) && (item.bankRRN || order.bankRRN) !== (item.paymentRRN || order.paymentRRN) && (
+                                                                                                <p className="text-[8px] text-teal-600 font-black">
+                                                                                                    Gateway Ref: {item.bankRRN || order.bankRRN}
                                                                                                 </p>
                                                                                             )}
                                                                                             {(item.bankARN || order.bankARN) && (
