@@ -55,7 +55,7 @@ const validateRefundEligibility = async (order) => {
   const paymentMethod = String(order.paymentMethod || "").toLowerCase();
 
   // Check payment status
-  if (!["paid", "partially_refunded", "refund_pending"].includes(paymentStatus)) {
+  if (!["paid", "partially_refunded", "refund_pending", "refunded"].includes(paymentStatus)) {
     errors.push({
       code: "INVALID_PAYMENT_STATUS",
       message: `Cannot refund order with paymentStatus: ${order.paymentStatus}`,

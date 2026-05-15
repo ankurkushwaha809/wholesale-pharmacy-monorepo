@@ -264,7 +264,7 @@ const orderSchema = new mongoose.Schema(
     },
     refundStatus: {
       type: String,
-      enum: ["none", "pending", "processing", "completed", "failed"],
+      enum: ["none", "pending", "processing", "partial", "completed", "failed"],
       default: "none",
     },
     refundExpectedCreditStartDate: { type: Date, default: null },
