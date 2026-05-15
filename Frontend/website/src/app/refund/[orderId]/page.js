@@ -283,11 +283,9 @@ export default function RefundPage() {
 
 
     const paymentId = order?.razorpayPaymentId || "N/A";
-    const rrnValue = order?.bankRRN || order?.razorpayRRN || order?.razorpayRefund?.acquirer_data?.rrn || order?.razorpayRefundReceipt || order?.razorpayRefundReference || order?.razorpayData?.refunds?.[0]?.receipt;
+    const rrnValue = order?.bankRRN || order?.bankARN || order?.razorpayRRN || order?.razorpayRefund?.acquirer_data?.rrn || order?.razorpayRefund?.acquirer_data?.arn;
     const rrn = rrnValue || (isWalletOnly ? '-' : 'Awaiting Bank Settlement');
-    
-    // Live data from backend sync
-    const razorpayData = order?.razorpayRefund || null;
+    const arn = order?.bankARN || order?.razorpayRefund?.acquirer_data?.arn || '-';
 
     const timeline = [
 
@@ -534,10 +532,10 @@ export default function RefundPage() {
                                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Bank Reference (RRN / ARN)</p>
                                     <div className="space-y-1">
                                         <p className="font-mono text-xs text-emerald-600 font-bold break-all">
-                                            RRN: {order.bankRRN || '-'}
+                                            RRN: {rrn}
                                         </p>
                                         <p className="font-mono text-xs text-indigo-600 font-bold break-all">
-                                            ARN: {order.bankARN || '-'}
+                                            ARN: {arn}
                                         </p>
                                     </div>
                                 </div>
