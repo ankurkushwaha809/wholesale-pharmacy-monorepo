@@ -221,7 +221,13 @@ const WalletPaymentSection = ({
                </button>
             </div>
             <p className="text-[10px] text-teal-600 mt-2 italic font-medium">
-               Pending Cancellation Refund: ₹{Math.max(0, (order.items || []).filter(i => String(i.status).toUpperCase() === 'CANCELLED').reduce((s, i) => s + ((i.price || 0) * (i.quantity || 1)), 0) - (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0))).toFixed(2)}
+               Pending Cancellation Refund: ₹{(() => {
+                  const allItems = [...(order.items || []), ...(order.cartItems || [])];
+                  const cancelledSum = allItems
+                    .filter(i => String(i.status).toUpperCase() === 'CANCELLED' || i.isCancelled)
+                    .reduce((s, i) => s + (Number(i.lineTotal || (Number(i.price || 0) * (i.quantity || 1)))), 0);
+                  return Math.max(0, cancelledSum - (Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0))).toFixed(2);
+               })()}
             </p>
          </div>
       )}
@@ -253,7 +259,13 @@ const WalletPaymentSection = ({
              <div className="text-red-400 break-all">{order.refundError || "NO ERROR"}</div>
              <div className="text-emerald-500 font-bold border-t border-gray-800 mt-2 pt-2">Cancelled Sum:</div>
              <div className="text-emerald-400 font-bold border-t border-gray-800 mt-2 pt-2">
-                ₹{(order.items || []).filter(i => String(i.status).toUpperCase() === 'CANCELLED').reduce((s, i) => s + ((i.price || 0) * (i.quantity || 1)), 0).toFixed(2)}
+                ₹{(() => {
+                   const allItems = [...(order.items || []), ...(order.cartItems || [])];
+                   return allItems
+                     .filter(i => String(i.status).toUpperCase() === 'CANCELLED' || i.isCancelled)
+                     .reduce((s, i) => s + (Number(i.lineTotal || (Number(i.price || 0) * (i.quantity || 1)))), 0)
+                     .toFixed(2);
+                })()}
              </div>
              <div className="text-gray-500">Refunded Total:</div>
              <div className="text-white">₹{(Number(order.walletAmountRefunded || 0) + Number(order.razorpayAmountRefunded || 0)).toFixed(2)}</div>

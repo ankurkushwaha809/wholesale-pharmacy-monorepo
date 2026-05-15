@@ -2867,8 +2867,8 @@ export const cancelMyOrderItem = async (req, res) => {
         
         const updatedOrder = await processRefundInternal(
           order,
-          req.user?._id || order.user?._id || order.user, // userId
-          null, // No adminId (user is doing it)
+          order.user?._id || order.user, // userId (always original owner)
+          req.user?._id, // adminId (the one performing the action)
           req.headers,
           req.ip,
           previousStatus,
@@ -3399,10 +3399,13 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
 
   try {
     const status = String(lockedOrder.status || "").toUpperCase();
-    if (status !== "CANCELLED" && customRefundAmount === null) {
+    const hasCancelledItems = (lockedOrder.items || []).some(i => i.isCancelled || String(i.status).toUpperCase() === 'CANCELLED') || 
+                             (lockedOrder.cartItems || []).some(i => i.isCancelled || String(i.status).toUpperCase() === 'CANCELLED');
+
+    if (status !== "CANCELLED" && !hasCancelledItems && customRefundAmount === null) {
       throw {
         code: "ORDER_NOT_CANCELLED",
-        message: "Only cancelled orders can be refunded.",
+        message: "Only orders with cancelled items can be refunded.",
       };
     }
 
@@ -3458,16 +3461,33 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     const force = Boolean(adminId);
     
     // Calculate how much should actually be refunded based on cancelled items
-    const cancelledItemsTotal = (lockedOrder.items || [])
-      .filter(item => String(item.status).toUpperCase() === 'CANCELLED')
-      .reduce((sum, item) => sum + roundCurrency((item.price || 0) * (item.quantity || 1)), 0);
+    // Use both items and cartItems if they exist to handle all order versions
+    const allItems = [
+      ...(lockedOrder.items || []),
+      ...(lockedOrder.cartItems || [])
+    ];
+    
+    const cancelledItemsTotal = allItems
+      .filter(item => {
+        const s = String(item.status || "").toUpperCase();
+        return (s === 'CANCELLED' || s === 'REFUNDED' || s === 'RETURNED' || item.isCancelled);
+      })
+      .reduce((sum, item) => {
+        const val = Number(item.lineTotal || (Number(item.price || 0) * (item.quantity || 1)));
+        return sum + roundCurrency(val);
+      }, 0);
     
     const isFullOrderCancelled = String(lockedOrder.status).toUpperCase() === 'CANCELLED';
     
-    // Limit for the refund: If full order is cancelled, limit is totalPaid. 
-    // If not, limit is the sum of cancelled items.
-    const refundLimit = isFullOrderCancelled ? totalPaid : roundCurrency(cancelledItemsTotal);
+    // Limit for the refund
+    let refundLimit = isFullOrderCancelled ? totalPaid : roundCurrency(cancelledItemsTotal);
     
+    // SAFETY: If admin is forcing this, and there is still bank pool left, 
+    // we should at least allow refunding up to the remaining bank pool if it's a split order.
+    if (force && refundLimit <= 0 && originalRazorpay > 0) {
+        refundLimit = totalPaid; // Allow full pool access for admin
+    }
+
     const currentTotalRefunded = roundCurrency((lockedOrder.walletAmountRefunded || 0) + (lockedOrder.razorpayAmountRefunded || 0));
     const remainingToRefund = Math.max(0, roundCurrency(refundLimit - currentTotalRefunded));
 

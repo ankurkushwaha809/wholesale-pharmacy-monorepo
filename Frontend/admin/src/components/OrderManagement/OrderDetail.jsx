@@ -406,8 +406,10 @@ const OrderDetail = () => {
                 const refundLifecycle = getRefundLifecycle(order);
     const isRefundProcessing = String(order.refundStatus || "").toLowerCase() === "processing";
     const walletDone = order.walletRefunded || String(order.refundId || "").startsWith("WALLET-");
+    const hasCancelledItems = (order.items || []).some(i => i.isCancelled || String(i.status).toUpperCase() === 'CANCELLED') || 
+                             (order.cartItems || []).some(i => i.isCancelled || String(i.status).toUpperCase() === 'CANCELLED');
     const canProcessRefund =
-        String(order.status || "").toUpperCase() === "CANCELLED" &&
+        (String(order.status || "").toUpperCase() === "CANCELLED" || hasCancelledItems) &&
         ["refund_pending", "paid"].includes(normalizedPaymentStatus) &&
         !isRefundProcessing;
     const statusOptions = getAllowedStatusOptions(order.status);
