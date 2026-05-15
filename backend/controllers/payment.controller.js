@@ -3770,7 +3770,9 @@ export const processOrderRefund = async (req, res) => {
     const status = String(order.status || "").toUpperCase();
     const pStatus = String(order.paymentStatus || "").toLowerCase();
     
-    if (status !== "CANCELLED" && pStatus !== "refund_pending" && pStatus !== "paid") {
+    if (status !== "CANCELLED" && pStatus !== "refund_pending" && pStatus !== "paid" && pStatus !== "refunded") {
+      order.refundInProgress = false;
+      await order.save();
       return res.status(400).json({
         message: "This order status does not allow refunds.",
         code: "ORDER_NOT_CANCELLED",
