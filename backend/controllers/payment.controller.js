@@ -3520,22 +3520,37 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     const currentBankRefunded = Number(lockedOrder.razorpayAmountRefunded || 0);
     const remainingBankPool = Math.max(0, roundCurrency(originalRazorpay - currentBankRefunded));
 
-    console.log(`[REFUND_CORE_DEBUG] Remaining Pool: Bank=${remainingBankPool}, Wallet=${remainingWalletPool}`);
+    // 1. Check available pools
+    const currentWalletRefunded = Number(lockedOrder.walletAmountRefunded || 0);
+    const remainingWalletPool = Math.max(0, roundCurrency(originalWallet - currentWalletRefunded));
+    
+    const currentBankRefunded = Number(lockedOrder.razorpayAmountRefunded || 0);
+    const remainingBankPool = Math.max(0, roundCurrency(originalRazorpay - currentBankRefunded));
 
-    // 2. Allocate to Bank First (AS PER USER REQUIREMENT)
+    console.log(`[REFUND_CORE_DEBUG] Pool Status: BankRemaining=${remainingBankPool}, WalletRemaining=${remainingWalletPool}`);
+
+    // Adjust refundToDistribute if it's too high (Safeguard)
+    const maxRemainingTotal = roundCurrency(remainingBankPool + remainingWalletPool);
+    if (refundToDistribute > maxRemainingTotal) {
+        console.warn(`[REFUND_CORE_DEBUG] Requested refund ${refundToDistribute} exceeds remaining pool ${maxRemainingTotal}. Capping.`);
+        refundToDistribute = maxRemainingTotal;
+    }
+
+    // 2. Allocate to Bank First (AS PER USER REQUIREMENT: BANK MONEY RETURNS TO BANK ANYHOW)
     gatewayRefundAmount = Math.min(refundToDistribute, remainingBankPool);
     console.log(`[REFUND_CORE_DEBUG] Allocated to Bank: ${gatewayRefundAmount}`);
     
     // 3. Allocate remainder to Wallet
-    finalWalletRefund = roundCurrency(refundToDistribute - gatewayRefundAmount);
-    console.log(`[REFUND_CORE_DEBUG] Allocated to Wallet: ${finalWalletRefund}`);
+    finalWalletRefund = roundCurrency(Math.max(0, refundToDistribute - gatewayRefundAmount));
+    console.log(`[REFUND_CORE_DEBUG] Preliminary Wallet Allocation: ${finalWalletRefund}`);
     
     // Safety check for wallet pool
     if (finalWalletRefund > remainingWalletPool) {
+        console.warn(`[REFUND_CORE_DEBUG] Wallet allocation ${finalWalletRefund} exceeds pool ${remainingWalletPool}. Capping.`);
         finalWalletRefund = remainingWalletPool;
     }
 
-    console.log(`[REFUND_PROCESS] Bank-First Allocation: Total=${refundToDistribute}, BankAlloc=${gatewayRefundAmount}, WalletAlloc=${finalWalletRefund}`);
+    console.log(`[REFUND_PROCESS] Final Bank-First Split: Total=${refundToDistribute}, Bank=${gatewayRefundAmount}, Wallet=${finalWalletRefund}`);
 
     // RAZORPAY SAFEGUARD: Razorpay does not allow refunds less than ₹1.
     // If the remaining bank portion is < ₹1, we shift it to the wallet to prevent failure.
@@ -3546,6 +3561,7 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     }
 
     if (deductionAmount > 0) {
+      console.log(`[REFUND_PROCESS] Applying deduction of ${deductionAmount}`);
       // Deduct from gateway first (to save fees), then wallet
       if (gatewayRefundAmount >= deductionAmount) {
         gatewayRefundAmount = roundCurrency(gatewayRefundAmount - deductionAmount);
@@ -3559,19 +3575,12 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
     let paymentIdForRefund = String(lockedOrder.razorpayPaymentId || "").trim();
 
     if (!paymentIdForRefund && (String(lockedOrder.paymentMethod || "").toUpperCase() === "ONLINE" || String(lockedOrder.paymentMethod || "").toUpperCase() === "SPLIT" || Number(lockedOrder.razorpayAmount || 0) > 0)) {
+      console.log(`[REFUND_PROCESS] Payment ID missing, attempting to resolve from Razorpay...`);
       const resolved = await resolveRazorpayPaymentForRefund(lockedOrder);
       if (resolved.paymentId) {
         paymentIdForRefund = resolved.paymentId;
         lockedOrder.razorpayPaymentId = resolved.paymentId;
       }
-    }
-
-    // Safeguard: Razorpay doesn't allow refunds < ₹1. 
-    // If the allocated bank portion is too small, shift it to wallet to prevent gateway errors.
-    if (gatewayRefundAmount > 0 && gatewayRefundAmount < 1) {
-      console.log(`[REFUND_SAFEGUARD] Gateway amount ${gatewayRefundAmount} is less than ₹1. Shifting to wallet for order ${lockedOrder._id}`);
-      finalWalletRefund = roundCurrency(finalWalletRefund + gatewayRefundAmount);
-      gatewayRefundAmount = 0;
     }
 
     const paymentMethodUpper = String(lockedOrder.paymentMethod || "").toUpperCase();
@@ -3586,6 +3595,7 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
 
     // --- PHASE 1: WALLET REFUND ---
     if (finalWalletRefund > 0) {
+      console.log(`[REFUND_PROCESS] Initiating Wallet Refund for ${finalWalletRefund}`);
       try {
         const walletCredit = await creditWalletRefund({
           order: lockedOrder,
@@ -3600,8 +3610,14 @@ export const processRefundInternal = async (order, userId, adminId, headers, ip,
             lockedOrder.walletRefunded = true;
         }
         await lockedOrder.save();
+        console.log(`[REFUND_PROCESS] Wallet Refund SUCCESS: ${refundedToWallet}`);
       } catch (walletErr) {
-        console.error("[REFUND_PROCESS] Wallet refund failed:", walletErr);
+        console.error("[REFUND_PROCESS] Wallet refund failed FATAL:", walletErr);
+        // CRITICAL: If wallet fails, we must NOT continue to bank refund as it creates messy partial states
+        lockedOrder.refundInProgress = false;
+        lockedOrder.refundError = `Wallet Refund Failed: ${walletErr.message}`;
+        await lockedOrder.save();
+        throw new Error(`Wallet refund failed: ${walletErr.message}`);
       }
     }
 
