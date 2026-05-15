@@ -283,9 +283,14 @@ export default function RefundPage() {
 
 
     const paymentId = order?.razorpayPaymentId || "N/A";
-    const rrnValue = order?.bankRRN || order?.bankARN || order?.razorpayRRN || order?.razorpayRefund?.acquirer_data?.rrn || order?.razorpayRefund?.acquirer_data?.arn;
+    
+    // Find first available RRN/ARN from items if top level is missing
+    const firstItemRRN = order?.items?.find(i => i.bankRRN)?.bankRRN;
+    const firstItemARN = order?.items?.find(i => i.bankARN)?.bankARN;
+
+    const rrnValue = order?.bankRRN || firstItemRRN || order?.bankARN || firstItemARN || order?.razorpayRRN || order?.razorpayRefund?.acquirer_data?.rrn || order?.razorpayRefund?.acquirer_data?.arn;
     const rrn = rrnValue || (isWalletOnly ? '-' : 'Awaiting Bank Settlement');
-    const arn = order?.bankARN || order?.razorpayRefund?.acquirer_data?.arn || '-';
+    const arn = order?.bankARN || firstItemARN || order?.razorpayRefund?.acquirer_data?.arn || '-';
     const razorpayData = order?.razorpayRefund || null;
 
     const timeline = [
