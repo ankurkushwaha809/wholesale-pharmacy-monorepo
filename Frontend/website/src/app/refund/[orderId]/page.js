@@ -638,14 +638,24 @@ export default function RefundPage() {
                                             let remainingWallet = Math.max(0, Number(order?.walletAmountRefunded || 0) - recordedWallet);
 
                                             // Pre-calculate display amounts with support for both old and new field names
-                                            const itemRefundDetails = (cancelledItems || []).map(item => ({
-                                                ...item,
-                                                itemTotal: Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))),
-                                                displayBank: Number(item.refundGatewayAmount || item.razorpayAmountRefunded || 0),
-                                                displayWallet: Number(item.refundWalletAmount || item.walletAmountRefunded || 0),
-                                                specificRefundId: item.refundId || order?.razorpayRefundId || order?.refundId || 'Processing...',
-                                                specificDate: formatIndianDateTime(item.refundAt || order?.refundAt || order?.updatedAt || new Date())
-                                            }));
+                                            const itemRefundDetails = (cancelledItems || []).map(item => {
+                                                const dBank = Number(item.refundGatewayAmount || item.razorpayAmountRefunded || 0);
+                                                const dWallet = Number(item.refundWalletAmount || item.walletAmountRefunded || 0);
+                                                const itemTotal = Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1)));
+                                                
+                                                // Robust fallback: If item has no details but order has, and it's the only item or matching total
+                                                const fallbackBank = (dBank === 0 && dWallet === 0 && cancelledItems.length === 1) ? Number(order?.razorpayAmountRefunded || 0) : 0;
+                                                const fallbackWallet = (dBank === 0 && dWallet === 0 && cancelledItems.length === 1) ? Number(order?.walletAmountRefunded || 0) : 0;
+
+                                                return {
+                                                    ...item,
+                                                    itemTotal,
+                                                    displayBank: dBank || fallbackBank,
+                                                    displayWallet: dWallet || fallbackWallet,
+                                                    specificRefundId: item.refundId || order?.razorpayRefundId || order?.refundId || 'Processing...',
+                                                    specificDate: formatIndianDateTime(item.refundAt || order?.refundAt || order?.updatedAt || new Date())
+                                                };
+                                            });
 
                                             // Allocate remaining pools from BOTTOM to TOP (matching historical cancellation sequence)
                                             for (let i = itemRefundDetails.length - 1; i >= 0; i--) {
