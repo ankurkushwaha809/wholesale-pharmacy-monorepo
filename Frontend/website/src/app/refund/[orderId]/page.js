@@ -652,6 +652,8 @@ export default function RefundPage() {
                                                 }
                                             }
 
+                                            const totalPaid = (Number(order?.walletAmount || 0) + Number(order?.razorpayAmount || 0));
+
                                             return (
                                                 <div key={idx} className="px-5 py-4 flex items-start gap-4">
                                                     <div className="h-8 w-8 rounded-lg bg-red-100 flex items-center justify-center shrink-0 mt-0.5">
