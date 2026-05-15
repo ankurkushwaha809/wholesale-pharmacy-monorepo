@@ -345,7 +345,7 @@ export default function RefundPage() {
                 ? (
                     <div className="space-y-1">
                         <p className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded inline-block">Refunded via Razorpay Secure. Refund ID: ${order?.razorpayRefundId || order?.refundId || 'Processing'}</p>
-                        <p>Funds released to original payment mode. Banks usually take 5-7 working days. Expected by {order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 days'}.</p>
+                        <p>Money has been successfully sent to your bank from our side via Razorpay. Settlement typically takes 5-7 working days to reflect in your account. Expected by {order?.refundEstimatedCompletionDate ? formatIndianDateTime(order.refundEstimatedCompletionDate).split(',')[0] : '5-7 days'}.</p>
                     </div>
                 )
                 : 'Usually takes 3-5 working days to process',
@@ -757,7 +757,7 @@ export default function RefundPage() {
                                                                                 <div>
                                                                                     <p className="text-[10px] font-black text-gray-900 uppercase">Money Sent to Bank</p>
                                                                                     <p className="text-[8px] text-emerald-600 font-black bg-emerald-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Refunded via Razorpay Secure. Refund ID: ${order?.razorpayRefundId || order?.refundId || 'Processing'}</p>
-                                                                                    <p className="text-[8px] text-gray-400 font-medium mt-1">Expected by {formatIndianDateTime(new Date(new Date(order?.refundAt || order?.updatedAt || Date.now()).getTime() + 7 * 24 * 60 * 60 * 1000)).split(',')[0]}</p>
+                                                                                    <p className="text-[8px] text-gray-400 font-medium mt-1">Sent to bank. Settlement takes 5-7 working days. Expected by {formatIndianDateTime(new Date(new Date(order?.refundAt || order?.updatedAt || Date.now()).getTime() + 7 * 24 * 60 * 60 * 1000)).split(',')[0]}</p>
                                                                                 </div>
                                                                             </div>
                                                                         </div>
