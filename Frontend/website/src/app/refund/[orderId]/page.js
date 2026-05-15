@@ -649,15 +649,16 @@ export default function RefundPage() {
                                                 recordedWallet += Number(it.refundWalletAmount || it.walletAmountRefunded || 0);
                                             });
 
-                                            let remainingBank = Math.max(0, Number(order?.razorpayAmount || 0) - recordedBank);
-                                            let remainingWallet = Math.max(0, Number(order?.walletAmount || 0) - recordedWallet);
+                                            let remainingBank = Math.max(0, Number(order?.razorpayAmountRefunded || 0) - recordedBank);
+                                            let remainingWallet = Math.max(0, Number(order?.walletAmountRefunded || 0) - recordedWallet);
 
                                             // Pre-calculate display amounts with support for both old and new field names
                                             const itemRefundDetails = (cancelledItems || []).map(item => ({
                                                 ...item,
                                                 itemTotal: Number(item.lineTotal || (Number(item.price || 0) * Number(item.quantity || 1))),
                                                 displayBank: Number(item.refundGatewayAmount || item.razorpayAmountRefunded || 0),
-                                                displayWallet: Number(item.refundWalletAmount || item.walletAmountRefunded || 0)
+                                                displayWallet: Number(item.refundWalletAmount || item.walletAmountRefunded || 0),
+                                                specificRefundId: item.refundId || order?.razorpayRefundId || '-'
                                             }));
 
                                             // Allocate remaining pools from BOTTOM to TOP (matching historical cancellation sequence)
@@ -693,7 +694,7 @@ export default function RefundPage() {
                                                         {totalPaid > 0 && (
                                                             <div className="space-y-6 mt-4 pt-4 border-t border-gray-50">
                                                                 {/* Wallet Timeline Inline */}
-                                                                {displayWallet > 0 && (
+                                                                {displayWallet > 0.01 && (
                                                                     <div className="space-y-3">
                                                                         <div className="flex items-center gap-2">
                                                                             <span className="text-[10px] font-black uppercase tracking-widest text-purple-600">💜 Wallet Refund Status</span>
@@ -723,7 +724,7 @@ export default function RefundPage() {
                                                                 )}
 
                                                                 {/* Bank Timeline Inline */}
-                                                                {displayBank > 0 && (
+                                                                {displayBank > 0.01 && (
                                                                     <div className="space-y-3">
                                                                         <div className="flex items-center gap-2">
                                                                             <span className="text-[10px] font-black uppercase tracking-widest text-teal-600">🏦 Bank Transfer Status</span>
@@ -756,7 +757,7 @@ export default function RefundPage() {
                                                                                 </div>
                                                                                 <div>
                                                                                     <p className="text-[10px] font-black text-gray-900 uppercase">Money Sent to Bank</p>
-                                                                                    <p className="text-[8px] text-emerald-600 font-black bg-emerald-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Refunded via Razorpay Secure. Refund ID: ${order?.razorpayRefundId || order?.refundId || 'Processing'}</p>
+                                                                                    <p className="text-[8px] text-emerald-600 font-black bg-emerald-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Refunded via Razorpay Secure. Refund ID: {item.specificRefundId}</p>
                                                                                     <p className="text-[8px] text-gray-400 font-medium mt-1">Sent to bank. Settlement takes 5-7 working days. Expected by {formatIndianDateTime(new Date(new Date(order?.refundAt || order?.updatedAt || Date.now()).getTime() + 7 * 24 * 60 * 60 * 1000)).split(',')[0]}</p>
                                                                                 </div>
                                                                             </div>
