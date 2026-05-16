@@ -518,10 +518,12 @@ export default function Header() {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_88%_90%,rgba(14,165,233,0.24),transparent_48%)]" />
                 <Image
                   src="/Kure.png"
-                  width={170}
+                  width={140}
                   height={18}
                   alt="Kuremedi"
-                  className="relative h-auto w-30 drop-shadow-[0_1px_0_rgba(255,255,255,0.75)] md:w-38"
+                  priority
+                  loading="eager"
+                  className="relative h-auto w-24 drop-shadow-[0_1px_0_rgba(255,255,255,0.75)] md:w-38"
                 />
               </Link>
 
@@ -853,7 +855,7 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => setIsOrderHistoryOpen((prev) => !prev)}
-                  className="relative p-1.5 text-white/90 transition-colors hover:text-white"
+                  className="relative hidden p-1.5 text-white/90 transition-colors hover:text-white md:block"
                   aria-label="Open order history"
                   aria-expanded={isOrderHistoryOpen}
                 >
@@ -992,7 +994,7 @@ export default function Header() {
 
               <Link
                 href="/wishlist"
-                className="relative p-1.5 text-white/90 transition-colors hover:text-white"
+                className="relative hidden p-1.5 text-white/90 transition-colors hover:text-white md:block"
                 aria-label="Wishlist"
               >
                 <Heart className="h-4.5 w-4.5" />
@@ -1056,7 +1058,7 @@ export default function Header() {
 
               <Link
                 href="/cart"
-                className="relative inline-flex items-center gap-1.5 p-1.5 text-[12px] font-semibold text-white transition-colors hover:text-sky-100"
+                className="relative hidden items-center gap-1.5 p-1.5 text-[12px] font-semibold text-white transition-colors hover:text-sky-100 md:inline-flex"
               >
                 <ShoppingCart className="h-4.5 w-4.5" />
                 {cartCount > 0 && (

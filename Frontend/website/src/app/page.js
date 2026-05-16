@@ -439,13 +439,12 @@ const HomePage = () => {
 
                   {slide.title || slide.subtitle || slide.ctaText ? (
                     <div
-                      className="pointer-events-none absolute z-20"
-                      style={{ top: "12%", left: "8%", width: "44%" }}
+                      className="pointer-events-none absolute z-20 px-6 md:px-0 top-[15%] left-0 w-full md:left-[8%] md:w-[44%] md:top-[12%]"
                     >
                       <div className="w-full max-w-[88vw] md:max-w-none">
                         {slide.title ? (
                           <p
-                            className="max-w-full whitespace-nowrap text-[18px] font-black uppercase leading-[1.02] tracking-tight md:text-[54px]"
+                            className="max-w-full whitespace-pre-wrap text-[24px] font-black uppercase leading-[1.1] tracking-tight md:whitespace-nowrap md:text-[54px]"
                             style={{
                               color: slide.textColor || "#ffffff",
                               textShadow: "0 3px 14px rgba(0,0,0,0.34)",
@@ -631,7 +630,7 @@ const HomePage = () => {
                   <Link
                     key={`brand-card-${index}`}
                     href={`/brands/${getBrandSlug(brand)}`}
-                    className="group flex min-w-44 shrink-0 items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_8px_16px_rgba(37,99,235,0.06)] md:min-w-52"
+                    className="group flex min-w-[10rem] shrink-0 items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_8px_16px_rgba(37,99,235,0.06)] md:min-w-52"
                   >
                     <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-100 group-hover:bg-blue-50 group-hover:ring-blue-100 transition-colors">
                       <img
