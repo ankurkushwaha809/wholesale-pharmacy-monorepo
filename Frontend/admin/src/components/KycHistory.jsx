@@ -31,7 +31,7 @@ const normalizeDocUrl = (url) => {
   if (!raw) return "";
   if (/^(https?:|blob:|data:)/i.test(raw)) return raw;
   const normalized = raw.replace(/\\/g, "/").replace(/^\/+/, "");
-  const base = "https://backend.kuremedi.com";
+  const base = "https://13.127.14.35";
   return normalized.startsWith("uploads/") ? `${base}/${normalized}` : `${base}/uploads/${normalized}`;
 };
 

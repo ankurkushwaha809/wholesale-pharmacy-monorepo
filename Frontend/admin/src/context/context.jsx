@@ -14,7 +14,7 @@ import {
 const BASE_URL = ADMIN_API_BASE_URL;
 const PRODUCT_UPLOAD_TIMEOUT_MS = 90000;
 const GENERAL_API_BASE_CANDIDATES = Array.from(
-  new Set([BASE_URL, "https://backend.kuremedi.com/api"]),
+  new Set([BASE_URL, "https://13.127.14.35/api"]),
 );
 const PRODUCT_UPLOAD_BASE_CANDIDATES = [BASE_URL];
 
@@ -124,7 +124,7 @@ if (!adminAxiosInterceptorAttached) {
     const requestUrl = String(nextConfig.url || "");
     const shouldAttachToken =
       requestUrl.includes("/api/") ||
-      requestUrl.includes("backend.kuremedi.com");
+      requestUrl.includes("13.127.14.35");
 
     if (!shouldAttachToken) {
       return nextConfig;

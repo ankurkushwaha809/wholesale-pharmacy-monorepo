@@ -4,7 +4,7 @@
 const isDevelopment = process.env.NODE_ENV !== "production";
 const defaultApiBase = isDevelopment
   ? "http://localhost:5000/api"
-  : "https://backend.kuremedi.com/api";
+  : "https://13.127.14.35/api";
 
 let API_BASE = process.env.NEXT_PUBLIC_API_URL || defaultApiBase;
 
@@ -17,16 +17,16 @@ if (isDevelopment && typeof window !== "undefined") {
 
 // Normalize common mistakes from env (like `https:/.kuremedi.com/api`)
 API_BASE = API_BASE.trim();
-API_BASE = API_BASE.replace("https:/.kuremedi.com", "https://backend.kuremedi.com");
-API_BASE = API_BASE.replace("https:/.kuremcdi.com", "https://backend.kuremedi.com");
-API_BASE = API_BASE.replace("api.kuremedi.com", "backend.kuremedi.com");
-API_BASE = API_BASE.replace("backend.kuremcdi.com", "backend.kuremedi.com"); // Fix typo variant
+API_BASE = API_BASE.replace("https:/.kuremedi.com", "https://13.127.14.35");
+API_BASE = API_BASE.replace("https:/.kuremcdi.com", "https://13.127.14.35");
+API_BASE = API_BASE.replace("api.kuremedi.com", "13.127.14.35");
+API_BASE = API_BASE.replace("backend.kuremcdi.com", "13.127.14.35"); // Fix typo variant
 // Force HTTPS for public backend host to avoid mixed-content failures on HTTPS website.
-API_BASE = API_BASE.replace(/^http:\/\/backend\.kuremedi\.com/i, "https://backend.kuremedi.com");
+API_BASE = API_BASE.replace(/^http:\/\/backend\.kuremedi\.com/i, "https://13.127.14.35");
 
 // Protect production builds from misconfigured env values like localhost API.
 if (!isDevelopment && /https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(API_BASE)) {
-  API_BASE = "https://backend.kuremedi.com/api";
+  API_BASE = "https://13.127.14.35/api";
 }
 
 // Ensure API path consistently ends with /api
@@ -36,7 +36,7 @@ if (!/\/api\/?$/i.test(API_BASE)) {
 
 export const API_BASE_URL = API_BASE;
 const LOCAL_API_BASE = "http://localhost:5000/api";
-const REMOTE_API_BASE = "https://backend.kuremedi.com/api";
+const REMOTE_API_BASE = "https://13.127.14.35/api";
 const BROWSER_SAME_ORIGIN_API_BASE =
   typeof window !== "undefined" ? `${window.location.origin}/api` : null;
 const isLocalHostBase = (value) => /localhost|127\.0\.0\.1/i.test(String(value || ""));
@@ -62,4 +62,4 @@ export const API_UPLOAD_BASE =
   (API_BASE_URL.startsWith("/")
     ? API_BASE_URL.replace(/\/api\/?$/, "") || "/"
     : API_BASE_URL.replace(/\/api\/?$/, "")) ||
-  (isDevelopment ? "http://localhost:5000" : "https://backend.kuremedi.com");
+  (isDevelopment ? "http://localhost:5000" : "https://13.127.14.35");
