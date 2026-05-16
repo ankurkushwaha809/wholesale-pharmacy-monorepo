@@ -66,6 +66,7 @@ const allowedOrigins = [
   "https://admin.kuremedi.com",
   "https://admin.kuremcdi.com",
   "https://13.201.235.76",
+  "http://13.201.235.76:3008",
   "https://13.127.14.35",
   "http://localhost:3000",
   "http://localhost:3001",
