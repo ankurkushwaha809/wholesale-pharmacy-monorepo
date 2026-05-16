@@ -15,7 +15,8 @@ import {
   Download, 
   ShieldCheck, 
   Zap, 
-  Star 
+  Star,
+  PackageCheck
 } from "lucide-react";
 import { useAppContext } from "@/context/context";
 import { KycBanner } from "@/components/KycBanner";
@@ -231,7 +232,6 @@ const HomePage = () => {
 
   // Fetch Data Incrementally
   useEffect(() => {
-    // 1. Banners
     getMarketingBanners()
       .then((bannerRes) => {
         const activeBanners = Array.isArray(bannerRes?.data)
@@ -261,7 +261,6 @@ const HomePage = () => {
       })
       .catch(() => setBannersLoading(false));
 
-    // 2. Categories
     getCategories()
       .then((catRes) => {
         const list = Array.isArray(catRes?.data)
@@ -274,7 +273,6 @@ const HomePage = () => {
       })
       .catch(() => setCategoriesLoading(false));
 
-    // 3. Brands
     getBrands()
       .then((brandRes) => {
         const list = Array.isArray(brandRes?.data)
@@ -288,7 +286,6 @@ const HomePage = () => {
       .catch(() => setBrandsLoading(false));
   }, [getCategories, getBrands, getMarketingBanners, getImageUrl]);
 
-  // 4. Initial & Filtered Products
   useEffect(() => {
     setProductsLoading(true);
     setProductPage(1);
@@ -314,7 +311,6 @@ const HomePage = () => {
       })
       .catch(() => setProductsLoading(false));
 
-    // 5. Best Selling Products
     getProducts({ limit: 10, sort: "bestseller" })
       .then((res) => {
         const list = Array.isArray(res?.products) ? res.products : Array.isArray(res) ? res : [];
@@ -413,10 +409,10 @@ const HomePage = () => {
     <div className="min-h-screen overflow-x-clip bg-slate-50">
       {/* 2. HERO BANNER */}
       {bannersLoading ? (
-        <section className="relative w-screen overflow-hidden left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] h-[40vh] md:h-[48vh] skeleton-shimmer" />
+        <section className="relative w-screen overflow-hidden left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] h-[220px] md:h-[480px] skeleton-shimmer" />
       ) : bannerSlides.length > 0 ? (
-        <section className="group relative w-screen overflow-hidden border-x border-b border-cyan-100/70 shadow-[0_14px_36px_rgba(7,59,118,0.18)] left-1/2 right-1/2 -ml-[50vw] -mr-[50vw]">
-          <div className="relative h-[40vh] min-h-64 md:h-[48vh] md:min-h-96">
+        <section className="group relative w-screen overflow-hidden left-1/2 right-1/2 -ml-[50vw] -mr-[50vw]">
+          <div className="relative h-[240px] md:h-[480px]">
             {bannerSlides.map((slide, i) => {
               const isActiveSlide = bannerIndex === i;
               const targetUrl = slide?.redirectUrl || "/products";
@@ -439,12 +435,12 @@ const HomePage = () => {
 
                   {slide.title || slide.subtitle || slide.ctaText ? (
                     <div
-                      className="pointer-events-none absolute z-20 px-6 md:px-0 top-[15%] left-0 w-full md:left-[8%] md:w-[44%] md:top-[12%]"
+                      className="pointer-events-none absolute inset-0 z-20 flex flex-col items-start justify-center px-6 md:block md:px-0 md:top-[12%] md:left-[8%] md:w-[44%]"
                     >
                       <div className="w-full max-w-[88vw] md:max-w-none">
                         {slide.title ? (
                           <p
-                            className="max-w-full whitespace-pre-wrap text-[24px] font-black uppercase leading-[1.1] tracking-tight md:whitespace-nowrap md:text-[54px]"
+                            className="max-w-full text-[24px] font-black uppercase leading-[1.05] tracking-tight md:whitespace-nowrap md:text-[54px]"
                             style={{
                               color: slide.textColor || "#ffffff",
                               textShadow: "0 3px 14px rgba(0,0,0,0.34)",
@@ -463,7 +459,7 @@ const HomePage = () => {
 
                         {slide.subtitle ? (
                           <p
-                            className="mt-3 max-w-[92%] text-[12px] font-semibold leading-relaxed md:text-[16px]"
+                            className="mt-2 max-w-[92%] line-clamp-2 text-[13px] font-medium leading-relaxed md:line-clamp-none md:mt-3 md:text-[16px]"
                             style={{
                               color: slide.subtitleColor || "#dbeafe",
                               textShadow: "0 3px 12px rgba(0,0,0,0.5)",
@@ -476,7 +472,7 @@ const HomePage = () => {
                         {slide.ctaText ? (
                           <Link
                             href={targetUrl}
-                            className="pointer-events-auto mt-3 inline-flex min-w-34 items-center justify-center rounded-lg px-4 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.09em] text-white md:mt-4 md:min-w-44 md:px-5 md:py-2 md:text-[10px]"
+                            className="pointer-events-auto mt-4 inline-flex min-w-34 items-center justify-center rounded-lg px-6 py-2.5 text-[12px] font-extrabold uppercase tracking-[0.05em] text-white md:mt-6 md:min-w-44 md:px-8 md:py-3 md:text-[14px]"
                             style={{
                               backgroundColor: slide.buttonColor || "#ff7d5d",
                             }}
@@ -498,7 +494,7 @@ const HomePage = () => {
                   type="button"
                   onClick={goToPrevBanner}
                   aria-label="Previous banner"
-                  className="absolute left-3 top-1/2 z-30 -translate-y-1/2 rounded-full border border-white/30 bg-slate-900/30 p-2 text-white backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-white hover:text-slate-800 md:left-5 md:p-2.5 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
+                  className="absolute left-3 top-1/2 z-30 hidden -translate-y-1/2 rounded-full border border-white/30 bg-slate-900/30 p-2 text-white backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-white hover:text-slate-800 md:block md:left-5 md:p-2.5 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -506,32 +502,19 @@ const HomePage = () => {
                   type="button"
                   onClick={goToNextBanner}
                   aria-label="Next banner"
-                  className="absolute right-3 top-1/2 z-30 -translate-y-1/2 rounded-full border border-white/30 bg-slate-900/30 p-2 text-white backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-white hover:text-slate-800 md:right-5 md:p-2.5 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
+                  className="absolute right-3 top-1/2 z-30 hidden -translate-y-1/2 rounded-full border border-white/30 bg-slate-900/30 p-2 text-white backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-white hover:text-slate-800 md:block md:right-5 md:p-2.5 md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
               </>
             ) : null}
           </div>
-
-          {bannerSlides.length > 1 ? (
-            <div className="absolute bottom-2.5 left-0 right-0 z-40 flex justify-center gap-1.5">
-              {bannerSlides.map((_, i) => (
-                <button
-                  key={`banner-dot-${i}`}
-                  onClick={() => setBannerIndex(i)}
-                  aria-label={`Go to banner ${i + 1}`}
-                  className={`rounded-full border border-white/50 transition-all ${bannerIndex === i ? "h-1.5 w-7 bg-white" : "h-1.5 w-1.5 bg-white/70 hover:bg-white"}`}
-                />
-              ))}
-            </div>
-          ) : null}
         </section>
       ) : null}
 
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 space-y-6 md:space-y-8">
+      <div className="mx-auto max-w-8xl space-y-6 px-4 pb-8 sm:px-6 lg:px-8 md:space-y-8">
         {/* --- 1. SEARCH HERO (Overlapping) --- */}
-        <div className="relative z-30 -mt-6 md:-mt-10 flex justify-center w-full">
+        <div className="relative z-30 -mt-6 flex justify-center w-full md:-mt-10">
           <div className="w-full max-w-4xl relative">
             <form
               onSubmit={handleQuickSearch}
@@ -655,7 +638,7 @@ const HomePage = () => {
         </section>
 
         {/* --- 3. CATEGORIES --- */}
-        <section className="pt-2">
+        <section className="pt-2" id="categories">
           <div className="flex justify-between items-center mb-6 px-1">
             <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
               Shop by Category
@@ -764,7 +747,7 @@ const HomePage = () => {
 
             {/* All Products Section */}
             <section ref={productsSectionRef} className="pt-8 border-t border-slate-100">
-              <div className="flex justify-between items-center mb-8">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
                   <h2 className="text-2xl font-bold text-slate-900">
                     {selectedCategory ? `${selectedCategory.name} Products` : "All Products"}
@@ -790,7 +773,7 @@ const HomePage = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
                 {products.map((product, idx) => {
                   const wished = isInWishlist?.(product._id);
                   const cartItem = cartItems.find(
@@ -799,48 +782,16 @@ const HomePage = () => {
                   const img = product?.productImages?.[0] || product?.image;
                   const discountPercent = product.discountPercent || 0;
 
-                  const handleAdd = async () => {
-                    if (!token) return (window.location.href = "/login");
-                    if (user?.kyc !== "APPROVED") {
-                      const msg = user?.kyc === "PENDING" 
-                        ? "KYC Under Review - Please wait for approval."
-                        : "Complete KYC to add to cart.";
-                      const title = user?.kyc === "PENDING" ? "Under Review" : "KYC Required";
-                      return showToast(msg, "info", title);
-                    }
-                    try {
-                      await addToCart(product._id, product.minOrderQty || 1);
-                      showToast("Added to cart");
-                    } catch (err) {
-                      showToast(
-                        err?.message || "Could not add to cart.",
-                        "error",
-                      );
-                    }
-                  };
-
                   return (
                     <ProductCard
-                      key={`all-products-${idx}`}
+                      key={`product-${product._id}-${idx}`}
                       product={product}
                       cartItem={cartItem}
                       wished={wished}
-                      onAdd={handleAdd}
+                      onAdd={addToCart}
                       onUpdateQty={updateCartQty}
-                      onToggleWishlist={() =>
-                        toggleWishlist?.({
-                          _id: product._id,
-                          name: product.productName,
-                          price: product.sellingPrice,
-                          image: getProductImageUrl(img),
-                          unit: product.packSize || "1 unit",
-                        })
-                      }
+                      onToggleWishlist={toggleWishlist}
                       imageUrl={getProductImageUrl(img)}
-                      showBadge={discountPercent > 0}
-                      badgeText={
-                        discountPercent > 0 ? `${discountPercent}% OFF` : ""
-                      }
                     />
                   );
                 })}
@@ -849,143 +800,94 @@ const HomePage = () => {
               {hasMoreProducts && (
                 <div
                   ref={loadMoreTriggerRef}
-                  className="mt-12 flex justify-center py-4"
+                  className="mt-12 flex justify-center py-8"
                 >
-                  {productsLoading ? (
-                    <MedicineLoading
-                      message="Loading more medicine..."
-                      className="py-6"
-                    />
-                  ) : (
-                    <div className="h-10" aria-hidden="true" />
-                  )}
+                  <MedicineLoading size="medium" />
                 </div>
               )}
             </section>
-
-            {/* --- 6. WHY CHOOSE US (Trust Section) --- */}
-            <section className="pt-12 pb-6 border-t border-slate-100">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                {[
-                  { icon: <ShieldCheck className="w-6 h-6" />, title: "100% Genuine", desc: "Quality products directly from top brands" },
-                  { icon: <Zap className="w-6 h-6" />, title: "Fast Delivery", desc: "Express shipping via Shiprocket" },
-                  { icon: <Star className="w-6 h-6" />, title: "Best Prices", desc: "Get top quality at unbeatable local prices" },
-                  { icon: <Smartphone className="w-6 h-6" />, title: "Secure Payments", desc: "Safe transactions via Razorpay" },
-                ].map((item, idx) => (
-                  <div key={`trust-${idx}`} className="flex flex-col items-center text-center p-4 rounded-2xl bg-white border border-slate-50 shadow-sm">
-                    <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
-                      {item.icon}
-                    </div>
-                    <h3 className="text-sm font-bold text-slate-800 mb-1">{item.title}</h3>
-                    <p className="text-[10px] text-slate-500 leading-relaxed px-2">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* --- 7. APP DOWNLOAD BANNER --- */}
-            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 p-8 md:p-12 text-white shadow-xl">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-              <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
-                <div className="max-w-xl text-center md:text-left">
-                  <h2 className="text-3xl md:text-4xl font-black mb-4 leading-tight">Order medicines from <br/><span className="text-blue-300">your phone.</span></h2>
-                  <p className="text-blue-100 mb-8 text-sm md:text-base font-medium opacity-90">Download the KureMedi app for exclusive bulk offers, real-time tracking, and one-click refills.</p>
-                  <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                    <Link href="https://play.google.com/store/apps/details?id=com.digimese.kuremedi" target="_blank" className="transition-transform hover:scale-105 active:scale-95">
-                      <img 
-                        src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" 
-                        alt="Get it on Google Play" 
-                        className="h-12 w-auto"
-                      />
-                    </Link>
-                    <div className="flex items-center gap-3 px-4 border-l border-white/20 ml-2">
-                      <div className="text-right">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Coming Soon</p>
-                        <p className="text-xs font-medium opacity-60">on Apple App Store</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="relative hidden lg:block">
-                   <div className="w-64 h-64 bg-blue-500/20 rounded-full blur-2xl absolute inset-0" />
-                   {/* Placeholder for Phone Mockup */}
-                   <div className="w-56 h-[400px] bg-slate-800 border-4 border-slate-700 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
-                      <div className="absolute top-0 left-0 right-0 h-6 bg-slate-900 flex justify-center items-end pb-1">
-                        <div className="w-16 h-1 rounded-full bg-slate-800" />
-                      </div>
-                      <div className="p-4 pt-10 space-y-4">
-                        <div className="h-3 w-2/3 bg-blue-500/30 rounded" />
-                        <div className="h-32 w-full bg-slate-700 rounded-xl" />
-                        <div className="space-y-2">
-                          <div className="h-2 w-full bg-slate-700 rounded" />
-                          <div className="h-2 w-5/6 bg-slate-700 rounded" />
-                        </div>
-                        <div className="h-8 w-full bg-blue-600 rounded-lg mt-8" />
-                      </div>
-                   </div>
-                </div>
-              </div>
-            </section>
-
-            {/* --- 8. WHOLESALE CONTENT SECTION (SEO Rich) --- */}
-            <section className="pt-16 pb-12 px-4 md:px-0 border-t border-slate-100 mt-8">
-              <div className="max-w-5xl mx-auto text-center space-y-8">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-widest">
-                  <Star className="w-3.5 h-3.5 fill-blue-600" />
-                  B2B Pharmaceutical Marketplace
-                </div>
-                <h2 className="text-3xl md:text-6xl font-black text-slate-900 leading-[1.1] tracking-tight">
-                  India's Trusted <span className="text-blue-600">Wholesale Pharma</span> Supply Partner
-                </h2>
-                <p className="text-lg md:text-xl text-slate-600 font-medium leading-relaxed max-w-4xl mx-auto">
-                  KureMedi is the ultimate destination for pharmacies and healthcare providers to <strong>bulk buy medicines</strong> online. We provide a seamless <strong>wholesale medicine supply chain</strong> with verified brands and factory-direct pricing.
-                </p>
-                
-                <div className="grid md:grid-cols-3 gap-10 pt-10">
-                  <div className="group space-y-4 p-6 rounded-3xl bg-white border border-slate-100 shadow-sm transition-all hover:shadow-xl hover:-translate-y-1">
-                    <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                      <Zap className="w-7 h-7 fill-emerald-600" />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-800">Bulk Discounts</h3>
-                    <p className="text-sm text-slate-500 leading-relaxed">Unlock massive savings with our <strong>wholesale medicine prices</strong>. Tier-based discounts for bulk procurement orders.</p>
-                  </div>
-                  
-                  <div className="group space-y-4 p-6 rounded-3xl bg-white border border-slate-100 shadow-sm transition-all hover:shadow-xl hover:-translate-y-1">
-                    <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                      <ShieldCheck className="w-7 h-7" />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-800">Direct Procurement</h3>
-                    <p className="text-sm text-slate-500 leading-relaxed">Source directly from <strong>top pharmaceutical brands</strong>. 100% authentic medicines for your retail pharmacy or clinic.</p>
-                  </div>
-                  
-                  <div className="group space-y-4 p-6 rounded-3xl bg-white border border-slate-100 shadow-sm transition-all hover:shadow-xl hover:-translate-y-1">
-                    <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                      <Download className="w-7 h-7" />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-800">Digital Supply Chain</h3>
-                    <p className="text-sm text-slate-500 leading-relaxed">Track your <strong>bulk medicine orders</strong> in real-time. Powered by advanced logistics for pan-India delivery.</p>
-                  </div>
-                </div>
-
-                <div className="pt-10 flex flex-wrap justify-center gap-4">
-                   <Link href="/products" className="px-8 py-4 bg-slate-900 text-white rounded-2xl font-bold hover:bg-slate-800 transition-all shadow-lg">
-                      Explore Wholesale Catalog
-                   </Link>
-                   <Link href="/brands" className="px-8 py-4 bg-white text-slate-900 border border-slate-200 rounded-2xl font-bold hover:bg-slate-50 transition-all">
-                      Shop by Brands
-                   </Link>
-                </div>
-              </div>
-            </section>
           </>
-
         )}
+
+        {/* --- 7. APP DOWNLOAD BANNER --- */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 p-8 md:p-12 text-white shadow-xl mt-8">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+            <div className="max-w-xl text-center md:text-left">
+              <h2 className="text-3xl md:text-4xl font-black mb-4 leading-tight">Order medicines from <br/><span className="text-blue-300">your phone.</span></h2>
+              <p className="text-blue-100 mb-8 text-sm md:text-base font-medium opacity-90">Download the KureMedi app for exclusive bulk offers, real-time tracking, and one-click refills.</p>
+              <div className="flex flex-wrap justify-center md:justify-start gap-4">
+                <Link href="https://play.google.com/store/apps/details?id=com.digimese.kuremedi" target="_blank" className="transition-transform hover:scale-105 active:scale-95">
+                  <img 
+                    src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" 
+                    alt="Get it on Google Play" 
+                    className="h-12 w-auto"
+                  />
+                </Link>
+                <div className="flex items-center gap-3 px-4 border-l border-white/20 ml-2">
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">Coming Soon</p>
+                    <p className="text-xs font-medium opacity-60">on Apple App Store</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="relative hidden lg:block">
+               <div className="w-64 h-64 bg-blue-500/20 rounded-full blur-2xl absolute inset-0" />
+               <div className="w-56 h-[400px] bg-slate-800 border-4 border-slate-700 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
+                  <div className="absolute top-0 left-0 right-0 h-6 bg-slate-900 flex justify-center items-end pb-1">
+                    <div className="w-16 h-1 rounded-full bg-slate-800" />
+                  </div>
+                  <div className="p-4 pt-10 space-y-4">
+                    <div className="h-3 w-2/3 bg-blue-500/30 rounded" />
+                    <div className="h-32 w-full bg-slate-700 rounded-xl" />
+                    <div className="space-y-2">
+                      <div className="h-2 w-full bg-slate-700 rounded" />
+                      <div className="h-2 w-5/6 bg-slate-700 rounded" />
+                    </div>
+                    <div className="h-8 w-full bg-blue-600 rounded-lg mt-8" />
+                  </div>
+               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* --- 8. WHOLESALE CONTENT SECTION (SEO Rich) --- */}
+        <section className="pt-16 pb-12 px-4 md:px-0 border-t border-slate-100 mt-8">
+          <div className="max-w-5xl mx-auto text-center space-y-8">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-widest">
+              <Star className="w-3.5 h-3.5 fill-blue-600" />
+              India's Trusted B2B Pharma Partner
+            </div>
+            <h2 className="text-4xl md:text-6xl font-black text-slate-900 leading-[1.1] tracking-tight">
+              Empowering Pharmacies <br/> with <span className="text-blue-600">Smart Procurement.</span>
+            </h2>
+            <p className="text-lg md:text-xl text-slate-600 font-medium leading-relaxed max-w-3xl mx-auto">
+              KureMedi is revolutionizing the pharmaceutical supply chain in India. We provide a seamless, transparent, and technology-driven platform for wholesale procurement, ensuring quality medicines reach every corner of the country.
+            </p>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-8">
+              {[
+                { label: "100% Genuine", sub: "Verified Sources", icon: ShieldCheck },
+                { label: "Express Delivery", sub: "Pan India Reach", icon: Zap },
+                { label: "Bulk Savings", sub: "Factory Prices", icon: Star },
+                { label: "Easy Refills", sub: "One-Click Orders", icon: PackageCheck },
+              ].map((item, i) => (
+                <div key={i} className="p-6 rounded-3xl bg-white border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                  <div className="w-10 h-10 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 mb-4 mx-auto">
+                    <item.icon className="w-6 h-6" />
+                  </div>
+                  <h4 className="text-sm font-bold text-slate-900">{item.label}</h4>
+                  <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider mt-1">{item.sub}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );
 };
 
-// --- REUSABLE PRODUCT CAROUSEL WITH ARROWS ---
 const ProductCarousel = ({
   title,
   products,
@@ -1004,90 +906,50 @@ const ProductCarousel = ({
   const scroll = (direction) => {
     if (scrollRef.current) {
       const { scrollLeft, clientWidth } = scrollRef.current;
-      const moveBy = clientWidth * 0.75;
-      scrollRef.current.scrollTo({
-        left: direction === "left" ? scrollLeft - moveBy : scrollLeft + moveBy,
-        behavior: "smooth",
-      });
-    }
-  };
-
-  const handleAdd = async (product) => {
-    if (!token) return (window.location.href = "/login");
-    if (user?.kyc !== "APPROVED") {
-      const msg = user?.kyc === "PENDING" 
-        ? "KYC Under Review - Please wait for approval."
-        : "Complete KYC to add to cart.";
-      const title = user?.kyc === "PENDING" ? "Under Review" : "KYC Required";
-      return showToast(msg, "info", title);
-    }
-    try {
-      await addToCart(product._id, product.minOrderQty || 1);
-      showToast("Added to cart");
-    } catch (err) {
-      showToast(err?.message || "Could not add to cart.", "error");
+      const scrollTo = direction === "left" ? scrollLeft - clientWidth : scrollLeft + clientWidth;
+      scrollRef.current.scrollTo({ left: scrollTo, behavior: "smooth" });
     }
   };
 
   return (
-    <section className="relative group rounded-3xl bg-white border border-black/3 p-4 pb-8 shadow-sm md:p-6 md:pb-8">
-      <div className="flex justify-between items-center mb-6 px-1">
-        <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-      </div>
-
-      {/* Navigation Arrows (Clean Blue) */}
-      <div className="absolute top-[46%] -translate-y-1/2 left-0 right-0 flex justify-between px-2 z-30 pointer-events-none">
-        <button
-          onClick={() => scroll("left")}
-          className="p-2.5 rounded-full bg-white/90 backdrop-blur-md shadow-lg border border-slate-200 text-blue-600 pointer-events-auto opacity-0 group-hover:opacity-100 transition-all hover:bg-blue-600 hover:text-white hover:scale-110"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <button
-          onClick={() => scroll("right")}
-          className="p-2.5 rounded-full bg-white/90 backdrop-blur-md shadow-lg border border-slate-200 text-blue-600 pointer-events-auto opacity-0 group-hover:opacity-100 transition-all hover:bg-blue-600 hover:text-white hover:scale-110"
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
+    <section className="relative py-4 md:py-8 group">
+      <div className="flex items-center justify-between mb-6 px-1">
+        <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">{title}</h2>
+        <div className="hidden md:flex gap-2">
+          <button
+            onClick={() => scroll("left")}
+            className="w-8 h-8 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-blue-300 hover:text-blue-600 transition-all shadow-sm active:scale-95"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => scroll("right")}
+            className="w-8 h-8 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 hover:border-blue-300 hover:text-blue-600 transition-all shadow-sm active:scale-95"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       <div
         ref={scrollRef}
-        className="flex gap-4 overflow-x-auto pb-4 no-scrollbar scroll-smooth"
+        className="flex gap-4 md:gap-6 overflow-x-auto no-scrollbar scroll-smooth pb-4 px-1"
       >
         {products.map((product, idx) => {
           const wished = isInWishlist?.(product._id);
           const cartItem = cartItems.find((item) => item._id === product._id);
           const img = product?.productImages?.[0] || product?.image;
-          const outOfStock = (product.stockQuantity ?? 1) <= 0;
 
           return (
-            <div
-              key={`carousel-product-${idx}`}
-              className="min-w-48 md:min-w-64 shrink-0"
-            >
+            <div key={`${title}-${product._id}-${idx}`} className="shrink-0">
               <ProductCard
                 product={product}
                 cartItem={cartItem}
                 wished={wished}
-                onAdd={() => handleAdd(product)}
+                onAdd={addToCart}
                 onUpdateQty={updateCartQty}
-                onToggleWishlist={() =>
-                  toggleWishlist?.({
-                    _id: product._id,
-                    name: product.productName,
-                    price: product.sellingPrice,
-                    image: getProductImageUrl(img),
-                    unit: product.packSize || "1 unit",
-                  })
-                }
+                onToggleWishlist={toggleWishlist}
                 imageUrl={getProductImageUrl(img)}
-                showBadge={(product.discountPercent ?? 0) > 0}
-                badgeText={
-                  (product.discountPercent ?? 0) > 0
-                    ? `${product.discountPercent}% OFF`
-                    : ""
-                }
                 ranking={showRanking ? idx + 1 : null}
               />
             </div>

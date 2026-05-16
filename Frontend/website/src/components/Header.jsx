@@ -518,12 +518,12 @@ export default function Header() {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_88%_90%,rgba(14,165,233,0.24),transparent_48%)]" />
                 <Image
                   src="/Kure.png"
-                  width={140}
-                  height={18}
-                  alt="Kuremedi"
+                  alt="KureMedi Logo"
+                  width={100}
+                  height={32}
                   priority
                   loading="eager"
-                  className="relative h-auto w-24 drop-shadow-[0_1px_0_rgba(255,255,255,0.75)] md:w-38"
+                  className="relative z-10 h-6 w-auto transition-transform duration-500 group-hover:scale-105 md:h-8"
                 />
               </Link>
 
