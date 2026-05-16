@@ -108,9 +108,15 @@ input[type="number"]::-webkit-inner-spin-button {
   position: relative;
   display: block;
   background: #f8fafc;
-  height: 164px;
+  height: 140px; /* Smaller for mobile */
   overflow: hidden;
   flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .product-card-img-link {
+    height: 164px; /* Original for desktop */
+  }
 }
 
 .product-card-img {
@@ -138,16 +144,25 @@ input[type="number"]::-webkit-inner-spin-button {
 /* Discount badge */
 .product-card-badge {
   position: absolute;
-  top: 10px;
-  left: 10px;
+  top: 6px;
+  left: 6px;
   background: #ef4444;
   color: #fff;
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 700;
-  padding: 3px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
   z-index: 10;
   letter-spacing: 0.02em;
+}
+
+@media (min-width: 768px) {
+  .product-card-badge {
+    top: 10px;
+    left: 10px;
+    font-size: 11px;
+    padding: 3px 10px;
+  }
 }
 
 /* Ranking badge */
@@ -260,19 +275,27 @@ input[type="number"]::-webkit-inner-spin-button {
 /* Add to cart button */
 .product-card-add-btn {
   flex: 1;
-  padding: 7px 10px;
+  padding: 6px 8px;
   background: #2563eb; /* Blue 600 */
   color: #ffffff;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   cursor: pointer;
   transition:
     background 0.2s ease,
     transform 0.15s ease,
     box-shadow 0.2s ease;
   letter-spacing: 0.01em;
+}
+
+@media (min-width: 768px) {
+  .product-card-add-btn {
+    padding: 7px 10px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
 }
 
 .product-card-add-btn:hover:not(:disabled) {

@@ -3,6 +3,7 @@ import { Toaster } from "react-hot-toast";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import BottomNav from "@/components/BottomNav";
 import Providers from "@/components/Providers";
 import GlobalKycPendingBanner from "@/components/GlobalKycPendingBanner";
 
@@ -72,7 +73,7 @@ export const metadata = {
     ],
     locale: "en_IN",
     type: "website",
-  },
+    },
   twitter: {
     card: "summary_large_image",
     title: "KureMedi | B2B Pharmaceutical Procurement",
@@ -92,7 +93,8 @@ export default function RootLayout({ children }) {
         <Providers>
           <Toaster position="top-center" toastOptions={{ duration: 4000 }} />
           <Header />
-          <main className="min-h-screen">{children}</main>
+          <main className="min-h-screen pb-20 md:pb-0">{children}</main>
+          <BottomNav />
           <Footer />
         </Providers>
       </body>

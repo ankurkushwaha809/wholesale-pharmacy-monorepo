@@ -413,10 +413,10 @@ const HomePage = () => {
     <div className="min-h-screen overflow-x-clip bg-slate-50">
       {/* 2. HERO BANNER */}
       {bannersLoading ? (
-        <section className="relative w-screen overflow-hidden left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] h-[40vh] md:h-[48vh] skeleton-shimmer" />
+        <section className="relative w-screen overflow-hidden left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] h-[28vh] md:h-[48vh] skeleton-shimmer" />
       ) : bannerSlides.length > 0 ? (
         <section className="group relative w-screen overflow-hidden border-x border-b border-cyan-100/70 shadow-[0_14px_36px_rgba(7,59,118,0.18)] left-1/2 right-1/2 -ml-[50vw] -mr-[50vw]">
-          <div className="relative h-[40vh] min-h-64 md:h-[48vh] md:min-h-96">
+          <div className="relative h-[28vh] min-h-48 md:h-[48vh] md:min-h-96">
             {bannerSlides.map((slide, i) => {
               const isActiveSlide = bannerIndex === i;
               const targetUrl = slide?.redirectUrl || "/products";
@@ -432,20 +432,20 @@ const HomePage = () => {
                     unoptimized
                     priority={i === 0}
                     sizes="(max-width: 768px) 100vw, 1200px"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover object-right md:object-center"
                   />
 
                   <div className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(90deg,rgba(4,24,55,0.75)_0%,rgba(7,52,94,0.36)_40%,rgba(10,139,162,0.09)_72%,rgba(10,139,162,0.02)_100%)]" />
 
                   {slide.title || slide.subtitle || slide.ctaText ? (
                     <div
-                      className="pointer-events-none absolute z-20"
-                      style={{ top: "12%", left: "8%", width: "44%" }}
+                      className="pointer-events-none absolute z-20 flex flex-col justify-center px-6 md:px-0"
+                      style={{ top: "0", left: "0", width: "100%", height: "100%" }}
                     >
-                      <div className="w-full max-w-[88vw] md:max-w-none">
+                      <div className="w-full max-w-[48%] md:max-w-[45%] md:ml-[8%]">
                         {slide.title ? (
-                          <p
-                            className="max-w-full whitespace-nowrap text-[18px] font-black uppercase leading-[1.02] tracking-tight md:text-[54px]"
+                          <h1
+                            className="max-w-full text-[20px] font-black uppercase leading-[1.15] tracking-tight md:text-[54px] md:leading-[1.02]"
                             style={{
                               color: slide.textColor || "#ffffff",
                               textShadow: "0 3px 14px rgba(0,0,0,0.34)",
@@ -459,12 +459,12 @@ const HomePage = () => {
                                 {line}
                               </span>
                             ))}
-                          </p>
+                          </h1>
                         ) : null}
 
                         {slide.subtitle ? (
                           <p
-                            className="mt-3 max-w-[92%] text-[12px] font-semibold leading-relaxed md:text-[16px]"
+                            className="mt-2 max-w-[95%] text-[11px] font-semibold leading-snug md:mt-3 md:max-w-[92%] md:text-[16px] md:leading-relaxed"
                             style={{
                               color: slide.subtitleColor || "#dbeafe",
                               textShadow: "0 3px 12px rgba(0,0,0,0.5)",
@@ -477,7 +477,7 @@ const HomePage = () => {
                         {slide.ctaText ? (
                           <Link
                             href={targetUrl}
-                            className="pointer-events-auto mt-3 inline-flex min-w-34 items-center justify-center rounded-lg px-4 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.09em] text-white md:mt-4 md:min-w-44 md:px-5 md:py-2 md:text-[10px]"
+                            className="pointer-events-auto mt-4 inline-flex min-w-28 items-center justify-center rounded-full px-4 py-2 text-[9px] font-extrabold uppercase tracking-wider text-white shadow-lg transition-transform hover:scale-105 active:scale-95 md:mt-6 md:min-w-44 md:px-5 md:py-2.5 md:text-[11px]"
                             style={{
                               backgroundColor: slide.buttonColor || "#ff7d5d",
                             }}
@@ -532,7 +532,7 @@ const HomePage = () => {
 
       <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 space-y-6 md:space-y-8">
         {/* --- 1. SEARCH HERO (Overlapping) --- */}
-        <div className="relative z-30 -mt-6 md:-mt-10 flex justify-center w-full">
+        <div className="relative z-30 mt-4 md:-mt-10 flex justify-center w-full">
           <div className="w-full max-w-4xl relative">
             <form
               onSubmit={handleQuickSearch}

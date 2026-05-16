@@ -849,7 +849,7 @@ export default function Header() {
                 )}
               </div>
 
-              <div className="relative" ref={historyRef}>
+              <div className="relative hidden md:block" ref={historyRef}>
                 <button
                   type="button"
                   onClick={() => setIsOrderHistoryOpen((prev) => !prev)}
@@ -992,7 +992,7 @@ export default function Header() {
 
               <Link
                 href="/wishlist"
-                className="relative p-1.5 text-white/90 transition-colors hover:text-white"
+                className="relative hidden p-1.5 text-white/90 transition-colors hover:text-white md:block"
                 aria-label="Wishlist"
               >
                 <Heart className="h-4.5 w-4.5" />
@@ -1056,7 +1056,7 @@ export default function Header() {
 
               <Link
                 href="/cart"
-                className="relative inline-flex items-center gap-1.5 p-1.5 text-[12px] font-semibold text-white transition-colors hover:text-sky-100"
+                className="relative hidden items-center gap-1.5 p-1.5 text-[12px] font-semibold text-white transition-colors hover:text-sky-100 md:inline-flex"
               >
                 <ShoppingCart className="h-4.5 w-4.5" />
                 {cartCount > 0 && (
