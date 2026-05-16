@@ -172,11 +172,12 @@ router.get("/:id", async (req, res) => {
         // We iterate through a few candidates or use a regex. 
         // Since slugify removes special chars, we can't easily reverse it, 
         // but we can try a case-insensitive match on productName.
+        const escapedParam = param.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         product = await Product.findOne({ 
           isActive: true,
           $or: [
-            { productName: { $regex: new RegExp(`^${param.replace(/-/g, ' ')}$`, "i") } },
-            { productName: { $regex: new RegExp(`^${param}$`, "i") } }
+            { productName: { $regex: new RegExp(`^${escapedParam.replace(/-/g, ' ')}$`, "i") } },
+            { productName: { $regex: new RegExp(`^${escapedParam}$`, "i") } }
           ]
         })
         .populate("category", "name description image")
