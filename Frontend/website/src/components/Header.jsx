@@ -518,12 +518,10 @@ export default function Header() {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_88%_90%,rgba(14,165,233,0.24),transparent_48%)]" />
                 <Image
                   src="/Kure.png"
-                  alt="KureMedi Logo"
-                  width={100}
-                  height={32}
-                  priority
-                  loading="eager"
-                  className="relative z-10 h-6 w-auto transition-transform duration-500 group-hover:scale-105 md:h-8"
+                  width={170}
+                  height={18}
+                  alt="Kuremedi"
+                  className="relative h-auto w-30 drop-shadow-[0_1px_0_rgba(255,255,255,0.75)] md:w-38"
                 />
               </Link>
 
@@ -855,7 +853,7 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => setIsOrderHistoryOpen((prev) => !prev)}
-                  className="relative hidden p-1.5 text-white/90 transition-colors hover:text-white md:block"
+                  className="relative p-1.5 text-white/90 transition-colors hover:text-white"
                   aria-label="Open order history"
                   aria-expanded={isOrderHistoryOpen}
                 >
@@ -994,7 +992,7 @@ export default function Header() {
 
               <Link
                 href="/wishlist"
-                className="relative hidden p-1.5 text-white/90 transition-colors hover:text-white md:block"
+                className="relative p-1.5 text-white/90 transition-colors hover:text-white"
                 aria-label="Wishlist"
               >
                 <Heart className="h-4.5 w-4.5" />
@@ -1058,7 +1056,7 @@ export default function Header() {
 
               <Link
                 href="/cart"
-                className="relative hidden items-center gap-1.5 p-1.5 text-[12px] font-semibold text-white transition-colors hover:text-sky-100 md:inline-flex"
+                className="relative inline-flex items-center gap-1.5 p-1.5 text-[12px] font-semibold text-white transition-colors hover:text-sky-100"
               >
                 <ShoppingCart className="h-4.5 w-4.5" />
                 {cartCount > 0 && (

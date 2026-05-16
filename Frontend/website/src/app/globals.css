@@ -1,16 +1,5 @@
 @import "tailwindcss";
 
-html {
-  scroll-behavior: smooth;
-  -webkit-tap-highlight-color: transparent;
-}
-
-body {
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
 :root {
   --background: #f8fafc; /* Clean off-white */
   --foreground: #0f172a;
@@ -22,28 +11,6 @@ body {
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@layer utilities {
-  .mobile-only {
-    display: block;
-  }
-  .desktop-only {
-    display: none;
-  }
-
-  @media (min-width: 768px) {
-    .mobile-only {
-      display: none;
-    }
-    .desktop-only {
-      display: block;
-    }
-  }
-
-  .safe-bottom-nav {
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
-  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -66,6 +33,14 @@ input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+/* Hide scrollbar but keep smooth scroll (webkit, Firefox, IE/Edge) */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -133,15 +108,9 @@ input[type="number"]::-webkit-inner-spin-button {
   position: relative;
   display: block;
   background: #f8fafc;
-  height: 140px;
+  height: 164px;
   overflow: hidden;
   flex-shrink: 0;
-}
-
-@media (min-width: 768px) {
-  .product-card-img-link {
-    height: 164px;
-  }
 }
 
 .product-card-img {
@@ -214,7 +183,7 @@ input[type="number"]::-webkit-inner-spin-button {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 8px 8px 8px;
+  padding: 10px 10px 10px;
   flex: 1;
 }
 
