@@ -237,6 +237,8 @@ productSchema.index({ productName: 1 });
 productSchema.index({ category: 1 });
 productSchema.index({ brand: 1 });
 productSchema.index({ isActive: 1 });
+productSchema.index({ soldCount: -1 });
+productSchema.index({ createdAt: -1 });
 
 const Product = mongoose.model("Product", productSchema);
 export default Product;

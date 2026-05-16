@@ -1,6 +1,7 @@
 // Deployment Trigger: Updated PM2 process name for automation
 import http from "http";
 import express from "express";
+import compression from "compression";
 import cors from "cors";
 import dotenv from "dotenv";
 import path from "path";
@@ -53,6 +54,7 @@ if (!fs.existsSync("uploads/banners"))
 
 const app = express();
 
+app.use(compression());
 app.set('trust proxy', true);
 
 const PORT = process.env.PORT || 5000;

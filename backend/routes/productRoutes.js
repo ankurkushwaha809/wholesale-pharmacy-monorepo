@@ -158,11 +158,31 @@ router.get("/:id", async (req, res) => {
         .populate("brand", "name logo")
         .lean();
     } else {
-      const all = await Product.find()
+      // Try to extract ID from slug format: "name-id"
+      const idMatch = param.match(/-([a-fA-F0-9]{24})$/i);
+      if (idMatch) {
+        product = await Product.findById(idMatch[1])
+          .populate("category", "name description image")
+          .populate("brand", "name logo")
+          .lean();
+      }
+
+      // Fallback: If still not found, try finding by name (slugified match)
+      if (!product) {
+        // We iterate through a few candidates or use a regex. 
+        // Since slugify removes special chars, we can't easily reverse it, 
+        // but we can try a case-insensitive match on productName.
+        product = await Product.findOne({ 
+          isActive: true,
+          $or: [
+            { productName: { $regex: new RegExp(`^${param.replace(/-/g, ' ')}$`, "i") } },
+            { productName: { $regex: new RegExp(`^${param}$`, "i") } }
+          ]
+        })
         .populate("category", "name description image")
         .populate("brand", "name logo")
         .lean();
-      product = all.find((p) => slugify(p.productName) === param) || null;
+      }
     }
 
     if (!product) return res.status(404).json({ message: "Product not found" });
