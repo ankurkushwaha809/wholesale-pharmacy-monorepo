@@ -2,13 +2,13 @@ const isDev = import.meta.env.DEV;
 
 let rawBase =
   import.meta.env.VITE_BASE_URL ||
-  (isDev ? "http://localhost:5000/api" : "https://13.127.14.35/api");
+  (isDev ? "http://localhost:5000/api" : "https://kuremediakbackend.duckdns.org/api");
 
 rawBase = String(rawBase || "").trim();
 // Normalize common domain typos and mistakes
-rawBase = rawBase.replace("https:/.kuremedi.com", "https://13.127.14.35");
-rawBase = rawBase.replace("https:/.kuremcdi.com", "https://13.127.14.35");
-rawBase = rawBase.replace("backend.kuremcdi.com", "13.127.14.35");
+rawBase = rawBase.replace("https:/.kuremedi.com", "https://kuremediakbackend.duckdns.org");
+rawBase = rawBase.replace("https:/.kuremcdi.com", "https://kuremediakbackend.duckdns.org");
+rawBase = rawBase.replace("backend.kuremcdi.com", "kuremediakbackend.duckdns.org");
 
 export const ADMIN_API_BASE_URL = rawBase.replace(/\/$/, "");
 export const ADMIN_UPLOAD_BASE_URL = ADMIN_API_BASE_URL.replace(/\/api\/?$/, "");

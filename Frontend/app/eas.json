@@ -13,7 +13,7 @@
       "env": {
         "NODE_VERSION": "20",
         "NPM_CONFIG_LEGACY_PEER_DEPS": "1",
-        "EXPO_PUBLIC_API_URL": "https://13.127.14.35/api"
+        "EXPO_PUBLIC_API_URL": "https://kuremediakbackend.duckdns.org/api"
       }
     },
     "preview": {
@@ -24,7 +24,7 @@
       "env": {
         "NODE_VERSION": "20",
         "NPM_CONFIG_LEGACY_PEER_DEPS": "1",
-        "EXPO_PUBLIC_API_URL": "https://13.127.14.35/api"
+        "EXPO_PUBLIC_API_URL": "https://kuremediakbackend.duckdns.org/api"
       }
     },
     "production": {
@@ -35,7 +35,7 @@
       "env": {
         "NODE_VERSION": "20",
         "NPM_CONFIG_LEGACY_PEER_DEPS": "1",
-        "EXPO_PUBLIC_API_URL": "https://13.127.14.35/api"
+        "EXPO_PUBLIC_API_URL": "https://kuremediakbackend.duckdns.org/api"
       }
     },
     "production_sync": {
@@ -46,7 +46,7 @@
       "env": {
         "NODE_VERSION": "20",
         "NPM_CONFIG_LEGACY_PEER_DEPS": "1",
-        "EXPO_PUBLIC_API_URL": "https://13.127.14.35/api"
+        "EXPO_PUBLIC_API_URL": "https://kuremediakbackend.duckdns.org/api"
       }
     }
   },

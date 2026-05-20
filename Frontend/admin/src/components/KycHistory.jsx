@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Eye, RefreshCw, Trash2 } from "lucide-react";
 import { useContextApi } from "../hooks/useContextApi";
+import { ADMIN_UPLOAD_BASE_URL } from "../lib/baseUrl";
 
 const STATUS_BADGE_CLASSES = {
   APPROVED: "bg-emerald-100 text-emerald-700 border-emerald-200",
@@ -31,7 +32,7 @@ const normalizeDocUrl = (url) => {
   if (!raw) return "";
   if (/^(https?:|blob:|data:)/i.test(raw)) return raw;
   const normalized = raw.replace(/\\/g, "/").replace(/^\/+/, "");
-  const base = "https://13.127.14.35";
+  const base = ADMIN_UPLOAD_BASE_URL || "https://kuremediakbackend.duckdns.org";
   return normalized.startsWith("uploads/") ? `${base}/${normalized}` : `${base}/uploads/${normalized}`;
 };
 

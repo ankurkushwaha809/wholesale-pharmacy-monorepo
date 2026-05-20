@@ -4,7 +4,7 @@ const processEnv: Record<string, string> | undefined =
     : undefined;
 
 // API: EXPO_PUBLIC_API_URL (full URL). Default points to production API.
-const DEFAULT_API_URL = "https://13.127.14.35/api";
+const DEFAULT_API_URL = "https://kuremediakbackend.duckdns.org/api";
 
 const getBaseUrl = (): string => {
   const envUrl = processEnv?.EXPO_PUBLIC_API_URL;

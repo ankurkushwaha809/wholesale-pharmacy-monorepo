@@ -20,7 +20,7 @@ function buildRemotePatterns() {
   const candidates = [
     process.env.NEXT_PUBLIC_UPLOAD_BASE,
     process.env.NEXT_PUBLIC_API_URL,
-    'https://13.127.14.35',
+    'https://kuremediakbackend.duckdns.org',
     'http://localhost:5000',
   ];
 
