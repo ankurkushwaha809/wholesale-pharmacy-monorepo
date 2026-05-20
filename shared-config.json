@@ -1,5 +1,7 @@
 {
   "BACKEND_DOMAIN": "kuremediakbackend.duckdns.org",
   "BACKEND_URL": "https://kuremediakbackend.duckdns.org",
-  "API_URL": "https://kuremediakbackend.duckdns.org/api"
+  "API_URL": "https://kuremediakbackend.duckdns.org/api",
+  "WEBSITE_URL": "https://kuremedi.duckdns.org",
+  "ADMIN_URL": "https://admin-kuremedi.duckdns.org"
 }

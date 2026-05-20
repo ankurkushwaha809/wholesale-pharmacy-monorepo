@@ -12,11 +12,15 @@ const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
 const domain = config.BACKEND_DOMAIN;
 const backendUrl = config.BACKEND_URL;
 const apiUrl = config.API_URL;
+const websiteUrl = config.WEBSITE_URL || 'https://kuremedi.duckdns.org';
+const adminUrl = config.ADMIN_URL || 'https://admin-kuremedi.duckdns.org';
 
 console.log('🔄 Synchronizing configuration across monorepo...');
 console.log(`📍 Backend Domain: ${domain}`);
 console.log(`📍 Backend URL: ${backendUrl}`);
-console.log(`📍 API URL: ${apiUrl}\n`);
+console.log(`📍 API URL: ${apiUrl}`);
+console.log(`📍 Website URL: ${websiteUrl}`);
+console.log(`📍 Admin URL: ${adminUrl}\n`);
 
 // Helper to update or create .env files
 function updateEnvFile(filePath, envUpdates) {
@@ -115,7 +119,7 @@ updateConfigSource(appConfigPath, apiUrl);
 // --- Backend environment ---
 const backendEnvPath = path.join(__dirname, 'backend', '.env');
 updateEnvFile(backendEnvPath, {
-  ALLOWED_ORIGINS: `${backendUrl},https://www.${domain}`
+  ALLOWED_ORIGINS: `${backendUrl},https://www.${domain},${websiteUrl},${adminUrl}`
 });
 
 console.log('\n🎉 Configuration synchronization finished successfully!');
