@@ -75,7 +75,7 @@ jobs:
             if has_changes "Frontend/admin" || [[ "$CHANGED_FILES" == "all" ]]; then
               echo "--- BUILDING ADMIN (Changes detected) ---"
               cd Frontend/admin
-              export VITE_APP_BASE="${{ secrets.ADMIN_BASE_PATH || '/' }}"
+              export VITE_APP_BASE="${{ secrets.ADMIN_BASE_PATH || '/admin/' }}"
               
               # Only install if package.json changed
               if has_changes "Frontend/admin/package" || [ ! -d "node_modules" ]; then
