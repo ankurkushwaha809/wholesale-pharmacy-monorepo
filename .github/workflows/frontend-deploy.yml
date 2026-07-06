@@ -82,8 +82,11 @@ jobs:
               export NODE_OPTIONS="--max-old-space-size=1024"
               npm run build
               
-              pm2 delete admin || true
-              pm2 start serve --name admin -- -s dist -l 3008
+              sudo mkdir -p /var/www/html/admin
+              sudo rm -rf /var/www/html/admin/*
+              sudo cp -r dist/* /var/www/html/admin/
+              sudo chown -R www-data:www-data /var/www/html/admin
+              sudo chmod -R 755 /var/www/html/admin
               cd ../..
             else
               echo "--- SKIPPING ADMIN (No changes) ---"
