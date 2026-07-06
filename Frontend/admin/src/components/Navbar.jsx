@@ -12,7 +12,7 @@ import { useSearchParams } from "react-router-dom";
 import { useContextApi } from "../hooks/useContextApi";
  
 const Navbar = ({ className = "" }) => {
-    const loggedInSalesName = "KUREMEDI LUCENT bio";
+    const loggedInSalesName = "KUREMEDI LUCENT";
     const { setActiveTab, getProducts, logoutWithConfirmation } = useContextApi();
 
     const [lowStockCount, setLowStockCount] = useState(0);
