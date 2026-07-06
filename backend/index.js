@@ -112,7 +112,7 @@ app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 // Test Route
 app.get("/", (req, res) => {
-  res.send("KureMedi Backend: LIVE [Ver: 2026-05-16 Perf-Opt] 🚀");
+  res.send("KureMedi Backend: LIVE [Ver: 2026-07-06 Perf-Opt] 🚀");
 });
 // app.get("/", (req, res) => {
 //   res.send("Server is running  on port 5000🚀");
@@ -195,4 +195,6 @@ app.use((req, res) => {
 const server = http.createServer(app);
 attachSupportWs(server);
 
-server.listen(PORT, "0.0.0.0", () => {});
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server is running on http://localhost:${PORT} 🚀`);
+});
