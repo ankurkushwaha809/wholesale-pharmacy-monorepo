@@ -16,6 +16,7 @@ import {
   Heart,
   ShoppingCart,
   ChevronDown,
+  Smartphone,
   X,
   Search,
   Bell,
@@ -989,6 +990,16 @@ export default function Header() {
                   </div>
                 )}
               </div>
+
+              <Link
+                href="/app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative hidden items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white transition-all hover:bg-white/20 hover:scale-[1.02] active:scale-[0.98] md:inline-flex border border-white/10 shadow-sm"
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                <span>Download App</span>
+              </Link>
 
               <Link
                 href="/wishlist"
