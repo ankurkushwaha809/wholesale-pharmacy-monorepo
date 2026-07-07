@@ -502,7 +502,7 @@ export default function Header() {
       <div className="border-b border-[#b7c6d6] bg-[#d9e2ec]">
         <p className="mx-auto max-w-7xl px-4 py-1.5 text-center text-[11px] font-semibold tracking-wide text-slate-600 md:text-xs">
           <PackageCheck className="mr-1 inline-block h-4 w-4 align-text-bottom text-slate-600" />
-          Shiprocket Delivery announcement in-store [CI/CD Ver: 2026-07-08]
+          Shiprocket Delivery announcement in-store
         </p>
       </div>
 

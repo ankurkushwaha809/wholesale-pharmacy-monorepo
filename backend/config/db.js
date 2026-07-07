@@ -19,9 +19,12 @@ const connectDB = async () => {
       }
 
       const conn = await mongoose.connect(process.env.MONGO_URI, options);
+      console.log(`MongoDB Connected: ${conn.connection.host}`);
       return;
     } catch (error) {
+      console.error(`MongoDB Connection Attempt ${attempt} failed:`, error.message);
       if (attempt === maxRetries) {
+        console.error("Max database connection retries reached. Exiting...");
         process.exit(1);
       }
 

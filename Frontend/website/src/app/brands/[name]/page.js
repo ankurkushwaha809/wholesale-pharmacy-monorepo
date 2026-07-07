@@ -30,7 +30,8 @@ async function getBrandData(slug) {
 }
 
 export async function generateMetadata({ params }) {
-  const { name: slug } = params;
+  const resolvedParams = await params;
+  const { name: slug } = resolvedParams;
   const brandData = await getBrandData(slug);
 
   const brandName = brandData?.brandName || decodeURIComponent(slug).replace(/-/g, " ");
@@ -54,7 +55,8 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function BrandPage({ params }) {
-  const { name: slug } = params;
+  const resolvedParams = await params;
+  const { name: slug } = resolvedParams;
   const brandData = await getBrandData(slug);
 
   return (

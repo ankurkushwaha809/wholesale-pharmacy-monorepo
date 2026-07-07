@@ -33,7 +33,8 @@ async function getProductData(slugOrId) {
 }
 
 export async function generateMetadata({ params }) {
-  const { id: slugOrId } = params;
+  const resolvedParams = await params;
+  const { id: slugOrId } = resolvedParams;
   const product = await getProductData(slugOrId);
 
   if (!product) {
@@ -66,7 +67,8 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function ProductPage({ params }) {
-  const { id: slugOrId } = params;
+  const resolvedParams = await params;
+  const { id: slugOrId } = resolvedParams;
   const product = await getProductData(slugOrId);
 
   const jsonLd = product ? {

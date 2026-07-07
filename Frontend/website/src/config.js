@@ -20,7 +20,7 @@ API_BASE = API_BASE.trim();
 API_BASE = API_BASE.replace("https:/.kuremedi.com", "https://api.kuremedi.com");
 API_BASE = API_BASE.replace("https:/.kuremcdi.com", "https://api.kuremedi.com");
 API_BASE = API_BASE.replace("backend.kuremcdi.com", "api.kuremedi.com");
-API_BASE = API_BASE.replace(/^http:\/\/backend\.kuremedi\.com/i, "https://api.kuremedi.com");
+API_BASE = API_BASE.replace(/^https?:\/\/backend\.kuremedi\.com/i, "https://api.kuremedi.com");
 
 // Protect production builds from misconfigured env values like localhost API.
 if (!isDevelopment && /https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(API_BASE)) {
