@@ -247,7 +247,7 @@ export default function LoginPage() {
                             )}
 
                             <div className="flex items-center justify-between text-sm font-semibold">
-                                <Link href="/forgot-password text-amber-700 hover:text-amber-800">
+                                <Link href="/forgot-password" className="text-amber-700 hover:text-amber-800">
                                     Forgot password?
                                 </Link>
                                 <Link href="/signup" className="text-cyan-700 hover:text-cyan-800">
