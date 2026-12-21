@@ -60,9 +60,13 @@ export const getActiveBanners = async (req, res) => {
     const cached = getCachedValue(cacheKey);
     if (cached) return res.json(cached);
 
-    const banners = await Banner.find({ isActive: true })
+    const rawBanners = await Banner.find({ isActive: true })
       .sort({ createdAt: -1 })
       .lean();
+    const banners = rawBanners.map((b) => ({
+      ...b,
+      _id: String(b._id),
+    }));
     const payload = { success: true, data: banners };
     setCachedValue(cacheKey, payload, 5 * 60 * 1000);
     res.json(payload);
@@ -73,7 +77,11 @@ export const getActiveBanners = async (req, res) => {
 
 export const getAllBannersAdmin = async (req, res) => {
   try {
-    const banners = await Banner.find().sort({ createdAt: -1 }).lean();
+    const rawBanners = await Banner.find().sort({ createdAt: -1 }).lean();
+    const banners = rawBanners.map((b) => ({
+      ...b,
+      _id: String(b._id),
+    }));
     res.json({ success: true, data: banners });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });

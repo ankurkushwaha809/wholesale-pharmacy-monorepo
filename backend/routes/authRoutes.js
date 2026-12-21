@@ -631,10 +631,17 @@ router.post("/complete-registration", async (req, res) => {
       newUser.referralCode = agent.referralCode;
       await newUser.save();
 
+      const token = generateToken({ id: newUser._id });
+      try {
+        await createSession(newUser._id, token, 604800, req);
+      } catch (sessionError) {
+        console.error("Session creation failed:", sessionError);
+      }
+
       return res.status(201).json({
         message: "Registration complete",
         user: stripPassword(newUser),
-        token: generateToken({ id: newUser._id }),
+        token,
       });
     }
 
@@ -648,10 +655,17 @@ router.post("/complete-registration", async (req, res) => {
       role: "user",
     });
 
+    const token = generateToken({ id: newUser._id });
+    try {
+      await createSession(newUser._id, token, 604800, req);
+    } catch (sessionError) {
+      console.error("Session creation failed:", sessionError);
+    }
+
     res.status(201).json({
       message: "Registration complete",
       user: stripPassword(newUser),
-      token: generateToken({ id: newUser._id }),
+      token,
     });
   } catch (error) {
     res.status(500).json({ message: "Server error" });

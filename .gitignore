@@ -8,6 +8,16 @@
 node_modules/
 package-lock.json
 yarn.lock
+pnpm-lock.yaml
+
+# Credentials & keystores
+**/credentials.json
+*.jks
+*.keystore
+
+# Scratch / temp artifacts
+brain/
+backend/scratch/
 
 # Build outputs
 dist/

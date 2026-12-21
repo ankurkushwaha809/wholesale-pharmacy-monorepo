@@ -635,9 +635,16 @@ const HomePage = () => {
                   >
                     <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-100 group-hover:bg-blue-50 group-hover:ring-blue-100 transition-colors">
                       <img
-                        src={getBrandImageUrl(brand?.logo)}
-                        alt={brand?.name}
+                        src={
+                          getBrandImageUrl(brand?.logo) ||
+                          "https://placehold.co/80x80?text=Logo"
+                        }
+                        alt={brand?.name || "Brand"}
                         className="h-7 w-7 object-contain"
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = "https://placehold.co/80x80?text=Logo";
+                        }}
                       />
                     </div>
                     <div className="min-w-0 flex-1">

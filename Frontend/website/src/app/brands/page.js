@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAppContext } from "@/context/context";
+import * as api from "@/api";
 import { getBrandSlug } from "@/utils/product";
 import { SkeletonBrandRow } from "@/components/Skeleton";
 
@@ -12,13 +13,20 @@ const dedupeBrands = (list) => {
   const result = [];
 
   for (const brand of list) {
-    const idKey = String(brand?._id || "").trim();
+    if (!brand || typeof brand !== "object") continue;
     const nameKey = String(brand?.name || "")
       .trim()
       .toLowerCase();
     const logoKey = String(brand?.logo || "")
       .trim()
       .toLowerCase();
+    if (!nameKey && !logoKey) continue;
+
+    const rawId = brand?._id;
+    const idKey =
+      typeof rawId === "string" || typeof rawId === "number"
+        ? String(rawId).trim()
+        : "";
     const key = idKey || `${nameKey}|${logoKey}`;
     if (!key || seen.has(key)) continue;
     seen.add(key);
@@ -29,7 +37,7 @@ const dedupeBrands = (list) => {
 };
 
 export default function BrandsPage() {
-  const { getBrands, getBrandImageUrl } = useAppContext();
+  const { getBrandImageUrl } = useAppContext();
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -37,15 +45,22 @@ export default function BrandsPage() {
 
   useEffect(() => {
     setLoading(true);
-    getBrands()
+    api
+      .getBrands()
       .then((res) => {
-        const list = res?.data ?? (Array.isArray(res) ? res : []);
+        const list = Array.isArray(res?.data)
+          ? res.data
+          : Array.isArray(res?.data?.data)
+            ? res.data.data
+            : Array.isArray(res)
+              ? res
+              : [];
         setBrands(dedupeBrands(list));
         setPage(1);
       })
       .catch(() => setBrands([]))
       .finally(() => setLoading(false));
-  }, [getBrands]);
+  }, []);
 
   const total = brands.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -75,10 +90,14 @@ export default function BrandsPage() {
               >
                 <div className="h-20 w-full flex items-center justify-center mb-4">
                   <img
-                    src={getBrandImageUrl(brand?.logo)}
+                    src={
+                      getBrandImageUrl(brand?.logo) ||
+                      "https://placehold.co/150x80?text=No+Logo"
+                    }
                     alt={brand?.name || "Brand"}
                     className="max-w-full max-h-full object-contain"
                     onError={(e) => {
+                      e.target.onerror = null;
                       e.target.src = "https://placehold.co/150x80?text=No+Logo";
                     }}
                   />

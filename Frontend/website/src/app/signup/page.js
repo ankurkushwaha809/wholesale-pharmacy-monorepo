@@ -113,6 +113,7 @@ export default function SignupPage() {
   const [cooldownLeft, setCooldownLeft] = useState(0);
   const [otpValidityMinutes, setOtpValidityMinutes] = useState(10);
   const [resendResetAtIst, setResendResetAtIst] = useState("");
+  const [devOtp, setDevOtp] = useState("");
   const [errors, setErrors] = useState({});
   const [form, setForm] = useState({
     phone: "",
@@ -203,6 +204,7 @@ export default function SignupPage() {
       setForm((prev) => ({ ...prev, phone }));
       setTempToken("");
       setForm((prev) => ({ ...prev, otp: "" }));
+      setDevOtp(data?.devOtp ? String(data.devOtp) : "");
       applyOtpMeta(data, { isResend: false });
       setStep(2);
       showToast(data?.message || "OTP sent to your phone", "success");
@@ -239,6 +241,7 @@ export default function SignupPage() {
         purpose: "signup",
       });
       setForm((prev) => ({ ...prev, otp: "" }));
+      setDevOtp(data?.devOtp ? String(data.devOtp) : "");
       applyOtpMeta(data, { isResend: true });
       showToast(data?.message || "OTP resent successfully", "success");
     } catch (error) {
@@ -430,6 +433,23 @@ export default function SignupPage() {
                   {resendCount}/2.
                 </p>
               </div>
+              {devOtp ? (
+                <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+                  <span>
+                    Dev OTP:{" "}
+                    <strong className="font-mono text-sm tracking-widest">
+                      {devOtp}
+                    </strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, otp: devOtp }))}
+                    className="rounded-lg bg-amber-200/80 px-2.5 py-1 font-bold text-amber-950 hover:bg-amber-300"
+                  >
+                    Auto-fill
+                  </button>
+                </div>
+              ) : null}
               <OtpInputs
                 value={form.otp}
                 error={errors.otp}

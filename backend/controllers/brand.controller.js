@@ -49,7 +49,11 @@ export const getAllBrands = async (req, res) => {
     const cached = getCachedValue(cacheKey);
     if (cached) return res.json(cached);
 
-    const brands = await Brand.find().sort({ createdAt: -1 }).lean();
+    const rawBrands = await Brand.find().sort({ createdAt: -1 }).lean();
+    const brands = rawBrands.map((b) => ({
+      ...b,
+      _id: String(b._id),
+    }));
     const payload = { success: true, data: brands };
     setCachedValue(cacheKey, payload, 5 * 60 * 1000);
     res.json(payload);

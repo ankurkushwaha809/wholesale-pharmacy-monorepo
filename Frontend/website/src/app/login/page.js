@@ -32,6 +32,7 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [isOtpSent, setIsOtpSent] = useState(false);
+    const [devOtp, setDevOtp] = useState('');
     const [timer, setTimer] = useState(0);
     const [otpCount, setOtpCount] = useState({ current: 0, total: 3 });
     const [blockedMessage, setBlockedMessage] = useState('');
@@ -103,6 +104,7 @@ export default function LoginPage() {
             setErrors({});
             const data = await sendOtp(phone, { purpose: 'login' });
             setIsOtpSent(true);
+            setDevOtp(data?.devOtp ? String(data.devOtp) : '');
             setTimer(30); // 30 seconds cooldown
             if (data?.resendCount !== undefined) {
                 setOtpCount({ current: data.resendCount + 1, total: 3 });
@@ -202,6 +204,7 @@ export default function LoginPage() {
                                     onChange={(event) => {
                                         setForm((prev) => ({ ...prev, identifier: event.target.value }));
                                         setIsOtpSent(false); // Reset OTP state if identifier changes
+                                        setDevOtp('');
                                     }}
                                 />
                                 {isPhone(form.identifier) && (
@@ -241,8 +244,24 @@ export default function LoginPage() {
                             </div>
 
                             {isOtpSent && (
-                                <div className="rounded-2xl border border-cyan-100 bg-cyan-50/50 px-4 py-2.5 text-xs text-cyan-800">
-                                    OTP has been sent to your phone. Please enter it in the field above.
+                                <div className="space-y-2">
+                                    <div className="rounded-2xl border border-cyan-100 bg-cyan-50/50 px-4 py-2.5 text-xs text-cyan-800">
+                                        OTP has been sent to your phone. Please enter it in the field above.
+                                    </div>
+                                    {devOtp ? (
+                                        <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+                                            <span>
+                                                Dev OTP: <strong className="font-mono text-sm tracking-widest">{devOtp}</strong>
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => setForm((prev) => ({ ...prev, secret: devOtp }))}
+                                                className="rounded-lg bg-amber-200/80 px-2.5 py-1 font-bold text-amber-950 hover:bg-amber-300"
+                                            >
+                                                Auto-fill
+                                            </button>
+                                        </div>
+                                    ) : null}
                                 </div>
                             )}
 
